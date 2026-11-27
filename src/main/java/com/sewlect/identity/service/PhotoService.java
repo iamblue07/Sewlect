@@ -69,6 +69,16 @@ public class PhotoService {
                         "No " + photoType.name().toLowerCase() + " body photo found for user " + userId));
     }
 
+    public boolean hasPhoto(UUID userId, PhotoType photoType) {
+        return userBodyPhotoRepository.existsByUserIdAndPhotoType(userId, photoType);
+    }
+
+    public List<String> findStorageKeys(UUID userId) {
+        return userBodyPhotoRepository.findAllByUserId(userId).stream()
+                .map(UserBodyPhoto::getStorageKey)
+                .toList();
+    }
+
     public Optional<LocalDateTime> getLastModifiedAt(UUID userId, PhotoType photoType) {
         return userBodyPhotoRepository.findByUserIdAndPhotoType(userId, photoType)
                 .map(photo -> photo.getUpdatedAt() != null ? photo.getUpdatedAt() : photo.getCreatedAt());

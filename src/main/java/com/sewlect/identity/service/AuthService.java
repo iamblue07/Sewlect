@@ -41,7 +41,7 @@ import java.util.UUID;
 @EnableConfigurationProperties(PasswordChangeProperties.class)
 public class AuthService {
 
-    private static final String PASSWORD_CHANGE_OPERATION_KEY = "password-change";
+    public static final String PASSWORD_CHANGE_OPERATION_KEY = "password-change";
     private static final int MAX_PASSWORD_BYTES = 72;
 
     private final UserRepository userRepository;

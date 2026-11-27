@@ -1,5 +1,6 @@
 package com.sewlect.catalog.entity;
 
+import com.sewlect.catalog.support.HttpsImageUrlConverter;
 import com.sewlect.common.persistence.AuditableEntity;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import jakarta.persistence.*;
@@ -38,7 +39,10 @@ public class Product extends AuditableEntity {
     private Integer year;
     private String usage;
     private String productDisplayName;
+
+    @Convert(converter = HttpsImageUrlConverter.class)
     private String imageUrl;
+
     private String fit;
     private String silhouette;
     private String pattern;

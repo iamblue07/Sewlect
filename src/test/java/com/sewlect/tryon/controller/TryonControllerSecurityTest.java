@@ -57,7 +57,7 @@ class TryonControllerSecurityTest {
         UUID outfitId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
         when(tryonRequestService.submit(any(), any()))
-                .thenReturn(new TryonStatusResponse(requestId, TryonRequestStatus.PENDING, null, null));
+                .thenReturn(new TryonStatusResponse(requestId, TryonRequestStatus.PENDING, null, null, 1, 0, null));
 
         mockMvc.perform(post("/api/v1/tryon")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))
@@ -75,7 +75,7 @@ class TryonControllerSecurityTest {
         UUID userId = UUID.randomUUID();
         UUID outfitId = UUID.randomUUID();
         when(tryonRequestService.submit(any(), any()))
-                .thenReturn(new TryonStatusResponse(UUID.randomUUID(), TryonRequestStatus.PENDING, null, null));
+                .thenReturn(new TryonStatusResponse(UUID.randomUUID(), TryonRequestStatus.PENDING, null, null, 1, 0, null));
 
         mockMvc.perform(post("/api/v1/tryon")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))
@@ -91,7 +91,7 @@ class TryonControllerSecurityTest {
         UUID outfitId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
         when(tryonRequestService.submit(any(), any()))
-                .thenReturn(new TryonStatusResponse(requestId, TryonRequestStatus.PROCESSING, null, null));
+                .thenReturn(new TryonStatusResponse(requestId, TryonRequestStatus.PROCESSING, null, null, 1, 0, null));
 
         mockMvc.perform(post("/api/v1/tryon")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))
@@ -113,7 +113,7 @@ class TryonControllerSecurityTest {
         UUID userId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
         when(tryonRequestService.getStatus(any(), eq(requestId))).thenReturn(new TryonStatusResponse(
-                requestId, TryonRequestStatus.COMPLETE, "https://r2.example.com/result-presigned", null));
+                requestId, TryonRequestStatus.COMPLETE, "https://r2.example.com/result-presigned", null, 1, 1, null));
 
         mockMvc.perform(get("/api/v1/tryon/{requestId}", requestId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId)))
@@ -127,7 +127,7 @@ class TryonControllerSecurityTest {
         UUID userId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
         when(tryonRequestService.getStatus(any(), eq(requestId))).thenReturn(
-                new TryonStatusResponse(requestId, TryonRequestStatus.PENDING, null, null));
+                new TryonStatusResponse(requestId, TryonRequestStatus.PENDING, null, null, 1, 0, null));
 
         mockMvc.perform(get("/api/v1/tryon/{requestId}", requestId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId)));
@@ -153,7 +153,7 @@ class TryonControllerSecurityTest {
         UUID userId = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
         when(tryonRequestService.getStatus(any(), eq(requestId))).thenReturn(new TryonStatusResponse(
-                requestId, TryonRequestStatus.FAILED, null, "FASHN try-on step failed permanently: bad image"));
+                requestId, TryonRequestStatus.FAILED, null, "FASHN try-on step failed permanently: bad image", 1, 0, null));
 
         mockMvc.perform(get("/api/v1/tryon/{requestId}", requestId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId)))

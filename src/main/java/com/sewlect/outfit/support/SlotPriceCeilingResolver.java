@@ -21,6 +21,10 @@ public class SlotPriceCeilingResolver {
     public BigDecimal resolve(SlotEditTarget target, UUID userId) {
         UserProfile profile = userProfileQueryService.getById(userId);
         BigDecimal outfitTotal = outfitItemQueryService.sumBasePrice(target.outfitId());
+        return resolve(target, profile, outfitTotal);
+    }
+
+    public BigDecimal resolve(SlotEditTarget target, UserProfile profile, BigDecimal outfitTotal) {
         return budgetCeilingResolver.remainingForSlot(
                 outfitTotal, target.outgoingPrice(), profile.getAverageBudgetPerOutfit());
     }

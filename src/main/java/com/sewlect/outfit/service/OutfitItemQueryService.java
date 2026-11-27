@@ -49,15 +49,19 @@ public class OutfitItemQueryService {
 
     public List<OutfitItemView> findItemViews(UUID outfitId) {
         return outfitItemRepository.findByOutfitId(outfitId).stream()
-                .map(item -> new OutfitItemView(
-                        item.getId(),
-                        item.getProduct().getId(),
-                        item.getProduct().getProductDisplayName(),
-                        item.getProduct().getImageUrl(),
-                        item.getProduct().getBasePrice(),
-                        item.getSlot(),
-                        outfitShapeValidator.isOptional(item.getSlot())))
+                .map(this::toItemView)
                 .toList();
+    }
+
+    public OutfitItemView toItemView(OutfitItem item) {
+        return new OutfitItemView(
+                item.getId(),
+                item.getProduct().getId(),
+                item.getProduct().getProductDisplayName(),
+                item.getProduct().getImageUrl(),
+                item.getProduct().getBasePrice(),
+                item.getSlot(),
+                outfitShapeValidator.isOptional(item.getSlot()));
     }
 
     public Map<UUID, List<OutfitItemView>> findItemViewsForOutfits(List<UUID> outfitIds) {
@@ -66,14 +70,7 @@ public class OutfitItemQueryService {
             viewsByOutfitId.put(outfitId, new ArrayList<>());
         }
         for (OutfitItem item : outfitItemRepository.findByOutfitIdIn(outfitIds)) {
-            viewsByOutfitId.get(item.getOutfit().getId()).add(new OutfitItemView(
-                    item.getId(),
-                    item.getProduct().getId(),
-                    item.getProduct().getProductDisplayName(),
-                    item.getProduct().getImageUrl(),
-                    item.getProduct().getBasePrice(),
-                    item.getSlot(),
-                    outfitShapeValidator.isOptional(item.getSlot())));
+            viewsByOutfitId.get(item.getOutfit().getId()).add(toItemView(item));
         }
         return viewsByOutfitId;
     }

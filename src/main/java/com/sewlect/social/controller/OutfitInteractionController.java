@@ -30,7 +30,7 @@ import java.util.UUID;
 @RequestMapping("/api/v1/outfits")
 @AllArgsConstructor
 @EnableConfigurationProperties(SocialProperties.class)
-@Tag(name = "Social interactions", description = "Likes and saves on outfits, and the caller's saved list")
+@Tag(name = "Social interactions", description = "Likes and saves on outfits, and the caller's saved and liked lists")
 public class OutfitInteractionController {
 
     private final OutfitInteractionService outfitInteractionService;
@@ -81,6 +81,17 @@ public class OutfitInteractionController {
         UUID userId = UUID.fromString(jwt.getSubject());
         Pageable pageable = PageRequests.of(page, clampSize(size));
         return ResponseEntity.ok(outfitInteractionService.listSaved(userId, pageable));
+    }
+
+    @Operation(summary = "List the caller's liked outfits, most recently liked first; size is clamped to the configured maximum")
+    @StandardApiErrors
+    @GetMapping("/liked")
+    public ResponseEntity<SavedOutfitsResponse> listLiked(@AuthenticationPrincipal Jwt jwt,
+                                                          @RequestParam(defaultValue = "0") int page,
+                                                          @RequestParam(defaultValue = "20") int size) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        Pageable pageable = PageRequests.of(page, clampSize(size));
+        return ResponseEntity.ok(outfitInteractionService.listLiked(userId, pageable));
     }
 
     @Operation(summary = "Get every outfit id the caller has liked or saved, so a client can reconcile heart and bookmark state locally. "

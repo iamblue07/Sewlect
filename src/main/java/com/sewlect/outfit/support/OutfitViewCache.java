@@ -20,7 +20,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class OutfitViewCache {
 
-    private static final String KEY_PREFIX = "sewlect:outfit:view:v3:";
+    private static final String KEY_PREFIX = "sewlect:outfit:view:v4:";
 
     private final RedisTemplate<String, OutfitView> outfitViewRedisTemplate;
     private final CacheSwitch cacheSwitch;

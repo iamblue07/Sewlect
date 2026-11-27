@@ -66,8 +66,23 @@ public class OutfitInteractionService {
 
     @Transactional(readOnly = true)
     public SavedOutfitsResponse listSaved(UUID userId, Pageable pageable) {
+        return listByType(userId, InteractionType.SAVE, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public SavedOutfitsResponse listLiked(UUID userId, Pageable pageable) {
+        return listByType(userId, InteractionType.LIKE, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Set<UUID> listInteractedOutfitIds(UUID userId, InteractionType type) {
+        return new LinkedHashSet<>(userOutfitInteractionRepository
+                .findOutfitIdsByUserIdAndInteractionType(userId, type));
+    }
+
+    private SavedOutfitsResponse listByType(UUID userId, InteractionType type, Pageable pageable) {
         Page<UserOutfitInteraction> page = userOutfitInteractionRepository
-                .findByUserIdAndInteractionTypeOrderByCreatedAtDesc(userId, InteractionType.SAVE, pageable);
+                .findByUserIdAndInteractionTypeOrderByCreatedAtDesc(userId, type, pageable);
 
         List<Outfit> outfits = page.getContent().stream()
                 .map(UserOutfitInteraction::getOutfit)
@@ -77,11 +92,5 @@ public class OutfitInteractionService {
 
         return new SavedOutfitsResponse(items, page.getNumber(), page.getSize(),
                 page.getTotalElements(), page.getTotalPages());
-    }
-
-    @Transactional(readOnly = true)
-    public Set<UUID> listInteractedOutfitIds(UUID userId, InteractionType type) {
-        return new LinkedHashSet<>(userOutfitInteractionRepository
-                .findOutfitIdsByUserIdAndInteractionType(userId, type));
     }
 }

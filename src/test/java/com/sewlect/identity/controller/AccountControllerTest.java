@@ -4,6 +4,7 @@ import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.identity.dto.AuthResponse;
 import com.sewlect.identity.dto.ChangePasswordRequest;
+import com.sewlect.identity.service.AccountService;
 import com.sewlect.identity.service.AuthService;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,9 @@ class AccountControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private AccountService accountService;
 
     @Test
     void changePassword_missingAuthorizationHeader_returns401AndNeverInvokesService() throws Exception {

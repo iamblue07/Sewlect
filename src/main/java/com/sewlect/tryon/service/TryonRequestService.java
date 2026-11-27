@@ -12,16 +12,22 @@ import com.sewlect.identity.service.PhotoService;
 import com.sewlect.identity.service.UserReferenceQueryService;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitItemQueryService;
+import com.sewlect.tryon.dto.TryonPageResponse;
 import com.sewlect.tryon.dto.TryonStatusResponse;
+import com.sewlect.tryon.dto.TryonSummaryResponse;
 import com.sewlect.tryon.entity.TryonRequest;
+import com.sewlect.tryon.enums.TryonRequestItemStatus;
 import com.sewlect.tryon.enums.TryonRequestStatus;
 import com.sewlect.tryon.properties.TryonProperties;
+import com.sewlect.tryon.repository.TryonRequestItemRepository;
 import com.sewlect.tryon.repository.TryonRequestRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.task.AsyncTaskExecutor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -43,10 +49,13 @@ public class TryonRequestService {
     private static final Set<TryonRequestStatus> IN_FLIGHT_STATUSES =
             Set.of(TryonRequestStatus.PENDING, TryonRequestStatus.PROCESSING);
 
+    private static final Set<TryonRequestStatus> HISTORY_STATUSES = Set.of(TryonRequestStatus.COMPLETE);
+
     private final OutfitItemQueryService outfitItemQueryService;
     private final RateLimiter rateLimiter;
     private final TryonPersistenceService tryonPersistenceService;
     private final TryonRequestRepository tryonRequestRepository;
+    private final TryonRequestItemRepository tryonRequestItemRepository;
     private final UserReferenceQueryService userReferenceQueryService;
     private final PhotoService photoService;
     private final StorageService storageService;
@@ -63,18 +72,12 @@ public class TryonRequestService {
             throw new BadRequestException("Outfit " + outfitId + " has no try-on eligible items");
         }
 
-        Optional<TryonRequest> inFlight = tryonRequestRepository
-                .findFirstByUserIdAndOutfitIdAndStatusInOrderByCreatedAtDesc(userId, outfitId, IN_FLIGHT_STATUSES);
+        Optional<TryonRequest> inFlight = findLiveInFlight(userId, outfitId);
         if (inFlight.isPresent()) {
             TryonRequest existing = inFlight.get();
-            if (isStale(existing)) {
-                log.warn("Tryon submit for user {} outfit {} ignored abandoned in-flight request {} last updated at {}",
-                        userId, outfitId, existing.getId(), existing.getUpdatedAt());
-            } else {
-                log.info("Tryon submit for user {} outfit {} returned in-flight request {} instead of starting a new one",
-                        userId, outfitId, existing.getId());
-                return new TryonStatusResponse(existing.getId(), existing.getStatus(), null, null);
-            }
+            log.info("Tryon submit for user {} outfit {} returned in-flight request {} instead of starting a new one",
+                    userId, outfitId, existing.getId());
+            return toStatusResponse(existing);
         }
 
         Optional<TryonRequest> reusable = findReusableResult(userId, outfitId);
@@ -105,7 +108,7 @@ public class TryonRequestService {
             }
         });
 
-        return new TryonStatusResponse(tryonRequestId, tryonRequest.getStatus(), null, null);
+        return toStatusResponse(tryonRequest);
     }
 
     public TryonStatusResponse getStatus(UUID userId, UUID requestId) {
@@ -116,15 +119,71 @@ public class TryonRequestService {
             throw new ResourceNotFoundException("Tryon request not found: " + requestId);
         }
 
-        String resultImageUrl = null;
-        if (tryonRequest.getStatus() == TryonRequestStatus.COMPLETE) {
-            resultImageUrl = storageService
-                    .generateDownloadUrl(tryonRequest.getResultImageStorageKey(), StorageService.DEFAULT_TTL)
-                    .toString();
+        return toStatusResponse(tryonRequest);
+    }
+
+    public TryonStatusResponse findLatest(UUID userId, UUID outfitId) {
+        return findLiveInFlight(userId, outfitId)
+                .or(() -> findReusableResult(userId, outfitId))
+                .map(this::toStatusResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("No try-on found for outfit " + outfitId));
+    }
+
+    public TryonPageResponse listOwn(UUID userId, Pageable pageable) {
+        Page<TryonRequest> page = tryonRequestRepository
+                .findByUserIdAndStatusInOrderByCreatedAtDesc(userId, HISTORY_STATUSES, pageable);
+
+        List<TryonSummaryResponse> items = page.getContent().stream()
+                .map(this::toSummaryResponse)
+                .toList();
+
+        return new TryonPageResponse(items, page.getNumber(), page.getSize(),
+                page.getTotalElements(), page.getTotalPages());
+    }
+
+    private TryonStatusResponse toStatusResponse(TryonRequest tryonRequest) {
+        UUID requestId = tryonRequest.getId();
+        int totalSteps = (int) tryonRequestItemRepository.countByTryonRequestId(requestId);
+        int completedSteps = (int) tryonRequestItemRepository.countByTryonRequestIdAndStatus(
+                requestId, TryonRequestItemStatus.COMPLETE);
+
+        UUID currentProductId = null;
+        if (tryonRequest.getStatus() == TryonRequestStatus.PROCESSING) {
+            currentProductId = tryonRequestItemRepository
+                    .findFirstByTryonRequestIdAndStatusOrderBySequenceOrderAsc(requestId, TryonRequestItemStatus.PENDING)
+                    .map(item -> item.getProduct().getId())
+                    .orElse(null);
         }
 
-        return new TryonStatusResponse(
-                tryonRequest.getId(), tryonRequest.getStatus(), resultImageUrl, tryonRequest.getErrorMessage());
+        return new TryonStatusResponse(requestId, tryonRequest.getStatus(), resultImageUrl(tryonRequest),
+                tryonRequest.getErrorMessage(), totalSteps, completedSteps, currentProductId);
+    }
+
+    private TryonSummaryResponse toSummaryResponse(TryonRequest tryonRequest) {
+        UUID outfitId = tryonRequest.getOutfit() != null ? tryonRequest.getOutfit().getId() : null;
+        return new TryonSummaryResponse(tryonRequest.getId(), outfitId, tryonRequest.getStatus(),
+                resultImageUrl(tryonRequest), tryonRequest.getCreatedAt(), tryonRequest.getCompletedAt());
+    }
+
+    private String resultImageUrl(TryonRequest tryonRequest) {
+        if (tryonRequest.getStatus() != TryonRequestStatus.COMPLETE) {
+            return null;
+        }
+        return storageService
+                .generateDownloadUrl(tryonRequest.getResultImageStorageKey(), StorageService.DEFAULT_TTL)
+                .toString();
+    }
+
+    private Optional<TryonRequest> findLiveInFlight(UUID userId, UUID outfitId) {
+        Optional<TryonRequest> inFlight = tryonRequestRepository
+                .findFirstByUserIdAndOutfitIdAndStatusInOrderByCreatedAtDesc(userId, outfitId, IN_FLIGHT_STATUSES);
+        if (inFlight.isPresent() && isStale(inFlight.get())) {
+            TryonRequest existing = inFlight.get();
+            log.warn("Tryon lookup for user {} outfit {} ignored abandoned in-flight request {} last updated at {}",
+                    userId, outfitId, existing.getId(), existing.getUpdatedAt());
+            return Optional.empty();
+        }
+        return inFlight;
     }
 
     private boolean isStale(TryonRequest tryonRequest) {

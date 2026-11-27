@@ -24,8 +24,10 @@ public class SlotEditTargetResolver {
     private final OutfitShapeValidator shapeValidator;
 
     public SlotEditTarget forItem(UUID outfitId, UUID itemId) {
-        List<OutfitItem> items = outfitItemQueryService.findItems(outfitId);
+        return forItem(outfitId, outfitItemQueryService.findItems(outfitId), itemId);
+    }
 
+    public SlotEditTarget forItem(UUID outfitId, List<OutfitItem> items, UUID itemId) {
         OutfitItem targetItem = items.stream()
                 .filter(item -> item.getId().equals(itemId))
                 .findFirst()
@@ -43,13 +45,16 @@ public class SlotEditTargetResolver {
     }
 
     public SlotEditTarget forEmptySlot(UUID outfitId, GarmentRole role) {
-        if (!shapeValidator.isOptional(role)) {
-            throw new BadRequestException("Only an optional slot " + shapeValidator.optionalRoles()
-                    + " can be filled by adding, got " + role);
-        }
+        requireOptional(role);
+        return emptySlotTarget(outfitId, outfitItemQueryService.findItems(outfitId), role);
+    }
 
-        List<OutfitItem> items = outfitItemQueryService.findItems(outfitId);
+    public SlotEditTarget forEmptySlot(UUID outfitId, List<OutfitItem> items, GarmentRole role) {
+        requireOptional(role);
+        return emptySlotTarget(outfitId, items, role);
+    }
 
+    private SlotEditTarget emptySlotTarget(UUID outfitId, List<OutfitItem> items, GarmentRole role) {
         if (items.stream().anyMatch(item -> item.getSlot() == role)) {
             throw new ConflictException("Outfit " + outfitId + " already has an item in slot " + role + "; swap it instead");
         }
@@ -59,6 +64,13 @@ public class SlotEditTargetResolver {
 
         return new SlotEditTarget(outfitId, role, null, otherProducts,
                 genderFilterResolver.compatibleGenders(coreGender));
+    }
+
+    private void requireOptional(GarmentRole role) {
+        if (!shapeValidator.isOptional(role)) {
+            throw new BadRequestException("Only an optional slot " + shapeValidator.optionalRoles()
+                    + " can be filled by adding, got " + role);
+        }
     }
 
     private Optional<Product> findCoreProduct(List<OutfitItem> items) {

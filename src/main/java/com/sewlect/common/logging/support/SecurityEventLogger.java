@@ -43,6 +43,10 @@ public class SecurityEventLogger {
         log.warn("event=password_change outcome=failure userId={}", userId);
     }
 
+    public void accountDeleted(UUID userId) {
+        log.info("event=account_deletion outcome=success userId={}", userId);
+    }
+
     public void refreshTokenReuseDetected(UUID userId, int revokedTokenCount) {
         log.warn("event=token_reuse_detected outcome=all_tokens_revoked userId={} revokedTokens={}",
                 userId, revokedTokenCount);

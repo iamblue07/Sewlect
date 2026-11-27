@@ -2,6 +2,7 @@ package com.sewlect.outfit.controller;
 
 import com.sewlect.outfit.service.GarmentAlternativesService;
 import com.sewlect.outfit.service.OutfitEditService;
+import com.sewlect.outfit.service.OutfitRailsService;
 import com.sewlect.outfit.support.SlotEditTargetResolver;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,9 @@ class OutfitEditControllerTest {
 
     @MockitoBean
     private OutfitEditService outfitEditService;
+
+    @MockitoBean
+    private OutfitRailsService outfitRailsService;
 
     @Test
     void swap_missingProductIdField_returns400AndNeverInvokesService() throws Exception {

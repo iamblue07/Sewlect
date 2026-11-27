@@ -17,6 +17,7 @@ public interface UserBodyPhotoRepository extends JpaRepository<UserBodyPhoto, UU
 
     Optional<UserBodyPhoto> findByUserIdAndPhotoType(UUID userId, PhotoType photoType);
     List<UserBodyPhoto> findAllByUserId(UUID userId);
+    boolean existsByUserIdAndPhotoType(UUID userId, PhotoType photoType);
 
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)

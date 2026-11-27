@@ -16,6 +16,7 @@ import com.sewlect.tryon.dto.TryonStatusResponse;
 import com.sewlect.tryon.entity.TryonRequest;
 import com.sewlect.tryon.enums.TryonRequestStatus;
 import com.sewlect.tryon.properties.TryonProperties;
+import com.sewlect.tryon.repository.TryonRequestItemRepository;
 import com.sewlect.tryon.repository.TryonRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,8 @@ class TryonRequestServiceTest {
     @Mock
     private TryonRequestRepository tryonRequestRepository;
     @Mock
+    private TryonRequestItemRepository tryonRequestItemRepository;
+    @Mock
     private UserReferenceQueryService userReferenceQueryService;
     @Mock
     private PhotoService photoService;
@@ -91,7 +94,7 @@ class TryonRequestServiceTest {
         properties = new TryonProperties(20, 1, 2000, 3000, 180000, 900000, STALE_THRESHOLD_MS, 300000);
         service = new TryonRequestService(
                 outfitItemQueryService, inMemoryRateLimiter, tryonPersistenceService, tryonRequestRepository,
-                userReferenceQueryService, photoService, storageService, properties,
+                tryonRequestItemRepository, userReferenceQueryService, photoService, storageService, properties,
                 Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC), tryonJobExecutor, tryonExecutor);
 
         userId = UUID.randomUUID();

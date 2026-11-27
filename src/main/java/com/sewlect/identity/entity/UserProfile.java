@@ -29,6 +29,8 @@ public class UserProfile {
     @JoinColumn(name = "user_id")
     private User user;
 
+    private String displayName;
+
     private LocalDate birthDate;
 
     @Enumerated(EnumType.STRING)

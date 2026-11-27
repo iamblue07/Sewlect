@@ -24,12 +24,14 @@ Every check the API makes, the limits it enforces, and the status code you get w
 - **Password:** at least 8 characters and at most 72 bytes (BCrypt's limit; accented letters and symbols can take 2–4 bytes each).
 - **Changing the password** needs the current one, and the new one must be different. It signs out every other device. Access tokens already issued elsewhere keep working until they expire, at most 15 minutes.
 - **Refresh tokens** can each be used once. Presenting a used token again is treated as theft: every session of that user is revoked. Two refreshes of the same token at the same moment count as reuse too, so a client should never refresh in parallel.
+- **Deleting the account** needs the password; a wrong one is `400`. It shares the password-change attempt limit. Everything the user owns is deleted, including stored body photos and try-on images; shared outfits stay. Access tokens already issued keep working until they expire, at most 15 minutes.
 - **Access tokens** are HS256 JWTs valid for 15 minutes, with issuer `https://sewlect.local` and audience `sewlect-api`.
 
 ## Profile
 
 | Field | Rule |
 |---|---|
+| `displayName` | Leading and trailing spaces are removed, then 1 to 40 characters. Can be changed but not cleared |
 | `birthDate` | In the past |
 | `sex` | `MALE`, `FEMALE` or `OTHER`. Can be set once; sending a different value later is `400`, sending the same value is ignored |
 | `heightCm` | Above 0, at most 300 |
@@ -70,6 +72,7 @@ Fields left out of `PUT /users/me/profile` are not changed.
 | | The slot is empty | `409`; swap instead |
 
 - **Remaining budget for a slot:** the user's budget plus 10%, minus what the rest of the outfit costs, never below 0.
+- **Rails:** `GET /outfits/{outfitId}/rails` returns at most 8 alternatives per rail, built with the same rules as the alternatives endpoints.
 - **Alternatives:** at most 20, ranked by how well they fit the rest of the outfit. For an occupied slot they share the current item's article type; for an empty slot they can be any product of that role.
 
 ## Feed
@@ -88,7 +91,7 @@ Fields left out of `PUT /users/me/profile` are not changed.
 
 ## Pagination
 
-For `/outfits/saved` and `/stylist/conversations`:
+For `/outfits/saved`, `/outfits/liked`, `/tryon` and `/stylist/conversations`:
 
 - `page` below 0 is treated as 0.
 - `size` below 1 becomes 20, and above 100 becomes 100.
@@ -143,6 +146,7 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 - **Retries and timeouts:** each garment is retried once on a temporary error. A single step stops after 3 minutes, and the whole job after 15 minutes.
 - **Stuck jobs:** a job with no progress for 20 minutes is marked `FAILED`.
 - **Ownership:** you can only see your own try-ons; another user's is `404`.
+- **History** (`GET /tryon`) lists finished (`COMPLETE`) try-ons only. **Latest** (`GET /tryon/latest`) returns the render in progress, else the newest finished one newer than the current front photo, else `404`; it never starts a render or counts against the rate limit.
 
 ## Rate limits
 
@@ -151,7 +155,7 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 | Register, login, refresh | 20 per 15 minutes | IP address |
 | Login | 10 per 15 minutes | Email address |
 | Public outfit view | 60 per minute | IP address |
-| Password change | 5 per 15 minutes | User |
+| Password change and account deletion (shared) | 5 per 15 minutes | User |
 | Prompt search and stylist confirm (shared) | 200 per hour | User (`ADMIN`: unlimited) |
 | Refine | 200 per hour | User (`ADMIN`: unlimited) |
 | Feed reset | 20 per hour | User |

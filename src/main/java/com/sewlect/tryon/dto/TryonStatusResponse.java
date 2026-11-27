@@ -8,6 +8,9 @@ public record TryonStatusResponse(
         UUID id,
         TryonRequestStatus status,
         String resultImageUrl,
-        String errorMessage
+        String errorMessage,
+        int totalSteps,
+        int completedSteps,
+        UUID currentProductId
 ) {
 }

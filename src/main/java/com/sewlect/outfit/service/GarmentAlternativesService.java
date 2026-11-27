@@ -29,12 +29,17 @@ public class GarmentAlternativesService {
 
     public List<AlternativeCandidateResponse> listAlternatives(SlotEditTarget target, UUID userId) {
         BigDecimal priceCeiling = slotPriceCeilingResolver.resolve(target, userId);
-        Vector reference = Vector.of(EmbeddingVectorCentroid.compute(target.otherEmbeddings()));
-        return alternativeCandidateRanker.rank(target.otherProducts(), findCandidates(target, priceCeiling, reference));
+        return listAlternatives(target, priceCeiling, swapProperties.alternativeLimit());
     }
 
-    private List<Product> findCandidates(SlotEditTarget target, BigDecimal priceCeiling, Vector reference) {
-        int limit = swapProperties.alternativeLimit();
+    public List<AlternativeCandidateResponse> listAlternatives(SlotEditTarget target, BigDecimal priceCeiling,
+                                                               int limit) {
+        Vector reference = Vector.of(EmbeddingVectorCentroid.compute(target.otherEmbeddings()));
+        return alternativeCandidateRanker.rank(target.otherProducts(),
+                findCandidates(target, priceCeiling, reference, limit));
+    }
+
+    private List<Product> findCandidates(SlotEditTarget target, BigDecimal priceCeiling, Vector reference, int limit) {
         if (target.hasCurrent()) {
             Product current = target.currentProduct();
             return productSearchService.findNearestOfArticleType(

@@ -12,6 +12,7 @@ import com.sewlect.outfit.dto.AlternativeCandidateResponse;
 import com.sewlect.outfit.dto.OutfitResponse;
 import com.sewlect.outfit.service.GarmentAlternativesService;
 import com.sewlect.outfit.service.OutfitEditService;
+import com.sewlect.outfit.service.OutfitRailsService;
 import com.sewlect.outfit.support.SlotEditTargetResolver;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,9 @@ class OutfitEditControllerSecurityTest {
 
     @MockitoBean
     private OutfitEditService outfitEditService;
+
+    @MockitoBean
+    private OutfitRailsService outfitRailsService;
 
     @Test
     void listAlternatives_missingAuthorizationHeader_returns401() throws Exception {

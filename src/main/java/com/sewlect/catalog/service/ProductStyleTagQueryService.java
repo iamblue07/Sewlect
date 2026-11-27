@@ -1,6 +1,7 @@
 package com.sewlect.catalog.service;
 
 import com.sewlect.catalog.repository.ProductStyleTagRepository;
+import com.sewlect.common.taxonomy.entity.StyleTag;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +21,10 @@ public class ProductStyleTagQueryService {
 
     public List<UUID> findProductIdsByStyleTagIds(Collection<UUID> styleTagIds) {
         return productStyleTagRepository.findDistinctProductIdByStyleTagIdIn(styleTagIds);
+    }
+
+    public List<StyleTag> findStyleTagsForProduct(UUID productId) {
+        return productStyleTagRepository.findStyleTagsByProductId(productId);
     }
 
     public Map<UUID, Set<UUID>> findStyleTagIdsForProducts(Collection<UUID> productIds) {

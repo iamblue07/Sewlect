@@ -8,12 +8,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface TryonRequestItemRepository extends JpaRepository<TryonRequestItem, UUID> {
 
     @Query("SELECT i FROM TryonRequestItem i JOIN FETCH i.product WHERE i.tryonRequest.id = :tryonRequestId ORDER BY i.sequenceOrder")
     List<TryonRequestItem> findByTryonRequestIdOrderBySequenceOrder(@Param("tryonRequestId") UUID tryonRequestId);
+
+    long countByTryonRequestId(UUID tryonRequestId);
+
+    long countByTryonRequestIdAndStatus(UUID tryonRequestId, TryonRequestItemStatus status);
+
+    Optional<TryonRequestItem> findFirstByTryonRequestIdAndStatusOrderBySequenceOrderAsc(
+            UUID tryonRequestId, TryonRequestItemStatus status);
 
     @Modifying(clearAutomatically = true)
     @Query("UPDATE TryonRequestItem i SET i.status = :target WHERE i.id = :id AND i.status = :expected")

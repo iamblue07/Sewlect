@@ -46,7 +46,7 @@ class ProfileControllerSecurityTest {
     @Test
     void getProfile_validToken_returns200WithMappedBody() throws Exception {
         UserProfileResponse mockResponse = new UserProfileResponse(
-                LocalDate.of(1998, 4, 12), Sex.FEMALE, BigDecimal.valueOf(170), BigDecimal.valueOf(62),
+                null, LocalDate.of(1998, 4, 12), Sex.FEMALE, BigDecimal.valueOf(170), BigDecimal.valueOf(62),
                 BigDecimal.valueOf(24.5), BigDecimal.valueOf(150), "RON",
                 List.of(new StyleTagResponse(UUID.randomUUID(), "minimalist")));
         when(profileService.getProfile(any())).thenReturn(mockResponse);

@@ -105,7 +105,7 @@ class ProfileServiceTest {
                 .build();
 
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, BigDecimal.valueOf(175), null, null, null, "EUR");
+                null, null, null, BigDecimal.valueOf(175), null, null, null, "EUR");
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -139,7 +139,7 @@ class ProfileServiceTest {
                 .build();
 
         UserProfileUpdateRequest request =
-                new UserProfileUpdateRequest(null, null, null, null, null, null, null);
+                new UserProfileUpdateRequest(null, null, null, null, null, null, null, null);
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -276,7 +276,7 @@ class ProfileServiceTest {
         UUID userId = UUID.randomUUID();
         UserProfile profile = UserProfile.builder().userId(userId).build();
         UserProfileUpdateRequest request =
-                new UserProfileUpdateRequest(null, null, BigDecimal.valueOf(180), null, null, null, null);
+                new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(180), null, null, null, null);
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -330,7 +330,7 @@ class ProfileServiceTest {
                 .averageBudgetPerOutfit(BigDecimal.valueOf(150)).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, Sex.MALE, null, null, null, BigDecimal.valueOf(90), null);
+                null, null, Sex.MALE, null, null, null, BigDecimal.valueOf(90), null);
 
         assertThatThrownBy(() -> profileService.updateProfile(userId, request))
                 .isInstanceOf(BadRequestException.class);
@@ -346,7 +346,7 @@ class ProfileServiceTest {
                 .averageBudgetPerOutfit(BigDecimal.valueOf(150)).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, Sex.FEMALE, null, null, null, BigDecimal.valueOf(90), null);
+                null, null, Sex.FEMALE, null, null, null, BigDecimal.valueOf(90), null);
 
         UserProfileResponse response = profileService.updateProfile(userId, request);
 
@@ -361,7 +361,7 @@ class ProfileServiceTest {
         UserProfile profile = UserProfile.builder().userId(userId).sex(Sex.MALE).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, null, null, null, BigDecimal.valueOf(120), null);
+                null, null, null, null, null, null, BigDecimal.valueOf(120), null);
 
         UserProfileResponse response = profileService.updateProfile(userId, request);
 
@@ -369,6 +369,6 @@ class ProfileServiceTest {
     }
 
     private UserProfileUpdateRequest sexOnly(Sex sex) {
-        return new UserProfileUpdateRequest(null, sex, null, null, null, null, null);
+        return new UserProfileUpdateRequest(null, null, sex, null, null, null, null, null);
     }
 }

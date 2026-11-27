@@ -3,10 +3,12 @@ package com.sewlect.outfit.controller;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.outfit.dto.AlternativeCandidateResponse;
+import com.sewlect.outfit.dto.OutfitRailsResponse;
 import com.sewlect.outfit.dto.OutfitResponse;
 import com.sewlect.outfit.dto.ProductSelectionRequest;
 import com.sewlect.outfit.service.GarmentAlternativesService;
 import com.sewlect.outfit.service.OutfitEditService;
+import com.sewlect.outfit.service.OutfitRailsService;
 import com.sewlect.outfit.support.SlotEditTargetResolver;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,6 +36,18 @@ public class OutfitEditController {
     private final SlotEditTargetResolver slotEditTargetResolver;
     private final GarmentAlternativesService garmentAlternativesService;
     private final OutfitEditService outfitEditService;
+    private final OutfitRailsService outfitRailsService;
+
+    @Operation(summary = "List every garment rail of an outfit in head-to-toe order with its top alternatives, including empty optional OUTERWEAR and ACCESSORY rails; nothing is persisted",
+            description = "Each rail carries at most the configured number of alternatives, ranked by projected score; "
+                    + "the per-item and per-slot alternatives endpoints return the longer list")
+    @StandardApiErrors
+    @GetMapping("/rails")
+    public ResponseEntity<OutfitRailsResponse> listRails(@AuthenticationPrincipal Jwt jwt,
+                                                         @PathVariable UUID outfitId) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        return ResponseEntity.ok(outfitRailsService.getRails(outfitId, userId));
+    }
 
     @Operation(summary = "List the most outfit-compatible alternatives of the same article type for one garment, ranked by projected score; nothing is persisted")
     @StandardApiErrors

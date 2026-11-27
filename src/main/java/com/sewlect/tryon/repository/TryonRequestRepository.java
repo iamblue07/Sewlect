@@ -2,6 +2,8 @@ package com.sewlect.tryon.repository;
 
 import com.sewlect.tryon.entity.TryonRequest;
 import com.sewlect.tryon.enums.TryonRequestStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +22,11 @@ public interface TryonRequestRepository extends JpaRepository<TryonRequest, UUID
 
     Optional<TryonRequest> findFirstByUserIdAndOutfitIdAndStatusOrderByCompletedAtDesc(
             UUID userId, UUID outfitId, TryonRequestStatus status);
+
+    Page<TryonRequest> findByUserIdAndStatusInOrderByCreatedAtDesc(
+            UUID userId, Collection<TryonRequestStatus> statuses, Pageable pageable);
+
+    List<ResultImageStorageKey> findByUserIdAndResultImageStorageKeyIsNotNull(UUID userId);
 
     List<TryonRequest> findByStatusInAndUpdatedAtBefore(
             Collection<TryonRequestStatus> statuses, LocalDateTime cutoff);
@@ -61,4 +68,8 @@ public interface TryonRequestRepository extends JpaRepository<TryonRequest, UUID
             @Param("target") TryonRequestStatus target,
             @Param("errorMessage") String errorMessage,
             @Param("now") LocalDateTime now);
+
+    interface ResultImageStorageKey {
+        String getResultImageStorageKey();
+    }
 }

@@ -8,6 +8,7 @@ import java.util.List;
 
 public record UserProfileResponse(
 
+        String displayName,
         LocalDate birthDate,
         Sex sex,
         BigDecimal heightCm,

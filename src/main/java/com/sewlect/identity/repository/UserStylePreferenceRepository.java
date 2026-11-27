@@ -14,6 +14,8 @@ public interface UserStylePreferenceRepository extends JpaRepository<UserStylePr
 
     List<UserStylePreference> findAllByUserId(UUID userId);
 
+    boolean existsByUserId(UUID userId);
+
     @Query("SELECT t.name FROM UserStylePreference p JOIN p.styleTag t WHERE p.user.id = :userId ORDER BY t.name")
     List<String> findStyleTagNamesByUserId(@Param("userId") UUID userId);
 

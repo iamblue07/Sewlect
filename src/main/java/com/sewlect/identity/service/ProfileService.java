@@ -39,6 +39,9 @@ public class ProfileService {
     public UserProfileResponse updateProfile(UUID userId, UserProfileUpdateRequest request) {
         UserProfile profile = loadProfile(userId);
 
+        if (request.displayName() != null) {
+            profile.setDisplayName(request.displayName());
+        }
         if (request.birthDate() != null) {
             profile.setBirthDate(request.birthDate());
         }
@@ -122,6 +125,7 @@ public class ProfileService {
 
     private UserProfileResponse toResponse(UserProfile profile, List<StyleTagResponse> styleTags) {
         return new UserProfileResponse(
+                profile.getDisplayName(),
                 profile.getBirthDate(),
                 profile.getSex(),
                 profile.getHeightCm(),

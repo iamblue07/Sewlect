@@ -9,6 +9,7 @@ The interactive reference is at `/swagger-ui.html` when the app is running, and 
 - **Authentication:** send `Authorization: Bearer <accessToken>`. Only register, login, refresh and `/public/**` work without a token. Endpoints under `/admin/**` need the `ADMIN` role.
 - **Tokens:** access tokens last 15 minutes; refresh tokens last 7 days and can be used once. Each refresh returns a new pair.
 - **Ids** are UUIDs. **Money** is a number in EUR. **Scores** are numbers between 0 and 1.
+- **Product images** are the catalog's own external URLs, always returned over `https://`.
 - **Timestamps** in response bodies are ISO-8601 local date-times in UTC, e.g. `2026-11-10T15:14:31.933373`.
 - **Correlation id:** every response has an `X-Correlation-Id` header. Send your own in the request to have it reused.
 
@@ -50,7 +51,7 @@ Every error has the same shape:
       "itemId": "102d7f6e-29aa-4a47-8c87-acb9b28c5cc2",
       "productId": "2843ca70-421d-4e19-ae27-9ebb83821426",
       "productDisplayName": "Mineral Women Turquoise Blue Top",
-      "imageUrl": "http://assets.myntassets.com/v1/images/style/properties/....jpg",
+      "imageUrl": "https://assets.myntassets.com/v1/images/style/properties/....jpg",
       "basePrice": 25.0,
       "slot": "TOP",
       "removable": false
@@ -68,7 +69,7 @@ Every error has the same shape:
 {
   "productId": "7635ee07-a092-46ae-a273-35db5ef63d91",
   "productDisplayName": "Jealous 21 Women Navy Blue Top",
-  "imageUrl": "http://...",
+  "imageUrl": "https://...",
   "basePrice": 30.0,
   "projectedBreakdown": { "colorScore": 1.0, "layeringScore": 1.0, "structuredScore": 1.0, "embeddingScore": 0.80, "finalScore": 0.84 }
 }
@@ -110,6 +111,27 @@ Response `204`. Revokes that refresh token.
 
 ## Account and profile
 
+### `GET /users/me`
+Response `200`: who the caller is, and how far onboarding has got, so an app can choose between onboarding and the feed at launch.
+
+```json
+{
+  "id": "6f1c1c1e-2b0e-4a43-9d53-0b8f3a3c2f10",
+  "email": "jane@example.com",
+  "role": "USER",
+  "displayName": "Jane",
+  "createdAt": "2026-11-10T13:02:44.118204",
+  "onboarding": { "profileComplete": true, "stylesChosen": true, "frontPhotoUploaded": false }
+}
+```
+
+`profileComplete` is true once `sex` is set (an empty budget is a valid "no limit" choice, so budget doesn't count). `stylesChosen` is true once at least one style tag is chosen. `frontPhotoUploaded` is true once a `FRONT` photo is confirmed. `displayName` is `null` until set.
+
+### `DELETE /users/me`
+Request: `{ "password": "..." }`
+
+Response `204`. Permanently deletes the account and everything it owns: profile, photos, style preferences, sessions, feed, likes and saves, try-ons, stylist chats and prompt-search history. The body photos and try-on images are removed from storage too. Outfits are shared, so they stay. A wrong password is `400`, not `401`.
+
 ### `POST /users/me/password`
 Request: `{ "currentPassword": "...", "newPassword": "..." }`
 
@@ -120,6 +142,7 @@ Response `200`:
 
 ```json
 {
+  "displayName": "Jane",
   "birthDate": "1995-05-05",
   "sex": "FEMALE",
   "heightCm": 168,
@@ -132,7 +155,7 @@ Response `200`:
 ```
 
 ### `PUT /users/me/profile`
-Partial update: fields you leave out stay as they are. Body: any of `birthDate`, `sex` (`MALE`, `FEMALE`, `OTHER`), `heightCm`, `weightKg`, `footLengthCm`, `averageBudgetPerOutfit`, `currency`.
+Partial update: fields you leave out stay as they are. Body: any of `displayName`, `birthDate`, `sex` (`MALE`, `FEMALE`, `OTHER`), `heightCm`, `weightKg`, `footLengthCm`, `averageBudgetPerOutfit`, `currency`.
 
 Response `200`: the updated profile, same shape as `GET`.
 
@@ -191,6 +214,37 @@ Response `200`:
 ### `POST /feed/reset`
 Discards the outfits the user hasn't seen yet, for example after changing budget or style; the next `GET /feed` builds a new batch. Response `204`.
 
+## Products
+
+### `GET /products/{productId}`
+Response `200`: one product with everything the catalog knows about it. `404` for an unknown id.
+
+```json
+{
+  "productId": "2843ca70-421d-4e19-ae27-9ebb83821426",
+  "productDisplayName": "Mineral Women Turquoise Blue Top",
+  "imageUrl": "https://assets.myntassets.com/v1/images/style/properties/....jpg",
+  "basePrice": 25.0,
+  "currency": "EUR",
+  "garmentRole": "TOP",
+  "articleType": "Tops",
+  "gender": "Women",
+  "baseColour": "Turquoise Blue",
+  "primaryColor": "turquoise",
+  "secondaryColor": null,
+  "fit": "regular",
+  "silhouette": "straight",
+  "pattern": "solid",
+  "materialGuess": "cotton",
+  "formality": "casual",
+  "occasion": "everyday",
+  "season": "Summer",
+  "usage": "Casual",
+  "description": "A relaxed turquoise cotton top...",
+  "styleTags": [ { "id": "f8958d26-379e-474e-897b-62eac3ba20bc", "name": "casual" } ]
+}
+```
+
 ## Outfits
 
 ### `GET /outfits/{outfitId}`
@@ -229,6 +283,35 @@ The same as the previous endpoint, for an empty `OUTERWEAR` or `ACCESSORY` slot.
 
 Edits never change an outfit; each one returns a new (or existing identical) outfit with its own `outfitId`.
 
+### `GET /outfits/{outfitId}/rails`
+Everything an outfit page needs in one call: one rail per garment, head to toe, each with its best alternatives. Empty `OUTERWEAR` and `ACCESSORY` slots get a rail too, with `current` and `itemId` set to `null`.
+
+Response `200`:
+
+```json
+{
+  "outfitId": "...",
+  "rails": [
+    {
+      "role": "OUTERWEAR",
+      "itemId": null,
+      "current": null,
+      "removable": false,
+      "alternatives": [ /* alternatives */ ]
+    },
+    {
+      "role": "TOP",
+      "itemId": "102d7f6e-29aa-4a47-8c87-acb9b28c5cc2",
+      "current": { "itemId": "...", "productId": "...", "productDisplayName": "...", "imageUrl": "...", "basePrice": 25.0, "slot": "TOP", "removable": false },
+      "removable": false,
+      "alternatives": [ /* alternatives */ ]
+    }
+  ]
+}
+```
+
+Rails come in the order `OUTERWEAR`, `TOP` or `FULL_BODY`, `BOTTOM`, `FOOTWEAR`, `ACCESSORY`. Each has up to 8 alternatives, ranked the same way as the endpoints below; use those for the longer list.
+
 ### `GET /outfits/{outfitId}/items/{itemId}/alternatives`
 Response `200`: up to 20 alternatives of the same article type, ranked by how well they fit the rest of the outfit.
 
@@ -263,6 +346,9 @@ Response `200`:
 ```
 
 Most recently saved first. `size` is capped at 100.
+
+### `GET /outfits/liked?page=0&size=20`
+The same shape as `/outfits/saved`, for liked outfits, most recently liked first.
 
 ### `GET /outfits/interactions/mine?type=LIKE`
 `type` is `LIKE` or `SAVE`. Response `200`: every outfit id the user has liked or saved, as a JSON array of UUIDs, so an app can show heart and bookmark state.
@@ -366,19 +452,58 @@ Response `204`. `409` while its search is running.
 
 ## Virtual try-on
 
+**Try-on status** (`TryonStatusResponse`):
+
+```json
+{
+  "id": "...",
+  "status": "PROCESSING",
+  "resultImageUrl": null,
+  "errorMessage": null,
+  "totalSteps": 4,
+  "completedSteps": 1,
+  "currentProductId": "7635ee07-a092-46ae-a273-35db5ef63d91"
+}
+```
+
+`totalSteps` is the number of garments being rendered and `completedSteps` how many are done. While `PROCESSING`, `currentProductId` is the garment being fitted now; otherwise it is `null`.
+
 ### `POST /tryon`
 Request: `{ "outfitId": "..." }`. The user needs a front body photo; without one the job ends `FAILED`.
 
-Response `202`:
-
-```json
-{ "id": "...", "status": "PENDING", "resultImageUrl": null, "errorMessage": null }
-```
+Response `202`: a try-on status, starting at `PENDING`.
 
 If the same outfit is already rendering, or was rendered after your current front photo was uploaded, you get that request back instead of a new render.
 
 ### `GET /tryon/{requestId}`
-Response `200`: the same shape. `status` goes `PENDING` → `PROCESSING` → `COMPLETE` or `FAILED`. On `COMPLETE`, `resultImageUrl` is a download link valid for 15 minutes; on `FAILED`, `errorMessage` says why.
+Response `200`: a try-on status. `status` goes `PENDING` → `PROCESSING` → `COMPLETE` or `FAILED`. On `COMPLETE`, `resultImageUrl` is a download link valid for 15 minutes; on `FAILED`, `errorMessage` says why.
+
+### `GET /tryon/latest?outfitId=<outfitId>`
+Response `200`: the try-on to show for an outfit without starting one: the render in progress if there is one, otherwise the newest finished render that is still valid for your current front photo. `404` if there is neither. Unlike `POST /tryon`, this never counts against the rate limit.
+
+### `GET /tryon?page=0&size=20`
+Response `200`: your finished try-ons, newest first.
+
+```json
+{
+  "items": [
+    {
+      "id": "...",
+      "outfitId": "...",
+      "status": "COMPLETE",
+      "resultImageUrl": "https://...",
+      "createdAt": "2026-11-10T14:02:10.551203",
+      "completedAt": "2026-11-10T14:05:47.120394"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
+Each `resultImageUrl` is a fresh download link valid for 15 minutes. `size` is capped at 100.
 
 ## Admin
 

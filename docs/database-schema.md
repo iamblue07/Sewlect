@@ -55,6 +55,7 @@ erDiagram
     }
     user_profiles {
         uuid user_id PK,FK
+        text display_name
         date birth_date
         text sex
         numeric height_cm
@@ -273,6 +274,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | Column | Type | Notes |
 |---|---|---|
 | `user_id` | uuid | Primary key; references `users`, deleted with the user |
+| `display_name` | text | *nullable*; 1–40 characters after trimming |
 | `birth_date` | date | *nullable* |
 | `sex` | text | *nullable*; `MALE`, `FEMALE` or `OTHER`; can be set once |
 | `height_cm` | numeric(5,2) | *nullable* |
@@ -323,7 +325,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `gender` | text | *nullable*; `Men`, `Women`, `Boys`, `Girls` or `Unisex` |
 | `master_category`, `sub_category`, `article_type` | text | *nullable*; from the dataset |
 | `garment_role` | text | *nullable*; `TOP`, `BOTTOM`, `FULL_BODY`, `FOOTWEAR`, `OUTERWEAR` or `ACCESSORY`, derived from `article_type` |
-| `base_colour`, `season`, `usage`, `product_display_name`, `image_url` | text | *nullable*; from the dataset |
+| `base_colour`, `season`, `usage`, `product_display_name`, `image_url` | text | *nullable*; from the dataset. `image_url` is stored as the dataset has it (`http://`) and upgraded to `https://` when read |
 | `year` | integer | *nullable* |
 | `fit`, `silhouette`, `pattern`, `material_guess`, `formality`, `occasion`, `primary_color`, `secondary_color`, `layering_role`, `description` | text | *nullable*; from enrichment |
 | `text_embedding` | vector(2000) | *nullable*; embedding of `description` |
@@ -461,7 +463,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 
 ### Commerce (not used yet)
 
-**`orders`**: `user_id` → `users`, `status` (`pending`, `paid`, `fulfilled` or `cancelled`), `total_amount` numeric(10,2), `currency`, timestamps.
+**`orders`**: `user_id` → `users` (not deleted with the user, so deleting an account that has orders would fail), `status` (`pending`, `paid`, `fulfilled` or `cancelled`), `total_amount` numeric(10,2), `currency`, timestamps.
 
 **`order_items`**: `order_id` → `orders` (deleted with it), `product_variant_id` → `product_variants`, *nullable* `outfit_id` → `outfits`, `quantity`, `unit_price_at_purchase` numeric(10,2).
 
@@ -528,3 +530,4 @@ Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lo
 | V18 | Stylist tables |
 | V19 | Stylist search index |
 | V20 | Single-search stylist summaries |
+| V21 | Display name on user profiles |
