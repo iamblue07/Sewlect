@@ -85,9 +85,9 @@ Every response has an `X-Correlation-Id` header. Include it when reporting a pro
 
 ## Documentation
 
-- [API reference](docs/api.md): every endpoint with request and response examples
-- [Rules and limits](docs/rules-and-limits.md): validation, business rules, rate limits and error codes
-- [Database schema](docs/database-schema.md): tables, relationships diagram, indexes and migrations
+- [API reference](../../docs/api.md): every endpoint with request and response examples
+- [Rules and limits](../../docs/rules-and-limits.md): validation, business rules, rate limits and error codes
+- [Database schema](../../docs/database-schema.md): tables, relationships diagram, indexes and migrations
 
 ## Project structure
 

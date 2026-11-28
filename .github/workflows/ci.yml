@@ -14,6 +14,9 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/Sewlect
     steps:
       - uses: actions/checkout@v7
 
@@ -22,6 +25,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          cache-dependency-path: Backend/Sewlect/pom.xml
 
       - run: ./mvnw -B verify
 
@@ -47,7 +51,7 @@ jobs:
 
       - uses: docker/build-push-action@v7
         with:
-          context: .
+          context: Backend/Sewlect
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |

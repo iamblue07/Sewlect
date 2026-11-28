@@ -1,36 +1,6 @@
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-.env.local
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-  seed/
-  *.pem
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
+# Internal context docs (not versioned)
+docs/context-docs/
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
-
-Claude outputs/
+# Personal course notes (not versioned)
+Notes After Each Chapter/
+Revised Notes/
