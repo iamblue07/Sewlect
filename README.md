@@ -38,7 +38,7 @@ Backend for Sewlect, an AI-powered outfit discovery and virtual try-on app (Mast
    ```bash
    docker compose --env-file .env.local up -d --build
    ```
-3. Optionally, load the product catalog: download `catalog.dump` from the [`catalog-seed-v1` release](https://github.com/iamblue07/Sewlect/releases/tag/catalog-seed-v1) into a `seed/` folder at the project root, then run:
+3. Optionally, load the product catalog: download `catalog.dump` from the [`catalog-seed-v1` release](https://github.com/iamblue07/Sewlect/releases/tag/catalog-seed-v1) into a `seed/` folder at the `Backend/Sewlect` root, then run:
    ```bash
    docker compose --env-file .env.local --profile seed up seed
    ```
