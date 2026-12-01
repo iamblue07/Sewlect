@@ -8,6 +8,7 @@ import com.sewlect.social.enums.InteractionType;
 import com.sewlect.social.properties.SocialProperties;
 import com.sewlect.social.service.OutfitInteractionService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -38,6 +39,7 @@ public class OutfitInteractionController {
 
     @Operation(summary = "Like an outfit; idempotent, liking an already-liked outfit is a no-op")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The outfit was liked")
     @PostMapping("/{outfitId}/like")
     public ResponseEntity<InteractionStateResponse> like(@AuthenticationPrincipal Jwt jwt,
                                                          @PathVariable UUID outfitId) {
@@ -47,6 +49,7 @@ public class OutfitInteractionController {
 
     @Operation(summary = "Remove a like; idempotent, unliking a not-liked outfit is a no-op")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The like was removed")
     @DeleteMapping("/{outfitId}/like")
     public ResponseEntity<InteractionStateResponse> unlike(@AuthenticationPrincipal Jwt jwt,
                                                            @PathVariable UUID outfitId) {
@@ -56,6 +59,7 @@ public class OutfitInteractionController {
 
     @Operation(summary = "Save an outfit; idempotent, saving an already-saved outfit is a no-op")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The outfit was saved")
     @PostMapping("/{outfitId}/save")
     public ResponseEntity<InteractionStateResponse> save(@AuthenticationPrincipal Jwt jwt,
                                                          @PathVariable UUID outfitId) {
@@ -65,6 +69,7 @@ public class OutfitInteractionController {
 
     @Operation(summary = "Remove a save; idempotent, unsaving a not-saved outfit is a no-op")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The save was removed")
     @DeleteMapping("/{outfitId}/save")
     public ResponseEntity<InteractionStateResponse> unsave(@AuthenticationPrincipal Jwt jwt,
                                                            @PathVariable UUID outfitId) {
@@ -74,6 +79,7 @@ public class OutfitInteractionController {
 
     @Operation(summary = "List the caller's saved outfits, most recently saved first; size is clamped to the configured maximum")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "A page of the caller's saved outfits")
     @GetMapping("/saved")
     public ResponseEntity<SavedOutfitsResponse> listSaved(@AuthenticationPrincipal Jwt jwt,
                                                           @RequestParam(defaultValue = "0") int page,
@@ -85,6 +91,7 @@ public class OutfitInteractionController {
 
     @Operation(summary = "List the caller's liked outfits, most recently liked first; size is clamped to the configured maximum")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "A page of the caller's liked outfits")
     @GetMapping("/liked")
     public ResponseEntity<SavedOutfitsResponse> listLiked(@AuthenticationPrincipal Jwt jwt,
                                                           @RequestParam(defaultValue = "0") int page,
@@ -97,6 +104,7 @@ public class OutfitInteractionController {
     @Operation(summary = "Get every outfit id the caller has liked or saved, so a client can reconcile heart and bookmark state locally. "
             + "Values are uppercase: LIKE, SAVE or SHARE. SHARE is accepted but nothing writes share rows yet, so it always returns an empty set")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "Ids of the outfits the caller liked or saved")
     @GetMapping("/interactions/mine")
     public ResponseEntity<Set<UUID>> listInteractedOutfitIds(@AuthenticationPrincipal Jwt jwt,
                                                              @RequestParam InteractionType type) {

@@ -7,7 +7,7 @@ PostgreSQL 18 with the [`pgvector`](https://github.com/pgvector/pgvector) extens
 - Every table has a `uuid` primary key called `id`, except `user_profiles`, which shares its key with `users`.
 - Enumerated values are stored as `text`; the allowed values are listed under [Enumerated values](#enumerated-values).
 - Most tables have `created_at` and a nullable `updated_at`. Child rows created together with their parent (`outfit_items`, `ai_prompt_query_outfits`, `tryon_request_items`, `stylist_searches`, `order_items`) and lookup tables have no timestamps.
-- Timestamps are `timestamp without time zone`, written in UTC.
+- Timestamps are `timestamp without time zone`, always written in UTC from the application clock, whatever time zone the server runs in.
 - Money is `numeric(10,2)` in EUR. Scores are `numeric(6,4)` between 0 and 1.
 
 ## Entity-relationship diagram

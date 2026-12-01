@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.net.URI;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -50,7 +51,7 @@ class PhotoServiceTest {
     private StorageService storageService;
 
     @Spy
-    private Clock clock = Clock.systemDefaultZone();
+    private Clock clock = Clock.systemUTC();
 
     @InjectMocks
     private PhotoService photoService;
@@ -68,7 +69,7 @@ class PhotoServiceTest {
 
         assertThat(response.uploadUrl()).isEqualTo(presignedUrl.toString());
         assertThat(response.expiresAt())
-                .isCloseTo(LocalDateTime.now().plus(StorageService.DEFAULT_TTL), within(5, ChronoUnit.SECONDS));
+                .isCloseTo(Instant.now().plus(StorageService.DEFAULT_TTL), within(5, ChronoUnit.SECONDS));
 
         verify(storageService).generateUploadUrl(expectedKey, "image/jpeg", StorageService.DEFAULT_TTL);
     }
@@ -194,7 +195,7 @@ class PhotoServiceTest {
 
         ArgumentCaptor<LocalDateTime> uploadedAt = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(userBodyPhotoRepository).recordUpload(eq(userId), eq(PhotoType.FRONT), eq(key), uploadedAt.capture());
-        assertThat(uploadedAt.getValue()).isCloseTo(LocalDateTime.now(), within(5, ChronoUnit.SECONDS));
+        assertThat(uploadedAt.getValue()).isCloseTo(LocalDateTime.now(clock), within(5, ChronoUnit.SECONDS));
     }
 
     @Test

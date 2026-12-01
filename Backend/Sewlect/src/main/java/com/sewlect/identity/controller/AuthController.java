@@ -8,6 +8,7 @@ import com.sewlect.identity.dto.RefreshRequest;
 import com.sewlect.identity.dto.RegisterRequest;
 import com.sewlect.identity.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -32,6 +33,7 @@ public class AuthController {
     @Operation(summary = "Register a new account and return the first access/refresh token pair")
     @SecurityRequirements
     @StandardApiErrors
+    @ApiResponse(responseCode = "201", description = "The account was created and signed in")
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         AuthResponse response = authService.register(request);
@@ -41,6 +43,7 @@ public class AuthController {
     @Operation(summary = "Exchange email and password for an access/refresh token pair")
     @SecurityRequirements
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The caller was signed in")
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
@@ -50,6 +53,7 @@ public class AuthController {
     @Operation(summary = "Rotate a refresh token into a new access/refresh pair; reusing a revoked token revokes every token for that user")
     @SecurityRequirements
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The refresh token was rotated")
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshRequest request) {
         AuthResponse response = authService.refresh(request);
@@ -58,6 +62,7 @@ public class AuthController {
 
     @Operation(summary = "Revoke the supplied refresh token")
     @StandardApiErrors
+    @ApiResponse(responseCode = "204", description = "The refresh token was revoked")
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody LogoutRequest request) {
         authService.logout(request);

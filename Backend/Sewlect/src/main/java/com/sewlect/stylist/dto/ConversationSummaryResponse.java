@@ -1,15 +1,16 @@
 package com.sewlect.stylist.dto;
 
 import com.sewlect.stylist.enums.ConversationStatus;
+import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 public record ConversationSummaryResponse(
         UUID conversationId,
-        String title,
+        @Nullable String title,
         ConversationStatus status,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        Instant createdAt,
+        Instant updatedAt
 ) {
 }

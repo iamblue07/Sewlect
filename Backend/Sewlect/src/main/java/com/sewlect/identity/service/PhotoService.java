@@ -1,5 +1,6 @@
 package com.sewlect.identity.service;
 
+import com.sewlect.common.time.util.UtcInstants;
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.common.storage.util.StorageKeys;
@@ -38,7 +39,7 @@ public class PhotoService {
         URI uploadUrl = storageService.generateUploadUrl(key, BODY_PHOTO_CONTENT_TYPE, StorageService.DEFAULT_TTL);
         LocalDateTime expiresAt = LocalDateTime.now(clock).plus(StorageService.DEFAULT_TTL);
 
-        return new PresignedUploadResponse(uploadUrl.toString(), expiresAt);
+        return new PresignedUploadResponse(uploadUrl.toString(), UtcInstants.fromUtc(expiresAt));
     }
 
     public UserPhotoResponse confirmUpload(UUID userId, PhotoType photoType) {

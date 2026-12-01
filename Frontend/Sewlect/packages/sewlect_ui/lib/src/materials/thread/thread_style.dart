@@ -1,0 +1,1 @@
+enum ThreadStyle { tag, spine }

@@ -1,0 +1,15 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sewlect/core/feedback/toast_tone.dart';
+import 'package:sewlect/core/l10n/localized_text.dart';
+
+part 'toast_request.freezed.dart';
+
+@freezed
+abstract class ToastRequest with _$ToastRequest {
+  const factory({
+    required int id,
+    required LocalizedText message,
+    required ToastTone tone,
+    String? correlationId,
+  }) = _ToastRequest;
+}

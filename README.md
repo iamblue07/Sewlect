@@ -1,10 +1,19 @@
 # Sewlect
 
-Backend for Sewlect, an AI-powered outfit discovery and virtual try-on app (Master's thesis project). It builds outfits from a real product catalog, matched to each user's profile and budget, and lets users try them on virtually. The Flutter frontend is not started yet.
+An AI-powered outfit discovery and virtual try-on app (Master's thesis project). It builds outfits from a real product catalog, matched to each user's profile and budget, and lets users try them on virtually.
+
+The repository holds both halves:
+
+| Path | What it is | State |
+|---|---|---|
+| [`Backend/Sewlect`](Backend/Sewlect) | Spring Boot API | complete apart from deployment |
+| [`Frontend/Sewlect`](Frontend/Sewlect/README.md) | Flutter mobile app (Android first, iOS later) | in progress: foundations, sign-in and onboarding done |
+| [`docs`](docs) | API reference, rules and limits, database schema | |
 
 ## Features
 
 - **Accounts and profiles:** registration and login with JWT, a display name, measurements, style preferences and budget, two body photos for try-on, onboarding state at launch, and account deletion.
+- **Onboarding (app):** a two-step flow. Step 1 collects the profile, the catalog (Women's, Men's or Everything; set once) and a full-body photo: the user's own, processed on the device with all metadata removed, or one of eight AI-generated default models. Step 2 picks styles and a budget per outfit.
 - **Personalized feed:** an infinite-scroll feed of outfit recommendations ranked for each user.
 - **Prompt search:** describe an outfit in plain text and get a batch of matching outfits, either for yourself or for someone else.
 - **Stylist chat:** an AI stylist asks clarifying questions, shows a summary of what it will search for, and runs the search once you confirm. Every message and reply is checked by a content-safety model.
@@ -14,6 +23,7 @@ Backend for Sewlect, an AI-powered outfit discovery and virtual try-on app (Mast
 
 ## Tech stack
 
+**Backend**
 - Java 25, Spring Boot 4.1, Maven (wrapper included)
 - PostgreSQL 18 with `pgvector`, Flyway migrations
 - Redis 8 for rate limiting, job coordination and caching (optional)
@@ -23,7 +33,14 @@ Backend for Sewlect, an AI-powered outfit discovery and virtual try-on app (Mast
 - Docker and Docker Compose; GitHub Actions for CI
 - JUnit 5, Mockito and Testcontainers for tests
 
-## Getting started
+**Frontend**
+- Flutter 3.50.1, Dart 3.14, as a pub workspace with a generated API client (`sewlect_api`) and the Glass Atelier design system (`sewlect_ui`)
+- Riverpod, go_router, freezed, Dio
+- The API client is generated from the backend's OpenAPI spec
+
+## Backend
+
+All commands in this section run from `Backend/Sewlect`.
 
 ### Prerequisites
 
@@ -33,12 +50,12 @@ Backend for Sewlect, an AI-powered outfit discovery and virtual try-on app (Mast
 
 ### Run with Docker
 
-1. Copy `.env.example` to `.env.local` and fill in the empty values. `JWT_SECRET` and `RATE_LIMIT_HASH_SECRET` must each be at least 32 characters.
+1. Copy `.env.example` to `.env.local` and fill in the empty values. `JWT_SECRET` and `RATE_LIMIT_HASH_SECRET` must each be at least 32 characters. `.env.local` is ignored by Git; never commit it.
 2. Build and start Postgres, Redis and the app:
    ```bash
    docker compose --env-file .env.local up -d --build
    ```
-3. Optionally, load the product catalog: download `catalog.dump` from the [`catalog-seed-v1` release](https://github.com/iamblue07/Sewlect/releases/tag/catalog-seed-v1) into a `seed/` folder at the `Backend/Sewlect` root, then run:
+3. Optionally, load the product catalog: download `catalog.dump` from the [`catalog-seed-v1` release](https://github.com/iamblue07/Sewlect/releases/tag/catalog-seed-v1) into a `seed/` folder in `Backend/Sewlect`, then run:
    ```bash
    docker compose --env-file .env.local --profile seed up seed
    ```
@@ -66,7 +83,7 @@ Docker must be running; Testcontainers starts its own Postgres and Redis.
 ./mvnw verify
 ```
 
-## API
+### API
 
 All endpoints are under `/api/v1` and need a Bearer token, except authentication and the public outfit view. With the app running, the full interactive reference is at `http://localhost:8080/swagger-ui.html`, and the OpenAPI spec is at `/v3/api-docs` for importing into Postman.
 
@@ -83,20 +100,30 @@ All endpoints are under `/api/v1` and need a Bearer token, except authentication
 
 Every response has an `X-Correlation-Id` header. Include it when reporting a problem; it matches the app's log lines.
 
-## Documentation
-
-- [API reference](../../docs/api.md): every endpoint with request and response examples
-- [Rules and limits](../../docs/rules-and-limits.md): validation, business rules, rate limits and error codes
-- [Database schema](../../docs/database-schema.md): tables, relationships diagram, indexes and migrations
-
-## Project structure
+### Project structure
 
 Code is organized by feature under `src/main/java/com/sewlect`: `identity`, `catalog`, `outfit`, `feed`, `social`, `tryon`, `stylist`, with shared infrastructure in `common`. Database migrations are in `src/main/resources/db/migration`.
 
+## Frontend
+
+The app needs the backend running locally on port 8080. Setup, code generation, tests and the design gallery are described in [`Frontend/Sewlect/README.md`](Frontend/Sewlect/README.md). In short, from `Frontend/Sewlect`:
+
+```bash
+flutter pub get
+flutter run --dart-define-from-file=env/dev.json
+```
+
+## Documentation
+
+- [API reference](docs/api.md): every endpoint with request and response examples
+- [Rules and limits](docs/rules-and-limits.md): validation, business rules, rate limits and error codes
+- [Database schema](docs/database-schema.md): tables, relationships diagram, indexes and migrations
+
 ## CI
 
-Every push to `master` and every pull request runs the full test suite on GitHub Actions. When it passes on `master`, a Docker image for `amd64` and `arm64` is published to `ghcr.io/iamblue07/sewlect`, tagged with the commit SHA and `latest`.
+Every push to `master` and every pull request runs the backend test suite on GitHub Actions. When it passes on `master`, a Docker image for `amd64` and `arm64` is published to `ghcr.io/iamblue07/sewlect`, tagged with the commit SHA and `latest`.
 
 ## Status
 
-The backend is complete apart from deployment, which is next, and orders and checkout, which come after the Flutter frontend.
+- **Backend:** complete apart from deployment, which is next, and orders and checkout, which come after the Flutter frontend.
+- **Frontend:** project skeleton, design system, networking and session, sign-in with launch routing, and onboarding are done. The feed is next.

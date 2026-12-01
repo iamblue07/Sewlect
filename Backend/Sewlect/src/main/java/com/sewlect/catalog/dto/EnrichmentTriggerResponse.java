@@ -1,10 +1,12 @@
 package com.sewlect.catalog.dto;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.UUID;
 
 public record EnrichmentTriggerResponse(
         boolean enriched,
-        UUID productId,
-        String productDisplayName
+        @Nullable UUID productId,
+        @Nullable String productDisplayName
 ) {
 }

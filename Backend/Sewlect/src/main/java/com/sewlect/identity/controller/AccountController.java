@@ -40,6 +40,7 @@ public class AccountController {
             description = "profileComplete is true once sex is set, stylesChosen once at least one style tag is chosen, "
                     + "frontPhotoUploaded once a FRONT body photo is confirmed.")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The caller's account")
     @GetMapping
     public ResponseEntity<AccountResponse> getAccount(@AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());
@@ -54,6 +55,7 @@ public class AccountController {
             description = "The caller's password-change attempt budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "200", description = "The password was changed and a new token pair issued")
     @PostMapping("/password")
     public ResponseEntity<AuthResponse> changePassword(@AuthenticationPrincipal Jwt jwt,
                                                        @Valid @RequestBody ChangePasswordRequest request) {

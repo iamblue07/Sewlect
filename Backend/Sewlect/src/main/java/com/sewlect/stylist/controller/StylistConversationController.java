@@ -53,6 +53,7 @@ public class StylistConversationController {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "422", description = "The message was blocked by the content safety check and counts as a strike",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "201", description = "The chat was started with the stylist's first reply")
     @PostMapping
     public ResponseEntity<TurnResponse> start(@AuthenticationPrincipal Jwt jwt,
                                               @Valid @RequestBody StartConversationRequest request) {
@@ -62,6 +63,7 @@ public class StylistConversationController {
 
     @Operation(summary = "List the caller's chats, most recently active first; size is clamped to the configured maximum")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "A page of the caller's chats")
     @GetMapping
     public ResponseEntity<ConversationPageResponse> list(@AuthenticationPrincipal Jwt jwt,
                                                          @RequestParam(defaultValue = "0") int page,
@@ -71,6 +73,7 @@ public class StylistConversationController {
 
     @Operation(summary = "Get one of the caller's chats with its full message history")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The chat with its messages")
     @GetMapping("/{conversationId}")
     public ResponseEntity<ConversationResponse> get(@AuthenticationPrincipal Jwt jwt,
                                                     @PathVariable UUID conversationId) {
@@ -84,6 +87,7 @@ public class StylistConversationController {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "422", description = "The message was blocked by the content safety check and counts as a strike",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "200", description = "The stylist's reply")
     @PostMapping("/{conversationId}/messages")
     public ResponseEntity<TurnResponse> sendMessage(@AuthenticationPrincipal Jwt jwt,
                                                     @PathVariable UUID conversationId,
@@ -96,6 +100,7 @@ public class StylistConversationController {
     @StylistTurnApiErrors
     @ApiResponse(responseCode = "502", description = "The stylist model call failed; nothing was stored, try again",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "200", description = "The stylist's confirmation summary")
     @PostMapping("/{conversationId}/proposal")
     public ResponseEntity<TurnResponse> requestProposal(@AuthenticationPrincipal Jwt jwt,
                                                         @PathVariable UUID conversationId) {
@@ -121,6 +126,7 @@ public class StylistConversationController {
 
     @Operation(summary = "Get the confirmed searches of a chat in position order, each with its status and outfits")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The chat's searches and their outfits")
     @GetMapping("/{conversationId}/results")
     public ResponseEntity<ConversationResultsResponse> results(@AuthenticationPrincipal Jwt jwt,
                                                                @PathVariable UUID conversationId) {

@@ -1,5 +1,6 @@
 package com.sewlect.identity.service;
 
+import com.sewlect.common.time.util.UtcInstants;
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
@@ -55,7 +56,7 @@ public class AccountService {
                 photoService.hasPhoto(userId, PhotoType.FRONT));
 
         return new AccountResponse(user.getId(), user.getEmail(), user.getRole(), profile.getDisplayName(),
-                user.getCreatedAt(), onboarding);
+                UtcInstants.fromUtc(user.getCreatedAt()), onboarding);
     }
 
     @Transactional

@@ -1,5 +1,7 @@
 package com.sewlect.feed.dto;
 
+import org.jspecify.annotations.Nullable;
+
 import java.math.BigDecimal;
 
 public record CompatibilityBreakdownResponse(
@@ -7,6 +9,6 @@ public record CompatibilityBreakdownResponse(
         BigDecimal layeringScore,
         BigDecimal structuredScore,
         BigDecimal embeddingScore,
-        BigDecimal finalScore
+        @Nullable BigDecimal finalScore
 ) {
 }

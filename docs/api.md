@@ -10,7 +10,8 @@ The interactive reference is at `/swagger-ui.html` when the app is running, and 
 - **Tokens:** access tokens last 15 minutes; refresh tokens last 7 days and can be used once. Each refresh returns a new pair.
 - **Ids** are UUIDs. **Money** is a number in EUR. **Scores** are numbers between 0 and 1.
 - **Product images** are the catalog's own external URLs, always returned over `https://`.
-- **Timestamps** in response bodies are ISO-8601 local date-times in UTC, e.g. `2026-11-10T15:14:31.933373`.
+- **Timestamps** in response bodies are ISO-8601 instants in UTC, always with a `Z`, e.g. `2026-11-10T15:14:31.933373Z`.
+- **Nullability:** response fields the spec marks nullable may be `null` (sent explicitly); every other response field is always present.
 - **Correlation id:** every response has an `X-Correlation-Id` header. Send your own in the request to have it reused.
 
 ### Errors
@@ -120,7 +121,7 @@ Response `200`: who the caller is, and how far onboarding has got, so an app can
   "email": "jane@example.com",
   "role": "USER",
   "displayName": "Jane",
-  "createdAt": "2026-11-10T13:02:44.118204",
+  "createdAt": "2026-11-10T13:02:44.118204Z",
   "onboarding": { "profileComplete": true, "stylesChosen": true, "frontPhotoUploaded": false }
 }
 ```
@@ -174,7 +175,7 @@ The photo bytes go straight to object storage, not through the API.
 ### `POST /users/me/photos/upload-url`
 Request: `{ "photoType": "FRONT" }` (`FRONT` or `BACK`)
 
-Response `200`: `{ "uploadUrl": "https://...", "expiresAt": "2026-11-10T16:29:43" }`
+Response `200`: `{ "uploadUrl": "https://...", "expiresAt": "2026-11-10T16:29:43Z" }`
 
 Upload the JPEG with `PUT <uploadUrl>` and `Content-Type: image/jpeg` within 15 minutes.
 
@@ -366,7 +367,7 @@ The stylist asks questions until it knows what you want, then shows a summary. C
   "role": "ASSISTANT",
   "content": "Who is the outfit for, and what's your budget?",
   "proposal": null,
-  "createdAt": "2026-11-10T13:28:12.037557"
+  "createdAt": "2026-11-10T13:28:12.037557Z"
 }
 ```
 
@@ -492,8 +493,8 @@ Response `200`: your finished try-ons, newest first.
       "outfitId": "...",
       "status": "COMPLETE",
       "resultImageUrl": "https://...",
-      "createdAt": "2026-11-10T14:02:10.551203",
-      "completedAt": "2026-11-10T14:05:47.120394"
+      "createdAt": "2026-11-10T14:02:10.551203Z",
+      "completedAt": "2026-11-10T14:05:47.120394Z"
     }
   ],
   "page": 0,

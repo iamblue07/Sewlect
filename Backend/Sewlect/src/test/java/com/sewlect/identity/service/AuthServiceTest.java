@@ -35,6 +35,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -89,7 +90,7 @@ class AuthServiceTest {
                 "https://sewlect.local", "sewlect-api");
         authService = new AuthService(userRepository, userProfileRepository, refreshTokenRepository,
                 passwordEncoder, authenticationManager, jwtService, jwtProperties, securityEventLogger,
-                rateLimiter, new PasswordChangeProperties(5, Duration.ofMinutes(15)), Clock.systemDefaultZone());
+                rateLimiter, new PasswordChangeProperties(5, Duration.ofMinutes(15)), Clock.systemUTC());
     }
 
     private User buildUser(String email, Role role) {
@@ -294,7 +295,7 @@ class AuthServiceTest {
     @Test
     void refresh_validUnexpiredToken_rotatesAndReturnsNewTokenPair() {
         User owner = buildUser("user@example.com", Role.USER);
-        RefreshToken storedToken = buildRefreshToken(owner, "old-token-hash", LocalDateTime.now().plusDays(1), null);
+        RefreshToken storedToken = buildRefreshToken(owner, "old-token-hash", LocalDateTime.now(ZoneOffset.UTC).plusDays(1), null);
         RefreshRequest request = new RefreshRequest("raw-old-token");
 
         when(jwtService.hashToken("raw-old-token")).thenReturn("old-token-hash");
@@ -315,7 +316,7 @@ class AuthServiceTest {
     @Test
     void refresh_successfulRotation_auditsTokenRotationForTheOwningUser() {
         User owner = buildUser("user@example.com", Role.USER);
-        RefreshToken storedToken = buildRefreshToken(owner, "old-token-hash", LocalDateTime.now().plusDays(1), null);
+        RefreshToken storedToken = buildRefreshToken(owner, "old-token-hash", LocalDateTime.now(ZoneOffset.UTC).plusDays(1), null);
         RefreshRequest request = new RefreshRequest("raw-old-token");
 
         when(jwtService.hashToken("raw-old-token")).thenReturn("old-token-hash");
@@ -335,7 +336,7 @@ class AuthServiceTest {
     void refresh_revokedTokenReused_revokesEntireUserTokenSet() {
         User owner = buildUser("victim@example.com", Role.USER);
         RefreshToken reusedToken = buildRefreshToken(owner, "stolen-token-hash",
-                LocalDateTime.now().plusDays(1), LocalDateTime.now().minusHours(1));
+                LocalDateTime.now(ZoneOffset.UTC).plusDays(1), LocalDateTime.now(ZoneOffset.UTC).minusHours(1));
         RefreshRequest request = new RefreshRequest("raw-stolen-token");
 
         when(jwtService.hashToken("raw-stolen-token")).thenReturn("stolen-token-hash");
@@ -353,7 +354,7 @@ class AuthServiceTest {
     void refresh_revokedTokenReused_auditsTheftDetectionWithTheRevokedTokenCount() {
         User owner = buildUser("victim@example.com", Role.USER);
         RefreshToken reusedToken = buildRefreshToken(owner, "stolen-token-hash",
-                LocalDateTime.now().plusDays(1), LocalDateTime.now().minusHours(1));
+                LocalDateTime.now(ZoneOffset.UTC).plusDays(1), LocalDateTime.now(ZoneOffset.UTC).minusHours(1));
         RefreshRequest request = new RefreshRequest("raw-stolen-token");
 
         when(jwtService.hashToken("raw-stolen-token")).thenReturn("stolen-token-hash");
@@ -370,7 +371,7 @@ class AuthServiceTest {
     @Test
     void refresh_expiredToken_throwsUnauthorizedExceptionAndAuditsNothing() {
         User owner = buildUser("user@example.com", Role.USER);
-        RefreshToken expiredToken = buildRefreshToken(owner, "expired-hash", LocalDateTime.now().minusMinutes(1), null);
+        RefreshToken expiredToken = buildRefreshToken(owner, "expired-hash", LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1), null);
         RefreshRequest request = new RefreshRequest("raw-expired-token");
 
         when(jwtService.hashToken("raw-expired-token")).thenReturn("expired-hash");
@@ -403,7 +404,7 @@ class AuthServiceTest {
     @Test
     void logout_marksMatchingRefreshTokenRevoked() {
         User owner = buildUser("user@example.com", Role.USER);
-        RefreshToken activeToken = buildRefreshToken(owner, "active-hash", LocalDateTime.now().plusDays(1), null);
+        RefreshToken activeToken = buildRefreshToken(owner, "active-hash", LocalDateTime.now(ZoneOffset.UTC).plusDays(1), null);
         LogoutRequest request = new LogoutRequest("raw-active-token");
 
         when(jwtService.hashToken("raw-active-token")).thenReturn("active-hash");
@@ -418,7 +419,7 @@ class AuthServiceTest {
     @Test
     void logout_tokenActuallyRevoked_auditsLogoutForTheOwningUser() {
         User owner = buildUser("user@example.com", Role.USER);
-        RefreshToken activeToken = buildRefreshToken(owner, "active-hash", LocalDateTime.now().plusDays(1), null);
+        RefreshToken activeToken = buildRefreshToken(owner, "active-hash", LocalDateTime.now(ZoneOffset.UTC).plusDays(1), null);
         LogoutRequest request = new LogoutRequest("raw-active-token");
 
         when(jwtService.hashToken("raw-active-token")).thenReturn("active-hash");
@@ -439,7 +440,7 @@ class AuthServiceTest {
 
         User owner = buildUser("user@example.com", Role.USER);
         RefreshToken alreadyRevoked = buildRefreshToken(owner, "already-revoked-hash",
-                LocalDateTime.now().plusDays(1), LocalDateTime.now().minusHours(1));
+                LocalDateTime.now(ZoneOffset.UTC).plusDays(1), LocalDateTime.now(ZoneOffset.UTC).minusHours(1));
         LogoutRequest alreadyRevokedRequest = new LogoutRequest("raw-already-revoked-token");
         when(jwtService.hashToken("raw-already-revoked-token")).thenReturn("already-revoked-hash");
         when(refreshTokenRepository.findByTokenHash("already-revoked-hash")).thenReturn(Optional.of(alreadyRevoked));

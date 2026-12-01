@@ -1,0 +1,1 @@
+enum SewlectButtonSize { regular, compact }

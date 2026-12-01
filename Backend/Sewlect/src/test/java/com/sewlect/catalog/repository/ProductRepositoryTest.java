@@ -1,6 +1,7 @@
 package com.sewlect.catalog.repository;
 
 import com.sewlect.catalog.entity.Product;
+import com.sewlect.common.config.CommonBeansConfig;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.common.persistence.util.VectorLiteralFormatter;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
@@ -19,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import(JpaAuditingConfig.class)
+@Import({JpaAuditingConfig.class, CommonBeansConfig.class})
 class ProductRepositoryTest extends AbstractPostgresIntegrationTest {
 
     private static final Set<String> MEN_AND_UNISEX = Set.of("Men", "Unisex");

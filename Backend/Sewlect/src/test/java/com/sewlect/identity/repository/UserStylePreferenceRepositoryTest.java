@@ -1,5 +1,6 @@
 package com.sewlect.identity.repository;
 
+import com.sewlect.common.config.CommonBeansConfig;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.common.taxonomy.entity.StyleTag;
 import com.sewlect.common.taxonomy.repository.StyleTagRepository;
@@ -19,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import(JpaAuditingConfig.class)
+@Import({JpaAuditingConfig.class, CommonBeansConfig.class})
 class UserStylePreferenceRepositoryTest extends AbstractPostgresIntegrationTest {
 
     @Autowired

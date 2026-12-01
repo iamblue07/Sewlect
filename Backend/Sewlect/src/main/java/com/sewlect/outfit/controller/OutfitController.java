@@ -6,6 +6,7 @@ import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitItemQueryService;
 import com.sewlect.outfit.support.OutfitResponseAssembler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +30,7 @@ public class OutfitController {
 
     @Operation(summary = "Get one outfit by id; outfits are shared, profile-independent rows so any authenticated caller can resolve one")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The outfit")
     @GetMapping("/{outfitId}")
     public ResponseEntity<OutfitResponse> getOutfit(@AuthenticationPrincipal Jwt jwt,
                                                     @PathVariable UUID outfitId) {

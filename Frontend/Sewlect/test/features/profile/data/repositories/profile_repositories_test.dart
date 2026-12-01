@@ -1,0 +1,176 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/network/storage_dio_factory.dart';
+import 'package:sewlect/core/network/storage_uploader.dart';
+import 'package:sewlect/features/profile/data/repositories/api_body_photo_repository.dart';
+import 'package:sewlect/features/profile/data/repositories/api_profile_repository.dart';
+import 'package:sewlect/features/profile/profile.dart';
+import 'package:sewlect_api/sewlect_api.dart';
+
+import '../../../../helpers/fake_http_adapter.dart';
+
+void main() {
+  const uploadUrl = 'https://r2.test/bucket/front.jpg?signature=x';
+  const profileBody = {'styleTags': <Object>[], 'sex': 'FEMALE'};
+
+  late FakeHttpAdapter adapter;
+  late Dio api;
+
+  setUp(() {
+    adapter = FakeHttpAdapter((_) async => FakeHttpAdapter.json(200, null));
+    api = Dio(
+      BaseOptions(
+        baseUrl: 'http://api.test',
+        headers: {'Authorization': 'Bearer access'},
+      ),
+    )..httpClientAdapter = adapter;
+  });
+
+  group('ApiProfileRepository', () {
+    late ApiProfileRepository repository;
+
+    setUp(() {
+      adapter.handler = (_) async => FakeHttpAdapter.json(200, profileBody);
+      repository = ApiProfileRepository(
+        profile: ProfileClient(api),
+        styleTags: StyleTagsClient(api),
+      );
+    });
+
+    test('updateProfile sends only the given fields', () async {
+      final profile = await repository.updateProfile(
+        ProfileChanges(
+          displayName: 'Daniel',
+          birthDate: DateTime.utc(2000, 2, 9),
+          heightCm: 182.5,
+        ),
+      );
+
+      final request = adapter.requests.single;
+      expect(request.method, 'PUT');
+      expect(request.path, '/api/v1/users/me/profile');
+      expect(jsonDecode(request.data as String), {
+        'displayName': 'Daniel',
+        'birthDate': '2000-02-09',
+        'heightCm': 182.5,
+      });
+      expect(profile.sex, Sex.female);
+    });
+
+    test('a budget goes out with its currency', () async {
+      await repository.updateProfile(
+        const ProfileChanges(averageBudgetPerOutfit: 150, currency: 'EUR'),
+      );
+
+      expect(jsonDecode(adapter.requests.single.data as String), {
+        'averageBudgetPerOutfit': 150.0,
+        'currency': 'EUR',
+      });
+    });
+
+    test('replaceStylePreferences puts the ids under /users/me', () async {
+      adapter.handler = (_) async => FakeHttpAdapter.json(200, [
+        {'id': 't1', 'name': 'minimalist'},
+      ]);
+
+      final tags = await repository.replaceStylePreferences(['t1']);
+
+      final request = adapter.requests.single;
+      expect(request.path, '/api/v1/users/me/style-preferences');
+      expect(jsonDecode(request.data as String), {
+        'styleTagIds': ['t1'],
+      });
+      expect(tags, [const StyleTag(id: 't1', name: 'minimalist')]);
+    });
+
+    test('a rejected update is a validation failure', () async {
+      adapter.handler = (_) async => FakeHttpAdapter.errorBody(
+        400,
+        fieldErrors: {'birthDate': 'must be a past date'},
+      );
+
+      await expectLater(
+        repository.updateProfile(const ProfileChanges(displayName: 'D')),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (failure) => failure.fieldErrors,
+            'fieldErrors',
+            {'birthDate': 'must be a past date'},
+          ),
+        ),
+      );
+    });
+  });
+
+  group('ApiBodyPhotoRepository', () {
+    final bytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]);
+    late ApiBodyPhotoRepository repository;
+
+    setUp(() {
+      adapter.handler = (options) async => switch (options.path) {
+        '/api/v1/users/me/photos/upload-url' => FakeHttpAdapter.json(200, {
+          'uploadUrl': uploadUrl,
+          'expiresAt': '2026-12-01T10:15:00Z',
+        }),
+        '/api/v1/users/me/photos/confirm' => FakeHttpAdapter.json(200, {
+          'photoType': 'FRONT',
+          'downloadUrl': 'https://r2.test/download',
+        }),
+        _ => ResponseBody.fromString('', 200),
+      };
+      final storage = StorageDioFactory.create()..httpClientAdapter = adapter;
+      repository = ApiBodyPhotoRepository(
+        client: BodyPhotosClient(api),
+        storage: StorageUploader(storage),
+      );
+    });
+
+    test('upload requests the URL, puts the bytes, then confirms', () async {
+      final photo = await repository.upload(PhotoType.front, bytes);
+
+      expect(
+        adapter.requests.map((request) => '${request.method} ${request.uri}'),
+        [
+          'POST http://api.test/api/v1/users/me/photos/upload-url',
+          'PUT $uploadUrl',
+          'POST http://api.test/api/v1/users/me/photos/confirm',
+        ],
+      );
+      expect(jsonDecode(adapter.requests.first.data as String), {
+        'photoType': 'FRONT',
+      });
+      expect(photo.type, PhotoType.front);
+    });
+
+    test('the storage PUT has no Bearer header and a JPEG type', () async {
+      await repository.upload(PhotoType.front, bytes);
+
+      final put = adapter.requests[1];
+      expect(
+        put.headers.keys.map((key) => key.toLowerCase()),
+        isNot(contains('authorization')),
+      );
+      expect(put.contentType, StorageUploader.jpegContentType);
+      expect(put.headers[Headers.contentLengthHeader], bytes.length);
+    });
+
+    test('a rejected storage PUT is a failure and skips confirm', () async {
+      adapter.handler = (options) async => options.method == 'PUT'
+          ? ResponseBody.fromString('<Error/>', 403)
+          : FakeHttpAdapter.json(200, {
+              'uploadUrl': uploadUrl,
+              'expiresAt': '2026-12-01T10:15:00Z',
+            });
+
+      await expectLater(
+        repository.upload(PhotoType.front, bytes),
+        throwsA(isA<ForbiddenFailure>()),
+      );
+      expect(adapter.requests, hasLength(2));
+    });
+  });
+}

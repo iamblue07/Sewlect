@@ -1,6 +1,23 @@
 # Internal context docs (not versioned)
 docs/context-docs/
+/Frontend/Sewlect/external-docs/
 
 # Personal course notes (not versioned)
 Notes After Each Chapter/
 Revised Notes/
+
+# Secrets and machine-specific files, anywhere in the repo
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.jks
+*.keystore
+key.properties
+local.properties
+google-services.json
+GoogleService-Info.plist
+
+# Claude Code local settings
+.claude/settings.local.json

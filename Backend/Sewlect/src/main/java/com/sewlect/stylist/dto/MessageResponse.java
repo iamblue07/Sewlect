@@ -1,8 +1,9 @@
 package com.sewlect.stylist.dto;
 
 import com.sewlect.stylist.enums.MessageRole;
+import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 public record MessageResponse(
@@ -10,7 +11,7 @@ public record MessageResponse(
         int sequence,
         MessageRole role,
         String content,
-        ProposalResponse proposal,
-        LocalDateTime createdAt
+        @Nullable ProposalResponse proposal,
+        Instant createdAt
 ) {
 }

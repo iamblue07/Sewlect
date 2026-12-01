@@ -47,6 +47,7 @@ public class PromptController {
             description = "The caller's hourly prompt-generation budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "200", description = "The generated outfits")
     @PostMapping("/prompt")
     public ResponseEntity<List<OutfitResponse>> generate(@AuthenticationPrincipal Jwt jwt,
                                                          @Valid @RequestBody PromptGenerationRequest request) {
@@ -62,6 +63,7 @@ public class PromptController {
             description = "The caller's hourly prompt-refinement budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "200", description = "Prompt-driven alternatives for the item")
     @PostMapping("/{outfitId}/items/{itemId}/refine")
     public ResponseEntity<List<AlternativeCandidateResponse>> refine(@AuthenticationPrincipal Jwt jwt,
                                                                      @PathVariable UUID outfitId,
@@ -80,6 +82,7 @@ public class PromptController {
             description = "The caller's hourly prompt-refinement budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "200", description = "Prompt-driven candidates for the empty slot")
     @PostMapping("/{outfitId}/slots/{role}/refine")
     public ResponseEntity<List<AlternativeCandidateResponse>> refineEmptySlot(@AuthenticationPrincipal Jwt jwt,
                                                                               @PathVariable UUID outfitId,

@@ -1,5 +1,6 @@
 package com.sewlect.social.repository;
 
+import com.sewlect.common.config.CommonBeansConfig;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.enums.Role;
@@ -31,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 
 @DataJpaTest
-@Import(JpaAuditingConfig.class)
+@Import({JpaAuditingConfig.class, CommonBeansConfig.class})
 class UserOutfitInteractionRepositoryTest extends AbstractPostgresIntegrationTest {
 
     @Autowired

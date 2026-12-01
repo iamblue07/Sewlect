@@ -7,6 +7,7 @@ import com.sewlect.identity.dto.UserProfileResponse;
 import com.sewlect.identity.dto.UserProfileUpdateRequest;
 import com.sewlect.identity.service.ProfileService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -28,6 +29,7 @@ public class ProfileController {
 
     @Operation(summary = "Get the caller's profile")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The caller's profile")
     @GetMapping("/profile")
     public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());
@@ -36,6 +38,7 @@ public class ProfileController {
 
     @Operation(summary = "Partially update the caller's profile; omitted fields are left unchanged, and sex can be set once but never changed")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The profile was updated")
     @PutMapping("/profile")
     public ResponseEntity<UserProfileResponse> updateProfile(@AuthenticationPrincipal Jwt jwt,
                                                              @Valid @RequestBody UserProfileUpdateRequest request) {
@@ -45,6 +48,7 @@ public class ProfileController {
 
     @Operation(summary = "Replace the caller's style-tag preferences wholesale with the supplied set")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The style preferences were replaced")
     @PutMapping("/style-preferences")
     public ResponseEntity<List<StyleTagResponse>> updateStylePreferences(@AuthenticationPrincipal Jwt jwt,
                                                                          @Valid @RequestBody UpdateStylePreferencesRequest request) {

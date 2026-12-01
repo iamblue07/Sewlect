@@ -1,5 +1,6 @@
 package com.sewlect.tryon.service;
 
+import com.sewlect.common.time.util.UtcInstants;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.RateLimitExceededException;
@@ -162,7 +163,8 @@ public class TryonRequestService {
     private TryonSummaryResponse toSummaryResponse(TryonRequest tryonRequest) {
         UUID outfitId = tryonRequest.getOutfit() != null ? tryonRequest.getOutfit().getId() : null;
         return new TryonSummaryResponse(tryonRequest.getId(), outfitId, tryonRequest.getStatus(),
-                resultImageUrl(tryonRequest), tryonRequest.getCreatedAt(), tryonRequest.getCompletedAt());
+                resultImageUrl(tryonRequest), UtcInstants.fromUtc(tryonRequest.getCreatedAt()),
+                UtcInstants.fromUtc(tryonRequest.getCompletedAt()));
     }
 
     private String resultImageUrl(TryonRequest tryonRequest) {

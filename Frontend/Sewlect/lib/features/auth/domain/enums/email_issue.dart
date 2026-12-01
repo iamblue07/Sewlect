@@ -1,0 +1,1 @@
+enum EmailIssue { empty, invalidFormat }

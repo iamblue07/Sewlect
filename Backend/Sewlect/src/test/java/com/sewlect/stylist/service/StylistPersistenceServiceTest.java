@@ -52,7 +52,7 @@ class StylistPersistenceServiceTest extends AbstractPostgresIntegrationTest {
 
         @Bean
         Clock clock() {
-            return Clock.systemDefaultZone();
+            return Clock.systemUTC();
         }
 
         @Bean

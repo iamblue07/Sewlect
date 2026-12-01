@@ -1,0 +1,17 @@
+swagger_parser:
+  schema_path: openapi/sewlect-api.json
+  output_directory: lib/src/generated
+  generation:
+    root_api_class_name: SewlectApi
+    http_client: dio
+    serializer: json_serializable
+    unknown_enum_values: preserve
+    generate_docs: false
+    naming:
+      replace_rules:
+        - target: methods
+          pattern: '^getOutfit_1$'
+          replacement: 'getOutfit'
+    operation_filters:
+      exclude_tags:
+        - Admin - catalog

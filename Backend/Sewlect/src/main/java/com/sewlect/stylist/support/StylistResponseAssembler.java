@@ -1,5 +1,6 @@
 package com.sewlect.stylist.support;
 
+import com.sewlect.common.time.util.UtcInstants;
 import com.sewlect.stylist.domain.SearchProposal;
 import com.sewlect.stylist.domain.TurnRecord;
 import com.sewlect.stylist.dto.ConversationResponse;
@@ -35,17 +36,18 @@ public class StylistResponseAssembler {
         long userTurnsUsed = StylistTurnCounter.countUserTurns(messages);
         return new ConversationResponse(conversation.getId(), conversation.getTitle(), conversation.getStatus(),
                 remainingTurns(userTurnsUsed), messages.stream().map(this::toMessageResponse).toList(),
-                conversation.getCreatedAt(), conversation.getUpdatedAt(), conversation.getCompletedAt());
+                UtcInstants.fromUtc(conversation.getCreatedAt()), UtcInstants.fromUtc(conversation.getUpdatedAt()),
+                UtcInstants.fromUtc(conversation.getCompletedAt()));
     }
 
     public ConversationSummaryResponse toSummary(StylistConversation conversation) {
         return new ConversationSummaryResponse(conversation.getId(), conversation.getTitle(), conversation.getStatus(),
-                conversation.getCreatedAt(), conversation.getUpdatedAt());
+                UtcInstants.fromUtc(conversation.getCreatedAt()), UtcInstants.fromUtc(conversation.getUpdatedAt()));
     }
 
     private MessageResponse toMessageResponse(StylistMessage message) {
         return new MessageResponse(message.getId(), message.getSequence(), message.getRole(), message.getContent(),
-                toProposalResponse(message.getProposal()), message.getCreatedAt());
+                toProposalResponse(message.getProposal()), UtcInstants.fromUtc(message.getCreatedAt()));
     }
 
     private ProposalResponse toProposalResponse(String proposalJson) {

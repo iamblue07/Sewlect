@@ -1,0 +1,102 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sewlect_ui/sewlect_ui.dart';
+
+import '../../helpers/golden_harness.dart';
+
+void main() {
+  testWidgets('selectable, selected, action and disabled', tags: goldenTag, (
+    tester,
+  ) async {
+    await pumpGolden(
+      tester,
+      Padding(
+        padding: const EdgeInsets.all(16),
+        child: Wrap(
+          spacing: 6,
+          children: [
+            SewlectChip.selectable(
+              label: 'Minimalist',
+              selected: true,
+              onChanged: (_) {},
+            ),
+            SewlectChip.selectable(
+              label: 'Streetwear',
+              selected: false,
+              onChanged: (_) {},
+            ),
+            SewlectChip.action(label: 'More formal', onPressed: () {}),
+            const SewlectChip.selectable(
+              label: 'Sporty',
+              selected: false,
+              onChanged: null,
+            ),
+            const SewlectChip.selectable(
+              label: 'Classic',
+              selected: true,
+              onChanged: null,
+            ),
+          ],
+        ),
+      ),
+      size: const Size(360, 130),
+    );
+    await expectGolden('chip_states');
+  });
+
+  testWidgets('selection toggles, clicks and is announced', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final haptics = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    var selected = false;
+    await tester.pumpWidget(
+      sewlectTestApp(
+        StatefulBuilder(
+          builder: (context, setState) => Center(
+            child: SewlectChip.selectable(
+              label: 'Casual',
+              selected: selected,
+              onChanged: (value) => setState(() => selected = value),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Casual'));
+    await tester.pumpAndSettle();
+
+    expect(selected, isTrue);
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+    expect(
+      tester.getSemantics(find.byType(SewlectChip)),
+      matchesSemantics(
+        label: 'Casual',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasSelectedState: true,
+        isSelected: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+        isFocusable: true,
+      ),
+    );
+    semantics.dispose();
+  });
+}

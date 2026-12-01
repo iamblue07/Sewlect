@@ -1,11 +1,11 @@
 package com.sewlect.identity.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record PresignedUploadResponse(
 
         String uploadUrl,
 
-        LocalDateTime expiresAt
+        Instant expiresAt
 ) {
 }

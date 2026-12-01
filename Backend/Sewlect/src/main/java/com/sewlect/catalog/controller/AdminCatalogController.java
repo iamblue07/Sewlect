@@ -5,6 +5,7 @@ import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.service.CatalogEnrichmentService;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -28,6 +29,7 @@ public class AdminCatalogController {
 
     @Operation(summary = "Enrich the next un-enriched product; returns enriched=false when nothing is left")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The enrichment batch was triggered")
     @PostMapping("/enrich-next")
     public ResponseEntity<EnrichmentTriggerResponse> enrichNext() {
         Optional<Product> enriched = catalogEnrichmentService.enrichNext();

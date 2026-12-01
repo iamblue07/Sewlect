@@ -17,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -59,7 +60,7 @@ class StylistResponseAssemblerTest {
         assertThat(response.userMessage().sequence()).isEqualTo(4);
         assertThat(response.userMessage().role()).isEqualTo(MessageRole.USER);
         assertThat(response.userMessage().content()).isEqualTo("for my brother");
-        assertThat(response.userMessage().createdAt()).isEqualTo(CREATED_AT);
+        assertThat(response.userMessage().createdAt()).isEqualTo(CREATED_AT.toInstant(ZoneOffset.UTC));
         assertThat(response.assistantMessage().messageId()).isEqualTo(assistant.getId());
         assertThat(response.assistantMessage().content()).isEqualTo("What is the occasion?");
         assertThat(response.assistantMessage().proposal()).isNull();
@@ -118,9 +119,9 @@ class StylistResponseAssemblerTest {
         assertThat(response.conversationId()).isEqualTo(conversationId);
         assertThat(response.title()).isEqualTo("Wedding looks");
         assertThat(response.status()).isEqualTo(ConversationStatus.COMPLETE);
-        assertThat(response.createdAt()).isEqualTo(CREATED_AT);
-        assertThat(response.updatedAt()).isEqualTo(UPDATED_AT);
-        assertThat(response.completedAt()).isEqualTo(COMPLETED_AT);
+        assertThat(response.createdAt()).isEqualTo(CREATED_AT.toInstant(ZoneOffset.UTC));
+        assertThat(response.updatedAt()).isEqualTo(UPDATED_AT.toInstant(ZoneOffset.UTC));
+        assertThat(response.completedAt()).isEqualTo(COMPLETED_AT.toInstant(ZoneOffset.UTC));
         assertThat(response.messages()).extracting(MessageResponse::sequence).containsExactly(0, 1);
         assertThat(response.messages().get(0).proposal()).isNull();
         assertThat(response.messages().get(1).proposal().summary()).isEqualTo("A blue linen look for a summer wedding.");
@@ -141,8 +142,8 @@ class StylistResponseAssemblerTest {
         assertThat(summary.conversationId()).isEqualTo(conversationId);
         assertThat(summary.title()).isEqualTo("Wedding looks");
         assertThat(summary.status()).isEqualTo(ConversationStatus.COMPLETE);
-        assertThat(summary.createdAt()).isEqualTo(CREATED_AT);
-        assertThat(summary.updatedAt()).isEqualTo(UPDATED_AT);
+        assertThat(summary.createdAt()).isEqualTo(CREATED_AT.toInstant(ZoneOffset.UTC));
+        assertThat(summary.updatedAt()).isEqualTo(UPDATED_AT.toInstant(ZoneOffset.UTC));
     }
 
     private StylistMessage message(int sequence, MessageRole role, String content, String proposal) {

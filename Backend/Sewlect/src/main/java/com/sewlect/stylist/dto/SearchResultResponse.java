@@ -2,6 +2,7 @@ package com.sewlect.stylist.dto;
 
 import com.sewlect.outfit.dto.OutfitResponse;
 import com.sewlect.stylist.enums.StylistSearchStatus;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
@@ -12,8 +13,8 @@ public record SearchResultResponse(
         String title,
         boolean matchProfile,
         StylistSearchStatus status,
-        String errorMessage,
-        UUID queryId,
+        @Nullable String errorMessage,
+        @Nullable UUID queryId,
         List<OutfitResponse> outfits
 ) {
 }

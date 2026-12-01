@@ -47,6 +47,7 @@ public class TryonController {
             description = "The caller's hourly try-on submission budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "202", description = "The try-on job was accepted")
     @PostMapping
     public ResponseEntity<TryonStatusResponse> submit(@AuthenticationPrincipal Jwt jwt,
                                                       @Valid @RequestBody TryonSubmitRequest request) {
@@ -57,6 +58,7 @@ public class TryonController {
 
     @Operation(summary = "List the caller's completed try-ons, newest first, each with a freshly presigned result-image URL; size is clamped to the configured maximum")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "A page of the caller's completed try-ons")
     @GetMapping
     public ResponseEntity<TryonPageResponse> listOwn(@AuthenticationPrincipal Jwt jwt,
                                                      @RequestParam(defaultValue = "0") int page,
@@ -69,6 +71,7 @@ public class TryonController {
     @Operation(summary = "Get the caller's current try-on for an outfit without submitting one: the in-flight job, else the newest COMPLETE render still valid for the current front photo",
             description = "Read-only and not rate-limited; returns 404 when the outfit has neither")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The caller's current try-on for the outfit")
     @GetMapping("/latest")
     public ResponseEntity<TryonStatusResponse> findLatest(@AuthenticationPrincipal Jwt jwt,
                                                           @RequestParam UUID outfitId) {
@@ -79,6 +82,7 @@ public class TryonController {
     @Operation(summary = "Poll a try-on job; COMPLETE carries a presigned result-image URL, FAILED carries a reason",
             description = "totalSteps and completedSteps count garments; currentProductId is the garment being fitted while PROCESSING")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The try-on job's status")
     @GetMapping("/{requestId}")
     public ResponseEntity<TryonStatusResponse> getStatus(@AuthenticationPrincipal Jwt jwt,
                                                          @PathVariable UUID requestId) {

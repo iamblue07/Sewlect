@@ -1,0 +1,1 @@
+enum SewlectToastTone { info, error }

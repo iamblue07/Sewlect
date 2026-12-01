@@ -1,0 +1,1 @@
+enum DisplayNameIssue { empty, tooLong }

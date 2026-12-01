@@ -38,6 +38,7 @@ public class FeedController {
 
     @Operation(summary = "Get one page of the feed; pass the returned nextCursor to fetch the following page")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "A page of the caller's feed")
     @GetMapping
     public ResponseEntity<FeedResponse> getFeed(@AuthenticationPrincipal Jwt jwt,
                                                 @RequestParam(required = false) String cursor) {

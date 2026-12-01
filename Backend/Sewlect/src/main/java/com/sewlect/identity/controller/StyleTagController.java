@@ -4,6 +4,7 @@ import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import com.sewlect.identity.dto.StyleTagResponse;
 import com.sewlect.identity.service.StyleTagService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ public class StyleTagController {
 
     @Operation(summary = "List every style tag available for profile preferences")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "Every style tag")
     @GetMapping
     public ResponseEntity<List<StyleTagResponse>> listAll() {
         return ResponseEntity.ok(styleTagService.listAll());

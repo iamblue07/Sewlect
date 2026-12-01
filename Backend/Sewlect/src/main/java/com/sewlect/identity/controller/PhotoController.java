@@ -7,6 +7,7 @@ import com.sewlect.identity.dto.PresignedUploadResponse;
 import com.sewlect.identity.dto.UserPhotoResponse;
 import com.sewlect.identity.service.PhotoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -28,6 +29,7 @@ public class PhotoController {
 
     @Operation(summary = "Issue a presigned PUT URL so the client uploads the photo straight to object storage")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "A presigned upload URL for the photo")
     @PostMapping("/upload-url")
     public ResponseEntity<PresignedUploadResponse> generateUploadUrl(@AuthenticationPrincipal Jwt jwt,
                                                                      @Valid @RequestBody PresignedUploadRequest request) {
@@ -37,6 +39,7 @@ public class PhotoController {
 
     @Operation(summary = "Confirm a presigned upload actually landed, and record the photo against the caller")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The uploaded photo was confirmed")
     @PostMapping("/confirm")
     public ResponseEntity<UserPhotoResponse> confirmUpload(@AuthenticationPrincipal Jwt jwt,
                                                            @Valid @RequestBody ConfirmPhotoUploadRequest request) {
@@ -46,6 +49,7 @@ public class PhotoController {
 
     @Operation(summary = "List the caller's body photos with presigned download URLs")
     @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The caller's body photos")
     @GetMapping
     public ResponseEntity<List<UserPhotoResponse>> listPhotos(@AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());

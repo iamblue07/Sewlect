@@ -36,6 +36,7 @@ public class PublicOutfitController {
             description = "The caller's IP has exhausted its public-API request budget",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "200", description = "The shared outfit")
     @GetMapping("/{outfitId}")
     public ResponseEntity<PublicOutfitResponse> getOutfit(@PathVariable UUID outfitId) {
         return ResponseEntity.ok(publicOutfitQueryService.getPublicView(outfitId));

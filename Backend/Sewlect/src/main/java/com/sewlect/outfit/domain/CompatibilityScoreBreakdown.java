@@ -1,5 +1,7 @@
 package com.sewlect.outfit.domain;
 
+import org.jspecify.annotations.Nullable;
+
 import java.math.BigDecimal;
 
 public record CompatibilityScoreBreakdown(
@@ -7,6 +9,6 @@ public record CompatibilityScoreBreakdown(
         BigDecimal layeringScore,
         BigDecimal structuredScore,
         BigDecimal embeddingScore,
-        BigDecimal finalScore
+        @Nullable BigDecimal finalScore
 ) {
 }

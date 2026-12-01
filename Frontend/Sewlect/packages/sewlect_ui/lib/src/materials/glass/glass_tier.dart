@@ -1,0 +1,1 @@
+enum GlassTier { floating, resting }

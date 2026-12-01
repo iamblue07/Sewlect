@@ -1,0 +1,180 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sewlect/app/router/launch_policy.dart';
+import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/session/session_state.dart';
+import 'package:sewlect/core/session/signed_out_reason.dart';
+import 'package:sewlect/features/profile/profile.dart';
+
+import '../../helpers/fake_account_repository.dart';
+
+void main() {
+  const unknown = SessionState.unknown();
+  const signedOut = SessionState.signedOut(reason: SignedOutReason.noSession);
+  const signedIn = SessionState.signedIn();
+
+  const noAccount = AsyncData<Account?>(null);
+  const loading = AsyncLoading<Account?>();
+  const failed = AsyncError<Account?>(AppFailure.network(), StackTrace.empty);
+  final needsProfile = AsyncData<Account?>(testAccount(profileComplete: false));
+  final needsStyles = AsyncData<Account?>(testAccount(stylesChosen: false));
+  final complete = AsyncData<Account?>(testAccount());
+  final completeWithoutPhoto = AsyncData<Account?>(
+    testAccount(frontPhotoUploaded: false),
+  );
+
+  const anyLocations = [
+    '/launch',
+    '/sign-in',
+    '/create-account',
+    '/onboarding',
+    '/onboarding/profile',
+    '/onboarding/style',
+    '/feed',
+    '/profile',
+  ];
+
+  final rows =
+      <
+        ({
+          String name,
+          SessionState session,
+          AsyncValue<Account?> account,
+          List<String> requested,
+          String? expected,
+        })
+      >[
+        (
+          name: 'unknown session waits on launch',
+          session: unknown,
+          account: noAccount,
+          requested: ['/sign-in', '/onboarding', '/feed', '/profile'],
+          expected: '/launch',
+        ),
+        (
+          name: 'unknown session stays on launch',
+          session: unknown,
+          account: noAccount,
+          requested: ['/launch'],
+          expected: null,
+        ),
+        (
+          name: 'signed out stays on the auth routes',
+          session: signedOut,
+          account: noAccount,
+          requested: ['/sign-in', '/create-account'],
+          expected: null,
+        ),
+        (
+          name: 'signed out goes to sign in from anywhere else',
+          session: signedOut,
+          account: noAccount,
+          requested: ['/launch', '/onboarding', '/feed', '/profile'],
+          expected: '/sign-in',
+        ),
+        (
+          name: 'signed in while the account loads goes to launch',
+          session: signedIn,
+          account: loading,
+          requested: ['/sign-in', '/onboarding', '/feed'],
+          expected: '/launch',
+        ),
+        (
+          name: 'signed in with a failed account load goes to launch',
+          session: signedIn,
+          account: failed,
+          requested: ['/sign-in', '/create-account', '/onboarding', '/feed'],
+          expected: '/launch',
+        ),
+        (
+          name: 'signed in while loading or failed stays on launch',
+          session: signedIn,
+          account: failed,
+          requested: ['/launch'],
+          expected: null,
+        ),
+        (
+          name: 'an incomplete profile goes to the profile step',
+          session: signedIn,
+          account: needsProfile,
+          requested: [
+            '/launch',
+            '/sign-in',
+            '/create-account',
+            '/onboarding',
+            '/feed',
+          ],
+          expected: '/onboarding/profile',
+        ),
+        (
+          name: 'a missing front photo goes to the profile step',
+          session: signedIn,
+          account: completeWithoutPhoto,
+          requested: ['/launch', '/onboarding', '/feed', '/profile'],
+          expected: '/onboarding/profile',
+        ),
+        (
+          name: 'unchosen styles go to the style step',
+          session: signedIn,
+          account: needsStyles,
+          requested: ['/launch', '/onboarding', '/profile'],
+          expected: '/onboarding/style',
+        ),
+        (
+          name: 'needing onboarding stays on any step',
+          session: signedIn,
+          account: needsProfile,
+          requested: ['/onboarding/profile', '/onboarding/style'],
+          expected: null,
+        ),
+        (
+          name: 'a missing front photo stays on any step',
+          session: signedIn,
+          account: completeWithoutPhoto,
+          requested: ['/onboarding/profile', '/onboarding/style'],
+          expected: null,
+        ),
+        (
+          name: 'a complete account leaves launch, auth and onboarding',
+          session: signedIn,
+          account: complete,
+          requested: [
+            '/launch',
+            '/sign-in',
+            '/create-account',
+            '/onboarding',
+            '/onboarding/profile',
+            '/onboarding/style',
+          ],
+          expected: '/feed',
+        ),
+        (
+          name: 'a complete account stays anywhere else',
+          session: signedIn,
+          account: complete,
+          requested: ['/feed', '/stylist', '/saved', '/profile'],
+          expected: null,
+        ),
+      ];
+
+  for (final row in rows) {
+    for (final location in row.requested) {
+      test('${row.name} ($location)', () {
+        expect(
+          LaunchPolicy.redirect(
+            session: row.session,
+            account: row.account,
+            location: location,
+          ),
+          row.expected,
+        );
+      });
+    }
+  }
+
+  test('every requested location is covered', () {
+    final covered = {for (final row in rows) ...row.requested};
+
+    expect(covered, containsAll(anyLocations));
+  });
+}

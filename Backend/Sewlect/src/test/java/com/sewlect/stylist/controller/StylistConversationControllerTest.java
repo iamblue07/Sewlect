@@ -25,7 +25,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -171,7 +171,7 @@ class StylistConversationControllerTest {
         UUID messageId = UUID.randomUUID();
         when(stylistExecutionService.confirm(userId, conversationId, messageId)).thenReturn(
                 new ConversationSummaryResponse(conversationId, "Wedding looks", ConversationStatus.EXECUTING,
-                        LocalDateTime.now(), LocalDateTime.now()));
+                        Instant.now(), Instant.now()));
 
         mockMvc.perform(post(BASE + "/{id}/confirm", conversationId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -233,7 +233,7 @@ class StylistConversationControllerTest {
     }
 
     private MessageResponse message(int sequence, MessageRole role, String content) {
-        return new MessageResponse(UUID.randomUUID(), sequence, role, content, null, LocalDateTime.now());
+        return new MessageResponse(UUID.randomUUID(), sequence, role, content, null, Instant.now());
     }
 
     @Test

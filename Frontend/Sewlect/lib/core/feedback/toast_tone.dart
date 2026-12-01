@@ -1,0 +1,1 @@
+enum ToastTone { info, error }

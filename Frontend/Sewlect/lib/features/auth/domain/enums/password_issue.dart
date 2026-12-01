@@ -1,0 +1,1 @@
+enum PasswordIssue { tooShort, tooLong }

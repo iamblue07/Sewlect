@@ -1,0 +1,460 @@
+{
+  "@@locale": "en",
+  "appTitle": "Sewlect",
+  "@appTitle": {
+    "description": "The app name, shown by the OS in the task switcher."
+  },
+  "navFeed": "Feed",
+  "@navFeed": {
+    "description": "Bottom navigation label of the Feed tab."
+  },
+  "navStylist": "Stylist",
+  "@navStylist": {
+    "description": "Bottom navigation label of the Stylist tab."
+  },
+  "navSaved": "Saved",
+  "@navSaved": {
+    "description": "Bottom navigation label of the Saved tab."
+  },
+  "navProfile": "Profile",
+  "@navProfile": {
+    "description": "Bottom navigation label of the Profile tab."
+  },
+  "feedTitle": "Feed",
+  "@feedTitle": {
+    "description": "Title of the Feed page."
+  },
+  "stylistTitle": "Stylist",
+  "@stylistTitle": {
+    "description": "Title of the Stylist page."
+  },
+  "savedTitle": "Saved",
+  "@savedTitle": {
+    "description": "Title of the Saved page."
+  },
+  "profileTitle": "Profile",
+  "@profileTitle": {
+    "description": "Title of the Profile page."
+  },
+  "onboardingStepLabel": "Step {current} of {total}",
+  "@onboardingStepLabel": {
+    "description": "Onboarding header: the current step and the step count.",
+    "placeholders": {
+      "current": {"type": "int", "example": "1"},
+      "total": {"type": "int", "example": "3"}
+    }
+  },
+  "onboardingBack": "Back",
+  "@onboardingBack": {
+    "description": "Accessibility label of the onboarding back control."
+  },
+  "onboardingContinue": "Continue",
+  "@onboardingContinue": {
+    "description": "Primary button that saves an onboarding step and moves on."
+  },
+  "onboardingSaving": "Saving",
+  "@onboardingSaving": {
+    "description": "Announced while an onboarding step saves."
+  },
+  "onboardingLoading": "Loading",
+  "@onboardingLoading": {
+    "description": "Announced while an onboarding step loads."
+  },
+  "onboardingRetry": "Try again",
+  "@onboardingRetry": {
+    "description": "Button that retries loading an onboarding step."
+  },
+  "onboardingProfileTitle": "Complete your profile",
+  "@onboardingProfileTitle": {
+    "description": "Title of onboarding step 1."
+  },
+  "onboardingProfileLead": "Tell us about yourself, then choose who models your try-ons.",
+  "@onboardingProfileLead": {
+    "description": "Lead text of onboarding step 1."
+  },
+  "onboardingCatalogRequired": "Choose a catalog. You can't change it later.",
+  "@onboardingCatalogRequired": {
+    "description": "Notice when continuing without a catalog."
+  },
+  "onboardingCatalogHeading": "Catalog",
+  "@onboardingCatalogHeading": {
+    "description": "Heading of the catalog (sex) block."
+  },
+  "onboardingCatalogExplanation": "This chooses which pieces you see.",
+  "@onboardingCatalogExplanation": {
+    "description": "Explains what the catalog choice does."
+  },
+  "onboardingSexFemale": "Women's",
+  "@onboardingSexFemale": {
+    "description": "Catalog option for women's pieces."
+  },
+  "onboardingSexMale": "Men's",
+  "@onboardingSexMale": {
+    "description": "Catalog option for men's pieces."
+  },
+  "onboardingSexOther": "Everything",
+  "@onboardingSexOther": {
+    "description": "Catalog option for all pieces."
+  },
+  "onboardingCatalogWriteOnce": "You can't change your catalog later.",
+  "@onboardingCatalogWriteOnce": {
+    "description": "Notice that the catalog choice is permanent."
+  },
+  "onboardingLocked": "Locked",
+  "@onboardingLocked": {
+    "description": "Accessibility label of the lock shown next to a saved catalog."
+  },
+  "onboardingPhotoHeading": "Your try-on model",
+  "@onboardingPhotoHeading": {
+    "description": "Heading of the try-on photo rail."
+  },
+  "onboardingPhotoExplanation": "Pick who wears the outfits in your try-ons.",
+  "@onboardingPhotoExplanation": {
+    "description": "Explains the try-on photo rail."
+  },
+  "onboardingPhotoNeedsCatalog": "Choose your catalog to see the models.",
+  "@onboardingPhotoNeedsCatalog": {
+    "description": "Shown instead of the model rail before a catalog is chosen."
+  },
+  "onboardingPhotoRequired": "Pick a model or upload a photo of yourself.",
+  "@onboardingPhotoRequired": {
+    "description": "Notice when continuing without a try-on photo."
+  },
+  "onboardingOwnPhotoLabel": "Your photo",
+  "@onboardingOwnPhotoLabel": {
+    "description": "Accessibility label of the user's own photo in the rail."
+  },
+  "onboardingUploadHeading": "Would you like to be the model?",
+  "@onboardingUploadHeading": {
+    "description": "Heading of the own-photo upload block."
+  },
+  "onboardingUploadLead": "Upload a full-body photo of yourself. For the best try-ons:",
+  "@onboardingUploadLead": {
+    "description": "Lead of the own-photo upload block, followed by the photo tips."
+  },
+  "onboardingPreparingPhoto": "Preparing your photo",
+  "@onboardingPreparingPhoto": {
+    "description": "Announced while a picked photo is processed."
+  },
+  "onboardingModelLabel": "Model {number} of {count}",
+  "@onboardingModelLabel": {
+    "description": "Accessibility label of a default model photo.",
+    "placeholders": {
+      "number": {"type": "int", "example": "2"},
+      "count": {"type": "int", "example": "4"}
+    }
+  },
+  "onboardingPhotoUnreadable": "We couldn't use that photo. Try another one.",
+  "@onboardingPhotoUnreadable": {
+    "description": "Toast when a picked photo can't be opened or processed."
+  },
+  "onboardingGuidanceFullBody": "Your full body, head to toe",
+  "@onboardingGuidanceFullBody": {
+    "description": "Photo guidance tip."
+  },
+  "onboardingGuidanceFacing": "Facing the camera",
+  "@onboardingGuidanceFacing": {
+    "description": "Photo guidance tip."
+  },
+  "onboardingGuidanceBackground": "A plain background",
+  "@onboardingGuidanceBackground": {
+    "description": "Photo guidance tip."
+  },
+  "onboardingGuidanceClothes": "Fitted clothes",
+  "@onboardingGuidanceClothes": {
+    "description": "Photo guidance tip."
+  },
+  "onboardingGuidanceLight": "Good light",
+  "@onboardingGuidanceLight": {
+    "description": "Photo guidance tip."
+  },
+  "onboardingChooseFromGallery": "Choose from gallery",
+  "@onboardingChooseFromGallery": {
+    "description": "Upload block button that opens the photo picker."
+  },
+  "onboardingTakePhoto": "Take a photo",
+  "@onboardingTakePhoto": {
+    "description": "Upload block button that opens the camera."
+  },
+  "onboardingAboutTitle": "About you",
+  "@onboardingAboutTitle": {
+    "description": "Heading of the personal details block in step 1."
+  },
+  "onboardingNameLabel": "Name",
+  "@onboardingNameLabel": {
+    "description": "Label of the name field."
+  },
+  "onboardingBirthDateLabel": "Birth date",
+  "@onboardingBirthDateLabel": {
+    "description": "Label of the birth date field."
+  },
+  "onboardingBirthDateHint": "DD/MM/YYYY",
+  "@onboardingBirthDateHint": {
+    "description": "Format hint of the birth date field."
+  },
+  "onboardingHeightLabel": "Height (cm)",
+  "@onboardingHeightLabel": {
+    "description": "Label of the height field."
+  },
+  "onboardingWeightLabel": "Weight (kg)",
+  "@onboardingWeightLabel": {
+    "description": "Label of the weight field."
+  },
+  "onboardingFootLengthLabel": "Foot length (cm)",
+  "@onboardingFootLengthLabel": {
+    "description": "Label of the foot length field."
+  },
+  "onboardingOptional": "Optional",
+  "@onboardingOptional": {
+    "description": "Hint of an optional field."
+  },
+  "onboardingNameEmpty": "Enter your name.",
+  "@onboardingNameEmpty": {
+    "description": "Name field issue: nothing entered."
+  },
+  "onboardingNameTooLong": "Use at most {max} characters.",
+  "@onboardingNameTooLong": {
+    "description": "Name field issue: too long.",
+    "placeholders": {
+      "max": {"type": "int", "example": "40"}
+    }
+  },
+  "onboardingBirthDateEmpty": "Enter your birth date.",
+  "@onboardingBirthDateEmpty": {
+    "description": "Birth date field issue: nothing entered."
+  },
+  "onboardingBirthDateInvalid": "Use the format DD/MM/YYYY.",
+  "@onboardingBirthDateInvalid": {
+    "description": "Birth date field issue: incomplete or malformed."
+  },
+  "onboardingBirthDateImpossible": "That date doesn't exist.",
+  "@onboardingBirthDateImpossible": {
+    "description": "Birth date field issue: not a calendar date."
+  },
+  "onboardingBirthDateNotInPast": "Your birth date must be in the past.",
+  "@onboardingBirthDateNotInPast": {
+    "description": "Birth date field issue: today or later."
+  },
+  "onboardingMeasurementInvalid": "Enter a number.",
+  "@onboardingMeasurementInvalid": {
+    "description": "Measurement field issue: not a number."
+  },
+  "onboardingMeasurementTooPrecise": "Use at most one decimal.",
+  "@onboardingMeasurementTooPrecise": {
+    "description": "Measurement field issue: more than one decimal."
+  },
+  "onboardingMeasurementOutOfRange": "Enter a value above 0 and up to {max}.",
+  "@onboardingMeasurementOutOfRange": {
+    "description": "Measurement field issue: outside the allowed range.",
+    "placeholders": {
+      "max": {"type": "int", "example": "300"}
+    }
+  },
+  "onboardingStyleTitle": "Style and budget",
+  "@onboardingStyleTitle": {
+    "description": "Title of onboarding step 3."
+  },
+  "onboardingStyleLead": "Your feed uses both. Change them anytime in your profile.",
+  "@onboardingStyleLead": {
+    "description": "Lead text of onboarding step 3."
+  },
+  "onboardingBudgetHeading": "Budget per outfit",
+  "@onboardingBudgetHeading": {
+    "description": "Heading of the budget block, also the slider's label."
+  },
+  "onboardingNoLimit": "No limit",
+  "@onboardingNoLimit": {
+    "description": "Budget value meaning no budget limit."
+  },
+  "onboardingEuroAmount": "€{amount}",
+  "@onboardingEuroAmount": {
+    "description": "A whole euro amount on the budget slider.",
+    "placeholders": {
+      "amount": {"type": "int", "example": "150"}
+    }
+  },
+  "onboardingPieceCap": "Pieces up to €{amount} each",
+  "@onboardingPieceCap": {
+    "description": "Hint under the budget slider: the highest price per piece.",
+    "placeholders": {
+      "amount": {"type": "int", "example": "165"}
+    }
+  },
+  "onboardingStylesHeading": "Styles you wear",
+  "@onboardingStylesHeading": {
+    "description": "Heading of the styles block."
+  },
+  "onboardingStylesPicked": "{count} picked",
+  "@onboardingStylesPicked": {
+    "description": "How many styles are picked.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "onboardingStylesRequired": "Pick at least one style.",
+  "@onboardingStylesRequired": {
+    "description": "Notice when continuing without a style."
+  },
+  "toastDetails": "Details",
+  "@toastDetails": {
+    "description": "Toast action that reveals the error reference."
+  },
+  "toastHideDetails": "Hide",
+  "@toastHideDetails": {
+    "description": "Toast action that hides the error reference."
+  },
+  "toastCopy": "Copy",
+  "@toastCopy": {
+    "description": "Toast action that copies the error reference."
+  },
+  "toastCopied": "Copied",
+  "@toastCopied": {
+    "description": "Toast action label after the error reference was copied."
+  },
+  "toastReference": "Reference {correlationId}",
+  "@toastReference": {
+    "description": "The error reference shown in a toast's details.",
+    "placeholders": {
+      "correlationId": {
+        "type": "String",
+        "example": "3a445b1f-2e53-4d56-9a4c-19613a7bfbc5"
+      }
+    }
+  },
+  "failureValidation": "Some details need another look. Check them and try again.",
+  "@failureValidation": {
+    "description": "Generic message for a rejected request."
+  },
+  "failureUnauthenticated": "Your session has ended. Sign in again to continue.",
+  "@failureUnauthenticated": {
+    "description": "Generic message when the session is no longer valid."
+  },
+  "failureForbidden": "You don't have access to this.",
+  "@failureForbidden": {
+    "description": "Generic message for a forbidden request."
+  },
+  "failureNotFound": "We couldn't find that. It may have been removed.",
+  "@failureNotFound": {
+    "description": "Generic message for a missing resource."
+  },
+  "failureConflict": "Something changed in the meantime. Refresh and try again.",
+  "@failureConflict": {
+    "description": "Generic message for a state conflict."
+  },
+  "failureContentBlocked": "That message can't be sent. Try putting it another way.",
+  "@failureContentBlocked": {
+    "description": "Generic message for content blocked by moderation."
+  },
+  "failureRateLimited": "You've reached the limit for now. Try again later.",
+  "@failureRateLimited": {
+    "description": "Generic message for a rate limit."
+  },
+  "failureUpstream": "Something went wrong on our side. Try again.",
+  "@failureUpstream": {
+    "description": "Generic message for an upstream failure."
+  },
+  "failureUnavailable": "We're busy right now. Try again in a moment.",
+  "@failureUnavailable": {
+    "description": "Generic message for a temporarily unavailable service."
+  },
+  "failureNetwork": "We couldn't reach Sewlect. Check your connection and try again.",
+  "@failureNetwork": {
+    "description": "Generic message for a network failure."
+  },
+  "failureTimedOut": "This is taking longer than expected. Check back in a little while.",
+  "@failureTimedOut": {
+    "description": "Generic message when polling gave up."
+  },
+  "failureUnexpected": "Something went wrong. Try again.",
+  "@failureUnexpected": {
+    "description": "Generic message for an unexpected failure."
+  },
+  "sessionExpiredToast": "You were signed out. Sign in again.",
+  "@sessionExpiredToast": {
+    "description": "Toast shown once when the session expires."
+  },
+  "launchRetry": "Try again",
+  "@launchRetry": {
+    "description": "Launch screen button that retries loading the account."
+  },
+  "launchRetrying": "Trying again",
+  "@launchRetrying": {
+    "description": "Announced while the launch screen retries."
+  },
+  "authTagline": "Real pieces, cut and matched to you.",
+  "@authTagline": {
+    "description": "Tagline under the wordmark on the sign-in screen."
+  },
+  "authEmailLabel": "Email",
+  "@authEmailLabel": {
+    "description": "Label of the email field."
+  },
+  "authPasswordLabel": "Password",
+  "@authPasswordLabel": {
+    "description": "Label of the password field."
+  },
+  "authShowPassword": "Show password",
+  "@authShowPassword": {
+    "description": "Accessibility label of the button that reveals the password."
+  },
+  "authHidePassword": "Hide password",
+  "@authHidePassword": {
+    "description": "Accessibility label of the button that hides the password."
+  },
+  "authSignIn": "Sign in",
+  "@authSignIn": {
+    "description": "Primary button in sign-in mode."
+  },
+  "authSigningIn": "Signing in",
+  "@authSigningIn": {
+    "description": "Announced while signing in."
+  },
+  "authCreateAccount": "Create account",
+  "@authCreateAccount": {
+    "description": "Primary button in create-account mode."
+  },
+  "authCreatingAccount": "Creating your account",
+  "@authCreatingAccount": {
+    "description": "Announced while creating the account."
+  },
+  "authToCreateAccount": "Create an account",
+  "@authToCreateAccount": {
+    "description": "Link from sign in to create account."
+  },
+  "authToSignIn": "I already have an account",
+  "@authToSignIn": {
+    "description": "Link from create account to sign in."
+  },
+  "authSignInInstead": "Sign in instead",
+  "@authSignInInstead": {
+    "description": "Link under the email field when the email already has an account."
+  },
+  "authEmailEmpty": "Enter your email.",
+  "@authEmailEmpty": {
+    "description": "Email field issue: nothing entered."
+  },
+  "authEmailInvalid": "Enter a full email address, like name@example.com.",
+  "@authEmailInvalid": {
+    "description": "Email field issue: not an email address."
+  },
+  "authPasswordTooShort": "Use at least 8 characters.",
+  "@authPasswordTooShort": {
+    "description": "Password field issue: too short."
+  },
+  "authPasswordTooLong": "That password is too long. Use a shorter one.",
+  "@authPasswordTooLong": {
+    "description": "Password field issue: longer than 72 bytes."
+  },
+  "authEmailTaken": "This email already has an account.",
+  "@authEmailTaken": {
+    "description": "Email field issue when creating an account with a registered email."
+  },
+  "authWrongCredentials": "That email and password don't match. Try again.",
+  "@authWrongCredentials": {
+    "description": "Form notice after a rejected sign-in."
+  },
+  "authTooManyAttempts": "Too many attempts. Try again in a few minutes.",
+  "@authTooManyAttempts": {
+    "description": "Form notice after hitting the sign-in rate limit."
+  }
+}
