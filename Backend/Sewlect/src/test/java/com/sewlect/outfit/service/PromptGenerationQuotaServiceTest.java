@@ -44,7 +44,7 @@ class PromptGenerationQuotaServiceTest {
 
     @BeforeEach
     void setUp() {
-        rateLimitResolver = new PromptRateLimitResolver(new OutfitPromptProperties(2, 3, 200, 200, 50));
+        rateLimitResolver = new PromptRateLimitResolver(new OutfitPromptProperties(2, 3, 200, 200, 50, "simple everyday outfit"));
     }
 
     @Test
@@ -98,7 +98,7 @@ class PromptGenerationQuotaServiceTest {
     @Test
     void sharedBudget_aRefusedMultiSearchRequestLeavesTheBudgetForASmallerOne() {
         stubUser(Role.USER);
-        PromptRateLimitResolver tightResolver = new PromptRateLimitResolver(new OutfitPromptProperties(2, 3, 2, 200, 50));
+        PromptRateLimitResolver tightResolver = new PromptRateLimitResolver(new OutfitPromptProperties(2, 3, 2, 200, 50, "simple everyday outfit"));
         InMemoryRateLimiter realLimiter = new InMemoryRateLimiter(
                 Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
         PromptGenerationQuotaService quota =

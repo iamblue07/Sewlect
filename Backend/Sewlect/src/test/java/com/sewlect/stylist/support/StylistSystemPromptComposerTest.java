@@ -20,7 +20,7 @@ class StylistSystemPromptComposerTest {
 
     private final StylistSystemPromptComposer composer = new StylistSystemPromptComposer(
             new StylistGuardrailProperties(
-                    1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, "Outfits only."));
+                    1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", "Outfits only.")));
 
     @Test
     void compose_includesTheProfileSummaryAndAsksToConfirmTheBudget() {

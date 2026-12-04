@@ -1,5 +1,6 @@
 package com.sewlect.common.ratelimit;
 
+import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -187,5 +188,40 @@ class InMemoryRateLimiterTest {
 
         assertThat(rateLimiter.isExhausted(subject, "stylist-strike", 1)).isFalse();
         assertThat(rateLimiter.isExhausted(UUID.randomUUID().toString(), "stylist-pause", 1)).isFalse();
+    }
+    @Test
+    void usage_noWindowYet_reportsNothingUsed() {
+        assertThat(rateLimiter.usage(UUID.randomUUID().toString(), "tryon-submit")).isEqualTo(RateLimitUsage.none());
+    }
+
+    @Test
+    void usage_afterConsuming_matchesTheCountedPermitsAndTheRemainingWindow() {
+        String subject = UUID.randomUUID().toString();
+        rateLimiter.tryConsume(subject, "tryon-submit", 20, Duration.ofHours(1));
+        rateLimiter.tryConsume(subject, "tryon-submit", 20, Duration.ofHours(1));
+        clock.advance(Duration.ofMinutes(15));
+
+        RateLimitUsage usage = rateLimiter.usage(subject, "tryon-submit");
+
+        assertThat(usage.used()).isEqualTo(2);
+        assertThat(usage.windowRemaining()).isEqualTo(Duration.ofMinutes(45));
+    }
+
+    @Test
+    void usage_refusedRequestIsNotCounted() {
+        String subject = UUID.randomUUID().toString();
+        rateLimiter.tryConsume(subject, "tryon-submit", 1, Duration.ofHours(1));
+        rateLimiter.tryConsume(subject, "tryon-submit", 1, Duration.ofHours(1));
+
+        assertThat(rateLimiter.usage(subject, "tryon-submit").used()).isEqualTo(1);
+    }
+
+    @Test
+    void usage_afterWindowExpires_reportsNothingUsed() {
+        String subject = UUID.randomUUID().toString();
+        rateLimiter.tryConsume(subject, "tryon-submit", 20, Duration.ofHours(1));
+        clock.advance(Duration.ofHours(1).plusSeconds(1));
+
+        assertThat(rateLimiter.usage(subject, "tryon-submit")).isEqualTo(RateLimitUsage.none());
     }
 }

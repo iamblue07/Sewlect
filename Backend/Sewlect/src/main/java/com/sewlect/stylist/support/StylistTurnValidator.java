@@ -1,9 +1,11 @@
 package com.sewlect.stylist.support;
 
+import com.sewlect.common.ai.service.LanguageDetectionService;
 import com.sewlect.stylist.domain.AssistantTurn;
 import com.sewlect.stylist.enums.AssistantTurnState;
 import com.sewlect.stylist.properties.StylistGuardrailProperties;
 import lombok.AllArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -15,6 +17,7 @@ import java.util.stream.Stream;
 public class StylistTurnValidator {
 
     private final StylistGuardrailProperties guardrailProperties;
+    private final LanguageDetectionService languageDetectionService;
 
     public boolean isValid(AssistantTurn turn) {
         if (turn == null || turn.state() == null) {
@@ -36,6 +39,17 @@ public class StylistTurnValidator {
         String marker = canary.toLowerCase(Locale.ROOT);
         return Stream.of(turn.reply(), turn.title(), turn.summary(), turn.prompt())
                 .anyMatch(text -> text != null && text.toLowerCase(Locale.ROOT).contains(marker));
+    }
+
+    public boolean isWrongLanguage(AssistantTurn turn, @Nullable Locale expectedLanguage) {
+        if (languageDetectionService.isConfidentlyNot(turn.prompt(), Locale.ENGLISH)) {
+            return true;
+        }
+        if (expectedLanguage == null) {
+            return false;
+        }
+        return Stream.of(turn.reply(), turn.title(), turn.summary())
+                .anyMatch(text -> languageDetectionService.isConfidentlyNot(text, expectedLanguage));
     }
 
     public AssistantTurn normalize(AssistantTurn turn) {

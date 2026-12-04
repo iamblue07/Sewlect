@@ -7,8 +7,9 @@ import com.sewlect.outfit.domain.CompatibilityScoreBreakdown;
 import com.sewlect.outfit.domain.SlotEditTarget;
 import com.sewlect.outfit.dto.AlternativeCandidateResponse;
 import com.sewlect.outfit.dto.OutfitResponse;
+import com.sewlect.outfit.dto.PromptSearchResponse;
 import com.sewlect.outfit.service.PromptGenerationQuotaService;
-import com.sewlect.outfit.service.PromptOutfitGenerationService;
+import com.sewlect.outfit.service.PromptSearchService;
 import com.sewlect.outfit.service.PromptRefinementService;
 import com.sewlect.outfit.support.SlotEditTargetResolver;
 import com.sewlect.support.WebSliceTestConfig;
@@ -51,7 +52,7 @@ class PromptControllerSecurityTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private PromptOutfitGenerationService promptOutfitGenerationService;
+    private PromptSearchService promptSearchService;
 
     @MockitoBean
     private PromptRefinementService promptRefinementService;
@@ -75,16 +76,34 @@ class PromptControllerSecurityTest {
     void generate_validTokenUnderLimit_returns200WithMappedBody() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID outfitId = UUID.randomUUID();
-        when(promptOutfitGenerationService.generate(any(), any(), anyBoolean()))
-                .thenReturn(List.of(new OutfitResponse(outfitId, null, new BigDecimal("99.99"), List.of(), null)));
+        when(promptSearchService.search(any(), any(), anyBoolean()))
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(outfitId, null, new BigDecimal("99.99"), List.of(), null)), false));
 
         mockMvc.perform(post("/api/v1/outfits/prompt")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"prompt\": \"something casual for a Tuesday\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].outfitId").value(outfitId.toString()))
-                .andExpect(jsonPath("$[0].totalPrice").value(99.99));
+                .andExpect(jsonPath("$.outfits[0].outfitId").value(outfitId.toString()))
+                .andExpect(jsonPath("$.outfits[0].totalPrice").value(99.99))
+                .andExpect(jsonPath("$.fallback").value(false));
+    }
+
+    @Test
+    void generate_fallbackSearch_returns200WithFallbackTrueAndConsumesOneUnit() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID outfitId = UUID.randomUUID();
+        when(promptSearchService.search(userId, "asdfgh", true))
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(outfitId, null, null, List.of(), null)), true));
+
+        mockMvc.perform(post("/api/v1/outfits/prompt")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prompt\": \"asdfgh\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outfits[0].outfitId").value(outfitId.toString()))
+                .andExpect(jsonPath("$.fallback").value(true));
+        verify(promptGenerationQuotaService).consumeGeneration(userId, 1);
     }
 
     @Test

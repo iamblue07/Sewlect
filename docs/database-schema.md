@@ -175,6 +175,7 @@ erDiagram
         jsonb structured_query
         boolean match_profile
         text status
+        text search_basis
         text error_message
         text model
         timestamp created_at
@@ -400,6 +401,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `structured_query` | jsonb | *nullable*; what the model extracted |
 | `match_profile` | boolean | Whether the user's profile supplied gender and budget |
 | `status` | text | `SUCCESS` or `FAILED` |
+| `search_basis` | text | How the results were found: `TAILORED` (the prompt as asked), `GENERIC` (general outfits, from the AI or the generic request), `RAW_TEXT` (the prompt's own words), `GENERIC_PHRASE` (the built-in phrase, for a flagged prompt). Failed rows record `TAILORED`; rows from before V22 read as `TAILORED` |
 | `error_message` | text | *nullable* |
 | `model` | text | The chat model that handled the prompt |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
@@ -531,3 +533,4 @@ Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lo
 | V19 | Stylist search index |
 | V20 | Single-search stylist summaries |
 | V21 | Display name on user profiles |
+| V22 | Search basis on prompt queries |

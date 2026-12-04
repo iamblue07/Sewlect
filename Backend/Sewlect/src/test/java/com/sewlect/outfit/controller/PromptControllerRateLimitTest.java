@@ -7,10 +7,10 @@ import com.sewlect.identity.entity.User;
 import com.sewlect.identity.service.UserReferenceQueryService;
 import com.sewlect.outfit.properties.OutfitPromptProperties;
 import com.sewlect.outfit.dto.OutfitResponse;
+import com.sewlect.outfit.dto.PromptSearchResponse;
 import com.sewlect.outfit.dto.PromptGenerationRequest;
 import com.sewlect.outfit.service.PromptGenerationQuotaService;
-import com.sewlect.outfit.service.PromptGenerationQuotaService;
-import com.sewlect.outfit.service.PromptOutfitGenerationService;
+import com.sewlect.outfit.service.PromptSearchService;
 import com.sewlect.outfit.support.PromptRateLimitResolver;
 import com.sewlect.outfit.service.PromptRefinementService;
 import com.sewlect.outfit.support.SlotEditTargetResolver;
@@ -36,7 +36,7 @@ import static org.mockito.Mockito.when;
 class PromptControllerRateLimitTest {
 
     @Mock
-    private PromptOutfitGenerationService promptOutfitGenerationService;
+    private PromptSearchService promptSearchService;
 
     @Mock
     private PromptRefinementService promptRefinementService;
@@ -53,21 +53,21 @@ class PromptControllerRateLimitTest {
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
         InMemoryRateLimiter rateLimiter = new InMemoryRateLimiter(clock);
-        OutfitPromptProperties properties = new OutfitPromptProperties(2, 3, 200, 200, 50);
+        OutfitPromptProperties properties = new OutfitPromptProperties(2, 3, 200, 200, 50, "simple everyday outfit");
         PromptRateLimitResolver rateLimitResolver = new PromptRateLimitResolver(properties);
 
         PromptGenerationQuotaService quotaService =
                 new PromptGenerationQuotaService(rateLimiter, rateLimitResolver, userReferenceQueryService);
         controller = new PromptController(
-                promptOutfitGenerationService, promptRefinementService, quotaService, slotEditTargetResolver);
+                promptSearchService, promptRefinementService, quotaService, slotEditTargetResolver);
     }
 
     @Test
     void generate_201stRequestWithinTheHour_returns429ForARegularUser() {
         UUID userId = UUID.randomUUID();
         when(userReferenceQueryService.getById(userId)).thenReturn(User.builder().role(Role.USER).build());
-        when(promptOutfitGenerationService.generate(any(), any(), anyBoolean()))
-                .thenReturn(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)));
+        when(promptSearchService.search(any(), any(), anyBoolean()))
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), false));
         Jwt jwt = jwtFor(userId);
         PromptGenerationRequest request = new PromptGenerationRequest("something casual", true);
 
@@ -83,14 +83,31 @@ class PromptControllerRateLimitTest {
     void generate_manyRequestsFromAnAdminAccount_neverTriggersRateLimit() {
         UUID adminId = UUID.randomUUID();
         when(userReferenceQueryService.getById(adminId)).thenReturn(User.builder().role(Role.ADMIN).build());
-        when(promptOutfitGenerationService.generate(any(), any(), anyBoolean()))
-                .thenReturn(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)));
+        when(promptSearchService.search(any(), any(), anyBoolean()))
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), false));
         Jwt jwt = jwtFor(adminId);
         PromptGenerationRequest request = new PromptGenerationRequest("something casual", true);
 
         for (int i = 0; i < 250; i++) {
             controller.generate(jwt, request);
         }
+    }
+
+    @Test
+    void generate_fallbackAnswersCountAgainstTheHourlyLimitLikeTailoredOnes() {
+        UUID userId = UUID.randomUUID();
+        when(userReferenceQueryService.getById(userId)).thenReturn(User.builder().role(Role.USER).build());
+        when(promptSearchService.search(any(), any(), anyBoolean()))
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), true));
+        Jwt jwt = jwtFor(userId);
+        PromptGenerationRequest request = new PromptGenerationRequest("asdfgh", true);
+
+        for (int i = 0; i < 200; i++) {
+            controller.generate(jwt, request);
+        }
+
+        assertThatThrownBy(() -> controller.generate(jwt, request))
+                .isInstanceOf(RateLimitExceededException.class);
     }
 
     private Jwt jwtFor(UUID userId) {

@@ -2,6 +2,7 @@ package com.sewlect.outfit.service;
 
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.service.ProductSearchService;
+import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.identity.entity.UserProfile;
@@ -165,6 +166,27 @@ class PromptRefinementServiceTest {
 
         assertThat(results).extracting(AlternativeCandidateResponse::productId)
                 .containsExactly(highScore.getId(), lowScore.getId());
+    }
+
+    @Test
+    void refine_singleSlotExtractionFails_searchesWithTheUsersOwnText() {
+        Product target = productWith(GarmentRole.TOP, "Tshirts", "Men", new BigDecimal("40"));
+        Product other = productWith(GarmentRole.BOTTOM, "Jeans", "Men", new BigDecimal("60"));
+        when(promptExtractionService.extractSingleSlot("etwas Schickeres bitte", GarmentRole.TOP))
+                .thenThrow(new ExternalServiceException("DeepInfra single-slot prompt extraction failed: timeout"));
+        when(promptQueryEmbeddingService.embed("etwas Schickeres bitte")).thenReturn(Vector.of(new float[]{1f, 0f, 0f}));
+        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.MALE, null));
+        when(outfitItemQueryService.sumBasePrice(outfitId)).thenReturn(new BigDecimal("100"));
+        Product candidate = productWith(GarmentRole.TOP, "Shirts", "Men", new BigDecimal("45"));
+        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
+                .thenReturn(resultsOf(candidate));
+        when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.6"));
+
+        List<AlternativeCandidateResponse> results =
+                service.refine(targetOf(target, other), userId, "etwas Schickeres bitte");
+
+        assertThat(results).extracting(AlternativeCandidateResponse::productId).containsExactly(candidate.getId());
+        verify(promptQueryEmbeddingService).embed("etwas Schickeres bitte");
     }
 
     private SlotEditTarget targetOf(Product current, Product... others) {

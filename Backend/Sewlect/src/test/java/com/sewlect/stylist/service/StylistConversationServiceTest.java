@@ -36,6 +36,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -96,8 +97,7 @@ class StylistConversationServiceTest {
                 messageRepository, searchRepository, resultQueryService, assembler, properties);
         StylistGuardrailService guardrailService = new StylistGuardrailService(rateLimiter, contentSafetyService,
                 new StylistInputSanitizer(), securityEventLogger, properties, new StylistGuardrailProperties(
-                        1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10,
-                        "Outfits only."));
+                        1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", "Outfits only.")), Clock.systemUTC());
         service = new StylistConversationService(queryService, messageRepository, persistenceService,
                 chatModelService, contextFactory, guardrailService, assembler, properties);
         lenient().when(contentSafetyService.checkUserMessage(any())).thenReturn(SafetyVerdict.SAFE);

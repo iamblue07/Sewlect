@@ -7,15 +7,19 @@ import com.sewlect.common.exception.ContentPolicyViolationException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.ratelimit.RateLimiter;
+import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import com.sewlect.stylist.enums.StylistStrikeReason;
 import com.sewlect.stylist.properties.StylistGuardrailProperties;
 import com.sewlect.stylist.properties.StylistProperties;
 import com.sewlect.stylist.support.StylistInputSanitizer;
 import lombok.AllArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -37,6 +41,7 @@ public class StylistGuardrailService {
     private final SecurityEventLogger securityEventLogger;
     private final StylistProperties properties;
     private final StylistGuardrailProperties guardrailProperties;
+    private final Clock clock;
 
     public void admitConversation(UUID userId) {
         admitMessage(userId);
@@ -53,6 +58,12 @@ public class StylistGuardrailService {
                 "Stylist message limit exceeded - try again later");
         consume(userId, MESSAGE_DAILY_KEY, guardrailProperties.dailyMessageLimit(), DAY,
                 "Daily stylist message limit reached - try again tomorrow");
+    }
+
+    public @Nullable Instant pausedUntil(UUID userId) {
+        RateLimitUsage usage = rateLimiter.usage(userId.toString(), PAUSE_KEY);
+        Duration remaining = usage.windowRemaining();
+        return usage.used() == 0 || remaining == null ? null : clock.instant().plus(remaining);
     }
 
     public String prepareUserMessage(String rawContent) {

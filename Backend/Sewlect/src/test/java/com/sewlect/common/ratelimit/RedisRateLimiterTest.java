@@ -1,5 +1,7 @@
 package com.sewlect.common.ratelimit;
 
+import com.sewlect.common.exception.ServiceUnavailableException;
+import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import com.sewlect.support.AbstractRedisIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 class RedisRateLimiterTest extends AbstractRedisIntegrationTest {
@@ -161,6 +164,61 @@ class RedisRateLimiterTest extends AbstractRedisIntegrationTest {
             RedisRateLimiter limiter = new RedisRateLimiter(new StringRedisTemplate(unreachable));
 
             assertThat(limiter.isExhausted(UUID.randomUUID().toString(), "stylist-pause", 1)).isTrue();
+        } finally {
+            unreachable.destroy();
+        }
+    }
+    @Test
+    void usage_noKeyYet_reportsNothingUsedAndCreatesNoKey() {
+        String subject = UUID.randomUUID().toString();
+
+        RateLimitUsage usage = rateLimiter.usage(subject, OPERATION_KEY);
+
+        assertThat(usage).isEqualTo(RateLimitUsage.none());
+        assertThat(REDIS_TEMPLATE.hasKey("sewlect:rl:v1:" + OPERATION_KEY + ":" + subject)).isFalse();
+    }
+
+    @Test
+    void usage_afterConsuming_matchesTheCountedPermitsAndTheWindowTtl() {
+        String subject = UUID.randomUUID().toString();
+        rateLimiter.tryConsume(subject, OPERATION_KEY, 20, HOUR);
+        rateLimiter.tryConsume(subject, OPERATION_KEY, 20, HOUR);
+
+        RateLimitUsage usage = rateLimiter.usage(subject, OPERATION_KEY);
+
+        assertThat(usage.used()).isEqualTo(2);
+        assertThat(usage.windowRemaining()).isPositive().isLessThanOrEqualTo(HOUR);
+    }
+
+    @Test
+    void usage_refusedRequestIsNotCounted() {
+        String subject = UUID.randomUUID().toString();
+        rateLimiter.tryConsume(subject, OPERATION_KEY, 1, HOUR);
+        rateLimiter.tryConsume(subject, OPERATION_KEY, 1, HOUR);
+
+        assertThat(rateLimiter.usage(subject, OPERATION_KEY).used()).isEqualTo(1);
+    }
+
+    @Test
+    void usage_afterWindowExpires_reportsNothingUsed() {
+        String subject = UUID.randomUUID().toString();
+        rateLimiter.tryConsume(subject, OPERATION_KEY, 5, Duration.ofMillis(300));
+
+        await().atMost(Duration.ofSeconds(5))
+                .pollInterval(Duration.ofMillis(100))
+                .until(() -> rateLimiter.usage(subject, OPERATION_KEY).equals(RateLimitUsage.none()));
+    }
+
+    @Test
+    void usage_redisUnavailable_throwsServiceUnavailable() throws IOException {
+        LettuceConnectionFactory unreachable = new LettuceConnectionFactory(
+                new RedisStandaloneConfiguration("localhost", unusedPort()));
+        unreachable.afterPropertiesSet();
+        try {
+            RedisRateLimiter limiter = new RedisRateLimiter(new StringRedisTemplate(unreachable));
+
+            assertThatThrownBy(() -> limiter.usage(UUID.randomUUID().toString(), OPERATION_KEY))
+                    .isInstanceOf(ServiceUnavailableException.class);
         } finally {
             unreachable.destroy();
         }

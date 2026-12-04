@@ -3,6 +3,7 @@ package com.sewlect.outfit.entity;
 import com.sewlect.common.persistence.AuditableEntity;
 import com.sewlect.identity.entity.User;
 import com.sewlect.outfit.enums.AiPromptQueryStatus;
+import com.sewlect.outfit.enums.PromptSearchBasis;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -44,6 +46,11 @@ public class AiPromptQuery extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AiPromptQueryStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private PromptSearchBasis searchBasis = PromptSearchBasis.TAILORED;
 
     private String errorMessage;
 

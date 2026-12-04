@@ -3,6 +3,7 @@ package com.sewlect.stylist.service;
 import com.openai.errors.OpenAIException;
 import com.sewlect.common.ai.config.DeepInfraConfig;
 import com.sewlect.common.ai.service.ContentSafetyService;
+import com.sewlect.common.ai.service.LanguageDetectionService;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.logging.enums.ExternalCallOutcome;
 import com.sewlect.common.logging.support.ExternalCallLogger;
@@ -16,6 +17,8 @@ import com.sewlect.stylist.support.StylistSystemPromptComposer;
 import com.sewlect.stylist.support.StylistTurnRenderer;
 import com.sewlect.stylist.support.StylistTurnValidator;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -27,8 +30,10 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @AllArgsConstructor
 public class StylistChatModelService {
@@ -44,43 +49,58 @@ public class StylistChatModelService {
     private final ContentSafetyService contentSafetyService;
     private final ExternalCallLogger externalCallLogger;
     private final StylistGuardrailProperties guardrailProperties;
+    private final LanguageDetectionService languageDetectionService;
 
     public AssistantTurn nextTurn(StylistPromptContext context, List<StylistMessage> history,
                                   String newUserContentOrNull, boolean proposalRequested) {
         String canary = newCanary();
-        List<Message> messages = buildMessages(context, history, newUserContentOrNull, proposalRequested, canary);
+        Locale expectedLanguage = expectedLanguage(history, newUserContentOrNull);
+        List<Message> messages = buildMessages(context, history, newUserContentOrNull, proposalRequested, canary,
+                expectedLanguage);
         String userContext = newUserContentOrNull != null ? newUserContentOrNull : lastUserContent(history);
 
         List<String> fallbackReplies = new ArrayList<>();
         boolean blocked = false;
+        AssistantTurn wrongLanguageTurn = null;
         for (int attemptNumber = 0; attemptNumber < MAX_ATTEMPTS; attemptNumber++) {
-            switch (attempt(messages, canary, userContext)) {
+            switch (attempt(messages, canary, userContext, expectedLanguage)) {
                 case Attempt.Accepted accepted -> {
                     return accepted.turn();
                 }
+                case Attempt.WrongLanguage wrongLanguage -> wrongLanguageTurn = wrongLanguage.turn();
                 case Attempt.Fallback fallback -> fallbackReplies.addFirst(fallback.reply());
                 case Attempt.Blocked _ -> blocked = true;
                 case Attempt.Rejected _ -> {
                 }
             }
         }
-        return fallbackTurn(userContext, fallbackReplies, blocked);
+        if (wrongLanguageTurn != null) {
+            if (isSafe(userContext, wrongLanguageTurn)) {
+                log.warn("Stylist turn kept answering outside the expected language {}; accepting it rather than refusing",
+                        expectedLanguage);
+                return wrongLanguageTurn;
+            }
+            blocked = true;
+        }
+        return fallbackTurn(userContext, fallbackReplies, blocked, expectedLanguage);
     }
 
-    private AssistantTurn fallbackTurn(String userContext, List<String> fallbackReplies, boolean blocked) {
+    private AssistantTurn fallbackTurn(String userContext, List<String> fallbackReplies, boolean blocked,
+                                       @Nullable Locale expectedLanguage) {
         for (String reply : fallbackReplies) {
             if (contentSafetyService.checkAssistantReply(userContext, reply).safe()) {
                 return AssistantTurn.withoutProposal(AssistantTurnState.CLARIFYING, reply);
             }
         }
         if (blocked || !fallbackReplies.isEmpty()) {
-            return AssistantTurn.withoutProposal(AssistantTurnState.DECLINED, guardrailProperties.refusalMessage());
+            return AssistantTurn.withoutProposal(AssistantTurnState.DECLINED, guardrailProperties.refusalMessage(expectedLanguage));
         }
         throw new ExternalServiceException("DeepInfra stylist turn returned no usable reply");
     }
 
     private List<Message> buildMessages(StylistPromptContext context, List<StylistMessage> history,
-                                        String newUserContentOrNull, boolean proposalRequested, String canary) {
+                                        String newUserContentOrNull, boolean proposalRequested, String canary,
+                                        @Nullable Locale expectedLanguage) {
         List<Message> messages = new ArrayList<>();
         messages.add(new SystemMessage(systemPromptComposer.compose(context, proposalRequested, canary)));
         for (StylistMessage message : history) {
@@ -91,10 +111,14 @@ public class StylistChatModelService {
         if (newUserContentOrNull != null) {
             messages.add(new UserMessage(newUserContentOrNull));
         }
+        if (expectedLanguage != null) {
+            messages.add(new SystemMessage(languageNote(expectedLanguage)));
+        }
         return messages;
     }
 
-    private Attempt attempt(List<Message> messages, String canary, String userContext) {
+    private Attempt attempt(List<Message> messages, String canary, String userContext,
+                            @Nullable Locale expectedLanguage) {
         long startedAt = System.nanoTime();
         AssistantTurn turn;
         try {
@@ -124,19 +148,53 @@ public class StylistChatModelService {
 
         logTurn(startedAt, ExternalCallOutcome.SUCCESS);
         AssistantTurn normalized = turnValidator.normalize(turn);
-        if (!contentSafetyService.checkAssistantReply(userContext, turnRenderer.renderForSafetyCheck(normalized)).safe()) {
+        if (turnValidator.isWrongLanguage(normalized, expectedLanguage)) {
+            return new Attempt.WrongLanguage(normalized);
+        }
+        if (!isSafe(userContext, normalized)) {
             return new Attempt.Blocked();
         }
         return new Attempt.Accepted(normalized);
     }
 
+    private boolean isSafe(String userContext, AssistantTurn turn) {
+        return contentSafetyService.checkAssistantReply(userContext, turnRenderer.renderForSafetyCheck(turn)).safe();
+    }
+
+    private @Nullable Locale expectedLanguage(List<StylistMessage> history, @Nullable String newUserContentOrNull) {
+        String latest = newUserContentOrNull != null ? newUserContentOrNull : lastUserContentOrNull(history);
+        Optional<Locale> fromLatest = languageDetectionService.detect(latest);
+        if (fromLatest.isPresent()) {
+            return fromLatest.get();
+        }
+        List<String> userMessages = new ArrayList<>(history.stream()
+                .filter(message -> message.getRole() == MessageRole.USER)
+                .map(StylistMessage::getContent)
+                .toList());
+        if (newUserContentOrNull != null) {
+            userMessages.add(newUserContentOrNull);
+        }
+        return languageDetectionService.detect(String.join("\n", userMessages)).orElse(null);
+    }
+
+    private String languageNote(Locale language) {
+        String name = language.getDisplayLanguage(Locale.ENGLISH);
+        return "The user writes in " + name + ". Write reply, title and summary in " + name
+                + ". Write the search prompt in English.";
+    }
+
     private String lastUserContent(List<StylistMessage> history) {
+        String last = lastUserContentOrNull(history);
+        return last != null ? last : PROPOSAL_REQUEST_CONTEXT;
+    }
+
+    private @Nullable String lastUserContentOrNull(List<StylistMessage> history) {
         for (int i = history.size() - 1; i >= 0; i--) {
             if (history.get(i).getRole() == MessageRole.USER) {
                 return history.get(i).getContent();
             }
         }
-        return PROPOSAL_REQUEST_CONTEXT;
+        return null;
     }
 
     private String newCanary() {
@@ -169,6 +227,9 @@ public class StylistChatModelService {
         }
 
         record Rejected() implements Attempt {
+        }
+
+        record WrongLanguage(AssistantTurn turn) implements Attempt {
         }
     }
 }

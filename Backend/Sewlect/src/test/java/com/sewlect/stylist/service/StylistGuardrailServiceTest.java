@@ -8,6 +8,7 @@ import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.exception.ServiceUnavailableException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.ratelimit.RateLimiter;
+import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import com.sewlect.stylist.properties.StylistGuardrailProperties;
 import com.sewlect.stylist.properties.StylistProperties;
 import com.sewlect.stylist.support.StylistInputSanitizer;
@@ -18,7 +19,11 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,6 +44,7 @@ class StylistGuardrailServiceTest {
 
     private static final Duration HOUR = Duration.ofHours(1);
     private static final Duration DAY = Duration.ofDays(1);
+    private static final Instant NOW = Instant.parse("2026-01-15T10:00:00Z");
 
     @Mock
     private RateLimiter rateLimiter;
@@ -59,9 +65,25 @@ class StylistGuardrailServiceTest {
         StylistProperties properties = new StylistProperties(
                 15, 1000, 60, Duration.ofMinutes(10), Duration.ofMinutes(15), 300000L, 20, 100);
         StylistGuardrailProperties guardrailProperties = new StylistGuardrailProperties(
-                1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, "Outfits only.");
+                1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", "Outfits only."));
         service = new StylistGuardrailService(rateLimiter, contentSafetyService, new StylistInputSanitizer(),
-                securityEventLogger, properties, guardrailProperties);
+                securityEventLogger, properties, guardrailProperties, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void pausedUntil_pausedAccount_returnsTheEndOfThePauseWithoutConsuming() {
+        when(rateLimiter.usage(subject, "stylist-pause"))
+                .thenReturn(new RateLimitUsage(1, Duration.ofHours(23)));
+
+        assertThat(service.pausedUntil(userId)).isEqualTo(NOW.plus(Duration.ofHours(23)));
+        verify(rateLimiter, never()).tryConsume(anyString(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    void pausedUntil_accountNeverPaused_returnsNull() {
+        when(rateLimiter.usage(subject, "stylist-pause")).thenReturn(RateLimitUsage.none());
+
+        assertThat(service.pausedUntil(userId)).isNull();
     }
 
     @Test

@@ -9,7 +9,6 @@ import com.sewlect.outfit.properties.OutfitDiversityProperties;
 import com.sewlect.outfit.properties.OutfitPromptProperties;
 import com.sewlect.outfit.domain.CompatibilityScoreBreakdown;
 import com.sewlect.outfit.domain.OutfitBlueprint;
-import com.sewlect.outfit.dto.OutfitResponse;
 import com.sewlect.outfit.domain.PromptInferredQuery;
 import com.sewlect.outfit.domain.PromptQueryOutcome;
 import com.sewlect.outfit.domain.SlotDescription;
@@ -18,10 +17,10 @@ import com.sewlect.outfit.entity.AiPromptQuery;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.enums.AiPromptQueryStatus;
 import com.sewlect.outfit.enums.OutfitSource;
+import com.sewlect.outfit.enums.PromptSearchBasis;
 import com.sewlect.outfit.support.BudgetCeilingResolver;
 import com.sewlect.outfit.support.OutfitGenderFilterResolver;
 import com.sewlect.outfit.support.OutfitItemSetHasher;
-import com.sewlect.outfit.support.OutfitResponseAssembler;
 import lombok.AllArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.data.domain.Vector;
@@ -34,6 +33,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,6 +42,9 @@ import java.util.UUID;
 @EnableConfigurationProperties(OutfitPromptProperties.class)
 public class PromptOutfitGenerationService {
 
+    private static final String GENERIC_ANSWER =
+            "Prompt extraction found no usable clothing request and proposed generic outfits instead";
+
     private final PromptExtractionService promptExtractionService;
     private final PromptQueryEmbeddingService promptQueryEmbeddingService;
     private final ProductSearchService productSearchService;
@@ -49,20 +52,11 @@ public class PromptOutfitGenerationService {
     private final OutfitGenderFilterResolver outfitGenderFilterResolver;
     private final OutfitItemSetHasher outfitItemSetHasher;
     private final OutfitBatchPersistenceService outfitBatchPersistenceService;
-    private final OutfitResponseAssembler outfitResponseAssembler;
     private final UserProfileQueryService userProfileQueryService;
     private final AiPromptQueryService aiPromptQueryService;
     private final BudgetCeilingResolver budgetCeilingResolver;
     private final OutfitPromptProperties properties;
     private final OutfitDiversityProperties diversityProperties;
-
-    public List<OutfitResponse> generate(UUID userId, String rawPrompt, boolean matchProfile) {
-        PromptQueryOutcome outcome = execute(userId, rawPrompt, matchProfile);
-        if (outcome.status() == AiPromptQueryStatus.FAILED) {
-            throw new ExternalServiceException(outcome.errorMessage());
-        }
-        return outfitResponseAssembler.toResponses(outcome.outfits(), userId);
-    }
 
     public PromptQueryOutcome execute(UUID userId, String rawPrompt, boolean matchProfile) {
         try {
@@ -90,12 +84,13 @@ public class PromptOutfitGenerationService {
 
         if (profile.getSex() == null) {
             PromptInferredQuery query = promptExtractionService.extractWithInferredFilters(rawPrompt);
-            return buildOutcome(userId, rawPrompt, query.blueprints(), query.genders(), priceCeiling, query, true);
+            return buildOutcome(userId, rawPrompt, query.blueprints(), query.genders(), priceCeiling, query, true,
+                    query.generic());
         }
 
         StructuredPromptQuery query = promptExtractionService.extract(rawPrompt);
         Set<String> genders = outfitGenderFilterResolver.allowedGenders(profile.getSex());
-        return buildOutcome(userId, rawPrompt, query.blueprints(), genders, priceCeiling, query, true);
+        return buildOutcome(userId, rawPrompt, query.blueprints(), genders, priceCeiling, query, true, query.generic());
     }
 
     private PromptQueryOutcome executeWithInferredFilters(UUID userId, String rawPrompt) {
@@ -104,23 +99,39 @@ public class PromptOutfitGenerationService {
         Set<String> genders = query.genders();
         BigDecimal priceCeiling = budgetCeilingResolver.resolve(query.budget());
 
-        return buildOutcome(userId, rawPrompt, query.blueprints(), genders, priceCeiling, query, false);
+        return buildOutcome(userId, rawPrompt, query.blueprints(), genders, priceCeiling, query, false, query.generic());
     }
 
     private PromptQueryOutcome buildOutcome(UUID userId, String rawPrompt, List<OutfitBlueprint> blueprints,
                                             Set<String> genders, BigDecimal priceCeiling, Object loggedQuery,
-                                            boolean matchProfile) {
-        Map<SlotDescription, Vector> slotEmbeddings = embedSlots(blueprints);
+                                            boolean matchProfile, boolean generic) {
+        if (generic) {
+            throw new ExternalServiceException(GENERIC_ANSWER);
+        }
+        List<Outfit> outfits = buildOutfits(blueprints, genders, priceCeiling)
+                .orElseThrow(() -> new ExternalServiceException(
+                        "No viable product combination was found for any extracted blueprint"));
+
+        List<UUID> outfitIds = outfits.stream().map(Outfit::getId).toList();
+        AiPromptQuery success = aiPromptQueryService.logSuccess(
+                userId, rawPrompt, loggedQuery, matchProfile, PromptSearchBasis.TAILORED, outfitIds);
+
+        return new PromptQueryOutcome(success.getId(), AiPromptQueryStatus.SUCCESS, null, outfits);
+    }
+
+    public Optional<List<Outfit>> buildOutfits(List<OutfitBlueprint> blueprints, Set<String> genders,
+                                               BigDecimal priceCeiling) {
+        Map<String, Vector> embeddings = embedDescriptions(blueprints);
         List<BlueprintResult> pool = new ArrayList<>();
         for (OutfitBlueprint blueprint : blueprints) {
             if (pool.size() >= properties.generationPoolSize()) {
                 break;
             }
-            collectCombinationsFor(blueprint, slotEmbeddings, genders, priceCeiling, pool);
+            collectCombinationsFor(blueprint, embeddings, genders, priceCeiling, pool);
         }
 
         if (pool.isEmpty()) {
-            throw new ExternalServiceException("No viable product combination was found for any extracted blueprint");
+            return Optional.empty();
         }
 
         List<BlueprintResult> sortedPool = pool.stream()
@@ -133,12 +144,7 @@ public class PromptOutfitGenerationService {
                 .map(winner -> new OutfitPersistenceService.PersistenceCandidate(
                         winner.products(), winner.breakdown(), winner.itemSetHash(), OutfitSource.AI_PROMPT))
                 .toList();
-        List<Outfit> outfits = outfitBatchPersistenceService.persistWithSingleRetry(candidates);
-
-        List<UUID> outfitIds = outfits.stream().map(Outfit::getId).toList();
-        AiPromptQuery success = aiPromptQueryService.logSuccess(userId, rawPrompt, loggedQuery, matchProfile, outfitIds);
-
-        return new PromptQueryOutcome(success.getId(), AiPromptQueryStatus.SUCCESS, null, outfits);
+        return Optional.of(outfitBatchPersistenceService.persistWithSingleRetry(candidates));
     }
 
     private List<WinningOutfit> selectTopUniqueCombinations(List<BlueprintResult> sortedPool) {
@@ -180,25 +186,26 @@ public class PromptOutfitGenerationService {
         }
     }
 
-    private Map<SlotDescription, Vector> embedSlots(List<OutfitBlueprint> blueprints) {
-        List<SlotDescription> slots = blueprints.stream()
+    private Map<String, Vector> embedDescriptions(List<OutfitBlueprint> blueprints) {
+        List<String> descriptions = blueprints.stream()
                 .flatMap(blueprint -> blueprint.slots().stream())
+                .map(SlotDescription::description)
                 .distinct()
                 .toList();
-        List<Vector> embeddings = promptQueryEmbeddingService.embedAll(
-                slots.stream().map(SlotDescription::description).toList());
-        Map<SlotDescription, Vector> embeddingsBySlot = new HashMap<>();
-        for (int i = 0; i < slots.size(); i++) {
-            embeddingsBySlot.put(slots.get(i), embeddings.get(i));
+        List<Vector> embeddings = promptQueryEmbeddingService.embedAll(descriptions);
+        Map<String, Vector> embeddingsByDescription = new HashMap<>();
+        for (int i = 0; i < descriptions.size(); i++) {
+            embeddingsByDescription.put(descriptions.get(i), embeddings.get(i));
         }
-        return embeddingsBySlot;
+        return embeddingsByDescription;
     }
 
-    private void collectCombinationsFor(OutfitBlueprint blueprint, Map<SlotDescription, Vector> slotEmbeddings,
+    private void collectCombinationsFor(OutfitBlueprint blueprint, Map<String, Vector> embeddings,
                                         Set<String> genders, BigDecimal priceCeiling, List<BlueprintResult> pool) {
         List<List<Product>> candidatesBySlot = new ArrayList<>();
         for (SlotDescription slot : blueprint.slots()) {
-            List<Product> candidates = fetchSlotCandidates(slot, slotEmbeddings.get(slot), genders, priceCeiling);
+            List<Product> candidates = fetchSlotCandidates(
+                    slot, embeddings.get(slot.description()), genders, priceCeiling);
             if (candidates.isEmpty()) {
                 return;
             }
