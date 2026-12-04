@@ -7,6 +7,7 @@ import com.sewlect.outfit.entity.AiPromptQuery;
 import com.sewlect.outfit.entity.AiPromptQueryOutfit;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.enums.AiPromptQueryStatus;
+import com.sewlect.outfit.enums.PromptSearchBasis;
 import com.sewlect.outfit.repository.AiPromptQueryOutfitRepository;
 import com.sewlect.outfit.repository.AiPromptQueryRepository;
 import com.sewlect.outfit.repository.OutfitRepository;
@@ -59,12 +60,14 @@ class AiPromptQueryServiceTest {
 
     @Test
     void logSuccess_stampsTheConfiguredChatModelOnASuccessRow() {
-        service.logSuccess(userId, "black jeans and white sneakers", Map.of("blueprints", List.of()), true, List.of());
+        service.logSuccess(userId, "black jeans and white sneakers", Map.of("blueprints", List.of()), true,
+                PromptSearchBasis.TAILORED, List.of());
 
         AiPromptQuery saved = captureSavedQuery();
         assertThat(saved.getModel()).isEqualTo(CHAT_MODEL);
         assertThat(saved.getStatus()).isEqualTo(AiPromptQueryStatus.SUCCESS);
         assertThat(saved.getErrorMessage()).isNull();
+        assertThat(saved.getSearchBasis()).isEqualTo(PromptSearchBasis.TAILORED);
     }
 
     @Test
@@ -75,6 +78,7 @@ class AiPromptQueryServiceTest {
         assertThat(saved.getModel()).isEqualTo(CHAT_MODEL);
         assertThat(saved.getStatus()).isEqualTo(AiPromptQueryStatus.FAILED);
         assertThat(saved.getErrorMessage()).isEqualTo("DeepInfra prompt extraction failed: timeout");
+        assertThat(saved.getSearchBasis()).isEqualTo(PromptSearchBasis.TAILORED);
     }
 
     @Test
@@ -82,7 +86,7 @@ class AiPromptQueryServiceTest {
         AiPromptQueryService overridden = serviceWithModel("some-provider/another-model");
 
         overridden.logFailure(userId, "first", "boom");
-        overridden.logSuccess(userId, "second", Map.of(), false, List.of());
+        overridden.logSuccess(userId, "second", Map.of(), false, PromptSearchBasis.TAILORED, List.of());
 
         ArgumentCaptor<AiPromptQuery> captor = ArgumentCaptor.forClass(AiPromptQuery.class);
         verify(aiPromptQueryRepository, times(2)).save(captor.capture());
@@ -97,7 +101,7 @@ class AiPromptQueryServiceTest {
         when(outfitRepository.getReferenceById(any())).thenAnswer(invocation ->
                 Outfit.builder().id(invocation.getArgument(0)).build());
 
-        service.logSuccess(userId, "office look", Map.of(), true, List.of(first, second));
+        service.logSuccess(userId, "office look", Map.of(), true, PromptSearchBasis.TAILORED, List.of(first, second));
 
         AiPromptQuery saved = captureSavedQuery();
         assertThat(saved.getModel()).isEqualTo(CHAT_MODEL);
@@ -106,6 +110,13 @@ class AiPromptQueryServiceTest {
         assertThat(linksCaptor.getValue()).extracting(AiPromptQueryOutfit::getRank).containsExactly(0, 1);
         assertThat(linksCaptor.getValue()).extracting(link -> link.getOutfit().getId()).containsExactly(first, second);
         verify(aiPromptQueryOutfitRepository, never()).save(any());
+    }
+
+    @Test
+    void logSuccess_recordsTheSearchBasisItWasGiven() {
+        service.logSuccess(userId, "asdf", Map.of(), false, PromptSearchBasis.GENERIC_PHRASE, List.of());
+
+        assertThat(captureSavedQuery().getSearchBasis()).isEqualTo(PromptSearchBasis.GENERIC_PHRASE);
     }
 
     private AiPromptQuery captureSavedQuery() {

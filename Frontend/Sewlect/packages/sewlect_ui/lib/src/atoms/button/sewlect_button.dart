@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:sewlect_ui/src/atoms/button/button_progress_line.dart';
 import 'package:sewlect_ui/src/atoms/button/sewlect_button_size.dart';
 import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptic_feedback.dart';
 import 'package:sewlect_ui/src/foundations/icons/sewlect_icon.dart';
@@ -23,7 +24,21 @@ class SewlectButton extends StatelessWidget {
     this.busy = false,
     this.busyLabel,
     super.key,
-  }) : _kind = _ButtonKind.primary;
+  }) : _kind = _ButtonKind.primary,
+       progressValue = null;
+
+  const new progress({
+    required this.label,
+    required double value,
+    required this.onPressed,
+    this.size = SewlectButtonSize.regular,
+    this.expand = false,
+    super.key,
+  }) : _kind = _ButtonKind.primary,
+       progressValue = value,
+       icon = null,
+       busy = false,
+       busyLabel = null;
 
   const new secondary({
     required this.label,
@@ -34,7 +49,8 @@ class SewlectButton extends StatelessWidget {
     this.busy = false,
     this.busyLabel,
     super.key,
-  }) : _kind = _ButtonKind.secondary;
+  }) : _kind = _ButtonKind.secondary,
+       progressValue = null;
 
   const new text({
     required this.label,
@@ -44,10 +60,12 @@ class SewlectButton extends StatelessWidget {
     this.expand = false,
     super.key,
   }) : _kind = _ButtonKind.text,
+       progressValue = null,
        busy = false,
        busyLabel = null;
 
   final String label;
+  final double? progressValue;
   final VoidCallback? onPressed;
   final SewlectIconName? icon;
   final SewlectButtonSize size;
@@ -85,12 +103,17 @@ class SewlectButton extends StatelessWidget {
           SizedBox(width: compact ? spec.compactGap : spec.gap),
         ],
         Flexible(
-          child: Text(
-            label,
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: progressValue == null
+              ? Text(
+                  label,
+                  style: style,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, style: style, maxLines: 1),
+                ),
         ),
       ],
     );
@@ -110,7 +133,9 @@ class SewlectButton extends StatelessWidget {
               heightFactor: 1,
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: spec.horizontalPadding,
+                  horizontal: progressValue == null
+                      ? spec.horizontalPadding
+                      : spec.progressHorizontalPadding,
                 ),
                 child: content,
               ),
@@ -160,7 +185,20 @@ class SewlectButton extends StatelessWidget {
               strokeWidth: compact ? spec.compactStitchWidth : stitch.fineWidth,
               color: colors.white.withValues(alpha: stitch.onGradientOpacity),
               running: busy,
-              child: child,
+              child: switch (progressValue) {
+                final value? => Stack(
+                  children: [
+                    child,
+                    Positioned(
+                      left: spec.progressInset,
+                      right: spec.progressInset,
+                      bottom: spec.progressBottom,
+                      child: ButtonProgressLine(value: value),
+                    ),
+                  ],
+                ),
+                null => child,
+              },
             ),
           ),
         );

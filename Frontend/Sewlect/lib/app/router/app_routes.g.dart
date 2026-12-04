@@ -13,6 +13,8 @@ List<RouteBase> get $appRoutes => [
   $onboardingRoute,
   $onboardingProfileRoute,
   $onboardingStyleRoute,
+  $outfitRoute,
+  $outfitAdjustRoute,
   $appShellRoute,
 ];
 
@@ -176,6 +178,74 @@ mixin $OnboardingStyleRoute on GoRouteData {
   void replace(BuildContext context) => context.replace(location);
 }
 
+RouteBase get $outfitRoute => GoRouteData.$route(
+  path: '/o/:outfitId',
+  hasOverriddenOnExit: false,
+  factory: $OutfitRoute._fromState,
+);
+
+mixin $OutfitRoute on GoRouteData {
+  static OutfitRoute _fromState(GoRouterState state) => OutfitRoute(
+    state.pathParameters['outfitId']!,
+    $extra: state.extra as Outfit?,
+  );
+
+  OutfitRoute get _self => this as OutfitRoute;
+
+  @override
+  String get location =>
+      GoRouteData.$location('/o/${Uri.encodeComponent(_self.outfitId)}');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
+}
+
+RouteBase get $outfitAdjustRoute => GoRouteData.$route(
+  path: '/o/:outfitId/adjust',
+  hasOverriddenOnExit: false,
+  factory: $OutfitAdjustRoute._fromState,
+);
+
+mixin $OutfitAdjustRoute on GoRouteData {
+  static OutfitAdjustRoute _fromState(GoRouterState state) => OutfitAdjustRoute(
+    state.pathParameters['outfitId']!,
+    $extra: state.extra as Outfit?,
+  );
+
+  OutfitAdjustRoute get _self => this as OutfitAdjustRoute;
+
+  @override
+  String get location =>
+      GoRouteData.$location('/o/${Uri.encodeComponent(_self.outfitId)}/adjust');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
+}
+
 RouteBase get $appShellRoute => StatefulShellRouteData.$route(
   factory: $AppShellRouteExtension._fromState,
   branches: [
@@ -194,6 +264,21 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/stylist',
           hasOverriddenOnExit: false,
           factory: $StylistRoute._fromState,
+        ),
+        GoRouteData.$route(
+          path: '/stylist/history',
+          hasOverriddenOnExit: false,
+          factory: $StylistHistoryRoute._fromState,
+        ),
+        GoRouteData.$route(
+          path: '/stylist/c/:conversationId',
+          hasOverriddenOnExit: false,
+          factory: $StylistChatRoute._fromState,
+        ),
+        GoRouteData.$route(
+          path: '/stylist/c/:conversationId/results',
+          hasOverriddenOnExit: false,
+          factory: $StylistResultsRoute._fromState,
         ),
       ],
     ),
@@ -243,10 +328,98 @@ mixin $FeedRoute on GoRouteData {
 }
 
 mixin $StylistRoute on GoRouteData {
-  static StylistRoute _fromState(GoRouterState state) => const StylistRoute();
+  static StylistRoute _fromState(GoRouterState state) => StylistRoute(
+    fresh:
+        _$convertMapValue(
+          'fresh',
+          state.uri.queryParameters,
+          _$boolConverter,
+        ) ??
+        false,
+    draft: state.uri.queryParameters['draft'],
+  );
+
+  StylistRoute get _self => this as StylistRoute;
 
   @override
-  String get location => GoRouteData.$location('/stylist');
+  String get location => GoRouteData.$location(
+    '/stylist',
+    queryParams: {
+      if (_self.fresh != false) 'fresh': _self.fresh.toString(),
+      if (_self.draft != null) 'draft': _self.draft,
+    },
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $StylistHistoryRoute on GoRouteData {
+  static StylistHistoryRoute _fromState(GoRouterState state) =>
+      const StylistHistoryRoute();
+
+  @override
+  String get location => GoRouteData.$location('/stylist/history');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $StylistChatRoute on GoRouteData {
+  static StylistChatRoute _fromState(GoRouterState state) =>
+      StylistChatRoute(state.pathParameters['conversationId']!);
+
+  StylistChatRoute get _self => this as StylistChatRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/stylist/c/${Uri.encodeComponent(_self.conversationId)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $StylistResultsRoute on GoRouteData {
+  static StylistResultsRoute _fromState(GoRouterState state) =>
+      StylistResultsRoute(state.pathParameters['conversationId']!);
+
+  StylistResultsRoute get _self => this as StylistResultsRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/stylist/c/${Uri.encodeComponent(_self.conversationId)}/results',
+  );
 
   @override
   void go(BuildContext context) => context.go(location);
@@ -300,4 +473,24 @@ mixin $ProfileRoute on GoRouteData {
 
   @override
   void replace(BuildContext context) => context.replace(location);
+}
+
+T? _$convertMapValue<T>(
+  String key,
+  Map<String, String> map,
+  T? Function(String) converter,
+) {
+  final value = map[key];
+  return value == null ? null : converter(value);
+}
+
+bool _$boolConverter(String value) {
+  switch (value) {
+    case 'true':
+      return true;
+    case 'false':
+      return false;
+    default:
+      throw UnsupportedError('Cannot convert "$value" into a bool.');
+  }
 }

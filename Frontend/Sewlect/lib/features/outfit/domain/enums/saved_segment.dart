@@ -1,0 +1,1 @@
+enum SavedSegment { saved, liked }

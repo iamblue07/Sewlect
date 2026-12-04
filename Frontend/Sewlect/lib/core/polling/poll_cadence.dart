@@ -8,7 +8,7 @@ final class PollCadence {
 
   static const tryOn = PollCadence(
     initialInterval: Duration(seconds: 3),
-    backOffAfter: Duration(minutes: 2),
+    backOffAfter: Duration(minutes: 1),
     laterInterval: Duration(seconds: 10),
     hardCap: Duration(minutes: 16),
   );

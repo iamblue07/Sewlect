@@ -1,5 +1,7 @@
 package com.sewlect.common.ratelimit;
 
+import com.sewlect.common.ratelimit.domain.RateLimitUsage;
+
 import java.time.Duration;
 
 public interface RateLimiter {
@@ -11,4 +13,6 @@ public interface RateLimiter {
     boolean tryConsume(String subject, String operationKey, int limit, Duration window, int permits);
 
     boolean isExhausted(String subject, String operationKey, int limit);
+
+    RateLimitUsage usage(String subject, String operationKey);
 }

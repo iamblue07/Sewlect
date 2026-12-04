@@ -20,9 +20,403 @@
   "@navProfile": {
     "description": "Bottom navigation label of the Profile tab."
   },
-  "feedTitle": "Feed",
+  "feedTitle": "For you",
   "@feedTitle": {
-    "description": "Title of the Feed page."
+    "description": "Title of the Feed page, next to the brand."
+  },
+  "feedBuildingTitle": "Building your feed",
+  "@feedBuildingTitle": {
+    "description": "Title of the panel shown while the first feed page is prepared; also its progress label."
+  },
+  "feedBuildingLine": "Matching pieces to your styles",
+  "@feedBuildingLine": {
+    "description": "Line under the building-your-feed title."
+  },
+  "feedEmpty": "No outfits yet",
+  "@feedEmpty": {
+    "description": "Empty state when the feed has no outfits."
+  },
+  "feedLike": "Like",
+  "@feedLike": {
+    "description": "Accessibility label of the like toggle when the outfit is not liked."
+  },
+  "feedUnlike": "Unlike",
+  "@feedUnlike": {
+    "description": "Accessibility label of the like toggle when the outfit is liked."
+  },
+  "feedSave": "Save",
+  "@feedSave": {
+    "description": "Accessibility label of the save toggle when the outfit is not saved."
+  },
+  "feedUnsave": "Remove from saved",
+  "@feedUnsave": {
+    "description": "Accessibility label of the save toggle when the outfit is saved."
+  },
+  "feedMatchCaption": "match · {count, plural, =1{1 piece} other{{count} pieces}}",
+  "@feedMatchCaption": {
+    "description": "Caption on the hang tag beside the match ring: what the percentage is, and the piece count.",
+    "placeholders": {
+      "count": {"type": "int", "example": "4"}
+    }
+  },
+  "feedPiecesCaption": "{count, plural, =1{1 piece} other{{count} pieces}}",
+  "@feedPiecesCaption": {
+    "description": "Caption on the hang tag when the outfit has no match value: the piece count only.",
+    "placeholders": {
+      "count": {"type": "int", "example": "4"}
+    }
+  },
+  "feedCardSummary": "Outfit, {count, plural, =1{1 piece} other{{count} pieces}}, {price}",
+  "@feedCardSummary": {
+    "description": "Accessibility summary of an outfit card without a match value.",
+    "placeholders": {
+      "count": {"type": "int", "example": "4"},
+      "price": {"type": "String", "example": "€187"}
+    }
+  },
+  "feedCardSummaryMatch": "Outfit, {count, plural, =1{1 piece} other{{count} pieces}}, {price}, {percent}% match",
+  "@feedCardSummaryMatch": {
+    "description": "Accessibility summary of an outfit card with a match value.",
+    "placeholders": {
+      "count": {"type": "int", "example": "4"},
+      "price": {"type": "String", "example": "€187"},
+      "percent": {"type": "int", "example": "88"}
+    }
+  },
+  "feedImageUnavailable": "Image unavailable",
+  "@feedImageUnavailable": {
+    "description": "Fallback text on a product photo that failed to load, when the product has no name."
+  },
+  "feedSearchHint": "Describe an outfit",
+  "@feedSearchHint": {
+    "description": "Hint in the feed's search bar when searching for oneself."
+  },
+  "feedSearchHintSomeoneElse": "Who's it for, and the budget?",
+  "@feedSearchHintSomeoneElse": {
+    "description": "Hint in the feed's search bar when 'For someone else' is chosen."
+  },
+  "feedSearchField": "Search outfits",
+  "@feedSearchField": {
+    "description": "Accessibility label of the feed's search field."
+  },
+  "feedSearchBackToFeed": "Back to your feed",
+  "@feedSearchBackToFeed": {
+    "description": "Accessibility label of the search bar's reset button, and the button under a search message."
+  },
+  "feedSearchForMe": "For me",
+  "@feedSearchForMe": {
+    "description": "Chip under the search bar: search with the user's profile."
+  },
+  "feedSearchForSomeoneElse": "For someone else",
+  "@feedSearchForSomeoneElse": {
+    "description": "Chip under the search bar, and label over results: the search ignores the user's profile."
+  },
+  "feedSearchForYou": "For you",
+  "@feedSearchForYou": {
+    "description": "Label over search results: the search used the user's profile."
+  },
+  "feedSearchOutfitCount": "{count, plural, =1{1 outfit} other{{count} outfits}}",
+  "@feedSearchOutfitCount": {
+    "description": "Number of outfits a search found.",
+    "placeholders": {
+      "count": {"type": "int", "example": "24"}
+    }
+  },
+  "feedSearchFallback": "Couldn't match that exactly. Here are some looks to start from.",
+  "@feedSearchFallback": {
+    "description": "Quiet line over search results when the backend fell back to broader looks."
+  },
+  "feedSearching": "Searching outfits",
+  "@feedSearching": {
+    "description": "Accessibility label of the progress shown while a search runs."
+  },
+  "feedSearchStageReading": "Reading your description",
+  "@feedSearchStageReading": {
+    "description": "First stage caption while a search runs."
+  },
+  "feedSearchStageFinding": "Finding pieces",
+  "@feedSearchStageFinding": {
+    "description": "Second stage caption while a search runs."
+  },
+  "feedSearchStageComposing": "Putting outfits together",
+  "@feedSearchStageComposing": {
+    "description": "Last stage caption while a search runs."
+  },
+  "feedSearchRateLimited": "You've searched a lot this hour. Try again later.",
+  "@feedSearchRateLimited": {
+    "description": "Shown when the hourly search budget is used up."
+  },
+  "feedSearchFailed": "The search didn't work this time.",
+  "@feedSearchFailed": {
+    "description": "Shown when a search fails and can be tried again."
+  },
+  "feedSearchNoMatches": "Nothing matched that. Try describing it differently.",
+  "@feedSearchNoMatches": {
+    "description": "Shown when a search returns no outfits."
+  },
+  "outfitTitle": "Outfit",
+  "@outfitTitle": {
+    "description": "Title of the outfit page."
+  },
+  "outfitBack": "Back",
+  "@outfitBack": {
+    "description": "Accessibility label of the outfit page's back control."
+  },
+  "outfitRoleOuterwear": "Outerwear",
+  "@outfitRoleOuterwear": {
+    "description": "Rail title for the outerwear piece."
+  },
+  "outfitRoleTop": "Top",
+  "@outfitRoleTop": {
+    "description": "Rail title for the top."
+  },
+  "outfitRoleFullBody": "Dress",
+  "@outfitRoleFullBody": {
+    "description": "Rail title for the full-body piece."
+  },
+  "outfitRoleBottom": "Bottom",
+  "@outfitRoleBottom": {
+    "description": "Rail title for the bottom."
+  },
+  "outfitRoleFootwear": "Shoes",
+  "@outfitRoleFootwear": {
+    "description": "Rail title for the footwear."
+  },
+  "outfitRoleAccessory": "Accessory",
+  "@outfitRoleAccessory": {
+    "description": "Rail title for the accessory."
+  },
+  "outfitOnLook": "On look",
+  "@outfitOnLook": {
+    "description": "Label on the piece currently in the outfit."
+  },
+  "outfitSeeMore": "See more",
+  "@outfitSeeMore": {
+    "description": "Rail action that loads more alternatives."
+  },
+  "outfitSeeingMore": "Loading",
+  "@outfitSeeingMore": {
+    "description": "Rail action label while more alternatives load."
+  },
+  "outfitAddOuterwear": "Add outerwear",
+  "@outfitAddOuterwear": {
+    "description": "Title of the empty outerwear rail and label of its empty slot."
+  },
+  "outfitAddAccessory": "Add accessory",
+  "@outfitAddAccessory": {
+    "description": "Title of the empty accessory rail and label of its empty slot."
+  },
+  "outfitAiBubble": "AI",
+  "@outfitAiBubble": {
+    "description": "Text under the AI orb at the start of every rail."
+  },
+  "outfitRefineWithAi": "Refine with AI",
+  "@outfitRefineWithAi": {
+    "description": "Accessibility label of the AI bubble at the start of a rail."
+  },
+  "outfitMenuTitle": "Change the {role}",
+  "@outfitMenuTitle": {
+    "description": "Rail header while its AI panel is open; the role name is in lower case.",
+    "placeholders": {
+      "role": {"type": "String", "example": "top"}
+    }
+  },
+  "outfitRefineDescribe": "Describe it…",
+  "@outfitRefineDescribe": {
+    "description": "Label of the free-text refinement field in a rail's AI panel."
+  },
+  "outfitRefineSend": "Refine",
+  "@outfitRefineSend": {
+    "description": "Accessibility label of the send button of the free-text refinement field."
+  },
+  "outfitRefinementLabel": "“{label}”",
+  "@outfitRefinementLabel": {
+    "description": "Text of the chip that marks a refined rail; the label is the quick refinement or the user's description.",
+    "placeholders": {
+      "label": {"type": "String", "example": "Darker"}
+    }
+  },
+  "outfitRefinementClear": "Clear refinement: {label}",
+  "@outfitRefinementClear": {
+    "description": "Accessibility label of the chip that removes a rail's refinement.",
+    "placeholders": {
+      "label": {"type": "String", "example": "Darker"}
+    }
+  },
+  "outfitRefineNothing": "Nothing matched, try other words",
+  "@outfitRefineNothing": {
+    "description": "Message tile shown in a rail when a refinement found no pieces."
+  },
+  "outfitRefining": "Finding new pieces",
+  "@outfitRefining": {
+    "description": "Announcement while a rail's refinement is loading."
+  },
+  "outfitRefineFailed": "Couldn't refine this piece. Try again.",
+  "@outfitRefineFailed": {
+    "description": "Toast shown when a refinement request fails."
+  },
+  "outfitQuickMoreFormal": "More formal",
+  "@outfitQuickMoreFormal": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickMoreCasual": "More casual",
+  "@outfitQuickMoreCasual": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickDarker": "Darker",
+  "@outfitQuickDarker": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickLighter": "Lighter",
+  "@outfitQuickLighter": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickWarmer": "Warmer",
+  "@outfitQuickWarmer": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickLongSleeves": "Long sleeves",
+  "@outfitQuickLongSleeves": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickLonger": "Longer",
+  "@outfitQuickLonger": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickShorter": "Shorter",
+  "@outfitQuickShorter": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickWiderLeg": "Wider leg",
+  "@outfitQuickWiderLeg": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickSlimmer": "Slimmer",
+  "@outfitQuickSlimmer": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickDressier": "Dressier",
+  "@outfitQuickDressier": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickSneakers": "Sneakers",
+  "@outfitQuickSneakers": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickBoots": "Boots",
+  "@outfitQuickBoots": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickSmaller": "Smaller",
+  "@outfitQuickSmaller": {
+    "description": "Quick refinement chip in a rail's AI panel."
+  },
+  "outfitQuickCheaper": "Cheaper",
+  "@outfitQuickCheaper": {
+    "description": "Quick refinement chip in a rail's AI panel; it sorts the rail's pieces by price without a request."
+  },
+  "outfitLikes": "{count, plural, =1{1 like} other{{count} likes}}",
+  "@outfitLikes": {
+    "description": "Accessibility description of the like count under the like button.",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
+  },
+  "outfitPieceLabel": "{name}, {price}",
+  "@outfitPieceLabel": {
+    "description": "Accessibility label of an alternative tile on a rail.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Wool coat"},
+      "price": {"type": "String", "example": "€89"}
+    }
+  },
+  "outfitCurrentPieceLabel": "{name}, on the look, {price}",
+  "@outfitCurrentPieceLabel": {
+    "description": "Accessibility label of the current piece tile on a rail.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Wool coat"},
+      "price": {"type": "String", "example": "€89"}
+    }
+  },
+  "outfitUnnamedPiece": "Piece",
+  "@outfitUnnamedPiece": {
+    "description": "Name used in labels when a product has no name."
+  },
+  "outfitRailsFailed": "Couldn't load the alternatives.",
+  "@outfitRailsFailed": {
+    "description": "Inline message in place of the rails' alternatives when they fail to load."
+  },
+  "outfitSwapIn": "Swap in",
+  "@outfitSwapIn": {
+    "description": "Piece sheet action that replaces the current piece with the shown one."
+  },
+  "outfitSwappingIn": "Swapping in",
+  "@outfitSwappingIn": {
+    "description": "Piece sheet action label while the swap runs."
+  },
+  "outfitAddToOutfit": "Add to outfit",
+  "@outfitAddToOutfit": {
+    "description": "Piece sheet action that adds the shown piece to the outfit."
+  },
+  "outfitAdding": "Adding",
+  "@outfitAdding": {
+    "description": "Piece sheet action label while the add runs."
+  },
+  "outfitRemoveFromOutfit": "Remove from outfit",
+  "@outfitRemoveFromOutfit": {
+    "description": "Piece sheet action that removes the current piece from the outfit."
+  },
+  "outfitRemoving": "Removing",
+  "@outfitRemoving": {
+    "description": "Piece sheet action label while the removal runs."
+  },
+  "outfitUpdated": "Outfit updated",
+  "@outfitUpdated": {
+    "description": "Toast shown after a swap, add or remove."
+  },
+  "outfitUndo": "Undo",
+  "@outfitUndo": {
+    "description": "Toast action that restores the previous outfit."
+  },
+  "pieceAttributeType": "Type",
+  "@pieceAttributeType": {
+    "description": "Piece sheet label for the article type."
+  },
+  "pieceAttributeColours": "Colours",
+  "@pieceAttributeColours": {
+    "description": "Piece sheet label for the colours."
+  },
+  "pieceAttributeFit": "Fit",
+  "@pieceAttributeFit": {
+    "description": "Piece sheet label for the fit."
+  },
+  "pieceAttributeSilhouette": "Silhouette",
+  "@pieceAttributeSilhouette": {
+    "description": "Piece sheet label for the silhouette."
+  },
+  "pieceAttributePattern": "Pattern",
+  "@pieceAttributePattern": {
+    "description": "Piece sheet label for the pattern."
+  },
+  "pieceAttributeMaterial": "Material",
+  "@pieceAttributeMaterial": {
+    "description": "Piece sheet label for the material."
+  },
+  "pieceAttributeFormality": "Formality",
+  "@pieceAttributeFormality": {
+    "description": "Piece sheet label for the formality."
+  },
+  "pieceAttributeOccasion": "Occasion",
+  "@pieceAttributeOccasion": {
+    "description": "Piece sheet label for the occasion."
+  },
+  "pieceAttributeSeason": "Season",
+  "@pieceAttributeSeason": {
+    "description": "Piece sheet label for the season."
+  },
+  "pieceAttributeStyles": "Styles",
+  "@pieceAttributeStyles": {
+    "description": "Piece sheet label for the style tags."
   },
   "stylistTitle": "Stylist",
   "@stylistTitle": {
@@ -31,6 +425,67 @@
   "savedTitle": "Saved",
   "@savedTitle": {
     "description": "Title of the Saved page."
+  },
+  "savedCount": "{count, plural, =1{1 outfit} other{{count} outfits}}",
+  "@savedCount": {
+    "description": "Number of outfits under the Saved page title.",
+    "placeholders": {
+      "count": {"type": "int", "example": "24"}
+    }
+  },
+  "savedSegmentSaved": "Saved",
+  "@savedSegmentSaved": {
+    "description": "Segment of the Saved page listing saved outfits."
+  },
+  "savedSegmentLiked": "Liked",
+  "@savedSegmentLiked": {
+    "description": "Segment of the Saved page listing liked outfits."
+  },
+  "savedEmptyTitle": "Nothing saved yet",
+  "@savedEmptyTitle": {
+    "description": "Title of the empty Saved segment."
+  },
+  "savedEmptyMessage": "Save an outfit and it will wait for you here.",
+  "@savedEmptyMessage": {
+    "description": "Line of the empty Saved segment."
+  },
+  "likedEmptyTitle": "No likes yet",
+  "@likedEmptyTitle": {
+    "description": "Title of the empty Liked segment."
+  },
+  "likedEmptyMessage": "Like an outfit and you'll find it here.",
+  "@likedEmptyMessage": {
+    "description": "Line of the empty Liked segment."
+  },
+  "savedBrowseFeed": "Browse the feed",
+  "@savedBrowseFeed": {
+    "description": "Button of an empty Saved or Liked segment that switches to the feed."
+  },
+  "savedLoadMoreFailed": "Couldn't load more",
+  "@savedLoadMoreFailed": {
+    "description": "Text of the retry tile at the end of the Saved grid."
+  },
+  "savedTileLabel": "Outfit, {price}",
+  "@savedTileLabel": {
+    "description": "Accessibility label of an outfit tile on the Saved page.",
+    "placeholders": {
+      "price": {"type": "String", "example": "€182"}
+    }
+  },
+  "outfitShare": "Share outfit",
+  "@outfitShare": {
+    "description": "Accessibility label of the share button of an outfit."
+  },
+  "outfitShareText": "Have a look at this outfit on Sewlect: {link}",
+  "@outfitShareText": {
+    "description": "Text handed to the share sheet for an outfit.",
+    "placeholders": {
+      "link": {"type": "String", "example": "https://share.sewlect.test/o/1"}
+    }
+  },
+  "outfitShareSubject": "An outfit on Sewlect",
+  "@outfitShareSubject": {
+    "description": "Subject used by share targets that have one, such as e-mail."
   },
   "profileTitle": "Profile",
   "@profileTitle": {
@@ -59,10 +514,6 @@
   "onboardingLoading": "Loading",
   "@onboardingLoading": {
     "description": "Announced while an onboarding step loads."
-  },
-  "onboardingRetry": "Try again",
-  "@onboardingRetry": {
-    "description": "Button that retries loading an onboarding step."
   },
   "onboardingProfileTitle": "Complete your profile",
   "@onboardingProfileTitle": {
@@ -373,6 +824,14 @@
   "@sessionExpiredToast": {
     "description": "Toast shown once when the session expires."
   },
+  "failureRetry": "Try again",
+  "@failureRetry": {
+    "description": "Button of an error state that retries the failed load."
+  },
+  "failureRetrying": "Loading",
+  "@failureRetrying": {
+    "description": "Announced while an error state retries."
+  },
   "launchRetry": "Try again",
   "@launchRetry": {
     "description": "Launch screen button that retries loading the account."
@@ -456,5 +915,530 @@
   "authTooManyAttempts": "Too many attempts. Try again in a few minutes.",
   "@authTooManyAttempts": {
     "description": "Form notice after hitting the sign-in rate limit."
+  },
+  "tryonTryItOn": "Try it on",
+  "@tryonTryItOn": {
+    "description": "Overview button that opens the virtual try-on pop-up."
+  },
+  "tryonAdjust": "Adjust",
+  "@tryonAdjust": {
+    "description": "Overview button that opens the outfit editor."
+  },
+  "tryonRenderingPercent": "Rendering · {percent} %",
+  "@tryonRenderingPercent": {
+    "description": "Overview button while a try-on renders.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "tryonViewResults": "View results",
+  "@tryonViewResults": {
+    "description": "Button once a try-on render is ready."
+  },
+  "tryonChecking": "Checking for a try-on",
+  "@tryonChecking": {
+    "description": "Screen reader label while the latest try-on is looked up."
+  },
+  "tryonSheetLabel": "Virtual try-on",
+  "@tryonSheetLabel": {
+    "description": "Screen reader label of the try-on pop-up."
+  },
+  "tryonIntro": "We'll dress your photo in this outfit, one piece at a time. It takes a few minutes; you can close this and keep browsing.",
+  "@tryonIntro": {
+    "description": "Try-on pop-up explanation before starting."
+  },
+  "tryonQuotaLeft": "{remaining, plural, =1{1 of {limit} try-ons left this hour} other{{remaining} of {limit} try-ons left this hour}}",
+  "@tryonQuotaLeft": {
+    "description": "Remaining try-on renders.",
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "tryonQuotaUsedUp": "You've used all your try-ons for this hour.",
+  "@tryonQuotaUsedUp": {
+    "description": "No renders left, reset time unknown."
+  },
+  "tryonQuotaUsedUpUntil": "You've used this hour's try-ons. More at {time}.",
+  "@tryonQuotaUsedUpUntil": {
+    "description": "No renders left, with the time the next one becomes available.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tryonStart": "Start try-on",
+  "@tryonStart": {
+    "description": "Starts a try-on render."
+  },
+  "tryonStarting": "Starting",
+  "@tryonStarting": {
+    "description": "Screen reader label while a render is submitted."
+  },
+  "tryonRenderingHint": "This takes a few minutes. You can close this; we'll keep going.",
+  "@tryonRenderingHint": {
+    "description": "Line under the progress bar while rendering."
+  },
+  "tryonClose": "Close",
+  "@tryonClose": {
+    "description": "Closes the try-on pop-up."
+  },
+  "tryonDone": "Your try-on is ready.",
+  "@tryonDone": {
+    "description": "Shown when a render finishes while the pop-up is open."
+  },
+  "tryonResultLabel": "You wearing this outfit",
+  "@tryonResultLabel": {
+    "description": "Screen reader label of the rendered try-on image."
+  },
+  "tryonPhotoLabel": "Your front photo",
+  "@tryonPhotoLabel": {
+    "description": "Screen reader label of the photo shown for comparison."
+  },
+  "tryonHoldToCompare": "Hold to compare",
+  "@tryonHoldToCompare": {
+    "description": "Hint under the try-on image."
+  },
+  "tryonImageFailed": "The picture couldn't be loaded.",
+  "@tryonImageFailed": {
+    "description": "The rendered image failed to load."
+  },
+  "tryonSave": "Save image",
+  "@tryonSave": {
+    "description": "Saves the try-on to the device gallery."
+  },
+  "tryonSaving": "Saving",
+  "@tryonSaving": {
+    "description": "Screen reader label while saving the image."
+  },
+  "tryonSaved": "Saved to your gallery",
+  "@tryonSaved": {
+    "description": "Toast after saving a try-on."
+  },
+  "tryonSaveFailed": "Couldn't save the image. Check that Sewlect may add photos, then try again.",
+  "@tryonSaveFailed": {
+    "description": "Toast when saving a try-on fails."
+  },
+  "tryonShare": "Share",
+  "@tryonShare": {
+    "description": "Shares the try-on image."
+  },
+  "tryonSharing": "Preparing to share",
+  "@tryonSharing": {
+    "description": "Screen reader label while the image is prepared for sharing."
+  },
+  "tryonRedo": "Redo",
+  "@tryonRedo": {
+    "description": "Renders the try-on again."
+  },
+  "tryonRedoConfirm": "Redo this try-on? It uses one of your try-ons.",
+  "@tryonRedoConfirm": {
+    "description": "Redo confirmation when the remaining count is unknown."
+  },
+  "tryonRedoConfirmCount": "{remaining, plural, =1{Redo uses your last try-on left this hour.} other{Redo uses one of your {remaining} try-ons left this hour.}}",
+  "@tryonRedoConfirmCount": {
+    "description": "Redo confirmation with the remaining count.",
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "tryonCancel": "Cancel",
+  "@tryonCancel": {
+    "description": "Cancels the redo confirmation."
+  },
+  "tryonFailed": "That try-on didn't work out.",
+  "@tryonFailed": {
+    "description": "A render failed."
+  },
+  "tryonTryAgain": "Try again",
+  "@tryonTryAgain": {
+    "description": "Retries a failed render."
+  },
+  "tryonPollFailed": "Can't check on your try-on right now.",
+  "@tryonPollFailed": {
+    "description": "Status checks keep failing."
+  },
+  "lookPiecesTitle": "The pieces",
+  "@lookPiecesTitle": {
+    "description": "Header of the list of pieces in an outfit."
+  },
+  "lookPiecesCount": "{count, plural, =1{1 piece} other{{count} pieces}}",
+  "@lookPiecesCount": {
+    "description": "Number of pieces in the outfit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lookTitle": "The look",
+  "@lookTitle": {
+    "description": "Header of the outfit's spec sheet."
+  },
+  "lookPalette": "Palette",
+  "@lookPalette": {
+    "description": "Spec row: garment colours."
+  },
+  "lookFabrics": "Fabrics",
+  "@lookFabrics": {
+    "description": "Spec row: materials."
+  },
+  "lookWearItFor": "Wear it for",
+  "@lookWearItFor": {
+    "description": "Spec row: occasions."
+  },
+  "lookSeason": "Season",
+  "@lookSeason": {
+    "description": "Spec row: seasons."
+  },
+  "lookDressCode": "Dress code",
+  "@lookDressCode": {
+    "description": "Spec row: formality."
+  },
+  "lookStyle": "Style",
+  "@lookStyle": {
+    "description": "Spec row: style tags."
+  },
+  "lookMatchesStyles": "Matches your styles",
+  "@lookMatchesStyles": {
+    "description": "Screen reader note on a style tag the user prefers."
+  },
+  "lookBudgetUnder": "{amount} under your {budget} budget",
+  "@lookBudgetUnder": {
+    "description": "The outfit costs less than the budget.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "lookBudgetOn": "Right on your budget",
+  "@lookBudgetOn": {
+    "description": "The outfit costs the budget."
+  },
+  "lookBudgetOver": "{amount} over your {budget} budget",
+  "@lookBudgetOver": {
+    "description": "The outfit costs more than the budget.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "lookHeroPieces": "Pieces",
+  "@lookHeroPieces": {
+    "description": "Switch: show the garment photos."
+  },
+  "lookHeroOnYou": "On you",
+  "@lookHeroOnYou": {
+    "description": "Switch: show the try-on render."
+  },
+  "lookPriceBreakdown": "Price breakdown: {parts}, total {total}",
+  "@lookPriceBreakdown": {
+    "description": "Screen reader label of the price tape.",
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "stylistHistory": "Chat history",
+  "@stylistHistory": {
+    "description": "Accessibility label of the button that opens past chats."
+  },
+  "stylistNewChat": "New chat",
+  "@stylistNewChat": {
+    "description": "Accessibility label of the button that starts a new chat."
+  },
+  "stylistBack": "Back",
+  "@stylistBack": {
+    "description": "Back button on the stylist history and results pages."
+  },
+  "stylistGreeting": "Tell me the occasion. I'll ask a couple of questions, then find outfits that fit.",
+  "@stylistGreeting": {
+    "description": "The stylist's greeting on the start screen."
+  },
+  "stylistStarterWedding": "An outfit for a summer wedding",
+  "@stylistStarterWedding": {
+    "description": "Starter chip; tapping fills the message field."
+  },
+  "stylistStarterOffice": "Smart casual for the office",
+  "@stylistStarterOffice": {
+    "description": "Starter chip; tapping fills the message field."
+  },
+  "stylistStarterWeekend": "A weekend look under €100",
+  "@stylistStarterWeekend": {
+    "description": "Starter chip; tapping fills the message field."
+  },
+  "stylistStarterGraduation": "Something for a graduation",
+  "@stylistStarterGraduation": {
+    "description": "Starter chip; tapping fills the message field."
+  },
+  "stylistComposerHint": "Message your stylist…",
+  "@stylistComposerHint": {
+    "description": "Placeholder of the message field."
+  },
+  "stylistFieldLabel": "Message",
+  "@stylistFieldLabel": {
+    "description": "Screen reader label of the message field."
+  },
+  "stylistSend": "Send message",
+  "@stylistSend": {
+    "description": "Accessibility label of the send button."
+  },
+  "stylistSending": "Sending",
+  "@stylistSending": {
+    "description": "Screen reader label of the send button while a request is running."
+  },
+  "stylistThinking": "Stylist is typing",
+  "@stylistThinking": {
+    "description": "Screen reader label of the thinking orb while the stylist answers."
+  },
+  "stylistThreadLabel": "Conversation with your stylist",
+  "@stylistThreadLabel": {
+    "description": "Screen reader label of the message thread."
+  },
+  "stylistNotSent": "Not sent.",
+  "@stylistNotSent": {
+    "description": "Line under a message that failed to send."
+  },
+  "stylistBlocked": "I can only help with outfits. Try rephrasing.",
+  "@stylistBlocked": {
+    "description": "The message was refused as off topic and not saved."
+  },
+  "stylistLimit": "You've reached the stylist's limit for now. Try again later.",
+  "@stylistLimit": {
+    "description": "A request was rate limited."
+  },
+  "stylistDailyChats": "You've started a lot of chats today. Come back tomorrow.",
+  "@stylistDailyChats": {
+    "description": "Starting a chat was rate limited."
+  },
+  "stylistPaused": "Chat is paused after several off-topic or blocked messages.",
+  "@stylistPaused": {
+    "description": "The account's strikes paused the stylist."
+  },
+  "stylistPausedCountdown": "You can chat again in {time}",
+  "@stylistPausedCountdown": {
+    "description": "Countdown to the end of a stylist pause, as hours, minutes and seconds.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stylistMakePlan": "Make the plan",
+  "@stylistMakePlan": {
+    "description": "Asks the stylist for a search plan now."
+  },
+  "stylistTurnsLeft": "{count, plural, =1{1 message left in this chat} other{{count} messages left in this chat}}",
+  "@stylistTurnsLeft": {
+    "description": "Counter under the message field near the chat's limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stylistNoTurnsLeft": "No messages left. Find outfits with the plan above.",
+  "@stylistNoTurnsLeft": {
+    "description": "Replaces the message field when the chat has no messages left and already has a plan."
+  },
+  "stylistClosed": "This chat is closed. Start a new one with +.",
+  "@stylistClosed": {
+    "description": "Replaces the message field once the chat is finished."
+  },
+  "stylistPlanOverline": "Search plan",
+  "@stylistPlanOverline": {
+    "description": "Overline of the plan card."
+  },
+  "stylistFindOutfits": "Find outfits",
+  "@stylistFindOutfits": {
+    "description": "Confirms the plan and starts the search."
+  },
+  "stylistKeepTalking": "Keep talking",
+  "@stylistKeepTalking": {
+    "description": "Dismisses the plan for now and focuses the message field."
+  },
+  "stylistConfirming": "Starting the search",
+  "@stylistConfirming": {
+    "description": "Screen reader label of Find outfits while confirming."
+  },
+  "stylistPlanConfirmed": "Confirmed",
+  "@stylistPlanConfirmed": {
+    "description": "Mark on the plan that was searched."
+  },
+  "stylistPlanReplaced": "Replaced by a newer plan",
+  "@stylistPlanReplaced": {
+    "description": "Note on a plan that a later plan replaced."
+  },
+  "stylistPlanOutdated": "The chat has moved on",
+  "@stylistPlanOutdated": {
+    "description": "Note on the latest plan when messages came after it."
+  },
+  "stylistSearching": "Finding outfits… You can leave; they'll be here.",
+  "@stylistSearching": {
+    "description": "Results card while the search runs."
+  },
+  "stylistResultsReady": "Your outfits are ready",
+  "@stylistResultsReady": {
+    "description": "Results card title when the search finished."
+  },
+  "stylistResultsLoading": "Getting your outfits…",
+  "@stylistResultsLoading": {
+    "description": "Results card while the finished results load."
+  },
+  "stylistViewOutfits": "{count, plural, =1{View 1 outfit} other{View {count} outfits}}",
+  "@stylistViewOutfits": {
+    "description": "Opens the results page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stylistSearchFailed": "That search didn't work out.",
+  "@stylistSearchFailed": {
+    "description": "Results card when the search failed."
+  },
+  "stylistStartNewChat": "Start a new chat",
+  "@stylistStartNewChat": {
+    "description": "Starts a new chat after a failed or empty search."
+  },
+  "stylistSearchSlow": "This search is taking longer than usual.",
+  "@stylistSearchSlow": {
+    "description": "Results card when status checks gave up."
+  },
+  "stylistCheckAgain": "Check again",
+  "@stylistCheckAgain": {
+    "description": "Restarts the status checks of a search."
+  },
+  "stylistResultsUnavailable": "Couldn't load the outfits.",
+  "@stylistResultsUnavailable": {
+    "description": "Results card when loading finished results failed."
+  },
+  "stylistNoMatches": "No outfits matched this plan.",
+  "@stylistNoMatches": {
+    "description": "The search finished without outfits."
+  },
+  "stylistNoMatchesTitle": "Nothing matched",
+  "@stylistNoMatchesTitle": {
+    "description": "Title of the empty results page."
+  },
+  "stylistResultsTitle": "Your outfits",
+  "@stylistResultsTitle": {
+    "description": "Results page title when the search has none."
+  },
+  "stylistForYou": "For you",
+  "@stylistForYou": {
+    "description": "Results chip: the search used the user's profile."
+  },
+  "stylistForSomeoneElse": "For someone else",
+  "@stylistForSomeoneElse": {
+    "description": "Results chip: the search ignored the user's profile."
+  },
+  "stylistOutfitCount": "{count, plural, =1{1 outfit} other{{count} outfits}}",
+  "@stylistOutfitCount": {
+    "description": "Number of outfits on the results page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stylistMore": "More",
+  "@stylistMore": {
+    "description": "Expands the plan summary on the results page."
+  },
+  "stylistLess": "Less",
+  "@stylistLess": {
+    "description": "Collapses the plan summary on the results page."
+  },
+  "stylistHistoryTitle": "Past chats",
+  "@stylistHistoryTitle": {
+    "description": "Title of the chat history page."
+  },
+  "stylistUntitled": "New chat",
+  "@stylistUntitled": {
+    "description": "History row title of a chat that has no plan yet."
+  },
+  "stylistStatusOpen": "Open",
+  "@stylistStatusOpen": {
+    "description": "History status: the chat accepts messages."
+  },
+  "stylistStatusSearching": "Searching",
+  "@stylistStatusSearching": {
+    "description": "History status: the search is running."
+  },
+  "stylistStatusDone": "Done",
+  "@stylistStatusDone": {
+    "description": "History status: results are ready."
+  },
+  "stylistStatusFailed": "Didn't work out",
+  "@stylistStatusFailed": {
+    "description": "History status: the search failed."
+  },
+  "stylistToday": "Today",
+  "@stylistToday": {
+    "description": "History date of a chat updated today."
+  },
+  "stylistYesterday": "Yesterday",
+  "@stylistYesterday": {
+    "description": "History date of a chat updated yesterday."
+  },
+  "stylistDelete": "Delete chat: {title}",
+  "@stylistDelete": {
+    "description": "Accessibility label of a history row's delete button.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "stylistDeleteConfirm": "Delete this chat? Its results go too.",
+  "@stylistDeleteConfirm": {
+    "description": "Delete confirmation sheet text."
+  },
+  "stylistDeleteAction": "Delete",
+  "@stylistDeleteAction": {
+    "description": "Confirms deleting a chat."
+  },
+  "stylistDeleteKeep": "Keep it",
+  "@stylistDeleteKeep": {
+    "description": "Cancels deleting a chat."
+  },
+  "stylistDeleteBusy": "This chat is still searching. Delete it when it's done.",
+  "@stylistDeleteBusy": {
+    "description": "Toast: a chat cannot be deleted while its search runs."
+  },
+  "stylistHistoryEmptyTitle": "No chats yet",
+  "@stylistHistoryEmptyTitle": {
+    "description": "Title of the empty chat history."
+  },
+  "stylistHistoryEmpty": "Your chats with the stylist will be kept here.",
+  "@stylistHistoryEmpty": {
+    "description": "Text of the empty chat history."
+  },
+  "stylistStartChat": "Start a chat",
+  "@stylistStartChat": {
+    "description": "Button of the empty chat history."
   }
 }

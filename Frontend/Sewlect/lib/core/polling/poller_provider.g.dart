@@ -47,4 +47,4 @@ final class PollerProvider extends $FunctionalProvider<Poller, Poller, Poller>
   }
 }
 
-String _$pollerHash() => r'3c47113a67038b17505adc86419f1239ce82c9db';
+String _$pollerHash() => r'f2933e2f98f3a9d23143d848757cf4b1fdb76318';

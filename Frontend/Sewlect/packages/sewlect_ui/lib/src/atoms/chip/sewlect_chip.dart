@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptic_feedback.dart';
+import 'package:sewlect_ui/src/foundations/icons/sewlect_icon.dart';
+import 'package:sewlect_ui/src/foundations/icons/sewlect_icon_name.dart';
 import 'package:sewlect_ui/src/foundations/interaction/sewlect_pressable.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
 import 'package:sewlect_ui/src/foundations/tokens/sewlect_duration.dart';
@@ -15,18 +19,36 @@ class SewlectChip extends StatelessWidget {
     required this.onChanged,
     super.key,
   }) : onPressed = null,
-       _selectable = true;
+       semanticLabel = null,
+       _kind = _ChipKind.selectable;
 
   const new action({required this.label, required this.onPressed, super.key})
     : selected = false,
       onChanged = null,
-      _selectable = false;
+      semanticLabel = null,
+      _kind = _ChipKind.action;
+
+  const new display({required this.label, this.selected = false, super.key})
+    : onChanged = null,
+      onPressed = null,
+      semanticLabel = null,
+      _kind = _ChipKind.display;
+
+  const new removable({
+    required this.label,
+    required this.semanticLabel,
+    required this.onPressed,
+    super.key,
+  }) : selected = true,
+       onChanged = null,
+       _kind = _ChipKind.removable;
 
   final String label;
   final bool selected;
   final ValueChanged<bool>? onChanged;
   final VoidCallback? onPressed;
-  final bool _selectable;
+  final String? semanticLabel;
+  final _ChipKind _kind;
 
   @override
   Widget build(BuildContext context) {
@@ -37,21 +59,21 @@ class SewlectChip extends StatelessWidget {
     final outline = RoundedRectOutline(theme.radii.chip);
     final motion = context.sewlectMotion;
     final onChanged = this.onChanged;
+    final removable = _kind == _ChipKind.removable;
 
-    return SewlectPressable(
-      onPressed: _selectable
-          ? (onChanged == null ? null : () => onChanged(!selected))
-          : onPressed,
-      outline: outline,
-      selected: _selectable ? selected : null,
-      haptic: _selectable
-          ? SewlectHapticFeedback.selection
-          : SewlectHapticFeedback.none,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: selected ? 1 : 0),
-        duration: motion.duration(SewlectDuration.short),
-        curve: motion.curve,
-        builder: (context, t, _) => Stack(
+    final body = TweenAnimationBuilder<double>(
+      tween: Tween(end: selected ? 1 : 0),
+      duration: motion.duration(SewlectDuration.short),
+      curve: motion.curve,
+      builder: (context, t, _) {
+        final color = Color.lerp(colors.deepBlue, colors.white, t)!;
+        final text = Text(
+          label,
+          style: theme.text.label.copyWith(color: color),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
+        return Stack(
           children: [
             Positioned.fill(
               child: CustomPaint(
@@ -95,20 +117,53 @@ class SewlectChip extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: spec.horizontalPadding,
-                  vertical: spec.verticalPadding,
+                  vertical: removable
+                      ? spec.compactVerticalPadding
+                      : spec.verticalPadding,
                 ),
-                child: Text(
-                  label,
-                  style: theme.text.label.copyWith(
-                    color: Color.lerp(colors.deepBlue, colors.white, t),
-                  ),
-                  maxLines: 1,
-                ),
+                child: removable
+                    ? ExcludeSemantics(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(child: text),
+                            SizedBox(width: spec.removeIconGap),
+                            Transform.rotate(
+                              angle: math.pi / 4,
+                              child: SewlectIcon(
+                                SewlectIconName.plus,
+                                size: spec.removeIconSize,
+                                color: color,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : text,
               ),
             ),
           ],
-        ),
-      ),
+        );
+      },
+    );
+
+    if (_kind == _ChipKind.display) {
+      return body;
+    }
+    final selectable = _kind == _ChipKind.selectable;
+    return SewlectPressable(
+      onPressed: selectable
+          ? (onChanged == null ? null : () => onChanged(!selected))
+          : onPressed,
+      outline: outline,
+      label: semanticLabel,
+      selected: selectable ? selected : null,
+      haptic: selectable || removable
+          ? SewlectHapticFeedback.selection
+          : SewlectHapticFeedback.none,
+      child: body,
     );
   }
 }
+
+enum _ChipKind { selectable, action, display, removable }

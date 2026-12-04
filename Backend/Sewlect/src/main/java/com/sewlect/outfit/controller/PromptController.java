@@ -4,11 +4,11 @@ import com.sewlect.common.exception.dto.ErrorResponse;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.outfit.dto.AlternativeCandidateResponse;
-import com.sewlect.outfit.dto.OutfitResponse;
+import com.sewlect.outfit.dto.PromptSearchResponse;
 import com.sewlect.outfit.dto.PromptGenerationRequest;
 import com.sewlect.outfit.dto.PromptRefinementRequest;
 import com.sewlect.outfit.service.PromptGenerationQuotaService;
-import com.sewlect.outfit.service.PromptOutfitGenerationService;
+import com.sewlect.outfit.service.PromptSearchService;
 import com.sewlect.outfit.service.PromptRefinementService;
 import com.sewlect.outfit.support.SlotEditTargetResolver;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,25 +36,27 @@ import java.util.UUID;
 @Tag(name = "AI prompt", description = "Free-text prompt to a batch of outfits, and prompt-driven refinement of one garment slot")
 public class PromptController {
 
-    private final PromptOutfitGenerationService promptOutfitGenerationService;
+    private final PromptSearchService promptSearchService;
     private final PromptRefinementService promptRefinementService;
     private final PromptGenerationQuotaService promptGenerationQuotaService;
     private final SlotEditTargetResolver slotEditTargetResolver;
 
-    @Operation(summary = "Generate a batch of outfits from a free-text prompt; matchProfile=false makes the AI infer gender and budget from the prompt instead of the caller's profile")
+    @Operation(summary = "Generate a batch of outfits from a free-text prompt; matchProfile=false makes the AI infer gender and budget from the prompt instead of the caller's profile",
+            description = "An unusable, off-topic or unsafe prompt still returns outfits from a fallback search, with fallback=true. "
+                    + "502 only when no search, fallbacks included, finds a single outfit.")
     @StandardApiErrors
     @ApiResponse(responseCode = "429",
             description = "The caller's hourly prompt-generation budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "200", description = "The generated outfits")
+    @ApiResponse(responseCode = "200", description = "The generated outfits, and whether a fallback search produced them")
     @PostMapping("/prompt")
-    public ResponseEntity<List<OutfitResponse>> generate(@AuthenticationPrincipal Jwt jwt,
+    public ResponseEntity<PromptSearchResponse> generate(@AuthenticationPrincipal Jwt jwt,
                                                          @Valid @RequestBody PromptGenerationRequest request) {
         UUID userId = UUID.fromString(jwt.getSubject());
         promptGenerationQuotaService.consumeGeneration(userId, 1);
         boolean matchProfile = request.matchProfile() == null || request.matchProfile();
-        return ResponseEntity.ok(promptOutfitGenerationService.generate(userId, request.prompt(), matchProfile));
+        return ResponseEntity.ok(promptSearchService.search(userId, request.prompt(), matchProfile));
     }
 
     @Operation(summary = "Browse prompt-driven alternatives for one garment slot; read-only, commit the choice through the swap endpoint")

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/onboarding/domain/enums/onboarding_step.dart';
 import 'package:sewlect/features/onboarding/presentation/controllers/profile_step_controller.dart';
@@ -14,7 +15,6 @@ import 'package:sewlect/features/onboarding/presentation/widgets/model_rail.dart
 import 'package:sewlect/features/onboarding/presentation/widgets/onboarding_block.dart';
 import 'package:sewlect/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
 import 'package:sewlect/features/onboarding/presentation/widgets/own_photo_panel.dart';
-import 'package:sewlect/features/onboarding/presentation/widgets/step_load_failure.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 class OnboardingProfilePage extends ConsumerWidget {
@@ -41,7 +41,7 @@ class OnboardingProfilePage extends ConsumerWidget {
       lead: l10n.onboardingProfileLead,
       body: switch (step) {
         AsyncValue(:final value?) => _ProfileForm(state: value),
-        AsyncValue(:final error?) => StepLoadFailure(
+        AsyncValue(:final error?) => FailureErrorState(
           error: error,
           retrying: step.isLoading,
           onRetry: () => ref.invalidate(profileStepControllerProvider),

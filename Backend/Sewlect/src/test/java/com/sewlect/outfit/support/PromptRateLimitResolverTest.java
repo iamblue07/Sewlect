@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PromptRateLimitResolverTest {
 
-    private final OutfitPromptProperties properties = new OutfitPromptProperties(2, 3, 200, 200, 50);
+    private final OutfitPromptProperties properties = new OutfitPromptProperties(2, 3, 200, 200, 50, "simple everyday outfit");
     private final PromptRateLimitResolver resolver = new PromptRateLimitResolver(properties);
 
     @Test

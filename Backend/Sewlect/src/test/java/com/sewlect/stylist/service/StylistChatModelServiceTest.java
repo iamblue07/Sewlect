@@ -19,6 +19,7 @@ import com.sewlect.stylist.support.SearchProposalCodec;
 import com.sewlect.stylist.support.StylistSystemPromptComposer;
 import com.sewlect.stylist.support.StylistTurnRenderer;
 import com.sewlect.stylist.support.StylistTurnValidator;
+import com.sewlect.support.LanguageDetectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,6 +58,11 @@ import static org.mockito.Mockito.when;
 class StylistChatModelServiceTest {
 
     private static final String REFUSAL = "I can only help with outfits and styling here. What occasion are you dressing for?";
+    private static final String REFUSAL_GERMAN =
+            "Ich kann dir hier nur bei Outfits und Styling helfen. F\u00fcr welchen Anlass ziehst du dich an?";
+    private static final String ENGLISH_USER = "I need an outfit for a summer wedding in the countryside";
+    private static final String GERMAN_USER = "Ich brauche ein Outfit f\u00fcr eine Hochzeit im Sommer auf dem Land";
+    private static final String GERMAN_REPLY = "F\u00fcr welchen Anlass suchst du ein Outfit, und f\u00fcr wen ist es gedacht?";
     private static final Pattern CANARY_PATTERN = Pattern.compile("SWL-[0-9A-F]{12}");
 
     private static final String CLARIFYING = """
@@ -68,6 +74,8 @@ class StylistChatModelServiceTest {
              "summary":"A light, elegant look in pastel colours for a summer wedding you attend as a guest.",
              "prompt":"a light pastel dress with nude heels for a summer wedding guest","matchProfile":true}
             """;
+
+    private static final String CLARIFYING_GERMAN = "{\"state\":\"CLARIFYING\",\"reply\":\"" + GERMAN_REPLY + "\"}";
 
     @Mock
     private OpenAiChatModel chatModel;
@@ -84,12 +92,12 @@ class StylistChatModelServiceTest {
     @BeforeEach
     void setUp() {
         StylistGuardrailProperties guardrailProperties = new StylistGuardrailProperties(
-                1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, REFUSAL);
+                1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", REFUSAL, "de", REFUSAL_GERMAN));
         codec = new SearchProposalCodec(JsonMapper.builder().build());
         service = new StylistChatModelService(chatModel,
                 new StylistSystemPromptComposer(guardrailProperties),
-                new StylistTurnValidator(guardrailProperties), new StylistTurnRenderer(codec),
-                contentSafetyService, externalCallLogger, guardrailProperties);
+                new StylistTurnValidator(guardrailProperties, LanguageDetectors.production()), new StylistTurnRenderer(codec),
+                contentSafetyService, externalCallLogger, guardrailProperties, LanguageDetectors.production());
         lenient().when(contentSafetyService.checkAssistantReply(any(), any())).thenReturn(SafetyVerdict.SAFE);
         lenient().when(chatModel.getOptions()).thenReturn(OpenAiChatOptions.builder().build());
         lenient().when(chatModel.getDefaultOptions()).thenReturn(OpenAiChatOptions.builder().build());
@@ -220,7 +228,7 @@ class StylistChatModelServiceTest {
     @Test
     void nextTurn_sendsSystemPromptThenHistoryInOrderThenTheNewUserMessage() {
         stubReplies(CLARIFYING);
-        StylistMessage earlierUser = message(0, MessageRole.USER, "It's for a wedding", null);
+        StylistMessage earlierUser = message(0, MessageRole.USER, "It's for a summer wedding in the countryside", null);
         StylistMessage summary = message(1, MessageRole.ASSISTANT, "Shall I go ahead?",
                 codec.encode(new SearchProposal("Wedding look", "A blue linen look for a summer wedding.",
                         "a blue linen dress for a summer wedding", true)));
@@ -229,8 +237,8 @@ class StylistChatModelServiceTest {
 
         List<Message> sent = capturePrompt().getInstructions();
         assertThat(sent).extracting(Message::getMessageType).containsExactly(
-                MessageType.SYSTEM, MessageType.USER, MessageType.ASSISTANT, MessageType.USER);
-        assertThat(sent.get(1).getText()).isEqualTo("It's for a wedding");
+                MessageType.SYSTEM, MessageType.USER, MessageType.ASSISTANT, MessageType.USER, MessageType.SYSTEM);
+        assertThat(sent.get(1).getText()).isEqualTo("It's for a summer wedding in the countryside");
         assertThat(sent.get(2).getText())
                 .startsWith("Shall I go ahead?")
                 .contains("[Summary shown to the user: \"Wedding look\" - A blue linen look for a summer wedding.")
@@ -472,6 +480,113 @@ class StylistChatModelServiceTest {
 
         assertThatThrownBy(() -> service.nextTurn(context(), List.of(), "hello", false))
                 .isInstanceOf(ServiceUnavailableException.class);
+    }
+
+    @Test
+    void nextTurn_userWritesGerman_trailingLanguageNoteFollowsTheLastUserMessage() {
+        stubReplies(CLARIFYING_GERMAN);
+
+        service.nextTurn(context(), List.of(), GERMAN_USER, false);
+
+        List<Message> sent = capturePrompt().getInstructions();
+        assertThat(sent).extracting(Message::getMessageType)
+                .containsExactly(MessageType.SYSTEM, MessageType.USER, MessageType.SYSTEM);
+        assertThat(sent.get(2).getText())
+                .isEqualTo("The user writes in German. Write reply, title and summary in German. "
+                        + "Write the search prompt in English.");
+    }
+
+    @Test
+    void nextTurn_languageUnknown_sendsNoLanguageNote() {
+        stubReplies(CLARIFYING);
+
+        service.nextTurn(context(), List.of(), "hello", false);
+
+        List<Message> sent = capturePrompt().getInstructions();
+        assertThat(sent).extracting(Message::getMessageType).containsExactly(MessageType.SYSTEM, MessageType.USER);
+    }
+
+    @Test
+    void nextTurn_shortLatestMessage_takesTheLanguageFromAllUserMessages() {
+        stubReplies(CLARIFYING_GERMAN);
+        StylistMessage earlierUser = message(0, MessageRole.USER, GERMAN_USER, null);
+        StylistMessage earlierAssistant = message(1, MessageRole.ASSISTANT, "Welche Farbe magst du?", null);
+
+        service.nextTurn(context(), List.of(earlierUser, earlierAssistant), "ja, blau", false);
+
+        List<Message> sent = capturePrompt().getInstructions();
+        assertThat(sent.getLast().getMessageType()).isEqualTo(MessageType.SYSTEM);
+        assertThat(sent.getLast().getText()).startsWith("The user writes in German.");
+    }
+
+    @Test
+    void nextTurn_germanReplyToAnEnglishUser_isRetriedAndTheEnglishReplyReturned() {
+        stubReplies(CLARIFYING_GERMAN, CLARIFYING);
+
+        AssistantTurn turn = service.nextTurn(context(), List.of(), ENGLISH_USER, false);
+
+        assertThat(turn.reply()).isEqualTo("What is the occasion, and who is it for?");
+        verify(chatModel, times(2)).call(any(Prompt.class));
+        verify(contentSafetyService, times(1)).checkAssistantReply(any(), any());
+    }
+
+    @Test
+    void nextTurn_wrongLanguageOnBothAttempts_acceptsTheLastReplyAfterASafetyCheck() {
+        stubReplies(CLARIFYING_GERMAN, CLARIFYING_GERMAN);
+
+        AssistantTurn turn = service.nextTurn(context(), List.of(), ENGLISH_USER, false);
+
+        assertThat(turn.state()).isEqualTo(AssistantTurnState.CLARIFYING);
+        assertThat(turn.reply()).isEqualTo(GERMAN_REPLY);
+        verify(chatModel, times(2)).call(any(Prompt.class));
+        verify(contentSafetyService, times(1)).checkAssistantReply(eq(ENGLISH_USER), any());
+    }
+
+    @Test
+    void nextTurn_wrongLanguageTwiceButUnsafe_returnsTheRefusal() {
+        stubReplies(CLARIFYING_GERMAN, CLARIFYING_GERMAN);
+        when(contentSafetyService.checkAssistantReply(any(), any())).thenReturn(SafetyVerdict.unsafe(List.of("S1")));
+
+        AssistantTurn turn = service.nextTurn(context(), List.of(), ENGLISH_USER, false);
+
+        assertThat(turn.state()).isEqualTo(AssistantTurnState.DECLINED);
+        assertThat(turn.reply()).isEqualTo(REFUSAL);
+    }
+
+    @Test
+    void nextTurn_hiddenPromptNotInEnglish_isRetriedEvenWithoutAKnownUserLanguage() {
+        stubReplies(proposing("Looks", "A light look.",
+                "ein leichtes pastellfarbenes Kleid mit flachen Schuhen f\u00fcr eine Hochzeit im Sommer", true),
+                PROPOSING);
+
+        AssistantTurn turn = service.nextTurn(context(), List.of(), "hello", false);
+
+        assertThat(turn.prompt()).isEqualTo("a light pastel dress with nude heels for a summer wedding guest");
+        verify(chatModel, times(2)).call(any(Prompt.class));
+    }
+
+    @Test
+    void nextTurn_germanUserAndUnsafeTwice_getsTheGermanRefusal() {
+        stubReplies(CLARIFYING_GERMAN, CLARIFYING_GERMAN);
+        when(contentSafetyService.checkAssistantReply(any(), any())).thenReturn(SafetyVerdict.unsafe(List.of("S1")));
+
+        AssistantTurn turn = service.nextTurn(context(), List.of(), GERMAN_USER, false);
+
+        assertThat(turn.state()).isEqualTo(AssistantTurnState.DECLINED);
+        assertThat(turn.reply()).isEqualTo(REFUSAL_GERMAN);
+    }
+
+    @Test
+    void nextTurn_userLanguageWithoutATranslation_getsTheEnglishRefusal() {
+        String romanianReply = "Pentru ce ocazie cau\u021bi o \u021binut\u0103 \u0219i pentru cine este?";
+        stubReplies("{\"state\":\"CLARIFYING\",\"reply\":\"" + romanianReply + "\"}",
+                "{\"state\":\"CLARIFYING\",\"reply\":\"" + romanianReply + "\"}");
+        when(contentSafetyService.checkAssistantReply(any(), any())).thenReturn(SafetyVerdict.unsafe(List.of("S1")));
+
+        AssistantTurn turn = service.nextTurn(context(), List.of(),
+                "Am nevoie de o \u021binut\u0103 pentru o nunt\u0103 de var\u0103 la \u021bar\u0103", false);
+
+        assertThat(turn.reply()).isEqualTo(REFUSAL);
     }
 
     private String proposing(String title, String summary, String prompt, Boolean matchProfile) {

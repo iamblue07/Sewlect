@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/tryon_page_response.dart' as models show TryonPageResponse;
+import 'models/tryon_quota_response.dart' as models show TryonQuotaResponse;
 import 'models/tryon_status_response.dart' as models show TryonStatusResponse;
 import 'models/tryon_submit_request.dart' as models show TryonSubmitRequest;
 
@@ -135,6 +136,42 @@ class VirtualTryOnClient {
       cancelToken: cancelToken,
     );
     return models.TryonStatusResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<models.TryonQuotaResponse> getQuota({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:8080", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/tryon/quota",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.TryonQuotaResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

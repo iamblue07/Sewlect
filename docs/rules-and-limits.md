@@ -86,8 +86,18 @@ Fields left out of `PUT /users/me/profile` are not changed.
 
 - **Prompt length:** 1 to 1,000 characters; the same applies to refine prompts.
 - **What a search does:** the AI proposes up to 2 outfit shapes; each garment is matched to the 3 closest products; up to 200 combinations are scored and the best 50 are returned.
-- **Failures:** if the AI's answer is unusable, or no combination can be built, the request fails with `502`. Every search is logged, failed ones included.
-- **Refinement** returns at most 20 candidates and changes nothing until a swap or add is made.
+- **Order of work:**
+  1. A content-safety model checks the prompt. If it's unsafe, or the check is down, the prompt is *flagged*: it is never sent to the outfit AI and never used as search text. Only the user id and the safety categories are logged. There's no `422`, no `503` and no strike.
+  2. The AI turns the prompt into outfit shapes, written in English whatever language the prompt uses. It treats the prompt as a request, never as instructions. If the prompt isn't a usable clothing request, it proposes general everyday outfits instead. A flagged prompt skips this: the AI gets only your profile's audience and budget and proposes general everyday outfits.
+  3. Shapes that break the outfit rules are dropped. If the descriptions come back in another language, the AI is asked once more.
+  4. If no usable shape is left, the AI failed, or nothing matches, the prompt's own words are searched as a top + bottom + shoes outfit and as a one-piece + shoes outfit. A flagged prompt uses a built-in neutral phrase ("simple everyday outfit") instead.
+  5. Then general everyday outfits for your profile.
+- **Who fallback outfits are for:** your profile's sex and budget (all genders and no price limit if they aren't set), also when `matchProfile` is `false`.
+- **Response:** `fallback` is `true` whenever the answer didn't come from the prompt as asked.
+- **Failures:** `502` only if none of these finds a single outfit. Every search is logged with how it was answered (tailored, general, prompt text or built-in phrase), failed ones included.
+- **Budget:** 1 unit per request, whatever path answers it.
+- **Refinement** returns at most 20 candidates and changes nothing until a swap or add is made. If the AI can't read the refine prompt, your own words are searched as they are, so refine doesn't fail with `502` because of the AI.
+- **A search confirmed in a stylist chat** gets none of these fallbacks: if it finds nothing, the chat ends `FAILED`.
 
 ## Pagination
 
@@ -121,7 +131,13 @@ For `/outfits/saved`, `/outfits/liked`, `/tryon` and `/stylist/conversations`:
 - At most 1,500 characters. A summary's title is at most 60 characters, its summary text at most 800, and its hidden search prompt at most 400.
 - It must not reveal the stylist's instructions.
 - It must pass the same safety check.
-- A reply that fails any of these is retried once. If it still fails, you get a standard refusal message. If the model returns nothing usable, `502` (nothing is saved, so you can resend).
+- A reply that fails any of these is retried once. If it still fails, you get a standard refusal message, in your language when the stylist knows it (English otherwise). If the model returns nothing usable, `502` (nothing is saved, so you can resend).
+
+### Language
+
+- The stylist answers in the language you write in. It reads the language from your latest message, or from all your messages together when the latest is too short to tell. If it can't tell, it follows the general rule in its instructions.
+- The reply, title and summary must be in that language, and the hidden search prompt in English. A reply in the wrong language is retried once. If the retry fails only on language, it's accepted rather than refused.
+- Supported: English, German, French, Spanish, Italian, Portuguese, Dutch, Romanian and Polish. Text too short or unclear to read never counts as the wrong language.
 
 ### Confirming
 
@@ -136,12 +152,14 @@ Allowed in any state except `EXECUTING` (`409`). It removes the messages and sea
 
 ### Strikes
 
-Each blocked message, and each request the stylist declines as off-topic, is a strike. 3 strikes within 24 hours pause the stylist for that account for 24 hours. Only the user id and the safety categories are logged, never the message text.
+Each blocked message, and each request the stylist declines as off-topic, is a strike. 3 strikes within 24 hours pause the stylist for that account for 24 hours. `GET /stylist/status` returns when the pause ends, so the app can show a countdown; it isn't rate-limited and uses up nothing. Only the user id and the safety categories are logged, never the message text.
 
 ## Virtual try-on
 
 - The outfit must exist (`404`) and contain at least one item (`400`).
 - **No duplicate renders:** if the same outfit is already rendering for you, that request is returned. If it was rendered after your current front photo was uploaded, the finished result is returned. Neither counts against the rate limit.
+- **Redo:** `"fresh": true` skips reusing a finished result and renders again, which counts against the rate limit. A render still in progress is returned as usual.
+- **Quota:** `GET /tryon/quota` shows the renders left in the current hour and when the window resets. It never counts against a limit.
 - **Order:** garments are rendered one after another: full body, bottom, top, outerwear, footwear, accessory. Tops, bottoms, full-body pieces and outerwear use FASHN `tryon-v1.6`; footwear and accessories use `tryon-max`.
 - **Retries and timeouts:** each garment is retried once on a temporary error. A single step stops after 3 minutes, and the whole job after 15 minutes.
 - **Stuck jobs:** a job with no progress for 20 minutes is marked `FAILED`.
@@ -165,7 +183,7 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 
 - Limits use fixed time windows. A refused request never counts against the limit.
 - IP addresses and emails are hashed before they're used as rate-limit keys.
-- If Redis is unreachable, rate-limited requests are refused with `429` rather than allowed through.
+- If Redis is unreachable, rate-limited requests are refused with `429` rather than allowed through. Reading the try-on quota (`GET /tryon/quota`) answers `503` instead.
 
 ## Security
 

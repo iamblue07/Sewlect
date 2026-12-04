@@ -72,6 +72,8 @@ final class FakeBodyPhotoRepository implements BodyPhotoRepository {
     return BodyPhoto(type: type, downloadUrl: Uri.parse('https://r2.test/p'));
   }
 
+  List<BodyPhoto> stored = const [];
+
   @override
-  Future<List<BodyPhoto>> list() async => const [];
+  Future<List<BodyPhoto>> list() async => stored;
 }

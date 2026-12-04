@@ -6,6 +6,7 @@ import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.common.ratelimit.RateLimiter;
+import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import com.sewlect.common.storage.service.StorageService;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.enums.PhotoType;
@@ -14,6 +15,7 @@ import com.sewlect.identity.service.UserReferenceQueryService;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitItemQueryService;
 import com.sewlect.tryon.dto.TryonPageResponse;
+import com.sewlect.tryon.dto.TryonQuotaResponse;
 import com.sewlect.tryon.dto.TryonStatusResponse;
 import com.sewlect.tryon.dto.TryonSummaryResponse;
 import com.sewlect.tryon.entity.TryonRequest;
@@ -33,6 +35,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -67,7 +70,7 @@ public class TryonRequestService {
     @Qualifier("tryonExecutor")
     private final AsyncTaskExecutor tryonExecutor;
 
-    public TryonStatusResponse submit(UUID userId, UUID outfitId) {
+    public TryonStatusResponse submit(UUID userId, UUID outfitId, boolean fresh) {
         List<Product> orderedProducts = outfitItemQueryService.findProductsForTryon(outfitId);
         if (orderedProducts.isEmpty()) {
             throw new BadRequestException("Outfit " + outfitId + " has no try-on eligible items");
@@ -81,7 +84,7 @@ public class TryonRequestService {
             return toStatusResponse(existing);
         }
 
-        Optional<TryonRequest> reusable = findReusableResult(userId, outfitId);
+        Optional<TryonRequest> reusable = fresh ? Optional.empty() : findReusableResult(userId, outfitId);
         if (reusable.isPresent()) {
             TryonRequest existing = reusable.get();
             log.info("Tryon submit for user {} outfit {} reused completed request {} instead of rendering again",
@@ -128,6 +131,13 @@ public class TryonRequestService {
                 .or(() -> findReusableResult(userId, outfitId))
                 .map(this::toStatusResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("No try-on found for outfit " + outfitId));
+    }
+
+    public TryonQuotaResponse getQuota(UUID userId) {
+        int limit = properties.rateLimitPerHour();
+        RateLimitUsage usage = rateLimiter.usage(userId.toString(), RATE_LIMIT_OPERATION_KEY);
+        Instant resetsAt = usage.windowRemaining() == null ? null : clock.instant().plus(usage.windowRemaining());
+        return new TryonQuotaResponse(limit, Math.max(0, limit - usage.used()), resetsAt);
     }
 
     public TryonPageResponse listOwn(UUID userId, Pageable pageable) {

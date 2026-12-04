@@ -4,6 +4,7 @@ import com.sewlect.common.exception.dto.ErrorResponse;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import com.sewlect.common.persistence.util.PageRequests;
 import com.sewlect.tryon.dto.TryonPageResponse;
+import com.sewlect.tryon.dto.TryonQuotaResponse;
 import com.sewlect.tryon.dto.TryonStatusResponse;
 import com.sewlect.tryon.dto.TryonSubmitRequest;
 import com.sewlect.tryon.properties.TryonHistoryProperties;
@@ -53,7 +54,21 @@ public class TryonController {
                                                       @Valid @RequestBody TryonSubmitRequest request) {
         UUID userId = UUID.fromString(jwt.getSubject());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(tryonRequestService.submit(userId, request.outfitId()));
+                .body(tryonRequestService.submit(userId, request.outfitId(), Boolean.TRUE.equals(request.fresh())));
+    }
+
+    @Operation(summary = "Get the caller's try-on submission budget for the current hour; never rate-limited and consumes nothing",
+            description = "resetsAt is null when nothing was submitted in the current window; 503 when the rate limiter is unavailable")
+    @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The caller's remaining try-on renders this hour")
+    @ApiResponse(responseCode = "503",
+            description = "The rate limiter is unavailable; hide the count, submit still answers for itself",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/quota")
+    public ResponseEntity<TryonQuotaResponse> getQuota(@AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        return ResponseEntity.ok(tryonRequestService.getQuota(userId));
     }
 
     @Operation(summary = "List the caller's completed try-ons, newest first, each with a freshly presigned result-image URL; size is clamped to the configured maximum")

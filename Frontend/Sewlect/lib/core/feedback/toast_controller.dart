@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/error/app_failure_messages.dart';
+import 'package:sewlect/core/feedback/toast_action.dart';
 import 'package:sewlect/core/feedback/toast_request.dart';
 import 'package:sewlect/core/feedback/toast_tone.dart';
 import 'package:sewlect/core/l10n/localized_text.dart';
@@ -18,6 +19,7 @@ class ToastController extends _$ToastController {
     LocalizedText message, {
     ToastTone tone = ToastTone.info,
     String? correlationId,
+    ToastAction? action,
   }) {
     state = [
       ...state,
@@ -26,6 +28,7 @@ class ToastController extends _$ToastController {
         message: message,
         tone: tone,
         correlationId: correlationId,
+        action: action,
       ),
     ];
   }

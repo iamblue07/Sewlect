@@ -61,7 +61,7 @@ void main() {
     });
   });
 
-  test('try-on polls every 3 s, then every 10 s after 2 minutes', () {
+  test('try-on polls every 3 s, then every 10 s after 1 minute', () {
     fakeAsync((async) {
       listen(async, cadence: PollCadence.tryOn);
       async.elapse(const Duration(minutes: 3));
@@ -71,7 +71,7 @@ void main() {
           fetchedAt[i] - fetchedAt[i - 1],
       ];
       final early = gaps.takeWhile((gap) => gap == const Duration(seconds: 3));
-      expect(early.length, 40);
+      expect(early.length, 20);
       expect(
         gaps.skip(early.length),
         everyElement(const Duration(seconds: 10)),
@@ -112,7 +112,7 @@ void main() {
       expect(fetchedAt, hasLength(3));
       expect(fetchedAt.last, const Duration(seconds: 64));
 
-      async.elapse(const Duration(seconds: 3));
+      async.elapse(const Duration(seconds: 10));
       expect(fetchedAt, hasLength(4));
     });
   });

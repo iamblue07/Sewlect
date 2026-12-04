@@ -25,13 +25,393 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navProfile => 'Profile';
 
   @override
-  String get feedTitle => 'Feed';
+  String get feedTitle => 'For you';
+
+  @override
+  String get feedBuildingTitle => 'Building your feed';
+
+  @override
+  String get feedBuildingLine => 'Matching pieces to your styles';
+
+  @override
+  String get feedEmpty => 'No outfits yet';
+
+  @override
+  String get feedLike => 'Like';
+
+  @override
+  String get feedUnlike => 'Unlike';
+
+  @override
+  String get feedSave => 'Save';
+
+  @override
+  String get feedUnsave => 'Remove from saved';
+
+  @override
+  String feedMatchCaption(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces',
+      one: '1 piece',
+    );
+    return 'match · $_temp0';
+  }
+
+  @override
+  String feedPiecesCaption(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces',
+      one: '1 piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String feedCardSummary(int count, String price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces',
+      one: '1 piece',
+    );
+    return 'Outfit, $_temp0, $price';
+  }
+
+  @override
+  String feedCardSummaryMatch(int count, String price, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces',
+      one: '1 piece',
+    );
+    return 'Outfit, $_temp0, $price, $percent% match';
+  }
+
+  @override
+  String get feedImageUnavailable => 'Image unavailable';
+
+  @override
+  String get feedSearchHint => 'Describe an outfit';
+
+  @override
+  String get feedSearchHintSomeoneElse => 'Who\'s it for, and the budget?';
+
+  @override
+  String get feedSearchField => 'Search outfits';
+
+  @override
+  String get feedSearchBackToFeed => 'Back to your feed';
+
+  @override
+  String get feedSearchForMe => 'For me';
+
+  @override
+  String get feedSearchForSomeoneElse => 'For someone else';
+
+  @override
+  String get feedSearchForYou => 'For you';
+
+  @override
+  String feedSearchOutfitCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count outfits',
+      one: '1 outfit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get feedSearchFallback =>
+      'Couldn\'t match that exactly. Here are some looks to start from.';
+
+  @override
+  String get feedSearching => 'Searching outfits';
+
+  @override
+  String get feedSearchStageReading => 'Reading your description';
+
+  @override
+  String get feedSearchStageFinding => 'Finding pieces';
+
+  @override
+  String get feedSearchStageComposing => 'Putting outfits together';
+
+  @override
+  String get feedSearchRateLimited =>
+      'You\'ve searched a lot this hour. Try again later.';
+
+  @override
+  String get feedSearchFailed => 'The search didn\'t work this time.';
+
+  @override
+  String get feedSearchNoMatches =>
+      'Nothing matched that. Try describing it differently.';
+
+  @override
+  String get outfitTitle => 'Outfit';
+
+  @override
+  String get outfitBack => 'Back';
+
+  @override
+  String get outfitRoleOuterwear => 'Outerwear';
+
+  @override
+  String get outfitRoleTop => 'Top';
+
+  @override
+  String get outfitRoleFullBody => 'Dress';
+
+  @override
+  String get outfitRoleBottom => 'Bottom';
+
+  @override
+  String get outfitRoleFootwear => 'Shoes';
+
+  @override
+  String get outfitRoleAccessory => 'Accessory';
+
+  @override
+  String get outfitOnLook => 'On look';
+
+  @override
+  String get outfitSeeMore => 'See more';
+
+  @override
+  String get outfitSeeingMore => 'Loading';
+
+  @override
+  String get outfitAddOuterwear => 'Add outerwear';
+
+  @override
+  String get outfitAddAccessory => 'Add accessory';
+
+  @override
+  String get outfitAiBubble => 'AI';
+
+  @override
+  String get outfitRefineWithAi => 'Refine with AI';
+
+  @override
+  String outfitMenuTitle(String role) {
+    return 'Change the $role';
+  }
+
+  @override
+  String get outfitRefineDescribe => 'Describe it…';
+
+  @override
+  String get outfitRefineSend => 'Refine';
+
+  @override
+  String outfitRefinementLabel(String label) {
+    return '“$label”';
+  }
+
+  @override
+  String outfitRefinementClear(String label) {
+    return 'Clear refinement: $label';
+  }
+
+  @override
+  String get outfitRefineNothing => 'Nothing matched, try other words';
+
+  @override
+  String get outfitRefining => 'Finding new pieces';
+
+  @override
+  String get outfitRefineFailed => 'Couldn\'t refine this piece. Try again.';
+
+  @override
+  String get outfitQuickMoreFormal => 'More formal';
+
+  @override
+  String get outfitQuickMoreCasual => 'More casual';
+
+  @override
+  String get outfitQuickDarker => 'Darker';
+
+  @override
+  String get outfitQuickLighter => 'Lighter';
+
+  @override
+  String get outfitQuickWarmer => 'Warmer';
+
+  @override
+  String get outfitQuickLongSleeves => 'Long sleeves';
+
+  @override
+  String get outfitQuickLonger => 'Longer';
+
+  @override
+  String get outfitQuickShorter => 'Shorter';
+
+  @override
+  String get outfitQuickWiderLeg => 'Wider leg';
+
+  @override
+  String get outfitQuickSlimmer => 'Slimmer';
+
+  @override
+  String get outfitQuickDressier => 'Dressier';
+
+  @override
+  String get outfitQuickSneakers => 'Sneakers';
+
+  @override
+  String get outfitQuickBoots => 'Boots';
+
+  @override
+  String get outfitQuickSmaller => 'Smaller';
+
+  @override
+  String get outfitQuickCheaper => 'Cheaper';
+
+  @override
+  String outfitLikes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count likes',
+      one: '1 like',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String outfitPieceLabel(String name, String price) {
+    return '$name, $price';
+  }
+
+  @override
+  String outfitCurrentPieceLabel(String name, String price) {
+    return '$name, on the look, $price';
+  }
+
+  @override
+  String get outfitUnnamedPiece => 'Piece';
+
+  @override
+  String get outfitRailsFailed => 'Couldn\'t load the alternatives.';
+
+  @override
+  String get outfitSwapIn => 'Swap in';
+
+  @override
+  String get outfitSwappingIn => 'Swapping in';
+
+  @override
+  String get outfitAddToOutfit => 'Add to outfit';
+
+  @override
+  String get outfitAdding => 'Adding';
+
+  @override
+  String get outfitRemoveFromOutfit => 'Remove from outfit';
+
+  @override
+  String get outfitRemoving => 'Removing';
+
+  @override
+  String get outfitUpdated => 'Outfit updated';
+
+  @override
+  String get outfitUndo => 'Undo';
+
+  @override
+  String get pieceAttributeType => 'Type';
+
+  @override
+  String get pieceAttributeColours => 'Colours';
+
+  @override
+  String get pieceAttributeFit => 'Fit';
+
+  @override
+  String get pieceAttributeSilhouette => 'Silhouette';
+
+  @override
+  String get pieceAttributePattern => 'Pattern';
+
+  @override
+  String get pieceAttributeMaterial => 'Material';
+
+  @override
+  String get pieceAttributeFormality => 'Formality';
+
+  @override
+  String get pieceAttributeOccasion => 'Occasion';
+
+  @override
+  String get pieceAttributeSeason => 'Season';
+
+  @override
+  String get pieceAttributeStyles => 'Styles';
 
   @override
   String get stylistTitle => 'Stylist';
 
   @override
   String get savedTitle => 'Saved';
+
+  @override
+  String savedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count outfits',
+      one: '1 outfit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savedSegmentSaved => 'Saved';
+
+  @override
+  String get savedSegmentLiked => 'Liked';
+
+  @override
+  String get savedEmptyTitle => 'Nothing saved yet';
+
+  @override
+  String get savedEmptyMessage =>
+      'Save an outfit and it will wait for you here.';
+
+  @override
+  String get likedEmptyTitle => 'No likes yet';
+
+  @override
+  String get likedEmptyMessage => 'Like an outfit and you\'ll find it here.';
+
+  @override
+  String get savedBrowseFeed => 'Browse the feed';
+
+  @override
+  String get savedLoadMoreFailed => 'Couldn\'t load more';
+
+  @override
+  String savedTileLabel(String price) {
+    return 'Outfit, $price';
+  }
+
+  @override
+  String get outfitShare => 'Share outfit';
+
+  @override
+  String outfitShareText(String link) {
+    return 'Have a look at this outfit on Sewlect: $link';
+  }
+
+  @override
+  String get outfitShareSubject => 'An outfit on Sewlect';
 
   @override
   String get profileTitle => 'Profile';
@@ -52,9 +432,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingLoading => 'Loading';
-
-  @override
-  String get onboardingRetry => 'Try again';
 
   @override
   String get onboardingProfileTitle => 'Complete your profile';
@@ -304,6 +681,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionExpiredToast => 'You were signed out. Sign in again.';
 
   @override
+  String get failureRetry => 'Try again';
+
+  @override
+  String get failureRetrying => 'Loading';
+
+  @override
   String get launchRetry => 'Try again';
 
   @override
@@ -369,4 +752,414 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authTooManyAttempts =>
       'Too many attempts. Try again in a few minutes.';
+
+  @override
+  String get tryonTryItOn => 'Try it on';
+
+  @override
+  String get tryonAdjust => 'Adjust';
+
+  @override
+  String tryonRenderingPercent(int percent) {
+    return 'Rendering · $percent %';
+  }
+
+  @override
+  String get tryonViewResults => 'View results';
+
+  @override
+  String get tryonChecking => 'Checking for a try-on';
+
+  @override
+  String get tryonSheetLabel => 'Virtual try-on';
+
+  @override
+  String get tryonIntro =>
+      'We\'ll dress your photo in this outfit, one piece at a time. It takes a few minutes; you can close this and keep browsing.';
+
+  @override
+  String tryonQuotaLeft(int remaining, int limit) {
+    String _temp0 = intl.Intl.pluralLogic(
+      remaining,
+      locale: localeName,
+      other: '$remaining of $limit try-ons left this hour',
+      one: '1 of $limit try-ons left this hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tryonQuotaUsedUp => 'You\'ve used all your try-ons for this hour.';
+
+  @override
+  String tryonQuotaUsedUpUntil(String time) {
+    return 'You\'ve used this hour\'s try-ons. More at $time.';
+  }
+
+  @override
+  String get tryonStart => 'Start try-on';
+
+  @override
+  String get tryonStarting => 'Starting';
+
+  @override
+  String get tryonRenderingHint =>
+      'This takes a few minutes. You can close this; we\'ll keep going.';
+
+  @override
+  String get tryonClose => 'Close';
+
+  @override
+  String get tryonDone => 'Your try-on is ready.';
+
+  @override
+  String get tryonResultLabel => 'You wearing this outfit';
+
+  @override
+  String get tryonPhotoLabel => 'Your front photo';
+
+  @override
+  String get tryonHoldToCompare => 'Hold to compare';
+
+  @override
+  String get tryonImageFailed => 'The picture couldn\'t be loaded.';
+
+  @override
+  String get tryonSave => 'Save image';
+
+  @override
+  String get tryonSaving => 'Saving';
+
+  @override
+  String get tryonSaved => 'Saved to your gallery';
+
+  @override
+  String get tryonSaveFailed =>
+      'Couldn\'t save the image. Check that Sewlect may add photos, then try again.';
+
+  @override
+  String get tryonShare => 'Share';
+
+  @override
+  String get tryonSharing => 'Preparing to share';
+
+  @override
+  String get tryonRedo => 'Redo';
+
+  @override
+  String get tryonRedoConfirm =>
+      'Redo this try-on? It uses one of your try-ons.';
+
+  @override
+  String tryonRedoConfirmCount(int remaining) {
+    String _temp0 = intl.Intl.pluralLogic(
+      remaining,
+      locale: localeName,
+      other: 'Redo uses one of your $remaining try-ons left this hour.',
+      one: 'Redo uses your last try-on left this hour.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tryonCancel => 'Cancel';
+
+  @override
+  String get tryonFailed => 'That try-on didn\'t work out.';
+
+  @override
+  String get tryonTryAgain => 'Try again';
+
+  @override
+  String get tryonPollFailed => 'Can\'t check on your try-on right now.';
+
+  @override
+  String get lookPiecesTitle => 'The pieces';
+
+  @override
+  String lookPiecesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces',
+      one: '1 piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lookTitle => 'The look';
+
+  @override
+  String get lookPalette => 'Palette';
+
+  @override
+  String get lookFabrics => 'Fabrics';
+
+  @override
+  String get lookWearItFor => 'Wear it for';
+
+  @override
+  String get lookSeason => 'Season';
+
+  @override
+  String get lookDressCode => 'Dress code';
+
+  @override
+  String get lookStyle => 'Style';
+
+  @override
+  String get lookMatchesStyles => 'Matches your styles';
+
+  @override
+  String lookBudgetUnder(String amount, String budget) {
+    return '$amount under your $budget budget';
+  }
+
+  @override
+  String get lookBudgetOn => 'Right on your budget';
+
+  @override
+  String lookBudgetOver(String amount, String budget) {
+    return '$amount over your $budget budget';
+  }
+
+  @override
+  String get lookHeroPieces => 'Pieces';
+
+  @override
+  String get lookHeroOnYou => 'On you';
+
+  @override
+  String lookPriceBreakdown(String parts, String total) {
+    return 'Price breakdown: $parts, total $total';
+  }
+
+  @override
+  String get stylistHistory => 'Chat history';
+
+  @override
+  String get stylistNewChat => 'New chat';
+
+  @override
+  String get stylistBack => 'Back';
+
+  @override
+  String get stylistGreeting =>
+      'Tell me the occasion. I\'ll ask a couple of questions, then find outfits that fit.';
+
+  @override
+  String get stylistStarterWedding => 'An outfit for a summer wedding';
+
+  @override
+  String get stylistStarterOffice => 'Smart casual for the office';
+
+  @override
+  String get stylistStarterWeekend => 'A weekend look under €100';
+
+  @override
+  String get stylistStarterGraduation => 'Something for a graduation';
+
+  @override
+  String get stylistComposerHint => 'Message your stylist…';
+
+  @override
+  String get stylistFieldLabel => 'Message';
+
+  @override
+  String get stylistSend => 'Send message';
+
+  @override
+  String get stylistSending => 'Sending';
+
+  @override
+  String get stylistThinking => 'Stylist is typing';
+
+  @override
+  String get stylistThreadLabel => 'Conversation with your stylist';
+
+  @override
+  String get stylistNotSent => 'Not sent.';
+
+  @override
+  String get stylistBlocked => 'I can only help with outfits. Try rephrasing.';
+
+  @override
+  String get stylistLimit =>
+      'You\'ve reached the stylist\'s limit for now. Try again later.';
+
+  @override
+  String get stylistDailyChats =>
+      'You\'ve started a lot of chats today. Come back tomorrow.';
+
+  @override
+  String get stylistPaused =>
+      'Chat is paused after several off-topic or blocked messages.';
+
+  @override
+  String stylistPausedCountdown(String time) {
+    return 'You can chat again in $time';
+  }
+
+  @override
+  String get stylistMakePlan => 'Make the plan';
+
+  @override
+  String stylistTurnsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages left in this chat',
+      one: '1 message left in this chat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylistNoTurnsLeft =>
+      'No messages left. Find outfits with the plan above.';
+
+  @override
+  String get stylistClosed => 'This chat is closed. Start a new one with +.';
+
+  @override
+  String get stylistPlanOverline => 'Search plan';
+
+  @override
+  String get stylistFindOutfits => 'Find outfits';
+
+  @override
+  String get stylistKeepTalking => 'Keep talking';
+
+  @override
+  String get stylistConfirming => 'Starting the search';
+
+  @override
+  String get stylistPlanConfirmed => 'Confirmed';
+
+  @override
+  String get stylistPlanReplaced => 'Replaced by a newer plan';
+
+  @override
+  String get stylistPlanOutdated => 'The chat has moved on';
+
+  @override
+  String get stylistSearching =>
+      'Finding outfits… You can leave; they\'ll be here.';
+
+  @override
+  String get stylistResultsReady => 'Your outfits are ready';
+
+  @override
+  String get stylistResultsLoading => 'Getting your outfits…';
+
+  @override
+  String stylistViewOutfits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View $count outfits',
+      one: 'View 1 outfit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylistSearchFailed => 'That search didn\'t work out.';
+
+  @override
+  String get stylistStartNewChat => 'Start a new chat';
+
+  @override
+  String get stylistSearchSlow => 'This search is taking longer than usual.';
+
+  @override
+  String get stylistCheckAgain => 'Check again';
+
+  @override
+  String get stylistResultsUnavailable => 'Couldn\'t load the outfits.';
+
+  @override
+  String get stylistNoMatches => 'No outfits matched this plan.';
+
+  @override
+  String get stylistNoMatchesTitle => 'Nothing matched';
+
+  @override
+  String get stylistResultsTitle => 'Your outfits';
+
+  @override
+  String get stylistForYou => 'For you';
+
+  @override
+  String get stylistForSomeoneElse => 'For someone else';
+
+  @override
+  String stylistOutfitCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count outfits',
+      one: '1 outfit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylistMore => 'More';
+
+  @override
+  String get stylistLess => 'Less';
+
+  @override
+  String get stylistHistoryTitle => 'Past chats';
+
+  @override
+  String get stylistUntitled => 'New chat';
+
+  @override
+  String get stylistStatusOpen => 'Open';
+
+  @override
+  String get stylistStatusSearching => 'Searching';
+
+  @override
+  String get stylistStatusDone => 'Done';
+
+  @override
+  String get stylistStatusFailed => 'Didn\'t work out';
+
+  @override
+  String get stylistToday => 'Today';
+
+  @override
+  String get stylistYesterday => 'Yesterday';
+
+  @override
+  String stylistDelete(String title) {
+    return 'Delete chat: $title';
+  }
+
+  @override
+  String get stylistDeleteConfirm => 'Delete this chat? Its results go too.';
+
+  @override
+  String get stylistDeleteAction => 'Delete';
+
+  @override
+  String get stylistDeleteKeep => 'Keep it';
+
+  @override
+  String get stylistDeleteBusy =>
+      'This chat is still searching. Delete it when it\'s done.';
+
+  @override
+  String get stylistHistoryEmptyTitle => 'No chats yet';
+
+  @override
+  String get stylistHistoryEmpty =>
+      'Your chats with the stylist will be kept here.';
+
+  @override
+  String get stylistStartChat => 'Start a chat';
 }

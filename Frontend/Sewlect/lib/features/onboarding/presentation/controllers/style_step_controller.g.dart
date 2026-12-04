@@ -34,7 +34,7 @@ final class StyleStepControllerProvider
 }
 
 String _$styleStepControllerHash() =>
-    r'8d72c0e66cc0f7f170b8090b451fe2cb5744bf5c';
+    r'aff19c31c1a14fa89d8fb36c45806fb64ec449fd';
 
 abstract class _$StyleStepController extends $AsyncNotifier<StyleStepState> {
   FutureOr<StyleStepState> build();

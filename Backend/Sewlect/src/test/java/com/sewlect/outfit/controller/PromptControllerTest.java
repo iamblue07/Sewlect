@@ -1,7 +1,7 @@
 package com.sewlect.outfit.controller;
 
 import com.sewlect.outfit.service.PromptGenerationQuotaService;
-import com.sewlect.outfit.service.PromptOutfitGenerationService;
+import com.sewlect.outfit.service.PromptSearchService;
 import com.sewlect.outfit.service.PromptRefinementService;
 import com.sewlect.outfit.support.SlotEditTargetResolver;
 import com.sewlect.support.WebSliceTestConfig;
@@ -37,7 +37,7 @@ class PromptControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private PromptOutfitGenerationService promptOutfitGenerationService;
+    private PromptSearchService promptSearchService;
 
     @MockitoBean
     private PromptRefinementService promptRefinementService;
@@ -60,7 +60,7 @@ class PromptControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
-        verifyNoInteractions(promptOutfitGenerationService);
+        verifyNoInteractions(promptSearchService);
     }
 
     @Test
@@ -70,7 +70,7 @@ class PromptControllerTest {
                         .content("{}"))
                 .andExpect(status().isBadRequest());
 
-        verifyNoInteractions(promptOutfitGenerationService);
+        verifyNoInteractions(promptSearchService);
     }
 
     @Test

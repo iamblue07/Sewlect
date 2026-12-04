@@ -1,0 +1,134 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/images/product_image_factory.dart';
+import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/feed/presentation/state/feed_tuning.dart';
+import 'package:sewlect/features/feed/presentation/widgets/outfit_item_photo.dart';
+import 'package:sewlect/features/outfit/outfit.dart';
+import 'package:sewlect_ui/sewlect_ui.dart';
+import 'package:visibility_detector/visibility_detector.dart';
+
+class OutfitCard extends ConsumerStatefulWidget {
+  const new({
+    required this.outfit,
+    required this.layout,
+    required this.onOpen,
+    required this.onToggleLike,
+    required this.onToggleSave,
+    required this.onShare,
+    this.swingPending = false,
+    this.onSwung,
+    super.key,
+  });
+
+  final Outfit outfit;
+  final OutfitGridLayout layout;
+  final VoidCallback onOpen;
+  final VoidCallback onToggleLike;
+  final VoidCallback onToggleSave;
+  final VoidCallback onShare;
+  final bool swingPending;
+  final VoidCallback? onSwung;
+
+  @override
+  ConsumerState<OutfitCard> createState() => _OutfitCardState();
+}
+
+class _OutfitCardState extends ConsumerState<OutfitCard> {
+  late bool _pending = widget.swingPending;
+  bool _swing = false;
+
+  void _onVisibility(VisibilityInfo info) {
+    if (!_pending || info.visibleFraction < FeedTuning.swingVisibleFraction) {
+      return;
+    }
+    _pending = false;
+    widget.onSwung?.call();
+    setState(() => _swing = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final outfit = widget.outfit;
+    final layout = widget.layout;
+    final theme = context.sewlect;
+    final spacing = theme.spacing;
+    final l10n = context.l10n;
+    final imageFactory = ref.watch(productImageFactoryProvider);
+    final items = outfit.itemsHeadToToe;
+    final count = items.length;
+    final percent = outfit.matchPercent;
+    final price = SewlectPrice.format(outfit.totalPrice);
+    final engagement = outfit.engagement;
+
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      button: true,
+      onTap: widget.onOpen,
+      label: switch (percent) {
+        final percent? => l10n.feedCardSummaryMatch(count, price, percent),
+        null => l10n.feedCardSummary(count, price),
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onOpen,
+        child: VisibilityDetector(
+          key: ValueKey('swing-${outfit.outfitId}'),
+          onVisibilityChanged: _onVisibility,
+          child: GlassSurface(
+            radius: theme.radii.card,
+            padding: EdgeInsets.all(spacing.cardPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExcludeSemantics(
+                  child: OutfitGrid(
+                    layout: layout,
+                    tiles: [
+                      for (final item in items)
+                        OutfitItemPhoto(item: item, imageFactory: imageFactory),
+                    ],
+                    tag: HangTag(
+                      swing: _swing,
+                      price: outfit.totalPrice,
+                      percent: percent,
+                      caption: percent == null
+                          ? l10n.feedPiecesCaption(count)
+                          : l10n.feedMatchCaption(count),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: spacing.s8,
+                    top: spacing.s4,
+                    bottom: spacing.s4,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: EngagementBar(
+                      liked: engagement.likedByViewer,
+                      saved: engagement.savedByViewer,
+                      likeCount: engagement.likeCount,
+                      likeLabel: engagement.likedByViewer
+                          ? l10n.feedUnlike
+                          : l10n.feedLike,
+                      saveLabel: engagement.savedByViewer
+                          ? l10n.feedUnsave
+                          : l10n.feedSave,
+                      onLike: widget.onToggleLike,
+                      onSave: widget.onToggleSave,
+                      shareLabel: l10n.outfitShare,
+                      onShare: widget.onShare,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

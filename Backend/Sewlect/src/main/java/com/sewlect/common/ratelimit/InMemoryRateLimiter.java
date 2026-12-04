@@ -1,5 +1,6 @@
 package com.sewlect.common.ratelimit;
 
+import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -52,6 +53,16 @@ public class InMemoryRateLimiter implements RateLimiter {
         return current != null && !current.isExpired(clock.instant()) && current.count() >= limit;
     }
 
+    @Override
+    public RateLimitUsage usage(String subject, String operationKey) {
+        WindowState current = windows.get(new RateLimitKey(subject, operationKey));
+        Instant now = clock.instant();
+        if (current == null || current.isExpired(now) || current.count() <= 0) {
+            return RateLimitUsage.none();
+        }
+        return new RateLimitUsage(current.count(), Duration.between(now, current.windowEnd()));
+    }
+
     @Scheduled(fixedRateString = "${common.ratelimit.sweep-interval-ms}")
     public void evictExpiredWindows() {
         Instant now = clock.instant();
@@ -69,7 +80,11 @@ public class InMemoryRateLimiter implements RateLimiter {
     private record WindowState(Instant windowStart, Duration window, int count) {
 
         boolean isExpired(Instant now) {
-            return now.isAfter(windowStart.plus(window));
+            return now.isAfter(windowEnd());
+        }
+
+        Instant windowEnd() {
+            return windowStart.plus(window);
         }
 
         WindowState increment(int permits) {

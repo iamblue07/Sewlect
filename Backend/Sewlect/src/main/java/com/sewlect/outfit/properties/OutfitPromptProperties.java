@@ -8,6 +8,7 @@ public record OutfitPromptProperties(
         int topKPerSlot,
         int rateLimitPerHour,
         int generationPoolSize,
-        int batchSize
+        int batchSize,
+        String genericPhrase
 ) {
 }

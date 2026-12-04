@@ -58,6 +58,7 @@ class StyleStepController extends _$StyleStepController {
       if (!ref.mounted) {
         return;
       }
+      ref.invalidate(currentProfileProvider);
       await ref.read(onboardingControllerProvider.notifier).stepCompleted();
       if (ref.mounted) {
         _update((current) => current.copyWith(submitting: false));

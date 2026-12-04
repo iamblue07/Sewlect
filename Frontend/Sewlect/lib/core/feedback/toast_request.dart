@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sewlect/core/feedback/toast_action.dart';
 import 'package:sewlect/core/feedback/toast_tone.dart';
 import 'package:sewlect/core/l10n/localized_text.dart';
 
@@ -11,5 +12,6 @@ abstract class ToastRequest with _$ToastRequest {
     required LocalizedText message,
     required ToastTone tone,
     String? correlationId,
+    ToastAction? action,
   }) = _ToastRequest;
 }

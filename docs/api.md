@@ -270,7 +270,14 @@ Request: `{ "prompt": "black jeans, white sneakers and a denim jacket for the we
 
 `matchProfile` defaults to `true`, which uses the user's own sex and budget. With `false`, the AI reads who the outfit is for and the budget from the prompt itself ("a dress for my sister, around 80 euros").
 
-Response `200`: up to 50 outfits, best first. Takes about 10–20 seconds. `502` if the AI or the search fails.
+Response `200`, about 10–20 seconds:
+```json
+{ "outfits": [ /* up to 50 OutfitResponse, best first */ ], "fallback": false }
+```
+- `fallback: false`: the outfits follow the prompt.
+- `fallback: true`: the prompt couldn't be used as asked (off-topic, nonsense, unsafe, or nothing matched it), so these are general outfits, or outfits matched to the prompt's own words. Show them with a short note that they are suggestions rather than an exact match.
+
+An unusable or unsafe prompt is never an error: it gets `fallback: true`. `502` only when not even a fallback search finds a single outfit, or something unexpected breaks. Every request uses 1 unit of the hourly budget, whichever path answered it.
 
 ### `POST /outfits/{outfitId}/items/{itemId}/refine`
 Finds replacements for one item from a description. Request: `{ "prompt": "something in dark green" }`
@@ -451,6 +458,9 @@ Response `200`:
 ### `DELETE /stylist/conversations/{conversationId}`
 Response `204`. `409` while its search is running.
 
+### `GET /stylist/status`
+Response `200`: `{ "pausedUntil": "2026-11-11T13:28:12Z" }` while the stylist is paused for the account after repeated strikes (see `rules-and-limits.md`), otherwise `pausedUntil` is `null`. It isn't rate-limited and uses up nothing. `503` if the rate limiter is unavailable.
+
 ## Virtual try-on
 
 **Try-on status** (`TryonStatusResponse`):
@@ -470,11 +480,20 @@ Response `204`. `409` while its search is running.
 `totalSteps` is the number of garments being rendered and `completedSteps` how many are done. While `PROCESSING`, `currentProductId` is the garment being fitted now; otherwise it is `null`.
 
 ### `POST /tryon`
-Request: `{ "outfitId": "..." }`. The user needs a front body photo; without one the job ends `FAILED`.
+Request: `{ "outfitId": "...", "fresh": true }`. `fresh` is optional (default `false`). The user needs a front body photo; without one the job ends `FAILED`.
 
 Response `202`: a try-on status, starting at `PENDING`.
 
-If the same outfit is already rendering, or was rendered after your current front photo was uploaded, you get that request back instead of a new render.
+If the same outfit is already rendering, or was rendered after your current front photo was uploaded, you get that request back instead of a new render. With `"fresh": true` (redo), a request still rendering is returned as before, but a finished one is not reused: a new render starts and counts against the rate limit. The older result stays in the history.
+
+### `GET /tryon/quota`
+Response `200`: how many new renders you have left this hour.
+
+```json
+{ "limit": 20, "remaining": 17, "resetsAt": "2026-12-02T10:41:07Z" }
+```
+
+`resetsAt` is when the current hour's window ends; it is `null` when you haven't started a render in the window (then `remaining` equals `limit`). This call never counts against any limit. `503` when the rate limiter is unavailable.
 
 ### `GET /tryon/{requestId}`
 Response `200`: a try-on status. `status` goes `PENDING` → `PROCESSING` → `COMPLETE` or `FAILED`. On `COMPLETE`, `resultImageUrl` is a download link valid for 15 minutes; on `FAILED`, `errorMessage` says why.

@@ -60,10 +60,14 @@ class _ToastPresenterState extends State<ToastPresenter>
   void _startTimer() {
     final spec = context.sewlect.toast;
     _timer?.cancel();
-    _timer = Timer(switch (widget.request.tone) {
-      ToastTone.info => spec.infoDisplay,
-      ToastTone.error => spec.errorDisplay,
-    }, () => unawaited(_leave()));
+    final request = widget.request;
+    final display = request.action != null
+        ? spec.actionDisplay
+        : switch (request.tone) {
+            ToastTone.info => spec.infoDisplay,
+            ToastTone.error => spec.errorDisplay,
+          };
+    _timer = Timer(display, () => unawaited(_leave()));
   }
 
   Future<void> _leave() async {
@@ -107,16 +111,24 @@ class _ToastPresenterState extends State<ToastPresenter>
         ToastTone.info => SewlectToastTone.info,
         ToastTone.error => SewlectToastTone.error,
       },
-      action: correlationId == null
-          ? null
-          : SewlectToastAction(
-              label: _detailsOpen ? l10n.toastHideDetails : l10n.toastDetails,
-              onPressed: _toggleDetails,
-            ),
-      detail: _detailsOpen && correlationId != null
+      action: switch ((request.action, correlationId)) {
+        (final action?, _) => SewlectToastAction(
+          label: action.label(l10n),
+          onPressed: () {
+            action.onPressed();
+            unawaited(_leave());
+          },
+        ),
+        (null, _?) => SewlectToastAction(
+          label: _detailsOpen ? l10n.toastHideDetails : l10n.toastDetails,
+          onPressed: _toggleDetails,
+        ),
+        _ => null,
+      },
+      detail: _detailsOpen && correlationId != null && request.action == null
           ? l10n.toastReference(correlationId)
           : null,
-      detailAction: correlationId == null
+      detailAction: correlationId == null || request.action != null
           ? null
           : SewlectToastAction(
               label: _copied ? l10n.toastCopied : l10n.toastCopy,

@@ -56,6 +56,11 @@ public class SecurityEventLogger {
         log.warn("event=stylist_message_blocked userId={} categories={}", userId, String.join(",", categories));
     }
 
+    public void promptSearchFlagged(UUID userId, String reason, List<String> categories) {
+        log.warn("event=prompt_search_flagged userId={} reason={} categories={}", userId, reason,
+                String.join(",", categories));
+    }
+
     public void stylistStrikeRecorded(UUID userId, String reason) {
         log.warn("event=stylist_strike userId={} reason={}", userId, reason);
     }

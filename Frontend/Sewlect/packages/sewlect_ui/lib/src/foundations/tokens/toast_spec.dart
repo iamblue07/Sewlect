@@ -12,4 +12,5 @@ final class ToastSpec {
   double get screenGap => 8;
   Duration get infoDisplay => const Duration(seconds: 4);
   Duration get errorDisplay => const Duration(seconds: 8);
+  Duration get actionDisplay => const Duration(seconds: 6);
 }

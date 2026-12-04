@@ -155,6 +155,13 @@ class _AtomsSectionState extends State<AtomsSection> {
                       : null,
                 ),
               SewlectChip.action(label: 'More formal', onPressed: onPressed),
+              const SewlectChip.display(label: 'classic'),
+              const SewlectChip.display(label: 'minimalist', selected: true),
+              SewlectChip.removable(
+                label: '“Darker”',
+                semanticLabel: 'Clear refinement: Darker',
+                onPressed: onPressed,
+              ),
             ],
           ),
         ),
@@ -243,6 +250,11 @@ class _AtomsSectionState extends State<AtomsSection> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SewlectToast(message: 'Saved to your looks.'),
+              SizedBox(height: spacing.s12),
+              SewlectToast(
+                message: 'Outfit updated',
+                action: SewlectToastAction(label: 'Undo', onPressed: () {}),
+              ),
               SizedBox(height: spacing.s12),
               SewlectToast(
                 message: "We couldn't reach Sewlect. Check your connection.",
