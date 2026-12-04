@@ -25,4 +25,5 @@ export 'domain/repositories/body_photo_repository.dart';
 export 'domain/repositories/photo_picker.dart';
 export 'domain/repositories/profile_repository.dart';
 export 'presentation/controllers/current_account.dart';
+export 'presentation/controllers/current_profile.dart';
 export 'presentation/pages/profile_page.dart';

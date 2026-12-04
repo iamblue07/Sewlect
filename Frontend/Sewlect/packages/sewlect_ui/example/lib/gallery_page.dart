@@ -3,8 +3,11 @@ import 'package:sewlect_gallery/gallery_controls.dart';
 import 'package:sewlect_gallery/sections/atoms_section.dart';
 import 'package:sewlect_gallery/sections/brand_section.dart';
 import 'package:sewlect_gallery/sections/foundations_section.dart';
+import 'package:sewlect_gallery/sections/look_section.dart';
 import 'package:sewlect_gallery/sections/materials_section.dart';
 import 'package:sewlect_gallery/sections/molecules_section.dart';
+import 'package:sewlect_gallery/sections/search_section.dart';
+import 'package:sewlect_gallery/sections/stylist_section.dart';
 import 'package:sewlect_gallery/widgets/gallery_controls_panel.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -57,6 +60,9 @@ class _GalleryPageState extends State<GalleryPage> {
               const BrandSection(),
               AtomsSection(controls: widget.controls),
               const MoleculesSection(),
+              const LookSection(),
+              const StylistSection(),
+              const SearchSection(),
             ],
           ),
           Positioned(

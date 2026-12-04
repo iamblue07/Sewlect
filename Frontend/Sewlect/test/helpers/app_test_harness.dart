@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,22 +6,48 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/app/feedback/toast_host.dart';
 import 'package:sewlect/core/config/app_environment.dart';
 import 'package:sewlect/core/config/app_environment_provider.dart';
+import 'package:sewlect/core/images/product_image_factory.dart';
+import 'package:sewlect/core/polling/app_foreground_provider.dart';
 import 'package:sewlect/core/session/token_pair.dart';
 import 'package:sewlect/core/session/token_store.dart';
 import 'package:sewlect/core/session/token_store_provider.dart';
+import 'package:sewlect/core/share/share_sheet_provider.dart';
 import 'package:sewlect/features/auth/auth.dart';
+import 'package:sewlect/features/feed/feed.dart';
+import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/profile/data/repositories/account_repository_provider.dart';
 import 'package:sewlect/features/profile/profile.dart';
+import 'package:sewlect/features/social/social.dart';
+import 'package:sewlect/features/stylist/stylist.dart';
+import 'package:sewlect/features/tryon/tryon.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
+import 'package:sewlect_ui/testing.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 
 import 'fake_account_repository.dart';
 import 'fake_auth_repository.dart';
+import 'fake_feed_repository.dart';
+import 'fake_feed_search_repository.dart';
+import 'fake_interaction_repository.dart';
+import 'fake_outfit_repository.dart';
 import 'fake_profile_repository.dart';
+import 'fake_saved_outfits_repository.dart';
+import 'fake_share_sheet.dart';
+import 'fake_stylist_repository.dart';
+import 'fake_tryon.dart';
 
 const goldenTag = 'golden';
 const phoneSize = Size(390, 844);
 const goldenPixelRatio = 2.0;
+
+Color swatchColorFor(String productId) => const [
+  Color(0xFFC9DBFF),
+  Color(0xFF6FD3FF),
+  Color(0xFFEEF4FF),
+  Color(0xFF7FA6FF),
+  Color(0xFF9DB8E8),
+][productId.codeUnits.fold<int>(0, (sum, unit) => sum + unit) % 5];
 
 final storedPair = TokenPair(
   accessToken: 'access',
@@ -34,6 +61,18 @@ Future<ProviderContainer> testContainer({
   FakeAuthRepository? auth,
   FakeProfileRepository? profile,
   FakeBodyPhotoRepository? photos,
+  FakeFeedRepository? feed,
+  FakeFeedSearchRepository? feedSearch,
+  FakeInteractionRepository? interactions,
+  FakeOutfitRepository? outfits,
+  FakeSavedOutfitsRepository? saved,
+  FakeShareSheet? share,
+  ProductImageFactory? imageFactory,
+  FakeTryonRepository? tryon,
+  FakeTryonImageRepository? tryonImages,
+  FakePhotoGallery? gallery,
+  FakeStylistRepository? stylist,
+  ValueListenable<bool>? foreground,
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
   final store = TokenStore(const FlutterSecureStorage());
@@ -43,9 +82,35 @@ Future<ProviderContainer> testContainer({
   final container = ProviderContainer(
     overrides: [
       appEnvironmentProvider.overrideWithValue(
-        AppEnvironment(name: 'test', apiOrigin: Uri.parse('http://api.test')),
+        AppEnvironment(
+          name: 'test',
+          apiOrigin: Uri.parse('http://api.test'),
+          shareBaseUrl: Uri.parse('https://share.test'),
+        ),
       ),
+      savedOutfitsRepositoryProvider.overrideWithValue(
+        saved ?? FakeSavedOutfitsRepository(),
+      ),
+      shareSheetProvider.overrideWithValue(share ?? FakeShareSheet()),
       tokenStoreProvider.overrideWithValue(store),
+      tryonRepositoryProvider.overrideWithValue(tryon ?? FakeTryonRepository()),
+      tryonImageRepositoryProvider.overrideWithValue(
+        tryonImages ?? FakeTryonImageRepository(),
+      ),
+      photoGalleryProvider.overrideWithValue(gallery ?? FakePhotoGallery()),
+      tryonImageFactoryProvider.overrideWithValue(
+        (url) => SwatchImage(
+          color: url == testResultUrl
+              ? const Color(0xFF7FA6FF)
+              : const Color(0xFF6FD3FF),
+        ),
+      ),
+      appForegroundProvider.overrideWithValue(
+        foreground ?? ValueNotifier(true),
+      ),
+      stylistRepositoryProvider.overrideWithValue(
+        stylist ?? FakeStylistRepository(),
+      ),
       accountRepositoryProvider.overrideWithValue(
         accounts ?? FakeAccountRepository(),
       ),
@@ -55,6 +120,22 @@ Future<ProviderContainer> testContainer({
       ),
       bodyPhotoRepositoryProvider.overrideWithValue(
         photos ?? FakeBodyPhotoRepository(),
+      ),
+      feedRepositoryProvider.overrideWithValue(
+        feed ?? FakeFeedRepository.paged(const [[]]),
+      ),
+      feedSearchRepositoryProvider.overrideWithValue(
+        feedSearch ?? FakeFeedSearchRepository(),
+      ),
+      interactionRepositoryProvider.overrideWithValue(
+        interactions ?? FakeInteractionRepository(),
+      ),
+      outfitRepositoryProvider.overrideWithValue(
+        outfits ?? FakeOutfitRepository(),
+      ),
+      productImageFactoryProvider.overrideWithValue(
+        imageFactory ??
+            (url, productId) => SwatchImage(color: swatchColorFor(productId)),
       ),
     ],
   );
@@ -66,23 +147,26 @@ Widget pageHarness(
   ProviderContainer container,
   Widget page, {
   bool disableAnimations = false,
-}) => UncontrolledProviderScope(
-  container: container,
-  child: MaterialApp(
-    debugShowCheckedModeBanner: false,
-    localizationsDelegates: const [AppLocalizations.delegate],
-    supportedLocales: AppLocalizations.supportedLocales,
-    theme: buildSewlectThemeData(),
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(disableAnimations: disableAnimations),
-      child: LightField(
-        child: BackdropGroup(child: ToastHost(child: child!)),
+}) {
+  VisibilityDetectorController.instance.updateInterval = Duration.zero;
+  return UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [AppLocalizations.delegate],
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: buildSewlectThemeData(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(disableAnimations: disableAnimations),
+        child: LightField(
+          child: BackdropGroup(child: ToastHost(child: child!)),
+        ),
       ),
+      home: page,
     ),
-    home: page,
-  ),
-);
+  );
+}
 
 void usePhoneView(WidgetTester tester) {
   tester.view

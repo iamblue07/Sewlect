@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/app/launch/launch_page.dart';
 import 'package:sewlect/app/shell/app_shell.dart';
+import 'package:sewlect/app/shell/app_tab.dart';
+import 'package:sewlect/app/shell/selected_tab_scope.dart';
 import 'package:sewlect/features/auth/auth.dart';
 import 'package:sewlect/features/feed/feed.dart';
 import 'package:sewlect/features/onboarding/onboarding.dart';
+import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/profile/profile.dart';
-import 'package:sewlect/features/social/social.dart';
 import 'package:sewlect/features/stylist/stylist.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -92,6 +96,60 @@ class OnboardingStyleRoute extends GoRouteData with $OnboardingStyleRoute {
   );
 }
 
+@TypedGoRoute<OutfitRoute>(path: '/o/:outfitId')
+class OutfitRoute extends GoRouteData with $OutfitRoute {
+  const new(this.outfitId, {this.$extra});
+
+  final String outfitId;
+  final Outfit? $extra;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return OutfitOverviewPage(
+      outfitId: outfitId,
+      outfit: $extra,
+      onBack: router.pop,
+      onAdjust: (outfit) => unawaited(
+        router.push(OutfitAdjustRoute(outfit.outfitId).location, extra: outfit),
+      ),
+    );
+  }
+}
+
+@TypedGoRoute<OutfitAdjustRoute>(path: '/o/:outfitId/adjust')
+class OutfitAdjustRoute extends GoRouteData with $OutfitAdjustRoute {
+  const new(this.outfitId, {this.$extra});
+
+  final String outfitId;
+  final Outfit? $extra;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return OutfitPage(
+      outfitId: outfitId,
+      outfit: $extra,
+      onBack: () => router.canPop()
+          ? router.pop()
+          : router.go(OutfitRoute(outfitId).location),
+      onReplace: (outfit, {onlyFrom}) {
+        final current = router.state.uri.path;
+        if (onlyFrom != null &&
+            current != OutfitAdjustRoute(onlyFrom).location) {
+          return;
+        }
+        unawaited(
+          router.pushReplacement(
+            OutfitAdjustRoute(outfit.outfitId).location,
+            extra: outfit,
+          ),
+        );
+      },
+    );
+  }
+}
+
 Page<void> _crossFade(BuildContext context, GoRouterState state, Widget child) {
   final duration = context.sewlectMotion.duration(SewlectDuration.medium);
   return CustomTransitionPage<void>(
@@ -110,7 +168,14 @@ Page<void> _crossFade(BuildContext context, GoRouterState state, Widget child) {
       routes: [TypedGoRoute<FeedRoute>(path: '/feed')],
     ),
     TypedStatefulShellBranch<StylistBranch>(
-      routes: [TypedGoRoute<StylistRoute>(path: '/stylist')],
+      routes: [
+        TypedGoRoute<StylistRoute>(path: '/stylist'),
+        TypedGoRoute<StylistHistoryRoute>(path: '/stylist/history'),
+        TypedGoRoute<StylistChatRoute>(path: '/stylist/c/:conversationId'),
+        TypedGoRoute<StylistResultsRoute>(
+          path: '/stylist/c/:conversationId/results',
+        ),
+      ],
     ),
     TypedStatefulShellBranch<SavedBranch>(
       routes: [TypedGoRoute<SavedRoute>(path: '/saved')],
@@ -153,22 +218,97 @@ class FeedRoute extends GoRouteData with $FeedRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) => const FeedPage();
+  Widget build(BuildContext context, GoRouterState state) => FeedPage(
+    onOpenOutfit: (outfit) =>
+        unawaited(OutfitRoute(outfit.outfitId, $extra: outfit).push(context)),
+  );
 }
 
 class StylistRoute extends GoRouteData with $StylistRoute {
+  const new({this.fresh = false, this.draft});
+
+  final bool fresh;
+  final String? draft;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => StylistPage(
+    key: ValueKey(state.uri.toString()),
+    fresh: fresh,
+    draft: draft,
+    onOpenChat: (id) => StylistChatRoute(id).go(context),
+    onOpenHistory: () => unawaited(const StylistHistoryRoute().push(context)),
+    onNewChat: ({draft}) => _newStylistChat(context, draft),
+    onOpenResults: (id) => unawaited(StylistResultsRoute(id).push(context)),
+  );
+}
+
+class StylistChatRoute extends GoRouteData with $StylistChatRoute {
+  const new(this.conversationId);
+
+  final String conversationId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => StylistChatPage(
+    key: ValueKey(conversationId),
+    conversationId: conversationId,
+    onOpenChat: (id) => StylistChatRoute(id).go(context),
+    onOpenHistory: () => unawaited(const StylistHistoryRoute().push(context)),
+    onNewChat: ({draft}) => _newStylistChat(context, draft),
+    onOpenResults: (id) => unawaited(StylistResultsRoute(id).push(context)),
+  );
+}
+
+class StylistResultsRoute extends GoRouteData with $StylistResultsRoute {
+  const new(this.conversationId);
+
+  final String conversationId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return StylistResultsPage(
+      conversationId: conversationId,
+      onBack: () => router.canPop()
+          ? router.pop()
+          : router.go(StylistChatRoute(conversationId).location),
+      onOpenOutfit: (outfit) =>
+          unawaited(OutfitRoute(outfit.outfitId, $extra: outfit).push(context)),
+      onStartNew: ({draft}) => _newStylistChat(context, draft),
+    );
+  }
+}
+
+class StylistHistoryRoute extends GoRouteData with $StylistHistoryRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const StylistPage();
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return StylistHistoryPage(
+      onBack: () => router.canPop()
+          ? router.pop()
+          : router.go(const StylistRoute().location),
+      onOpenChat: (id) => StylistChatRoute(id).go(context),
+      onStartChat: () => _newStylistChat(context, null),
+    );
+  }
 }
+
+void _newStylistChat(BuildContext context, String? draft) =>
+    StylistRoute(fresh: true, draft: draft).go(context);
 
 class SavedRoute extends GoRouteData with $SavedRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) => const SavedPage();
+  Widget build(BuildContext context, GoRouterState state) => Builder(
+    builder: (context) => SavedPage(
+      selected: SelectedTabScope.maybeOf(context) == AppTab.saved,
+      onOpenOutfit: (outfit) =>
+          unawaited(OutfitRoute(outfit.outfitId, $extra: outfit).push(context)),
+      onBrowseFeed: () => const FeedRoute().go(context),
+    ),
+  );
 }
 
 class ProfileRoute extends GoRouteData with $ProfileRoute {

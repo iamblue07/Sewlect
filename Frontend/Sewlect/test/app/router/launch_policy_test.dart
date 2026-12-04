@@ -32,6 +32,7 @@ void main() {
     '/onboarding/style',
     '/feed',
     '/profile',
+    '/o/outfit-1',
   ];
 
   final rows =
@@ -48,7 +49,13 @@ void main() {
           name: 'unknown session waits on launch',
           session: unknown,
           account: noAccount,
-          requested: ['/sign-in', '/onboarding', '/feed', '/profile'],
+          requested: [
+            '/sign-in',
+            '/onboarding',
+            '/feed',
+            '/profile',
+            '/o/outfit-1',
+          ],
           expected: '/launch',
         ),
         (
@@ -69,7 +76,13 @@ void main() {
           name: 'signed out goes to sign in from anywhere else',
           session: signedOut,
           account: noAccount,
-          requested: ['/launch', '/onboarding', '/feed', '/profile'],
+          requested: [
+            '/launch',
+            '/onboarding',
+            '/feed',
+            '/profile',
+            '/o/outfit-1',
+          ],
           expected: '/sign-in',
         ),
         (
@@ -103,6 +116,7 @@ void main() {
             '/create-account',
             '/onboarding',
             '/feed',
+            '/o/outfit-1',
           ],
           expected: '/onboarding/profile',
         ),
@@ -117,7 +131,7 @@ void main() {
           name: 'unchosen styles go to the style step',
           session: signedIn,
           account: needsStyles,
-          requested: ['/launch', '/onboarding', '/profile'],
+          requested: ['/launch', '/onboarding', '/profile', '/o/outfit-1'],
           expected: '/onboarding/style',
         ),
         (
@@ -152,7 +166,7 @@ void main() {
           name: 'a complete account stays anywhere else',
           session: signedIn,
           account: complete,
-          requested: ['/feed', '/stylist', '/saved', '/profile'],
+          requested: ['/feed', '/stylist', '/saved', '/profile', '/o/outfit-1'],
           expected: null,
         ),
       ];

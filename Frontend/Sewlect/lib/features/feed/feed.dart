@@ -1,1 +1,12 @@
+export 'data/repositories/feed_repository_provider.dart';
+export 'data/repositories/feed_search_repository_provider.dart';
+export 'domain/models/feed_batch.dart';
+export 'domain/models/feed_item.dart';
+export 'domain/models/feed_search_result.dart';
+export 'domain/repositories/feed_repository.dart';
+export 'domain/repositories/feed_search_repository.dart';
 export 'presentation/pages/feed_page.dart';
+export 'presentation/state/feed_entries.dart';
+export 'presentation/state/feed_entry.dart';
+export 'presentation/state/grid_variant.dart';
+export 'presentation/widgets/feed_list.dart';

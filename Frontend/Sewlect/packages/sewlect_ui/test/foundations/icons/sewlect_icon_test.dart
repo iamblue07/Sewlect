@@ -38,7 +38,7 @@ void main() {
           ],
         ),
       ),
-      size: const Size(380, 420),
+      size: const Size(380, 480),
     );
     await expectGolden('icon_sheet');
   });

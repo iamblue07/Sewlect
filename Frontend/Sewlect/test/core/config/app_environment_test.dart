@@ -16,19 +16,62 @@ void main() {
         ),
   );
 
+  AppEnvironment build({
+    String name = 'dev',
+    String apiOrigin = 'http://10.0.2.2:8080',
+    String shareBaseUrl = 'https://share.sewlect.test',
+  }) => AppEnvironment.fromValues(
+    name: name,
+    apiOrigin: apiOrigin,
+    shareBaseUrl: shareBaseUrl,
+  );
+
+  group('AppEnvironment share base URL', () {
+    test('rejects a missing value', () {
+      expect(
+        () => build(shareBaseUrl: ' '),
+        throwsEnvironmentError(AppEnvironment.shareBaseUrlKey),
+      );
+    });
+
+    for (final malformed in [
+      'share.sewlect.test',
+      'ftp://share.sewlect.test',
+      'https://',
+      'https://share.sewlect.test?a=1',
+      'https://share.sewlect.test#top',
+      'https://user:secret@share.sewlect.test',
+    ]) {
+      test('rejects the malformed value "$malformed"', () {
+        expect(
+          () => build(shareBaseUrl: malformed),
+          throwsEnvironmentError(AppEnvironment.shareBaseUrlKey),
+        );
+      });
+    }
+
+    test('drops trailing slashes', () {
+      expect(
+        build(shareBaseUrl: 'https://share.sewlect.test//').shareBaseUrl,
+        Uri.parse('https://share.sewlect.test'),
+      );
+      expect(
+        build(shareBaseUrl: 'https://sewlect.test/app/').shareBaseUrl,
+        Uri.parse('https://sewlect.test/app'),
+      );
+    });
+  });
+
   group('AppEnvironment.fromValues', () {
     test('accepts an http origin', () {
-      final environment = AppEnvironment.fromValues(
-        name: 'dev',
-        apiOrigin: 'http://10.0.2.2:8080',
-      );
+      final environment = build();
 
       expect(environment.name, 'dev');
       expect(environment.apiOrigin, Uri.parse('http://10.0.2.2:8080'));
     });
 
     test('accepts an https origin', () {
-      final environment = AppEnvironment.fromValues(
+      final environment = build(
         name: 'prod',
         apiOrigin: 'https://api.sewlect.com',
       );
@@ -38,17 +81,14 @@ void main() {
 
     test('rejects a missing name', () {
       expect(
-        () => AppEnvironment.fromValues(
-          name: ' ',
-          apiOrigin: 'http://10.0.2.2:8080',
-        ),
+        () => build(name: ' '),
         throwsEnvironmentError(AppEnvironment.nameKey),
       );
     });
 
     test('rejects a missing API origin', () {
       expect(
-        () => AppEnvironment.fromValues(name: 'dev', apiOrigin: ''),
+        () => build(apiOrigin: ''),
         throwsEnvironmentError(AppEnvironment.apiOriginKey),
       );
     });
@@ -66,7 +106,7 @@ void main() {
     ]) {
       test('rejects the malformed API origin "$malformed"', () {
         expect(
-          () => AppEnvironment.fromValues(name: 'dev', apiOrigin: malformed),
+          () => build(apiOrigin: malformed),
           throwsEnvironmentError(AppEnvironment.apiOriginKey),
         );
       });

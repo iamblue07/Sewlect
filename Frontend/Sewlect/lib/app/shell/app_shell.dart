@@ -1,12 +1,42 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/app/shell/app_tab.dart';
+import 'package:sewlect/app/shell/nav_bar_presence.dart';
+import 'package:sewlect/app/shell/selected_tab_scope.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerStatefulWidget {
   const new({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  late final NavBarPresence _presence = ref.read(
+    navBarPresenceProvider.notifier,
+  );
+
+  StatefulNavigationShell get navigationShell => widget.navigationShell;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = ModalRoute.of(context)?.isCurrent ?? true;
+    unawaited(Future.microtask(() => _presence.show(visible: visible)));
+  }
+
+  @override
+  void dispose() {
+    unawaited(Future.microtask(() => _presence.show(visible: false)));
+    super.dispose();
+  }
 
   static List<GlassNavItem> _items(BuildContext context) {
     final l10n = context.l10n;
@@ -52,7 +82,10 @@ class AppShell extends StatelessWidget {
                 bottom: mediaQuery.viewPadding.bottom + footprint,
               ),
             ),
-            child: navigationShell,
+            child: SelectedTabScope(
+              tab: AppTab.values[navigationShell.currentIndex],
+              child: navigationShell,
+            ),
           ),
           Align(
             alignment: Alignment.bottomCenter,

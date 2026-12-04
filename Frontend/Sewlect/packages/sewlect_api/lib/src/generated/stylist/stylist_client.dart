@@ -21,6 +21,9 @@ import 'models/send_message_request.dart' as models show SendMessageRequest;
 import 'models/start_conversation_request.dart'
     as models
     show StartConversationRequest;
+import 'models/stylist_status_response.dart'
+    as models
+    show StylistStatusResponse;
 import 'models/turn_response.dart' as models show TurnResponse;
 
 class StylistClient {
@@ -246,6 +249,42 @@ class StylistClient {
       cancelToken: cancelToken,
     );
     return models.ConversationSummaryResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<models.StylistStatusResponse> getStylistStatus({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:8080", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/stylist/status",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.StylistStatusResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

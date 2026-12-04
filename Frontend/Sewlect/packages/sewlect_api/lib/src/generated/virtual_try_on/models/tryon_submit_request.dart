@@ -12,6 +12,7 @@ part 'tryon_submit_request.g.dart';
 class TryonSubmitRequest {
   const TryonSubmitRequest({
     required this.outfitId,
+    this.fresh,
     this.additionalProperties = const {},
   });
 
@@ -21,7 +22,10 @@ class TryonSubmitRequest {
   @JsonKey(required: true, disallowNullValue: true)
   final String outfitId;
 
-  static const _knownKeys = <String>{"outfitId"};
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? fresh;
+
+  static const _knownKeys = <String>{"outfitId", "fresh"};
 
   @JsonKey(
     readValue: TryonSubmitRequest._extras,

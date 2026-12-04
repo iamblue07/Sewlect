@@ -13,4 +13,9 @@ final class ButtonSpec {
   double get compactStitchWidth => 1;
   double get secondaryFillOpacity => 0.75;
   double get borderWidth => 1;
+  double get progressHeight => 3;
+  double get progressInset => 24;
+  double get progressHorizontalPadding => 12;
+  double get progressBottom => 8;
+  double get progressTrackOpacity => 0.3;
 }

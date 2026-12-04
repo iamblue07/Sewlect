@@ -7,6 +7,7 @@ import 'package:sewlect_gallery/sections/brand_section.dart';
 import 'package:sewlect_gallery/sections/foundations_section.dart';
 import 'package:sewlect_gallery/sections/materials_section.dart';
 import 'package:sewlect_gallery/sections/molecules_section.dart';
+import 'package:sewlect_gallery/sections/search_section.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 void main() {
@@ -25,6 +26,7 @@ void main() {
     'Brand': (_) => const BrandSection(),
     'Atoms': (controls) => AtomsSection(controls: controls),
     'Molecules': (_) => const MoleculesSection(),
+    'Search': (_) => const SearchSection(),
   };
 
   for (final MapEntry(key: name, value: build) in sections.entries) {

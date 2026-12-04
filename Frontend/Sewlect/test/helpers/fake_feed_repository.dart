@@ -1,0 +1,27 @@
+import 'package:sewlect/features/feed/domain/models/feed_batch.dart';
+import 'package:sewlect/features/feed/domain/models/feed_item.dart';
+import 'package:sewlect/features/feed/domain/repositories/feed_repository.dart';
+
+typedef FeedHandler = Future<FeedBatch> Function(String? cursor);
+
+final class FakeFeedRepository implements FeedRepository {
+  new(this.handler);
+
+  new paged(List<List<FeedItem>> pages)
+    : handler = ((cursor) async {
+        final index = cursor == null ? 0 : int.parse(cursor.split('-').last);
+        return FeedBatch(
+          items: pages[index],
+          nextCursor: index + 1 < pages.length ? 'page-${index + 1}' : null,
+        );
+      });
+
+  FeedHandler handler;
+  final List<String?> cursors = [];
+
+  @override
+  Future<FeedBatch> page({String? cursor}) {
+    cursors.add(cursor);
+    return handler(cursor);
+  }
+}

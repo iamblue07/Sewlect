@@ -2181,6 +2181,7 @@
           "AI prompt"
         ],
         "summary": "Generate a batch of outfits from a free-text prompt; matchProfile=false makes the AI infer gender and budget from the prompt instead of the caller's profile",
+        "description": "An unusable, off-topic or unsafe prompt still returns outfits from a fallback search, with fallback=true. 502 only when no search, fallbacks included, finds a single outfit.",
         "operationId": "generate",
         "requestBody": {
           "content": {
@@ -2204,14 +2205,11 @@
             }
           },
           "200": {
-            "description": "The generated outfits",
+            "description": "The generated outfits, and whether a fallback search produced them",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OutfitResponse"
-                  }
+                  "$ref": "#/components/schemas/PromptSearchResponse"
                 }
               }
             }
@@ -2976,6 +2974,88 @@
         }
       }
     },
+    "/api/v1/tryon/quota": {
+      "get": {
+        "tags": [
+          "Virtual try-on"
+        ],
+        "summary": "Get the caller's try-on submission budget for the current hour; never rate-limited and consumes nothing",
+        "description": "resetsAt is null when nothing was submitted in the current window; 503 when the rate limiter is unavailable",
+        "operationId": "getQuota",
+        "responses": {
+          "200": {
+            "description": "The caller's remaining try-on renders this hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TryonQuotaResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The rate limiter is unavailable; hide the count, submit still answers for itself",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tryon/latest": {
       "get": {
         "tags": [
@@ -3002,6 +3082,88 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TryonStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stylist/status": {
+      "get": {
+        "tags": [
+          "Stylist"
+        ],
+        "summary": "Get whether the stylist is paused for the caller; never rate-limited and consumes nothing",
+        "description": "pausedUntil is set after repeated blocked or declined messages and null otherwise",
+        "operationId": "getStylistStatus",
+        "responses": {
+          "200": {
+            "description": "The caller's stylist status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StylistStatusResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The rate limiter is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4529,6 +4691,9 @@
           "outfitId": {
             "type": "string",
             "format": "uuid"
+          },
+          "fresh": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -4977,6 +5142,24 @@
           "prompt"
         ]
       },
+      "PromptSearchResponse": {
+        "type": "object",
+        "properties": {
+          "outfits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutfitResponse"
+            }
+          },
+          "fallback": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fallback",
+          "outfits"
+        ]
+      },
       "RegisterRequest": {
         "type": "object",
         "properties": {
@@ -5175,6 +5358,42 @@
           "id",
           "status"
         ]
+      },
+      "TryonQuotaResponse": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resetsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "limit",
+          "remaining"
+        ]
+      },
+      "StylistStatusResponse": {
+        "type": "object",
+        "properties": {
+          "pausedUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
       },
       "ConversationPageResponse": {
         "type": "object",

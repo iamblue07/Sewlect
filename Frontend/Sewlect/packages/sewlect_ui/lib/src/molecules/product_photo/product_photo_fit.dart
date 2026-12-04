@@ -1,0 +1,1 @@
+enum ProductPhotoFit { cover, contain }

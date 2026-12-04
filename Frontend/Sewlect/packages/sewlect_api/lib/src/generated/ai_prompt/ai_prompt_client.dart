@@ -4,9 +4,6 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import '../outfit_editing/models/outfit_response.dart'
-    as models
-    show OutfitResponse;
 import 'models/alternative_candidate_response.dart'
     as models
     show AlternativeCandidateResponse;
@@ -16,6 +13,7 @@ import 'models/prompt_generation_request.dart'
 import 'models/prompt_refinement_request.dart'
     as models
     show PromptRefinementRequest;
+import 'models/prompt_search_response.dart' as models show PromptSearchResponse;
 import 'models/refine_empty_slot_role.dart' as models show RefineEmptySlotRole;
 
 class AiPromptClient {
@@ -147,7 +145,7 @@ class AiPromptClient {
         .toList();
   }
 
-  Future<List<models.OutfitResponse>> generate({
+  Future<models.PromptSearchResponse> generate({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost:8080", "description": "Generated server url"},
@@ -186,11 +184,8 @@ class AiPromptClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return (response.data as List<Object?>)
-        .map(
-          (item) =>
-              models.OutfitResponse.fromJson(item as Map<String, Object?>),
-        )
-        .toList();
+    return models.PromptSearchResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 }

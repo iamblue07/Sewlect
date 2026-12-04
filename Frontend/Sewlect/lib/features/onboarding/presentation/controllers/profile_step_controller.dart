@@ -151,6 +151,7 @@ class ProfileStepController extends _$ProfileStepController {
       if (!ref.mounted) {
         return false;
       }
+      ref.invalidate(currentProfileProvider);
       _update(
         (current) =>
             current.copyWith(savedSex: profile.sex ?? current.selectedSex),

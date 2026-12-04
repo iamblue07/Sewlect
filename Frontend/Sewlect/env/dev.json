@@ -1,4 +1,5 @@
 {
   "SEWLECT_ENVIRONMENT": "dev",
-  "SEWLECT_API_ORIGIN": "http://10.0.2.2:8080"
+  "SEWLECT_API_ORIGIN": "http://10.0.2.2:8080",
+  "SEWLECT_SHARE_BASE_URL": "https://share.sewlect.test"
 }

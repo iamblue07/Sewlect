@@ -10,10 +10,11 @@ TryonSubmitRequest _$TryonSubmitRequestFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
     requiredKeys: const ['outfitId'],
-    disallowNullValues: const ['outfitId'],
+    disallowNullValues: const ['outfitId', 'fresh'],
   );
   return TryonSubmitRequest(
     outfitId: json['outfitId'] as String,
+    fresh: json['fresh'] as bool?,
     additionalProperties:
         TryonSubmitRequest._extras(json, 'additionalProperties') == null
         ? const {}
@@ -24,4 +25,4 @@ TryonSubmitRequest _$TryonSubmitRequestFromJson(Map<String, dynamic> json) {
 }
 
 Map<String, dynamic> _$TryonSubmitRequestToJson(TryonSubmitRequest instance) =>
-    <String, dynamic>{'outfitId': instance.outfitId};
+    <String, dynamic>{'outfitId': instance.outfitId, 'fresh': ?instance.fresh};

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/app/feedback/toast_host.dart';
+import 'package:sewlect/app/shell/nav_bar_presence.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/error/app_failure_messages.dart';
+import 'package:sewlect/core/feedback/toast_action.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -73,10 +75,34 @@ void main() {
     expect(find.text('Second'), findsOneWidget);
   });
 
-  testWidgets('sits above the nav footprint and the safe area', (tester) async {
+  testWidgets('sits above the safe area only on a screen without a nav bar', (
+    tester,
+  ) async {
     tester.view.padding = const FakeViewPadding(bottom: 40);
     addTearDown(tester.view.reset);
     await pumpHost(tester);
+    await show(tester, () => toasts().show((_) => 'Saved'));
+
+    final context = tester.element(find.byType(ToastHost));
+    final viewBottom = tester.getBottomLeft(find.byType(ToastHost)).dy;
+    final toastBottom = tester.getBottomLeft(find.byType(SewlectToast)).dy;
+
+    expect(
+      viewBottom - toastBottom,
+      closeTo(
+        MediaQuery.paddingOf(context).bottom + toastSpec.screenGap,
+        0.001,
+      ),
+    );
+  });
+
+  testWidgets('sits above the nav footprint and the safe area with a nav bar', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 40);
+    addTearDown(tester.view.reset);
+    await pumpHost(tester);
+    container.read(navBarPresenceProvider.notifier).show(visible: true);
     await show(tester, () => toasts().show((_) => 'Saved'));
 
     final context = tester.element(find.byType(ToastHost));
@@ -181,6 +207,50 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(testL10n.toastDetails), findsNothing);
+  });
+
+  testWidgets('an action runs its callback and closes the toast', (
+    tester,
+  ) async {
+    var undone = 0;
+    await pumpHost(tester);
+    await show(
+      tester,
+      () => toasts().show(
+        (_) => 'Outfit updated',
+        action: ToastAction(label: (_) => 'Undo', onPressed: () => undone++),
+      ),
+    );
+
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    await tester.pump(settle);
+    await tester.pump();
+
+    expect(undone, 1);
+    expect(find.byType(SewlectToast), findsNothing);
+    expect(container.read(toastControllerProvider), isEmpty);
+  });
+
+  testWidgets('a toast with an action stays longer than an info toast', (
+    tester,
+  ) async {
+    await pumpHost(tester);
+    await show(
+      tester,
+      () => toasts().show(
+        (_) => 'Outfit updated',
+        action: ToastAction(label: (_) => 'Undo', onPressed: () {}),
+      ),
+    );
+
+    await tester.pump(toastSpec.infoDisplay + settle);
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tester.pump(toastSpec.actionDisplay - toastSpec.infoDisplay);
+    await tester.pump(settle);
+    await tester.pump();
+    expect(find.byType(SewlectToast), findsNothing);
   });
 
   testWidgets('swiping it away dismisses it', (tester) async {

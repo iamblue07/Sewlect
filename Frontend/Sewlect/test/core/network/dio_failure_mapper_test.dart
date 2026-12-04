@@ -203,6 +203,26 @@ void main() {
       );
     });
 
+    test('a parse error from the client is unexpected', () async {
+      final Object notAMap = <Object?>[];
+      for (final parse in <Object? Function()>[
+        () => notAMap as Map<String, Object?>,
+        () => throw const FormatException('bad body'),
+      ]) {
+        await expectLater(
+          guardApiCall<Object?>(() async => parse()),
+          throwsA(isA<UnexpectedFailure>()),
+        );
+      }
+    });
+
+    test('a programming error is not swallowed', () async {
+      await expectLater(
+        guardApiCall<void>(() async => throw StateError('bug')),
+        throwsA(isA<StateError>()),
+      );
+    });
+
     test('no connection is a network failure', () async {
       adapter.handler = (_) async =>
           throw const SocketException('Network is unreachable');

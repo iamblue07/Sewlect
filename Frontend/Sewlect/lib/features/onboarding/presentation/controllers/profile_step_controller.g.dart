@@ -34,7 +34,7 @@ final class ProfileStepControllerProvider
 }
 
 String _$profileStepControllerHash() =>
-    r'bce8b136361e11599656bd55b432e790de3619f7';
+    r'd86a9c19705238822e9c4638afe6939b387933f3';
 
 abstract class _$ProfileStepController
     extends $AsyncNotifier<ProfileStepState> {

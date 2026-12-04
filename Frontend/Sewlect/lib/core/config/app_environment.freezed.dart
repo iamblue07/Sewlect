@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppEnvironment {
 
- String get name; Uri get apiOrigin;
+ String get name; Uri get apiOrigin; Uri get shareBaseUrl;
 /// Create a copy of AppEnvironment
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $AppEnvironmentCopyWith<AppEnvironment> get copyWith => _$AppEnvironmentCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as AppEnvironment;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppEnvironment&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.apiOrigin, _this.apiOrigin) || other.apiOrigin == _this.apiOrigin));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppEnvironment&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.apiOrigin, _this.apiOrigin) || other.apiOrigin == _this.apiOrigin)&&(identical(other.shareBaseUrl, _this.shareBaseUrl) || other.shareBaseUrl == _this.shareBaseUrl));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AppEnvironment;
-  return Object.hash(runtimeType,_this.name,_this.apiOrigin);
+  return Object.hash(runtimeType,_this.name,_this.apiOrigin,_this.shareBaseUrl);
 }
 
 @override
 String toString() {
   final _this = this as AppEnvironment;
-  return 'AppEnvironment(name: ${_this.name}, apiOrigin: ${_this.apiOrigin})';
+  return 'AppEnvironment(name: ${_this.name}, apiOrigin: ${_this.apiOrigin}, shareBaseUrl: ${_this.shareBaseUrl})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $AppEnvironmentCopyWith<$Res>  {
   factory $AppEnvironmentCopyWith(AppEnvironment value, $Res Function(AppEnvironment) _then) = _$AppEnvironmentCopyWithImpl;
 @useResult
 $Res call({
- String name, Uri apiOrigin
+ String name, Uri apiOrigin, Uri shareBaseUrl
 });
 
 
@@ -68,10 +68,11 @@ class _$AppEnvironmentCopyWithImpl<$Res>
 
 /// Create a copy of AppEnvironment
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? apiOrigin = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? apiOrigin = null,Object? shareBaseUrl = null,}) {
   return _then(AppEnvironment(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,apiOrigin: null == apiOrigin ? _self.apiOrigin : apiOrigin // ignore: cast_nullable_to_non_nullable
+as Uri,shareBaseUrl: null == shareBaseUrl ? _self.shareBaseUrl : shareBaseUrl // ignore: cast_nullable_to_non_nullable
 as Uri,
   ));
 }
@@ -157,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  Uri apiOrigin)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  Uri apiOrigin,  Uri shareBaseUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppEnvironment() when $default != null:
-return $default(_that.name,_that.apiOrigin);case _:
+return $default(_that.name,_that.apiOrigin,_that.shareBaseUrl);case _:
   return orElse();
 
 }
@@ -178,10 +179,10 @@ return $default(_that.name,_that.apiOrigin);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  Uri apiOrigin)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  Uri apiOrigin,  Uri shareBaseUrl)  $default,) {final _that = this;
 switch (_that) {
 case _AppEnvironment():
-return $default(_that.name,_that.apiOrigin);case _:
+return $default(_that.name,_that.apiOrigin,_that.shareBaseUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +199,10 @@ return $default(_that.name,_that.apiOrigin);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  Uri apiOrigin)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  Uri apiOrigin,  Uri shareBaseUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _AppEnvironment() when $default != null:
-return $default(_that.name,_that.apiOrigin);case _:
+return $default(_that.name,_that.apiOrigin,_that.shareBaseUrl);case _:
   return null;
 
 }
@@ -213,11 +214,12 @@ return $default(_that.name,_that.apiOrigin);case _:
 
 
 class _AppEnvironment extends AppEnvironment {
-  const _AppEnvironment({required this.name, required this.apiOrigin}): super._();
+  const _AppEnvironment({required this.name, required this.apiOrigin, required this.shareBaseUrl}): super._();
   
 
 @override final  String name;
 @override final  Uri apiOrigin;
+@override final  Uri shareBaseUrl;
 
 /// Create a copy of AppEnvironment
 /// with the given fields replaced by the non-null parameter values.
@@ -229,18 +231,18 @@ _$AppEnvironmentCopyWith<_AppEnvironment> get copyWith => __$AppEnvironmentCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppEnvironment&&(identical(other.name, name) || other.name == name)&&(identical(other.apiOrigin, apiOrigin) || other.apiOrigin == apiOrigin));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppEnvironment&&(identical(other.name, name) || other.name == name)&&(identical(other.apiOrigin, apiOrigin) || other.apiOrigin == apiOrigin)&&(identical(other.shareBaseUrl, shareBaseUrl) || other.shareBaseUrl == shareBaseUrl));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,name,apiOrigin);
+    return Object.hash(runtimeType,name,apiOrigin,shareBaseUrl);
 }
 
 @override
 String toString() {
-    return 'AppEnvironment(name: $name, apiOrigin: $apiOrigin)';
+    return 'AppEnvironment(name: $name, apiOrigin: $apiOrigin, shareBaseUrl: $shareBaseUrl)';
 }
 
 
@@ -251,7 +253,7 @@ abstract mixin class _$AppEnvironmentCopyWith<$Res> implements $AppEnvironmentCo
   factory _$AppEnvironmentCopyWith(_AppEnvironment value, $Res Function(_AppEnvironment) _then) = __$AppEnvironmentCopyWithImpl;
 @override @useResult
 $Res call({
- String name, Uri apiOrigin
+ String name, Uri apiOrigin, Uri shareBaseUrl
 });
 
 
@@ -268,10 +270,11 @@ class __$AppEnvironmentCopyWithImpl<$Res>
 
 /// Create a copy of AppEnvironment
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? apiOrigin = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? apiOrigin = null,Object? shareBaseUrl = null,}) {
   return _then(_AppEnvironment(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,apiOrigin: null == apiOrigin ? _self.apiOrigin : apiOrigin // ignore: cast_nullable_to_non_nullable
+as Uri,shareBaseUrl: null == shareBaseUrl ? _self.shareBaseUrl : shareBaseUrl // ignore: cast_nullable_to_non_nullable
 as Uri,
   ));
 }

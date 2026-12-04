@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/app/launch/launch_page.dart';
 import 'package:sewlect/app/router/app_router.dart';
 import 'package:sewlect/app/sewlect_app.dart';
+import 'package:sewlect/app/shell/nav_bar_presence.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/error/app_failure_messages.dart';
 import 'package:sewlect/core/session/session_controller.dart';
@@ -12,14 +15,15 @@ import 'package:sewlect/core/session/token_pair.dart';
 import 'package:sewlect/features/auth/auth.dart';
 import 'package:sewlect/features/feed/feed.dart';
 import 'package:sewlect/features/onboarding/onboarding.dart';
+import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/profile/profile.dart';
-import 'package:sewlect/features/social/social.dart';
 import 'package:sewlect/features/stylist/stylist.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 import '../helpers/app_test_harness.dart';
 import '../helpers/fake_account_repository.dart';
 import '../helpers/fake_auth_repository.dart';
+import '../helpers/outfit_fixtures.dart';
 import '../helpers/test_l10n.dart';
 
 void main() {
@@ -224,6 +228,62 @@ void main() {
       await tapTab(tester, testL10n.navStylist);
 
       expect(tester.element(find.byType(StylistPage)), same(stylistElement));
+    });
+
+    testWidgets('the nav bar is present only while the shell is on top', (
+      tester,
+    ) async {
+      await pumpApp(tester, stored: storedPair);
+      expect(container.read(navBarPresenceProvider), isTrue);
+
+      final router = container.read(appRouterProvider);
+      unawaited(router.push('/o/o1', extra: testOutfit('o1')));
+      await tester.pumpAndSettle();
+
+      expect(location(), '/o/o1');
+      expect(container.read(navBarPresenceProvider), isFalse);
+
+      router.pop();
+      await tester.pumpAndSettle();
+
+      expect(container.read(navBarPresenceProvider), isTrue);
+    });
+
+    testWidgets('an edit behind Adjust shows on the overview after back', (
+      tester,
+    ) async {
+      Future<void> advance() async {
+        for (var pass = 0; pass < 5; pass++) {
+          await tester.pump(settle);
+        }
+      }
+
+      await pumpApp(tester, stored: storedPair);
+      final router = container.read(appRouterProvider);
+      unawaited(router.push('/o/o1', extra: testOutfit('o1')));
+      await advance();
+
+      await tester.tap(find.text(testL10n.tryonAdjust));
+      await advance();
+
+      expect(location(), '/o/o1/adjust');
+      expect(find.byType(OutfitPage), findsOneWidget);
+
+      container
+          .read(outfitReplacementsProvider.notifier)
+          .replace('o1', testOutfit('o2', totalPrice: 321));
+      router.pop();
+      await advance();
+
+      expect(location(), '/o/o1');
+      expect(find.byType(OutfitOverviewPage), findsOneWidget);
+      expect(
+        tester.widget<HorizontalHangTag>(find.byType(HorizontalHangTag)).price,
+        321,
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('pages get the nav footprint as bottom padding', (

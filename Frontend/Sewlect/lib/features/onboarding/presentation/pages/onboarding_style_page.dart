@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/onboarding/domain/enums/onboarding_step.dart';
 import 'package:sewlect/features/onboarding/presentation/controllers/style_step_controller.dart';
@@ -9,7 +10,6 @@ import 'package:sewlect/features/onboarding/presentation/state/onboarding_messag
 import 'package:sewlect/features/onboarding/presentation/state/style_step_state.dart';
 import 'package:sewlect/features/onboarding/presentation/widgets/onboarding_block.dart';
 import 'package:sewlect/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
-import 'package:sewlect/features/onboarding/presentation/widgets/step_load_failure.dart';
 import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -31,7 +31,7 @@ class OnboardingStylePage extends ConsumerWidget {
       onBack: onBack,
       body: switch (step) {
         AsyncValue(:final value?) => _StyleStepBody(state: value),
-        AsyncValue(:final error?) => StepLoadFailure(
+        AsyncValue(:final error?) => FailureErrorState(
           error: error,
           retrying: step.isLoading,
           onRetry: () => ref.invalidate(styleStepControllerProvider),

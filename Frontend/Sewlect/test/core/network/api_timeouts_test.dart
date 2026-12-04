@@ -27,7 +27,27 @@ void main() {
   test('prompt search gets its own timeout', () {
     expect(
       ApiTimeouts.receiveFor(request('POST', '/api/v1/outfits/prompt')),
-      45.seconds,
+      60.seconds,
+    );
+  });
+
+  test('stylist turns get their own timeout, reads do not', () {
+    for (final path in [
+      '/api/v1/stylist/conversations',
+      '/api/v1/stylist/conversations/c1/messages',
+      '/api/v1/stylist/conversations/c1/proposal',
+    ]) {
+      expect(
+        ApiTimeouts.receiveFor(request('POST', path)),
+        ApiTimeouts.stylistTurn,
+        reason: path,
+      );
+    }
+    expect(
+      ApiTimeouts.receiveFor(
+        request('GET', '/api/v1/stylist/conversations/c1/results'),
+      ),
+      ApiTimeouts.defaultReceive,
     );
   });
 
@@ -48,7 +68,7 @@ void main() {
 
   test('the feed and prompt timeouts meet the latency budget', () {
     expect(ApiTimeouts.feed, greaterThanOrEqualTo(60.seconds));
-    expect(ApiTimeouts.promptSearch, greaterThanOrEqualTo(45.seconds));
+    expect(ApiTimeouts.promptSearch, greaterThanOrEqualTo(60.seconds));
     expect(ApiTimeouts.defaultReceive, lessThan(ApiTimeouts.promptSearch));
   });
 }
