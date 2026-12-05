@@ -3,17 +3,15 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
-import 'package:sewlect/core/feedback/toast_tone.dart';
 import 'package:sewlect/core/polling/app_foreground_provider.dart';
 import 'package:sewlect/core/polling/poller.dart';
 import 'package:sewlect/core/polling/visible_foreground.dart';
-import 'package:sewlect/core/share/share_sheet_provider.dart';
 import 'package:sewlect/features/profile/profile.dart';
-import 'package:sewlect/features/tryon/data/repositories/photo_gallery_provider.dart';
-import 'package:sewlect/features/tryon/data/repositories/tryon_image_repository_provider.dart';
 import 'package:sewlect/features/tryon/data/repositories/tryon_repository_provider.dart';
-import 'package:sewlect/features/tryon/domain/models/tryon_image.dart';
+import 'package:sewlect/features/tryon/domain/enums/tryon_request_status.dart';
 import 'package:sewlect/features/tryon/domain/models/tryon_status.dart';
+import 'package:sewlect/features/tryon/presentation/controllers/tryon_history_controller.dart';
+import 'package:sewlect/features/tryon/presentation/controllers/tryon_image_actions.dart';
 import 'package:sewlect/features/tryon/presentation/state/tryon_phase.dart';
 import 'package:sewlect/features/tryon/presentation/state/tryon_state.dart';
 import 'package:sewlect/features/tryon/presentation/state/tryon_tuning.dart';
@@ -67,6 +65,7 @@ class TryonController extends _$TryonController {
       }
       state = state.copyWith(submitting: false);
       _show(status);
+      _invalidateHistoryIfComplete(status);
     } on AppFailure catch (error) {
       if (!ref.mounted) {
         return;
@@ -156,20 +155,7 @@ class TryonController extends _$TryonController {
       return;
     }
     state = state.copyWith(saving: true);
-    final toasts = ref.read(toastControllerProvider.notifier);
-    final gallery = ref.read(photoGalleryProvider);
-    final image = await _download(status);
-    if (image != null) {
-      try {
-        await gallery.save(
-          image.bytes,
-          name: 'sewlect-tryon-${status.requestId}',
-        );
-        toasts.show((l10n) => l10n.tryonSaved);
-      } on AppFailure {
-        toasts.show((l10n) => l10n.tryonSaveFailed, tone: ToastTone.error);
-      }
-    }
+    await ref.read(tryonImageActionsProvider).save(_imageSource(status));
     if (ref.mounted) {
       state = state.copyWith(saving: false);
     }
@@ -181,32 +167,28 @@ class TryonController extends _$TryonController {
       return;
     }
     state = state.copyWith(sharing: true);
-    final toasts = ref.read(toastControllerProvider.notifier);
-    final sheet = ref.read(shareSheetProvider);
-    final image = await _download(status);
-    if (image != null) {
-      try {
-        await sheet.shareFile(
-          bytes: image.bytes,
-          name: 'sewlect-tryon.${_extensionFor(image.mimeType)}',
-          mimeType: image.mimeType,
-          text: text,
-          subject: subject,
-        );
-      } on AppFailure catch (error) {
-        toasts.showFailure(error);
-      }
-    }
+    await ref
+        .read(tryonImageActionsProvider)
+        .share(_imageSource(status), text: text, subject: subject);
     if (ref.mounted) {
       state = state.copyWith(sharing: false);
     }
   }
 
-  static String _extensionFor(String mimeType) => switch (mimeType) {
-    'image/png' => 'png',
-    'image/webp' => 'webp',
-    _ => 'jpg',
-  };
+  TryonImageSource _imageSource(TryonStatus status) => TryonImageSource(
+    requestId: status.requestId,
+    url: status.resultImageUrl,
+    refresh: () async =>
+        (await _refetchResult(status.requestId)).resultImageUrl,
+    onExpired: () => state = state.copyWith(resultImageFailed: true),
+    isActive: () => ref.mounted,
+  );
+
+  void _invalidateHistoryIfComplete(TryonStatus status) {
+    if (status.status == TryonRequestStatus.complete) {
+      ref.invalidate(tryonHistoryControllerProvider);
+    }
+  }
 
   TryonStatus? get _completed => switch (state.phase) {
     TryonComplete(:final status) => status,
@@ -298,6 +280,7 @@ class TryonController extends _$TryonController {
       );
     } else {
       _show(status);
+      _invalidateHistoryIfComplete(status);
     }
   }
 
@@ -307,38 +290,6 @@ class TryonController extends _$TryonController {
       state = state.copyWith(phase: TryonPhase.of(status));
     }
     return status;
-  }
-
-  Future<TryonImage?> _download(TryonStatus status) async {
-    final images = ref.read(tryonImageRepositoryProvider);
-    final toasts = ref.read(toastControllerProvider.notifier);
-    var refetched = false;
-    var url = status.resultImageUrl;
-    while (url != null) {
-      try {
-        return await images.download(url);
-      } on ForbiddenFailure catch (error) {
-        if (!ref.mounted) {
-          return null;
-        }
-        if (refetched) {
-          state = state.copyWith(resultImageFailed: true);
-          toasts.showFailure(error);
-          return null;
-        }
-        refetched = true;
-        try {
-          url = (await _refetchResult(status.requestId)).resultImageUrl;
-        } on AppFailure catch (error) {
-          toasts.showFailure(error);
-          return null;
-        }
-      } on AppFailure catch (error) {
-        toasts.showFailure(error);
-        return null;
-      }
-    }
-    return null;
   }
 
   Future<void> _fetchFrontPhoto() async {

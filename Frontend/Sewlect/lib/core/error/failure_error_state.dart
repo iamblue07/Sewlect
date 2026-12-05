@@ -9,12 +9,14 @@ class FailureErrorState extends StatelessWidget {
     required this.error,
     required this.retrying,
     required this.onRetry,
+    this.compact = false,
     super.key,
   });
 
   final Object error;
   final bool retrying;
   final VoidCallback onRetry;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +31,7 @@ class FailureErrorState extends StatelessWidget {
       busyLabel: l10n.failureRetrying,
       retrying: retrying,
       onRetry: onRetry,
+      compact: compact,
       detailsLabel: l10n.toastDetails,
       hideDetailsLabel: l10n.toastHideDetails,
       detail: switch (failure.correlationId) {

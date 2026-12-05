@@ -4,6 +4,7 @@ import com.sewlect.common.exception.support.ErrorResponseFactory;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.security.properties.AuthRateLimitProperties;
 import com.sewlect.common.security.properties.PublicApiRateLimitProperties;
+import com.sewlect.common.security.support.PageRateLimitRejectionWriter;
 import com.sewlect.common.security.support.RateLimitRejectionWriter;
 import com.sewlect.common.security.support.RateLimitSubjectHasher;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,9 @@ class PublicApiRateLimitFilterTest {
     @Mock
     private RateLimiter rateLimiter;
 
+    @Mock
+    private PageRateLimitRejectionWriter pageRejectionWriter;
+
     private PublicApiRateLimitFilter filter;
 
     @BeforeEach
@@ -51,7 +55,8 @@ class PublicApiRateLimitFilterTest {
         ErrorResponseFactory errorResponseFactory = new ErrorResponseFactory(
                 Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC));
         filter = new PublicApiRateLimitFilter(rateLimiter, HASHER, PROPERTIES,
-                new RateLimitRejectionWriter(errorResponseFactory, JsonMapper.builder().build()));
+                new RateLimitRejectionWriter(errorResponseFactory, JsonMapper.builder().build()),
+                pageRejectionWriter);
     }
 
     @Test
@@ -86,8 +91,23 @@ class PublicApiRateLimitFilterTest {
     }
 
     @Test
+    void sharePageOverBudget_isRejectedByThePageWriterOnly() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PublicApiRateLimitFilter.IP_OPERATION_KEY, 60, WINDOW))
+                .thenReturn(false);
+
+        filter.doFilterInternal(request("/o/123"), response, chain);
+
+        verify(pageRejectionWriter).write(response);
+        assertThat(response.getContentAsString()).isEmpty();
+        assertThat(chain.getRequest()).isNull();
+    }
+
+    @Test
     void nonPublicPath_isNeverRateLimited() throws Exception {
-        for (String path : new String[]{"/api/v1/outfits/123", "/api/v1/auth/login", "/api/v1/publicity", "/api/v1/public"}) {
+        for (String path : new String[]{"/api/v1/outfits/123", "/api/v1/auth/login", "/api/v1/publicity", "/api/v1/public",
+                "/o", "/outfits", "/share/share.css", "/.well-known/assetlinks.json"}) {
             MockHttpServletRequest request = request(path);
             MockFilterChain chain = new MockFilterChain();
 

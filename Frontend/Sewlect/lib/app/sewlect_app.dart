@@ -7,6 +7,8 @@ import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/core/session/session_controller.dart';
 import 'package:sewlect/core/session/session_state.dart';
 import 'package:sewlect/core/session/signed_out_reason.dart';
+import 'package:sewlect/features/profile/profile.dart';
+import 'package:sewlect/features/tryon/tryon.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -16,10 +18,20 @@ class SewlectApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(sessionControllerProvider, (_, next) {
-      if (next case SessionSignedOut(reason: SignedOutReason.expired)) {
-        ref
-            .read(toastControllerProvider.notifier)
-            .show((l10n) => l10n.sessionExpiredToast);
+      final message = switch (next) {
+        SessionSignedOut(reason: SignedOutReason.expired) => (
+          AppLocalizations l10n,
+        ) => l10n.sessionExpiredToast,
+        SessionSignedOut(reason: SignedOutReason.accountDeleted) => (
+          AppLocalizations l10n,
+        ) => l10n.accountDeletedToast,
+        _ => null,
+      };
+      if (message != null) {
+        ref.read(toastControllerProvider.notifier).show(message);
+      }
+      if (next is SessionSignedOut) {
+        _dropSessionData(ref);
       }
     });
     return MaterialApp.router(
@@ -35,5 +47,15 @@ class SewlectApp extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  static void _dropSessionData(WidgetRef ref) {
+    ref
+      ..invalidate(currentProfileProvider)
+      ..invalidate(bodyPhotosProvider)
+      ..invalidate(tryonHistoryControllerProvider)
+      ..read(currentProfileProvider)
+      ..read(bodyPhotosProvider)
+      ..read(tryonHistoryControllerProvider);
   }
 }

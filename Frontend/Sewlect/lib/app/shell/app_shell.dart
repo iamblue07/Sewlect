@@ -101,9 +101,32 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _goToBranch(int index) {
-    navigationShell.goBranch(
-      index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
+    final reselected = index == navigationShell.currentIndex;
+    if (reselected && _askedToStay(index)) {
+      return;
+    }
+    navigationShell.goBranch(index, initialLocation: reselected);
+  }
+
+  bool _askedToStay(int index) {
+    final navigator =
+        navigationShell.route.branches[index].navigatorKey.currentState;
+    if (navigator == null) {
+      return false;
+    }
+    Route<Object?>? top;
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    final guarded = switch (top) {
+      final route? =>
+        !route.isFirst && route.popDisposition == RoutePopDisposition.doNotPop,
+      null => false,
+    };
+    if (guarded) {
+      navigator.maybePop();
+    }
+    return guarded;
   }
 }

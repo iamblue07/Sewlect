@@ -101,6 +101,60 @@ void main() {
     expect(adapter.requests, hasLength(1));
   });
 
+  test('maps a history page and drops items without a result', () async {
+    adapter.handler = (_) async => FakeHttpAdapter.json(200, {
+      'items': [
+        {
+          'id': 'r1',
+          'outfitId': 'o1',
+          'status': 'COMPLETE',
+          'resultImageUrl': 'https://storage.test/r1.png',
+          'createdAt': '2026-11-12T10:00:00Z',
+          'completedAt': '2026-11-12T10:01:00Z',
+        },
+        {
+          'id': 'r2',
+          'status': 'COMPLETE',
+          'resultImageUrl': null,
+          'createdAt': '2026-11-11T10:00:00Z',
+        },
+        {
+          'id': 'r3',
+          'status': 'COMPLETE',
+          'resultImageUrl': 'https://storage.test/r3.png',
+          'createdAt': '2026-11-10T10:00:00Z',
+        },
+      ],
+      'page': 0,
+      'size': 20,
+      'totalElements': 23,
+      'totalPages': 2,
+    });
+
+    final page = await repository.history(page: 0);
+
+    final request = adapter.requests.single;
+    expect(request.method, 'GET');
+    expect(request.path, '/api/v1/tryon');
+    expect(request.uri.queryParameters, {'page': '0', 'size': '20'});
+    expect(page.items, [
+      TryonSummary(
+        id: 'r1',
+        outfitId: 'o1',
+        imageUrl: Uri.parse('https://storage.test/r1.png'),
+        completedAt: DateTime.utc(2026, 11, 12, 10, 1),
+      ),
+      TryonSummary(
+        id: 'r3',
+        imageUrl: Uri.parse('https://storage.test/r3.png'),
+        completedAt: DateTime.utc(2026, 11, 10, 10),
+      ),
+    ]);
+    expect(page.totalCount, 23);
+    expect(page.pageIndex, 0);
+    expect(page.hasMore, isTrue);
+  });
+
   test('maps the quota', () async {
     adapter.handler = (_) async => FakeHttpAdapter.json(200, {
       'limit': 5,

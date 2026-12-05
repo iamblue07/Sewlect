@@ -22,9 +22,13 @@ final List<StyleTag> testStyleTags = [
 ];
 
 final class FakeProfileRepository implements ProfileRepository {
-  new({this.profile = const UserProfile(styleTags: [])});
+  new({
+    this.profile = const UserProfile(styleTags: []),
+    this.appliesAllChanges = false,
+  });
 
   UserProfile profile;
+  final bool appliesAllChanges;
   final List<Object> calls = [];
   AppFailure? Function(Object call)? failWith;
 
@@ -44,7 +48,41 @@ final class FakeProfileRepository implements ProfileRepository {
   @override
   Future<UserProfile> updateProfile(ProfileChanges changes) async {
     _record(changes);
-    return profile = profile.copyWith(sex: changes.sex ?? profile.sex);
+    if (!appliesAllChanges) {
+      return profile = profile.copyWith(sex: changes.sex ?? profile.sex);
+    }
+    T? next<T>(ClearableProfileField field, T? changed, T? stored) =>
+        changes.clear.contains(field) ? null : changed ?? stored;
+    return profile = profile.copyWith(
+      displayName: changes.displayName ?? profile.displayName,
+      birthDate: next(
+        ClearableProfileField.birthDate,
+        changes.birthDate,
+        profile.birthDate,
+      ),
+      sex: changes.sex ?? profile.sex,
+      heightCm: next(
+        ClearableProfileField.heightCm,
+        changes.heightCm,
+        profile.heightCm,
+      ),
+      weightKg: next(
+        ClearableProfileField.weightKg,
+        changes.weightKg,
+        profile.weightKg,
+      ),
+      footLengthCm: next(
+        ClearableProfileField.footLengthCm,
+        changes.footLengthCm,
+        profile.footLengthCm,
+      ),
+      averageBudgetPerOutfit: next(
+        ClearableProfileField.averageBudgetPerOutfit,
+        changes.averageBudgetPerOutfit,
+        profile.averageBudgetPerOutfit,
+      ),
+      currency: changes.currency ?? profile.currency,
+    );
   }
 
   @override
@@ -65,15 +103,27 @@ final class FakeProfileRepository implements ProfileRepository {
 
 final class FakeBodyPhotoRepository implements BodyPhotoRepository {
   final List<(PhotoType, Uint8List)> uploads = [];
+  AppFailure? uploadFailure;
+  AppFailure? listFailure;
+  int listCalls = 0;
 
   @override
   Future<BodyPhoto> upload(PhotoType type, Uint8List jpegBytes) async {
     uploads.add((type, jpegBytes));
+    if (uploadFailure case final failure?) {
+      throw failure;
+    }
     return BodyPhoto(type: type, downloadUrl: Uri.parse('https://r2.test/p'));
   }
 
   List<BodyPhoto> stored = const [];
 
   @override
-  Future<List<BodyPhoto>> list() async => stored;
+  Future<List<BodyPhoto>> list() async {
+    listCalls++;
+    if (listFailure case final failure?) {
+      throw failure;
+    }
+    return stored;
+  }
 }

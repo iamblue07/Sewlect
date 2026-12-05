@@ -55,6 +55,7 @@ export 'profile/models/update_style_preferences_request.dart';
 export 'profile/models/user_profile_response.dart';
 export 'profile/models/user_profile_response_sex.dart';
 export 'profile/models/user_profile_update_request.dart';
+export 'profile/models/user_profile_update_request_clear_item.dart';
 export 'profile/models/user_profile_update_request_sex.dart';
 export 'profile/profile_client.dart';
 export 'public_outfits/models/public_outfit_item_response.dart';

@@ -18,11 +18,13 @@ import 'package:sewlect/features/onboarding/onboarding.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect/features/stylist/stylist.dart';
+import 'package:sewlect/features/tryon/tryon.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 import '../helpers/app_test_harness.dart';
 import '../helpers/fake_account_repository.dart';
 import '../helpers/fake_auth_repository.dart';
+import '../helpers/fake_tryon.dart';
 import '../helpers/outfit_fixtures.dart';
 import '../helpers/test_l10n.dart';
 
@@ -37,12 +39,14 @@ void main() {
     TokenPair? stored,
     FakeAccountRepository? accounts,
     FakeAuthRepository? auth,
+    FakeTryonRepository? tryon,
     bool settleAll = true,
   }) async {
     container = await testContainer(
       stored: stored,
       accounts: accounts,
       auth: auth,
+      tryon: tryon,
     );
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -184,6 +188,160 @@ void main() {
 
       expect(location(), '/sign-in');
       expect(find.text(testL10n.sessionExpiredToast), findsNothing);
+    });
+
+    testWidgets('a deleted account goes to sign in with its own toast', (
+      tester,
+    ) async {
+      await pumpApp(tester, stored: storedPair);
+
+      await container
+          .read(sessionControllerProvider.notifier)
+          .end(reason: SignedOutReason.accountDeleted);
+      await tester.pumpAndSettle();
+
+      expect(location(), '/sign-in');
+      expect(find.text(testL10n.accountDeletedToast), findsOneWidget);
+
+      await tester.pump(toastSpec.infoDisplay + settle);
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('profile routes', () {
+    FakeTryonRepository withHistory() =>
+        FakeTryonRepository()
+          ..historyHandler = (_) async =>
+              testTryonPage([testTryonSummary('r0'), testTryonSummary('r1')]);
+
+    Future<void> openProfile(WidgetTester tester) async {
+      await pumpApp(tester, stored: storedPair, tryon: withHistory());
+      await tapTab(tester, testL10n.navProfile);
+    }
+
+    Future<void> advance(WidgetTester tester) async {
+      for (var pass = 0; pass < 5; pass++) {
+        await tester.pump(settle);
+      }
+    }
+
+    Future<void> reveal(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('see all opens the try-on grid', (tester) async {
+      await openProfile(tester);
+
+      await reveal(tester, find.text(testL10n.tryonSeeAll));
+
+      expect(location(), '/profile/try-ons');
+      expect(find.byType(TryonHistoryPage), findsOneWidget);
+    });
+
+    testWidgets('a try-on opens the viewer, which opens its outfit', (
+      tester,
+    ) async {
+      await openProfile(tester);
+
+      await reveal(tester, find.byType(SewlectImageTile).first);
+
+      expect(location(), '/profile/try-ons/r0');
+      expect(find.byType(TryonViewerPage), findsOneWidget);
+      expect(container.read(navBarPresenceProvider), isFalse);
+
+      await tester.tap(find.text(testL10n.tryonViewOutfit));
+      await advance(tester);
+
+      expect(location(), '/o/o1');
+      expect(find.byType(OutfitOverviewPage), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('the stylist chats row opens the chat history', (tester) async {
+      await openProfile(tester);
+
+      await reveal(tester, find.text(testL10n.profileStylistChats));
+
+      expect(location(), '/stylist/history');
+      expect(find.byType(StylistHistoryPage), findsOneWidget);
+    });
+
+    testWidgets('settings opens change password and comes back', (
+      tester,
+    ) async {
+      await openProfile(tester);
+
+      await tester.tap(find.bySemanticsLabel(testL10n.profileSettings));
+      await tester.pumpAndSettle();
+      expect(location(), '/profile/settings');
+
+      await tester.tap(find.text(testL10n.settingsChangePassword));
+      await tester.pumpAndSettle();
+      expect(location(), '/profile/settings/password');
+
+      await tester.tap(find.bySemanticsLabel(testL10n.settingsBack));
+      await tester.pumpAndSettle();
+      expect(location(), '/profile/settings');
+    });
+
+    testWidgets('a details row opens its edit page', (tester) async {
+      await openProfile(tester);
+
+      await reveal(tester, find.text(testL10n.profileMeasurementsTitle));
+
+      expect(location(), '/profile/edit/measurements');
+      expect(find.byType(ProfileEditPage), findsOneWidget);
+    });
+
+    testWidgets('the Profile tab leaves an unchanged edit page at once', (
+      tester,
+    ) async {
+      await openProfile(tester);
+      await reveal(tester, find.text(testL10n.profileMeasurementsTitle));
+
+      await tapTab(tester, testL10n.navProfile);
+
+      expect(location(), '/profile');
+      expect(find.text(testL10n.profileDiscardTitle), findsNothing);
+    });
+
+    testWidgets('the Profile tab asks before discarding edits', (tester) async {
+      await openProfile(tester);
+      await reveal(tester, find.text(testL10n.profileMeasurementsTitle));
+      await tester.enterText(find.byType(TextField).first, '170');
+      await tester.pumpAndSettle();
+
+      await tapTab(tester, testL10n.navProfile);
+      expect(find.text(testL10n.profileDiscardTitle), findsOneWidget);
+
+      await tester.tap(find.text(testL10n.profileKeepEditing));
+      await tester.pumpAndSettle();
+      expect(location(), '/profile/edit/measurements');
+      expect(find.text('170'), findsOneWidget);
+
+      await tapTab(tester, testL10n.navProfile);
+      await tester.tap(find.text(testL10n.profileDiscard));
+      await tester.pumpAndSettle();
+      expect(location(), '/profile');
+    });
+
+    testWidgets('another tab keeps the unsaved edits', (tester) async {
+      await openProfile(tester);
+      await reveal(tester, find.text(testL10n.profileMeasurementsTitle));
+      await tester.enterText(find.byType(TextField).first, '170');
+      await tester.pumpAndSettle();
+
+      await tapTab(tester, testL10n.navSaved);
+      await tapTab(tester, testL10n.navProfile);
+
+      expect(location(), '/profile/edit/measurements');
+      expect(find.text('170'), findsOneWidget);
+      expect(find.text(testL10n.profileDiscardTitle), findsNothing);
     });
   });
 

@@ -41,7 +41,7 @@ Every check the API makes, the limits it enforces, and the status code you get w
 | `currency` | Three uppercase letters, e.g. `EUR` |
 | Style preferences | Every id must be an existing style tag. The list replaces the old one |
 
-Fields left out of `PUT /users/me/profile` are not changed.
+Fields left out of `PUT /users/me/profile` are not changed. To remove a value, list it in `clear`: only `averageBudgetPerOutfit`, `heightCm`, `weightKg`, `footLengthCm` and `birthDate` can be cleared. A field both cleared and set in one request is `400` (`fieldErrors`), and nothing is saved. Repeating a field in `clear` is harmless. Clearing never changes the onboarding state, which depends only on `sex`.
 
 ## Body photos
 
@@ -172,7 +172,7 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 |---|---|---|
 | Register, login, refresh | 20 per 15 minutes | IP address |
 | Login | 10 per 15 minutes | Email address |
-| Public outfit view | 60 per minute | IP address |
+| Public outfit view and share pages (`/o/`), one shared budget | 60 per minute | IP address |
 | Password change and account deletion (shared) | 5 per 15 minutes | User |
 | Prompt search and stylist confirm (shared) | 200 per hour | User (`ADMIN`: unlimited) |
 | Refine | 200 per hour | User (`ADMIN`: unlimited) |
@@ -187,8 +187,8 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 
 ## Security
 
-- Every endpoint needs a valid access token, except register, login, refresh, `/public/**`, `/actuator/health` and the API docs.
+- Every endpoint needs a valid access token, except register, login, refresh, `/public/**`, `/actuator/health`, the API docs and, for `GET` only, the share pages (`/o/**`, `/share/**`, `/.well-known/assetlinks.json`).
 - `/admin/**` and every other `/actuator` endpoint need the `ADMIN` role.
 - Users can only reach their own profile, photos, chats and try-ons. Outfits are shared and visible to every signed-in user.
 - **Cross-origin browser requests** are blocked unless the origin is listed in `CORS_ALLOWED_ORIGINS`; none is by default.
-- **Response headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, and HSTS over HTTPS.
+- **Response headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, and HSTS over HTTPS. Share pages send their own `Content-Security-Policy`, `Referrer-Policy: strict-origin-when-cross-origin` and, for an outfit, `Cache-Control: max-age=300, public`; their assets are cached for a day.

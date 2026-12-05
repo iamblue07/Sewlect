@@ -39,6 +39,9 @@ final class SewlectTextStyles {
   TextStyle get tapeNumerals =>
       _archivo(10.5, width: 75, weight: 700, color: _colors.deepBlue);
 
+  TextStyle get tapeValue =>
+      _archivo(15, width: 75, weight: 700, color: _colors.deepBlue);
+
   TextStyle wordmark(double size) => _archivo(
     size,
     width: 125,

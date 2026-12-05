@@ -18,6 +18,12 @@ class CurrentProfile extends _$CurrentProfile {
         SessionUnknown() || SessionSignedOut() => null,
       };
 
+  void apply(UserProfile profile) {
+    if (ref.read(sessionControllerProvider) is SessionSignedIn) {
+      state = AsyncData(profile);
+    }
+  }
+
   Future<void> refresh() async {
     ref.invalidateSelf();
     await future.then<void>((_) {}, onError: (Object _) {});

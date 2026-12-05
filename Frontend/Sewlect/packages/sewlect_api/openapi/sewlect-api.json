@@ -4506,6 +4506,20 @@
           "currency": {
             "type": "string",
             "pattern": "[A-Z]{3}"
+          },
+          "clear": {
+            "type": "array",
+            "description": "Fields to remove. A field can't be both cleared and set.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "averageBudgetPerOutfit",
+                "heightCm",
+                "weightKg",
+                "footLengthCm",
+                "birthDate"
+              ]
+            }
           }
         }
       },

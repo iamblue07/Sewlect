@@ -1,11 +1,15 @@
 package com.sewlect.identity.controller;
 
+import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.identity.dto.StyleTagResponse;
 import com.sewlect.identity.dto.UserProfileResponse;
+import com.sewlect.identity.dto.UserProfileUpdateRequest;
+import com.sewlect.identity.enums.ClearableProfileField;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.identity.service.ProfileService;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -18,9 +22,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -56,6 +65,72 @@ class ProfileControllerSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currency").value("RON"))
                 .andExpect(jsonPath("$.styleTags[0].name").value("minimalist"));
+    }
+
+    @Test
+    void updateProfile_clearList_isBoundToTheEnumAndPassedToTheService() throws Exception {
+        UUID userId = UUID.randomUUID();
+        when(profileService.updateProfile(eq(userId), any())).thenReturn(new UserProfileResponse(
+                null, null, Sex.FEMALE, BigDecimal.valueOf(181), null, null, null, "EUR", List.of()));
+
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"heightCm": 181, "clear": ["averageBudgetPerOutfit", "birthDate"]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sex").value("FEMALE"))
+                .andExpect(jsonPath("$.heightCm").value(181));
+
+        ArgumentCaptor<UserProfileUpdateRequest> captor = ArgumentCaptor.forClass(UserProfileUpdateRequest.class);
+        verify(profileService).updateProfile(eq(userId), captor.capture());
+        assertThat(captor.getValue().clear()).containsExactly(
+                ClearableProfileField.AVERAGE_BUDGET_PER_OUTFIT, ClearableProfileField.BIRTH_DATE);
+        assertThat(captor.getValue().heightCm()).isEqualByComparingTo("181");
+    }
+
+    @Test
+    void updateProfile_unknownClearValue_returns400WithoutCallingTheService() throws Exception {
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"clear": ["sex"]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        verifyNoInteractions(profileService);
+    }
+
+    @Test
+    void updateProfile_fieldBothClearedAndSet_returns400WithAFieldError() throws Exception {
+        when(profileService.updateProfile(any(), any())).thenThrow(new FieldValidationException(
+                Map.of("heightCm", "can't be both cleared and set in the same request")));
+
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"heightCm": 181, "clear": ["heightCm"]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Request validation failed"))
+                .andExpect(jsonPath("$.fieldErrors.heightCm").value("can't be both cleared and set in the same request"));
+    }
+
+    @Test
+    void updateProfile_clearWithoutAuthorizationHeader_returns401() throws Exception {
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"clear": ["averageBudgetPerOutfit"]}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(profileService);
     }
 
     @Test

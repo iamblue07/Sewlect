@@ -1,5 +1,6 @@
 package com.sewlect.support;
 
+import com.sewlect.common.security.support.PageRateLimitRejectionWriter;
 import com.sewlect.common.security.support.RateLimitRejectionWriter;
 import com.sewlect.common.security.support.RateLimitSubjectHasher;
 import com.sewlect.common.exception.support.ErrorResponseFactory;
@@ -15,6 +16,7 @@ import com.sewlect.common.security.properties.PublicApiRateLimitProperties;
 import com.sewlect.identity.service.AppUserDetailsService;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Fallback;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -84,6 +86,12 @@ public class WebSliceTestConfig {
     public RateLimitRejectionWriter rateLimitRejectionWriter(ErrorResponseFactory errorResponseFactory,
                                                              JsonMapper jsonMapper) {
         return new RateLimitRejectionWriter(errorResponseFactory, jsonMapper);
+    }
+
+    @Bean
+    @Fallback
+    public PageRateLimitRejectionWriter pageRateLimitRejectionWriter() {
+        return mock(PageRateLimitRejectionWriter.class);
     }
 
     @Bean

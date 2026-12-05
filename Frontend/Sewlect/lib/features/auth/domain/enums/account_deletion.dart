@@ -1,0 +1,1 @@
+enum AccountDeletion { deleted, wrongPassword }

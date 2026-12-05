@@ -1,8 +1,21 @@
+import java.net.URI
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+fun dartDefine(name: String): String? =
+    (project.findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+        ?.lastOrNull { it.startsWith("$name=") }
+        ?.substringAfter("=")
+
+val shareHost: String =
+    dartDefine("SEWLECT_SHARE_BASE_URL")?.let { URI(it).host } ?: "share.sewlect.invalid"
 
 android {
     namespace = "com.sewlect.app"
@@ -26,6 +39,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["shareHost"] = shareHost
     }
 
     buildTypes {

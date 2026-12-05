@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:integration_test/integration_test.dart';
-import 'package:sewlect/features/profile/data/sources/photo_preparer.dart';
+import 'package:sewlect/features/profile/data/repositories/photo_preparer.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

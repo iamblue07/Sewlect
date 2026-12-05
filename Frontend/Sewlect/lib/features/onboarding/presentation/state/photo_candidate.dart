@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:sewlect/features/onboarding/domain/models/default_model.dart';
+import 'package:sewlect/features/profile/profile.dart';
 
 part 'photo_candidate.freezed.dart';
 

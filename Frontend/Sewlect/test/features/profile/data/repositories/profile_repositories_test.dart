@@ -61,6 +61,16 @@ void main() {
       expect(profile.sex, Sex.female);
     });
 
+    for (final field in ClearableProfileField.values) {
+      test('clearing ${field.name} names it in clear', () async {
+        await repository.updateProfile(ProfileChanges(clear: {field}));
+
+        expect(jsonDecode(adapter.requests.single.data as String), {
+          'clear': [field.name],
+        });
+      });
+    }
+
     test('a budget goes out with its currency', () async {
       await repository.updateProfile(
         const ProfileChanges(averageBudgetPerOutfit: 150, currency: 'EUR'),

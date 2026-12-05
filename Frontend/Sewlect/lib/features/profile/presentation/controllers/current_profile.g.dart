@@ -33,7 +33,7 @@ final class CurrentProfileProvider
   CurrentProfile create() => CurrentProfile();
 }
 
-String _$currentProfileHash() => r'e83c4d80c8b394d04837f1d22cee28bd6a558e3d';
+String _$currentProfileHash() => r'9e81086eb4e0cfe25d520f7b980db68cec53eb87';
 
 abstract class _$CurrentProfile extends $AsyncNotifier<UserProfile?> {
   FutureOr<UserProfile?> build();

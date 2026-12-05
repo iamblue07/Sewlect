@@ -95,6 +95,41 @@ void main() {
     );
   });
 
+  test('end does nothing once the session is signed out', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final container = containerWith(TokenStore(const FlutterSecureStorage()));
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.establish(pair);
+    await controller.end(reason: SignedOutReason.accountDeleted);
+    final seen = <SessionState>[];
+    container.listen(sessionControllerProvider, (_, next) => seen.add(next));
+
+    await controller.end(reason: SignedOutReason.expired);
+
+    expect(seen, isEmpty);
+    expect(
+      container.read(sessionControllerProvider),
+      const SessionState.signedOut(reason: SignedOutReason.accountDeleted),
+    );
+  });
+
+  test('of two concurrent ends the first one wins', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final container = containerWith(TokenStore(const FlutterSecureStorage()));
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.establish(pair);
+
+    await Future.wait([
+      controller.end(reason: SignedOutReason.accountDeleted),
+      controller.end(reason: SignedOutReason.expired),
+    ]);
+
+    expect(
+      container.read(sessionControllerProvider),
+      const SessionState.signedOut(reason: SignedOutReason.accountDeleted),
+    );
+  });
+
   test('an establish before the restore finishes is not overwritten', () async {
     FlutterSecureStorage.setMockInitialValues({});
     final container = containerWith(TokenStore(const FlutterSecureStorage()));

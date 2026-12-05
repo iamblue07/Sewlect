@@ -9,12 +9,9 @@ import 'package:sewlect/features/onboarding/presentation/controllers/profile_ste
 import 'package:sewlect/features/onboarding/presentation/state/onboarding_message_text.dart';
 import 'package:sewlect/features/onboarding/presentation/state/photo_candidate.dart';
 import 'package:sewlect/features/onboarding/presentation/state/profile_step_state.dart';
-import 'package:sewlect/features/onboarding/presentation/widgets/birth_date_input_formatter.dart';
-import 'package:sewlect/features/onboarding/presentation/widgets/catalog_picker.dart';
-import 'package:sewlect/features/onboarding/presentation/widgets/model_rail.dart';
 import 'package:sewlect/features/onboarding/presentation/widgets/onboarding_block.dart';
 import 'package:sewlect/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
-import 'package:sewlect/features/onboarding/presentation/widgets/own_photo_panel.dart';
+import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 class OnboardingProfilePage extends ConsumerWidget {

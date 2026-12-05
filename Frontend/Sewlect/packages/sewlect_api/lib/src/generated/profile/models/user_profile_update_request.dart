@@ -2,6 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'user_profile_update_request_clear_item.dart';
 import 'user_profile_update_request_sex.dart';
 
 part 'user_profile_update_request.g.dart';
@@ -21,6 +22,7 @@ class UserProfileUpdateRequest {
     this.footLengthCm,
     this.averageBudgetPerOutfit,
     this.currency,
+    this.clear,
     this.additionalProperties = const {},
   });
 
@@ -56,6 +58,14 @@ class UserProfileUpdateRequest {
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final String? currency;
 
+  @JsonKey(
+    disallowNullValue: true,
+    includeIfNull: false,
+    fromJson: UserProfileUpdateRequest._read_clear,
+    toJson: UserProfileUpdateRequest._write_clear,
+  )
+  final List<UserProfileUpdateRequestClearItem>? clear;
+
   static const _knownKeys = <String>{
     "displayName",
     "birthDate",
@@ -65,6 +75,7 @@ class UserProfileUpdateRequest {
     "footLengthCm",
     "averageBudgetPerOutfit",
     "currency",
+    "clear",
   };
 
   @JsonKey(
@@ -79,6 +90,16 @@ class UserProfileUpdateRequest {
 
   static Object? _write_sex(UserProfileUpdateRequestSex? value) =>
       value?.toJson();
+
+  static List<UserProfileUpdateRequestClearItem>? _read_clear(Object? value) =>
+      value == null
+      ? null
+      : (value as List<Object?>)
+            .map((item) => UserProfileUpdateRequestClearItem.fromJson(item))
+            .toList();
+
+  static Object? _write_clear(List<UserProfileUpdateRequestClearItem>? value) =>
+      value?.map((item) => item.toJson()).toList();
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

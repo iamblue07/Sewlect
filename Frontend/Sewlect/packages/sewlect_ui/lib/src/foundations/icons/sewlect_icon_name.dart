@@ -21,6 +21,7 @@ enum SewlectIconName {
   trash('trash'),
   search('search'),
   close('close'),
+  logOut('log_out'),
   top('role_top'),
   bottom('role_bottom'),
   fullBody('role_full_body'),

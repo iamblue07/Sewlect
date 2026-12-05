@@ -1,1 +1,1 @@
-enum SignedOutReason { signedOutByUser, expired, noSession }
+enum SignedOutReason { signedOutByUser, expired, noSession, accountDeleted }

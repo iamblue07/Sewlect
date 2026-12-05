@@ -1,0 +1,1 @@
+enum SewlectListRowTone { normal, danger }

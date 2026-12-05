@@ -1,6 +1,8 @@
 package com.sewlect.identity.dto;
 
+import com.sewlect.identity.enums.ClearableProfileField;
 import com.sewlect.identity.enums.Sex;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -8,9 +10,11 @@ import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 public record UserProfileUpdateRequest(
 
@@ -39,7 +43,10 @@ public record UserProfileUpdateRequest(
         BigDecimal averageBudgetPerOutfit,
 
         @Pattern(regexp = "[A-Z]{3}", message = "must be a three-letter ISO 4217 code such as EUR")
-        String currency
+        String currency,
+
+        @Schema(description = "Fields to remove. A field can't be both cleared and set.")
+        @Nullable List<ClearableProfileField> clear
 ) {
 
     public UserProfileUpdateRequest {

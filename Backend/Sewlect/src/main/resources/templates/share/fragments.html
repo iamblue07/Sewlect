@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<th:block th:fragment="assets">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/share/mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/share/share.css">
+</th:block>
+
+<header th:fragment="brand" class="brand">
+    <img src="/share/mark.svg" alt="" width="28" height="28">
+    <span class="wordmark">SEWLECT</span>
+</header>
+
+<th:block th:fragment="store">
+    <a th:if="${storeUrl != null}" class="button button-secondary" th:href="${storeUrl}">Get Sewlect</a>
+    <p th:unless="${storeUrl != null}" class="muted soon">Sewlect is coming to Google Play.</p>
+</th:block>
+
+<footer th:fragment="footer" class="footer">Sewlect, your AI stylist</footer>
+</body>
+</html>

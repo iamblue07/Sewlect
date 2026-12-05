@@ -6,10 +6,12 @@ final class SewlectSheetAction {
     required this.onPressed,
     this.busy = false,
     this.busyLabel,
+    this.danger = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
   final String? busyLabel;
+  final bool danger;
 }

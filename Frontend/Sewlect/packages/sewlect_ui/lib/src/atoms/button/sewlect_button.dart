@@ -12,7 +12,7 @@ import 'package:sewlect_ui/src/materials/stitch/running_stitch.dart';
 import 'package:sewlect_ui/src/materials/surface/outline_shadow_painter.dart';
 import 'package:sewlect_ui/src/materials/surface/outline_surface_painter.dart';
 
-enum _ButtonKind { primary, secondary, text }
+enum _ButtonKind { primary, secondary, danger, text }
 
 class SewlectButton extends StatelessWidget {
   const new primary({
@@ -25,7 +25,8 @@ class SewlectButton extends StatelessWidget {
     this.busyLabel,
     super.key,
   }) : _kind = _ButtonKind.primary,
-       progressValue = null;
+       progressValue = null,
+       flush = false;
 
   const new progress({
     required this.label,
@@ -38,7 +39,8 @@ class SewlectButton extends StatelessWidget {
        progressValue = value,
        icon = null,
        busy = false,
-       busyLabel = null;
+       busyLabel = null,
+       flush = false;
 
   const new secondary({
     required this.label,
@@ -50,7 +52,21 @@ class SewlectButton extends StatelessWidget {
     this.busyLabel,
     super.key,
   }) : _kind = _ButtonKind.secondary,
-       progressValue = null;
+       progressValue = null,
+       flush = false;
+
+  const new danger({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.size = SewlectButtonSize.regular,
+    this.expand = false,
+    this.busy = false,
+    this.busyLabel,
+    super.key,
+  }) : _kind = _ButtonKind.danger,
+       progressValue = null,
+       flush = false;
 
   const new text({
     required this.label,
@@ -58,6 +74,7 @@ class SewlectButton extends StatelessWidget {
     this.icon,
     this.size = SewlectButtonSize.regular,
     this.expand = false,
+    this.flush = false,
     super.key,
   }) : _kind = _ButtonKind.text,
        progressValue = null,
@@ -72,6 +89,7 @@ class SewlectButton extends StatelessWidget {
   final bool expand;
   final bool busy;
   final String? busyLabel;
+  final bool flush;
   final _ButtonKind _kind;
 
   @override
@@ -85,7 +103,7 @@ class SewlectButton extends StatelessWidget {
         .copyWith(
           color: switch (_kind) {
             _ButtonKind.primary => colors.white,
-            _ButtonKind.secondary => colors.deepBlue,
+            _ButtonKind.secondary || _ButtonKind.danger => colors.deepBlue,
             _ButtonKind.text => colors.azure,
           },
         );
@@ -121,7 +139,7 @@ class SewlectButton extends StatelessWidget {
     final body = compact
         ? Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: spec.compactHorizontalPadding,
+              horizontal: flush ? 0 : spec.compactHorizontalPadding,
               vertical: spec.compactVerticalPadding,
             ),
             child: content,
@@ -133,7 +151,9 @@ class SewlectButton extends StatelessWidget {
               heightFactor: 1,
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: progressValue == null
+                  horizontal: flush
+                      ? 0
+                      : progressValue == null
                       ? spec.horizontalPadding
                       : spec.progressHorizontalPadding,
                 ),
@@ -224,6 +244,24 @@ class SewlectButton extends StatelessWidget {
               visible: false,
               child: child,
             ),
+          ),
+        );
+      case _ButtonKind.danger:
+        return CustomPaint(
+          painter: OutlineSurfacePainter(
+            outline: outline,
+            color: colors.white.withValues(alpha: spec.secondaryFillOpacity),
+            borderColor: colors.azure,
+            borderWidth: spec.dangerBorderWidth,
+          ),
+          child: RunningStitch(
+            outline: outline,
+            inset: compact ? spec.compactStitchInset : stitch.compactInset,
+            strokeWidth: compact ? spec.compactStitchWidth : stitch.fineWidth,
+            color: colors.seam,
+            running: busy,
+            visible: false,
+            child: child,
           ),
         );
       case _ButtonKind.text:

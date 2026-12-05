@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sewlect/features/profile/domain/enums/clearable_profile_field.dart';
 import 'package:sewlect/features/profile/domain/enums/sex.dart';
 
 part 'profile_changes.freezed.dart';
@@ -14,5 +15,6 @@ abstract class ProfileChanges with _$ProfileChanges {
     double? footLengthCm,
     double? averageBudgetPerOutfit,
     String? currency,
+    @Default(<ClearableProfileField>{}) Set<ClearableProfileField> clear,
   }) = _ProfileChanges;
 }

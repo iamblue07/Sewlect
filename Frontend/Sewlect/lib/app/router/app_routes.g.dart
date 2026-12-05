@@ -15,6 +15,7 @@ List<RouteBase> get $appRoutes => [
   $onboardingStyleRoute,
   $outfitRoute,
   $outfitAdjustRoute,
+  $tryonViewerRoute,
   $appShellRoute,
 ];
 
@@ -246,6 +247,41 @@ mixin $OutfitAdjustRoute on GoRouteData {
       context.replace(location, extra: _self.$extra);
 }
 
+RouteBase get $tryonViewerRoute => GoRouteData.$route(
+  path: '/profile/try-ons/:id',
+  hasOverriddenOnExit: false,
+  factory: $TryonViewerRoute._fromState,
+);
+
+mixin $TryonViewerRoute on GoRouteData {
+  static TryonViewerRoute _fromState(GoRouterState state) => TryonViewerRoute(
+    state.pathParameters['id']!,
+    $extra: state.extra as TryonSummary?,
+  );
+
+  TryonViewerRoute get _self => this as TryonViewerRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/profile/try-ons/${Uri.encodeComponent(_self.id)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
+}
+
 RouteBase get $appShellRoute => StatefulShellRouteData.$route(
   factory: $AppShellRouteExtension._fromState,
   branches: [
@@ -297,6 +333,26 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/profile',
           hasOverriddenOnExit: false,
           factory: $ProfileRoute._fromState,
+        ),
+        GoRouteData.$route(
+          path: '/profile/try-ons',
+          hasOverriddenOnExit: false,
+          factory: $TryonHistoryRoute._fromState,
+        ),
+        GoRouteData.$route(
+          path: '/profile/edit/:section',
+          hasOverriddenOnExit: false,
+          factory: $ProfileEditRoute._fromState,
+        ),
+        GoRouteData.$route(
+          path: '/profile/settings',
+          hasOverriddenOnExit: false,
+          factory: $SettingsRoute._fromState,
+        ),
+        GoRouteData.$route(
+          path: '/profile/settings/password',
+          hasOverriddenOnExit: false,
+          factory: $ChangePasswordRoute._fromState,
         ),
       ],
     ),
@@ -475,6 +531,101 @@ mixin $ProfileRoute on GoRouteData {
   void replace(BuildContext context) => context.replace(location);
 }
 
+mixin $TryonHistoryRoute on GoRouteData {
+  static TryonHistoryRoute _fromState(GoRouterState state) =>
+      const TryonHistoryRoute();
+
+  @override
+  String get location => GoRouteData.$location('/profile/try-ons');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ProfileEditRoute on GoRouteData {
+  static ProfileEditRoute _fromState(GoRouterState state) => ProfileEditRoute(
+    _$ProfileSectionEnumMap._$fromName(state.pathParameters['section']!)!,
+  );
+
+  ProfileEditRoute get _self => this as ProfileEditRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/profile/edit/${Uri.encodeComponent(_$ProfileSectionEnumMap[_self.section]!)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+const _$ProfileSectionEnumMap = {
+  ProfileSection.details: 'details',
+  ProfileSection.measurements: 'measurements',
+  ProfileSection.budget: 'budget',
+  ProfileSection.styles: 'styles',
+};
+
+mixin $SettingsRoute on GoRouteData {
+  static SettingsRoute _fromState(GoRouterState state) => const SettingsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/profile/settings');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ChangePasswordRoute on GoRouteData {
+  static ChangePasswordRoute _fromState(GoRouterState state) =>
+      const ChangePasswordRoute();
+
+  @override
+  String get location => GoRouteData.$location('/profile/settings/password');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
 T? _$convertMapValue<T>(
   String key,
   Map<String, String> map,
@@ -493,4 +644,9 @@ bool _$boolConverter(String value) {
     default:
       throw UnsupportedError('Cannot convert "$value" into a bool.');
   }
+}
+
+extension<T extends Enum> on Map<T, String> {
+  T? _$fromName(String? value) =>
+      entries.where((element) => element.value == value).firstOrNull?.key;
 }

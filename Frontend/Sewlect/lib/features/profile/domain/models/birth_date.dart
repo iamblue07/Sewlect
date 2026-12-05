@@ -21,6 +21,11 @@ abstract class BirthDate with _$BirthDate {
 
   static final _format = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$');
 
+  static String format(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/'
+      '${date.month.toString().padLeft(2, '0')}/'
+      '${date.year.toString().padLeft(4, '0')}';
+
   static BirthDateIssue? validate(String input) {
     final text = input.trim();
     if (text.isEmpty) {

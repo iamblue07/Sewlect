@@ -1,6 +1,7 @@
 package com.sewlect.identity.service;
 
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.common.taxonomy.repository.StyleTagRepository;
 import com.sewlect.identity.dto.StyleTagResponse;
 import com.sewlect.identity.dto.UserProfileResponse;
@@ -9,14 +10,19 @@ import com.sewlect.common.taxonomy.entity.StyleTag;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.entity.UserProfile;
 import com.sewlect.identity.entity.UserStylePreference;
+import com.sewlect.identity.enums.ClearableProfileField;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.identity.repository.*;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -24,6 +30,9 @@ import java.util.stream.Collectors;
 @AllArgsConstructor
 @Service
 public class ProfileService {
+
+    private static final String CLEARED_AND_SET = "can't be both cleared and set in the same request";
+
    private final UserRepository userRepository;
    private final UserProfileRepository userProfileRepository;
    private final StyleTagRepository styleTagRepository;
@@ -37,6 +46,8 @@ public class ProfileService {
 
     @Transactional
     public UserProfileResponse updateProfile(UUID userId, UserProfileUpdateRequest request) {
+        Set<ClearableProfileField> cleared = clearedFields(request);
+        rejectFieldsBothClearedAndSet(request, cleared);
         UserProfile profile = loadProfile(userId);
 
         if (request.displayName() != null) {
@@ -63,6 +74,7 @@ public class ProfileService {
         if (request.currency() != null) {
             profile.setCurrency(request.currency());
         }
+        cleared.forEach(field -> clear(profile, field));
 
         userProfileRepository.save(profile);
 
@@ -108,6 +120,47 @@ public class ProfileService {
         }
         if (profile.getSex() != requested) {
             throw new BadRequestException("Sex can only be set once and cannot be changed afterwards");
+        }
+    }
+
+    private Set<ClearableProfileField> clearedFields(UserProfileUpdateRequest request) {
+        if (request.clear() == null) {
+            return EnumSet.noneOf(ClearableProfileField.class);
+        }
+        return request.clear().stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(ClearableProfileField.class)));
+    }
+
+    private void rejectFieldsBothClearedAndSet(UserProfileUpdateRequest request, Set<ClearableProfileField> cleared) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        for (ClearableProfileField field : cleared) {
+            if (isSet(request, field)) {
+                fieldErrors.put(field.jsonName(), CLEARED_AND_SET);
+            }
+        }
+        if (!fieldErrors.isEmpty()) {
+            throw new FieldValidationException(fieldErrors);
+        }
+    }
+
+    private boolean isSet(UserProfileUpdateRequest request, ClearableProfileField field) {
+        return switch (field) {
+            case AVERAGE_BUDGET_PER_OUTFIT -> request.averageBudgetPerOutfit() != null;
+            case HEIGHT_CM -> request.heightCm() != null;
+            case WEIGHT_KG -> request.weightKg() != null;
+            case FOOT_LENGTH_CM -> request.footLengthCm() != null;
+            case BIRTH_DATE -> request.birthDate() != null;
+        };
+    }
+
+    private void clear(UserProfile profile, ClearableProfileField field) {
+        switch (field) {
+            case AVERAGE_BUDGET_PER_OUTFIT -> profile.setAverageBudgetPerOutfit(null);
+            case HEIGHT_CM -> profile.setHeightCm(null);
+            case WEIGHT_KG -> profile.setWeightKg(null);
+            case FOOT_LENGTH_CM -> profile.setFootLengthCm(null);
+            case BIRTH_DATE -> profile.setBirthDate(null);
         }
     }
 

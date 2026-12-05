@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:sewlect/features/profile/data/sources/photo_preparer.dart';
+import 'package:sewlect/features/profile/data/repositories/photo_preparer.dart';
 import 'package:sewlect/features/profile/domain/enums/photo_source.dart';
 import 'package:sewlect/features/profile/domain/models/unreadable_photo_exception.dart';
 import 'package:sewlect/features/profile/domain/repositories/photo_picker.dart';
