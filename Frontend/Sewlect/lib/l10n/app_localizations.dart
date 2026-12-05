@@ -754,12 +754,6 @@ abstract class AppLocalizations {
   /// **'An outfit on Sewlect'**
   String get outfitShareSubject;
 
-  /// Title of the Profile page.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile'**
-  String get profileTitle;
-
   /// Onboarding header: the current step and the step count.
   ///
   /// In en, this message translates to:
@@ -2025,6 +2019,462 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start a chat'**
   String get stylistStartChat;
+
+  /// Toast on the sign-in page after the account was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted.'**
+  String get accountDeletedToast;
+
+  /// Spoken label of the button that opens Settings from Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get profileSettings;
+
+  /// Spoken label of the initial in a circle on Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatar'**
+  String get profileAvatarLabel;
+
+  /// Link shown on Profile when there is no display name.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your name'**
+  String get profileAddName;
+
+  /// When the account was created.
+  ///
+  /// In en, this message translates to:
+  /// **'Member since {date}'**
+  String profileMemberSince(String date);
+
+  /// Heading of the body photo section.
+  ///
+  /// In en, this message translates to:
+  /// **'Body photos'**
+  String get profileBodyPhotos;
+
+  /// Reassurance under the body photo heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Used only for try-on'**
+  String get profileBodyPhotosSubtitle;
+
+  /// Name of the front body photo tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get profileFrontSlot;
+
+  /// Name of the back body photo tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get profileBackSlot;
+
+  /// Caption of the front photo tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed for try-on'**
+  String get profileFrontCaption;
+
+  /// Caption of the back photo tile when there is a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get profileBackCaption;
+
+  /// Caption of the back photo tile when there is no photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add back'**
+  String get profileAddBack;
+
+  /// Spoken label of the front tile and title of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Front photo'**
+  String get profileFrontPhotoLabel;
+
+  /// Spoken label of the back tile and title of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Back photo'**
+  String get profileBackPhotoLabel;
+
+  /// Spoken while a body photo is being uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading photo'**
+  String get profileUploadingPhoto;
+
+  /// Toast after a body photo was replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo updated'**
+  String get profilePhotoUpdated;
+
+  /// Warning before the front photo is replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Your past try-ons stay in your history, but outfits will need a new try-on.'**
+  String get profileFrontWarning;
+
+  /// Confirms replacing the front photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get profileReplace;
+
+  /// Closes the front photo warning without replacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get profileCancel;
+
+  /// Heading of the details section on Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get profileDetailsHeading;
+
+  /// Heading of the preferences section on Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get profilePreferencesHeading;
+
+  /// Row on Profile and title of its edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and birth date'**
+  String get profileDetailsTitle;
+
+  /// Row on Profile and title of its edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get profileMeasurementsTitle;
+
+  /// Row on Profile and title of its edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get profileBudgetTitle;
+
+  /// Row on Profile and title of its edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles'**
+  String get profileStylesTitle;
+
+  /// Value of a Profile row with nothing stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get profileNotSet;
+
+  /// Height in the measurements line.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} cm'**
+  String profileHeightValue(String value);
+
+  /// Weight in the measurements line.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} kg'**
+  String profileWeightValue(String value);
+
+  /// Foot length in the measurements line.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} cm foot'**
+  String profileFootValue(String value);
+
+  /// How many more styles there are than the ones named.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count}'**
+  String profileMoreStyles(int count);
+
+  /// Why the catalog row is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your catalog was set when you joined and can\'t be changed.'**
+  String get profileCatalogNote;
+
+  /// Row that opens the stylist chat history.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stylist chats'**
+  String get profileStylistChats;
+
+  /// Button that saves an edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get profileSave;
+
+  /// Spoken while an edit is being saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get profileSaving;
+
+  /// Toast after a profile edit was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get profileSaved;
+
+  /// Spoken label of the back button on an edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get profileBack;
+
+  /// Spoken while an edit page loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get profileLoading;
+
+  /// Asked when leaving an edit page with unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get profileDiscardTitle;
+
+  /// Leaves the edit page and drops the changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get profileDiscard;
+
+  /// Stays on the edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get profileKeepEditing;
+
+  /// Heading of the try-on strip and title of the try-on grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your try-ons'**
+  String get tryonHistoryTitle;
+
+  /// How many try-ons the history holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 try-on} other{{count} try-ons}}'**
+  String tryonHistoryCount(int count);
+
+  /// Opens the try-on grid.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get tryonSeeAll;
+
+  /// Title of the empty try-on grid.
+  ///
+  /// In en, this message translates to:
+  /// **'No try-ons yet'**
+  String get tryonHistoryEmptyTitle;
+
+  /// Text of the empty try-on strip and grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your try-ons will appear here.'**
+  String get tryonHistoryEmpty;
+
+  /// Button of the empty try-on history; opens the feed.
+  ///
+  /// In en, this message translates to:
+  /// **'Try an outfit on'**
+  String get tryonHistoryBrowse;
+
+  /// Spoken while try-ons load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your try-ons'**
+  String get tryonHistoryLoading;
+
+  /// Spoken label of a try-on tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Try-on from {date}'**
+  String tryonFromDate(String date);
+
+  /// Title of the try-on viewer before the date is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Try-on'**
+  String get tryonViewerTitle;
+
+  /// Opens the outfit a try-on was made from.
+  ///
+  /// In en, this message translates to:
+  /// **'View outfit'**
+  String get tryonViewOutfit;
+
+  /// Title when a try-on can't be found.
+  ///
+  /// In en, this message translates to:
+  /// **'Try-on not found'**
+  String get tryonNotFoundTitle;
+
+  /// Text when a try-on can't be found.
+  ///
+  /// In en, this message translates to:
+  /// **'It may no longer be available.'**
+  String get tryonNotFound;
+
+  /// Back button of the try-on grid and viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get tryonBack;
+
+  /// Title of the Settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Spoken label of the back button in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get settingsBack;
+
+  /// Heading of the account section in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// Settings row, page title and button.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get settingsChangePassword;
+
+  /// Spoken while the password is being changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing password'**
+  String get settingsChangingPassword;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get settingsCurrentPassword;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get settingsNewPassword;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get settingsConfirmPassword;
+
+  /// Current password field issue: nothing entered.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password.'**
+  String get settingsCurrentPasswordEmpty;
+
+  /// The backend refused the current password.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s not your current password.'**
+  String get settingsWrongCurrentPassword;
+
+  /// The confirmation differs from the new password.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords don\'t match.'**
+  String get settingsPasswordMismatch;
+
+  /// New password field issue: it equals the current password.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password that differs from your current one.'**
+  String get settingsPasswordUnchanged;
+
+  /// Warning above the button on the change password page.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing your password signs you out on your other devices.'**
+  String get settingsPasswordWarning;
+
+  /// Toast after the password was changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. Other devices were signed out.'**
+  String get settingsPasswordChanged;
+
+  /// Settings row and confirmation button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get settingsSignOut;
+
+  /// Question of the sign-out confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of Sewlect?'**
+  String get settingsSignOutTitle;
+
+  /// Closes a Settings confirmation without acting.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get settingsCancel;
+
+  /// Settings row and the button that deletes the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccount;
+
+  /// Spoken while the account is being deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account'**
+  String get settingsDeleting;
+
+  /// Title of the account deletion sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get settingsDeleteTitle;
+
+  /// What deleting the account removes.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your profile, photos, try‑ons, saved outfits, stylist chats and history. It can\'t be undone.'**
+  String get settingsDeleteBody;
+
+  /// The backend refused the password for deleting the account.
+  ///
+  /// In en, this message translates to:
+  /// **'That password isn\'t right.'**
+  String get settingsWrongPassword;
+
+  /// App name and version at the bottom of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Sewlect {version}'**
+  String settingsVersion(String version);
 }
 
 class _AppLocalizationsDelegate

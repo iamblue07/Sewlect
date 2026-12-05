@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ProfileChanges {
 
- String? get displayName; DateTime? get birthDate; Sex? get sex; double? get heightCm; double? get weightKg; double? get footLengthCm; double? get averageBudgetPerOutfit; String? get currency;
+ String? get displayName; DateTime? get birthDate; Sex? get sex; double? get heightCm; double? get weightKg; double? get footLengthCm; double? get averageBudgetPerOutfit; String? get currency; Set<ClearableProfileField> get clear;
 /// Create a copy of ProfileChanges
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $ProfileChangesCopyWith<ProfileChanges> get copyWith => _$ProfileChangesCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as ProfileChanges;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileChanges&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.birthDate, _this.birthDate) || other.birthDate == _this.birthDate)&&(identical(other.sex, _this.sex) || other.sex == _this.sex)&&(identical(other.heightCm, _this.heightCm) || other.heightCm == _this.heightCm)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.footLengthCm, _this.footLengthCm) || other.footLengthCm == _this.footLengthCm)&&(identical(other.averageBudgetPerOutfit, _this.averageBudgetPerOutfit) || other.averageBudgetPerOutfit == _this.averageBudgetPerOutfit)&&(identical(other.currency, _this.currency) || other.currency == _this.currency));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileChanges&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.birthDate, _this.birthDate) || other.birthDate == _this.birthDate)&&(identical(other.sex, _this.sex) || other.sex == _this.sex)&&(identical(other.heightCm, _this.heightCm) || other.heightCm == _this.heightCm)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.footLengthCm, _this.footLengthCm) || other.footLengthCm == _this.footLengthCm)&&(identical(other.averageBudgetPerOutfit, _this.averageBudgetPerOutfit) || other.averageBudgetPerOutfit == _this.averageBudgetPerOutfit)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&const DeepCollectionEquality().equals(other.clear, _this.clear));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ProfileChanges;
-  return Object.hash(runtimeType,_this.displayName,_this.birthDate,_this.sex,_this.heightCm,_this.weightKg,_this.footLengthCm,_this.averageBudgetPerOutfit,_this.currency);
+  return Object.hash(runtimeType,_this.displayName,_this.birthDate,_this.sex,_this.heightCm,_this.weightKg,_this.footLengthCm,_this.averageBudgetPerOutfit,_this.currency,const DeepCollectionEquality().hash(_this.clear));
 }
 
 @override
 String toString() {
   final _this = this as ProfileChanges;
-  return 'ProfileChanges(displayName: ${_this.displayName}, birthDate: ${_this.birthDate}, sex: ${_this.sex}, heightCm: ${_this.heightCm}, weightKg: ${_this.weightKg}, footLengthCm: ${_this.footLengthCm}, averageBudgetPerOutfit: ${_this.averageBudgetPerOutfit}, currency: ${_this.currency})';
+  return 'ProfileChanges(displayName: ${_this.displayName}, birthDate: ${_this.birthDate}, sex: ${_this.sex}, heightCm: ${_this.heightCm}, weightKg: ${_this.weightKg}, footLengthCm: ${_this.footLengthCm}, averageBudgetPerOutfit: ${_this.averageBudgetPerOutfit}, currency: ${_this.currency}, clear: ${_this.clear})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $ProfileChangesCopyWith<$Res>  {
   factory $ProfileChangesCopyWith(ProfileChanges value, $Res Function(ProfileChanges) _then) = _$ProfileChangesCopyWithImpl;
 @useResult
 $Res call({
- String? displayName, DateTime? birthDate, Sex? sex, double? heightCm, double? weightKg, double? footLengthCm, double? averageBudgetPerOutfit, String? currency
+ String? displayName, DateTime? birthDate, Sex? sex, double? heightCm, double? weightKg, double? footLengthCm, double? averageBudgetPerOutfit, String? currency, Set<ClearableProfileField> clear
 });
 
 
@@ -68,7 +68,7 @@ class _$ProfileChangesCopyWithImpl<$Res>
 
 /// Create a copy of ProfileChanges
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? displayName = freezed,Object? birthDate = freezed,Object? sex = freezed,Object? heightCm = freezed,Object? weightKg = freezed,Object? footLengthCm = freezed,Object? averageBudgetPerOutfit = freezed,Object? currency = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? displayName = freezed,Object? birthDate = freezed,Object? sex = freezed,Object? heightCm = freezed,Object? weightKg = freezed,Object? footLengthCm = freezed,Object? averageBudgetPerOutfit = freezed,Object? currency = freezed,Object? clear = null,}) {
   return _then(ProfileChanges(
 displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String?,birthDate: freezed == birthDate ? _self.birthDate : birthDate // ignore: cast_nullable_to_non_nullable
@@ -78,7 +78,8 @@ as double?,weightKg: freezed == weightKg ? _self.weightKg : weightKg // ignore: 
 as double?,footLengthCm: freezed == footLengthCm ? _self.footLengthCm : footLengthCm // ignore: cast_nullable_to_non_nullable
 as double?,averageBudgetPerOutfit: freezed == averageBudgetPerOutfit ? _self.averageBudgetPerOutfit : averageBudgetPerOutfit // ignore: cast_nullable_to_non_nullable
 as double?,currency: freezed == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,clear: null == clear ? _self.clear : clear // ignore: cast_nullable_to_non_nullable
+as Set<ClearableProfileField>,
   ));
 }
 
@@ -163,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? displayName,  DateTime? birthDate,  Sex? sex,  double? heightCm,  double? weightKg,  double? footLengthCm,  double? averageBudgetPerOutfit,  String? currency)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? displayName,  DateTime? birthDate,  Sex? sex,  double? heightCm,  double? weightKg,  double? footLengthCm,  double? averageBudgetPerOutfit,  String? currency,  Set<ClearableProfileField> clear)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProfileChanges() when $default != null:
-return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that.weightKg,_that.footLengthCm,_that.averageBudgetPerOutfit,_that.currency);case _:
+return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that.weightKg,_that.footLengthCm,_that.averageBudgetPerOutfit,_that.currency,_that.clear);case _:
   return orElse();
 
 }
@@ -184,10 +185,10 @@ return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? displayName,  DateTime? birthDate,  Sex? sex,  double? heightCm,  double? weightKg,  double? footLengthCm,  double? averageBudgetPerOutfit,  String? currency)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? displayName,  DateTime? birthDate,  Sex? sex,  double? heightCm,  double? weightKg,  double? footLengthCm,  double? averageBudgetPerOutfit,  String? currency,  Set<ClearableProfileField> clear)  $default,) {final _that = this;
 switch (_that) {
 case _ProfileChanges():
-return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that.weightKg,_that.footLengthCm,_that.averageBudgetPerOutfit,_that.currency);case _:
+return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that.weightKg,_that.footLengthCm,_that.averageBudgetPerOutfit,_that.currency,_that.clear);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +205,10 @@ return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? displayName,  DateTime? birthDate,  Sex? sex,  double? heightCm,  double? weightKg,  double? footLengthCm,  double? averageBudgetPerOutfit,  String? currency)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? displayName,  DateTime? birthDate,  Sex? sex,  double? heightCm,  double? weightKg,  double? footLengthCm,  double? averageBudgetPerOutfit,  String? currency,  Set<ClearableProfileField> clear)?  $default,) {final _that = this;
 switch (_that) {
 case _ProfileChanges() when $default != null:
-return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that.weightKg,_that.footLengthCm,_that.averageBudgetPerOutfit,_that.currency);case _:
+return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that.weightKg,_that.footLengthCm,_that.averageBudgetPerOutfit,_that.currency,_that.clear);case _:
   return null;
 
 }
@@ -219,7 +220,7 @@ return $default(_that.displayName,_that.birthDate,_that.sex,_that.heightCm,_that
 
 
 class _ProfileChanges implements ProfileChanges {
-  const _ProfileChanges({this.displayName, this.birthDate, this.sex, this.heightCm, this.weightKg, this.footLengthCm, this.averageBudgetPerOutfit, this.currency});
+  const _ProfileChanges({this.displayName, this.birthDate, this.sex, this.heightCm, this.weightKg, this.footLengthCm, this.averageBudgetPerOutfit, this.currency,  Set<ClearableProfileField> clear = const <ClearableProfileField>{}}): _clear = clear;
   
 
 @override final  String? displayName;
@@ -230,6 +231,13 @@ class _ProfileChanges implements ProfileChanges {
 @override final  double? footLengthCm;
 @override final  double? averageBudgetPerOutfit;
 @override final  String? currency;
+ final  Set<ClearableProfileField> _clear;
+@override@JsonKey() Set<ClearableProfileField> get clear {
+  if (_clear is EqualUnmodifiableSetView) return _clear;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_clear);
+}
+
 
 /// Create a copy of ProfileChanges
 /// with the given fields replaced by the non-null parameter values.
@@ -241,18 +249,18 @@ _$ProfileChangesCopyWith<_ProfileChanges> get copyWith => __$ProfileChangesCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProfileChanges&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.birthDate, birthDate) || other.birthDate == birthDate)&&(identical(other.sex, sex) || other.sex == sex)&&(identical(other.heightCm, heightCm) || other.heightCm == heightCm)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.footLengthCm, footLengthCm) || other.footLengthCm == footLengthCm)&&(identical(other.averageBudgetPerOutfit, averageBudgetPerOutfit) || other.averageBudgetPerOutfit == averageBudgetPerOutfit)&&(identical(other.currency, currency) || other.currency == currency));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProfileChanges&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.birthDate, birthDate) || other.birthDate == birthDate)&&(identical(other.sex, sex) || other.sex == sex)&&(identical(other.heightCm, heightCm) || other.heightCm == heightCm)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.footLengthCm, footLengthCm) || other.footLengthCm == footLengthCm)&&(identical(other.averageBudgetPerOutfit, averageBudgetPerOutfit) || other.averageBudgetPerOutfit == averageBudgetPerOutfit)&&(identical(other.currency, currency) || other.currency == currency)&&const DeepCollectionEquality().equals(other.clear, _clear));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,displayName,birthDate,sex,heightCm,weightKg,footLengthCm,averageBudgetPerOutfit,currency);
+    return Object.hash(runtimeType,displayName,birthDate,sex,heightCm,weightKg,footLengthCm,averageBudgetPerOutfit,currency,const DeepCollectionEquality().hash(_clear));
 }
 
 @override
 String toString() {
-    return 'ProfileChanges(displayName: $displayName, birthDate: $birthDate, sex: $sex, heightCm: $heightCm, weightKg: $weightKg, footLengthCm: $footLengthCm, averageBudgetPerOutfit: $averageBudgetPerOutfit, currency: $currency)';
+    return 'ProfileChanges(displayName: $displayName, birthDate: $birthDate, sex: $sex, heightCm: $heightCm, weightKg: $weightKg, footLengthCm: $footLengthCm, averageBudgetPerOutfit: $averageBudgetPerOutfit, currency: $currency, clear: $clear)';
 }
 
 
@@ -263,7 +271,7 @@ abstract mixin class _$ProfileChangesCopyWith<$Res> implements $ProfileChangesCo
   factory _$ProfileChangesCopyWith(_ProfileChanges value, $Res Function(_ProfileChanges) _then) = __$ProfileChangesCopyWithImpl;
 @override @useResult
 $Res call({
- String? displayName, DateTime? birthDate, Sex? sex, double? heightCm, double? weightKg, double? footLengthCm, double? averageBudgetPerOutfit, String? currency
+ String? displayName, DateTime? birthDate, Sex? sex, double? heightCm, double? weightKg, double? footLengthCm, double? averageBudgetPerOutfit, String? currency, Set<ClearableProfileField> clear
 });
 
 
@@ -280,7 +288,7 @@ class __$ProfileChangesCopyWithImpl<$Res>
 
 /// Create a copy of ProfileChanges
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? displayName = freezed,Object? birthDate = freezed,Object? sex = freezed,Object? heightCm = freezed,Object? weightKg = freezed,Object? footLengthCm = freezed,Object? averageBudgetPerOutfit = freezed,Object? currency = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? displayName = freezed,Object? birthDate = freezed,Object? sex = freezed,Object? heightCm = freezed,Object? weightKg = freezed,Object? footLengthCm = freezed,Object? averageBudgetPerOutfit = freezed,Object? currency = freezed,Object? clear = null,}) {
   return _then(_ProfileChanges(
 displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String?,birthDate: freezed == birthDate ? _self.birthDate : birthDate // ignore: cast_nullable_to_non_nullable
@@ -290,7 +298,8 @@ as double?,weightKg: freezed == weightKg ? _self.weightKg : weightKg // ignore: 
 as double?,footLengthCm: freezed == footLengthCm ? _self.footLengthCm : footLengthCm // ignore: cast_nullable_to_non_nullable
 as double?,averageBudgetPerOutfit: freezed == averageBudgetPerOutfit ? _self.averageBudgetPerOutfit : averageBudgetPerOutfit // ignore: cast_nullable_to_non_nullable
 as double?,currency: freezed == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,clear: null == clear ? _self._clear : clear // ignore: cast_nullable_to_non_nullable
+as Set<ClearableProfileField>,
   ));
 }
 

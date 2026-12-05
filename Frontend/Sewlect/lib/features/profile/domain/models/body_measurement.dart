@@ -36,6 +36,20 @@ abstract class BodyMeasurement with _$BodyMeasurement {
     return value > 0 && value <= kind.max ? null : MeasurementIssue.outOfRange;
   }
 
+  static MeasurementIssue? validateOptional(
+    String input,
+    MeasurementKind kind,
+  ) => input.trim().isEmpty ? null : validate(input, kind);
+
+  static double? parseOptional(String input, MeasurementKind kind) =>
+      input.trim().isEmpty ? null : BodyMeasurement(input, kind).value;
+
+  static String format(double? value) => switch (value) {
+    null => '',
+    final whole when whole == whole.roundToDouble() => whole.toInt().toString(),
+    final fraction => fraction.toString(),
+  };
+
   static double? _parse(String input) =>
       double.tryParse(input.trim().replaceAll(',', '.'));
 }

@@ -20,6 +20,7 @@ UserProfileUpdateRequest _$UserProfileUpdateRequestFromJson(
       'footLengthCm',
       'averageBudgetPerOutfit',
       'currency',
+      'clear',
     ],
   );
   return UserProfileUpdateRequest(
@@ -31,6 +32,7 @@ UserProfileUpdateRequest _$UserProfileUpdateRequestFromJson(
     footLengthCm: json['footLengthCm'] as num?,
     averageBudgetPerOutfit: json['averageBudgetPerOutfit'] as num?,
     currency: json['currency'] as String?,
+    clear: UserProfileUpdateRequest._read_clear(json['clear']),
     additionalProperties:
         UserProfileUpdateRequest._extras(json, 'additionalProperties') == null
         ? const {}
@@ -51,4 +53,5 @@ Map<String, dynamic> _$UserProfileUpdateRequestToJson(
   'footLengthCm': ?instance.footLengthCm,
   'averageBudgetPerOutfit': ?instance.averageBudgetPerOutfit,
   'currency': ?instance.currency,
+  'clear': ?UserProfileUpdateRequest._write_clear(instance.clear),
 };

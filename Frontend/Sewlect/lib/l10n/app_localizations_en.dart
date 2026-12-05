@@ -414,9 +414,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outfitShareSubject => 'An outfit on Sewlect';
 
   @override
-  String get profileTitle => 'Profile';
-
-  @override
   String onboardingStepLabel(int current, int total) {
     return 'Step $current of $total';
   }
@@ -1162,4 +1159,261 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stylistStartChat => 'Start a chat';
+
+  @override
+  String get accountDeletedToast => 'Your account was deleted.';
+
+  @override
+  String get profileSettings => 'Settings';
+
+  @override
+  String get profileAvatarLabel => 'Avatar';
+
+  @override
+  String get profileAddName => 'Add your name';
+
+  @override
+  String profileMemberSince(String date) {
+    return 'Member since $date';
+  }
+
+  @override
+  String get profileBodyPhotos => 'Body photos';
+
+  @override
+  String get profileBodyPhotosSubtitle => 'Used only for try-on';
+
+  @override
+  String get profileFrontSlot => 'Front';
+
+  @override
+  String get profileBackSlot => 'Back';
+
+  @override
+  String get profileFrontCaption => 'Needed for try-on';
+
+  @override
+  String get profileBackCaption => 'Optional';
+
+  @override
+  String get profileAddBack => 'Add back';
+
+  @override
+  String get profileFrontPhotoLabel => 'Front photo';
+
+  @override
+  String get profileBackPhotoLabel => 'Back photo';
+
+  @override
+  String get profileUploadingPhoto => 'Uploading photo';
+
+  @override
+  String get profilePhotoUpdated => 'Photo updated';
+
+  @override
+  String get profileFrontWarning =>
+      'Your past try-ons stay in your history, but outfits will need a new try-on.';
+
+  @override
+  String get profileReplace => 'Replace';
+
+  @override
+  String get profileCancel => 'Cancel';
+
+  @override
+  String get profileDetailsHeading => 'Your details';
+
+  @override
+  String get profilePreferencesHeading => 'Preferences';
+
+  @override
+  String get profileDetailsTitle => 'Name and birth date';
+
+  @override
+  String get profileMeasurementsTitle => 'Measurements';
+
+  @override
+  String get profileBudgetTitle => 'Budget';
+
+  @override
+  String get profileStylesTitle => 'Styles';
+
+  @override
+  String get profileNotSet => 'Not set';
+
+  @override
+  String profileHeightValue(String value) {
+    return '$value cm';
+  }
+
+  @override
+  String profileWeightValue(String value) {
+    return '$value kg';
+  }
+
+  @override
+  String profileFootValue(String value) {
+    return '$value cm foot';
+  }
+
+  @override
+  String profileMoreStyles(int count) {
+    return '+$count';
+  }
+
+  @override
+  String get profileCatalogNote =>
+      'Your catalog was set when you joined and can\'t be changed.';
+
+  @override
+  String get profileStylistChats => 'Your stylist chats';
+
+  @override
+  String get profileSave => 'Save';
+
+  @override
+  String get profileSaving => 'Saving';
+
+  @override
+  String get profileSaved => 'Saved';
+
+  @override
+  String get profileBack => 'Back';
+
+  @override
+  String get profileLoading => 'Loading';
+
+  @override
+  String get profileDiscardTitle => 'Discard changes?';
+
+  @override
+  String get profileDiscard => 'Discard';
+
+  @override
+  String get profileKeepEditing => 'Keep editing';
+
+  @override
+  String get tryonHistoryTitle => 'Your try-ons';
+
+  @override
+  String tryonHistoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count try-ons',
+      one: '1 try-on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tryonSeeAll => 'See all';
+
+  @override
+  String get tryonHistoryEmptyTitle => 'No try-ons yet';
+
+  @override
+  String get tryonHistoryEmpty => 'Your try-ons will appear here.';
+
+  @override
+  String get tryonHistoryBrowse => 'Try an outfit on';
+
+  @override
+  String get tryonHistoryLoading => 'Loading your try-ons';
+
+  @override
+  String tryonFromDate(String date) {
+    return 'Try-on from $date';
+  }
+
+  @override
+  String get tryonViewerTitle => 'Try-on';
+
+  @override
+  String get tryonViewOutfit => 'View outfit';
+
+  @override
+  String get tryonNotFoundTitle => 'Try-on not found';
+
+  @override
+  String get tryonNotFound => 'It may no longer be available.';
+
+  @override
+  String get tryonBack => 'Back';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsBack => 'Back';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsChangePassword => 'Change password';
+
+  @override
+  String get settingsChangingPassword => 'Changing password';
+
+  @override
+  String get settingsCurrentPassword => 'Current password';
+
+  @override
+  String get settingsNewPassword => 'New password';
+
+  @override
+  String get settingsConfirmPassword => 'Confirm new password';
+
+  @override
+  String get settingsCurrentPasswordEmpty => 'Enter your current password.';
+
+  @override
+  String get settingsWrongCurrentPassword =>
+      'That\'s not your current password.';
+
+  @override
+  String get settingsPasswordMismatch => 'The passwords don\'t match.';
+
+  @override
+  String get settingsPasswordUnchanged =>
+      'Choose a password that differs from your current one.';
+
+  @override
+  String get settingsPasswordWarning =>
+      'Changing your password signs you out on your other devices.';
+
+  @override
+  String get settingsPasswordChanged =>
+      'Password changed. Other devices were signed out.';
+
+  @override
+  String get settingsSignOut => 'Sign out';
+
+  @override
+  String get settingsSignOutTitle => 'Sign out of Sewlect?';
+
+  @override
+  String get settingsCancel => 'Cancel';
+
+  @override
+  String get settingsDeleteAccount => 'Delete account';
+
+  @override
+  String get settingsDeleting => 'Deleting your account';
+
+  @override
+  String get settingsDeleteTitle => 'Delete your account?';
+
+  @override
+  String get settingsDeleteBody =>
+      'This permanently deletes your profile, photos, try‑ons, saved outfits, stylist chats and history. It can\'t be undone.';
+
+  @override
+  String get settingsWrongPassword => 'That password isn\'t right.';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Sewlect $version';
+  }
 }

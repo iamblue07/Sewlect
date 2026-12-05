@@ -13,6 +13,7 @@ class SewlectErrorState extends StatefulWidget {
     this.detailsLabel,
     this.hideDetailsLabel,
     this.detail,
+    this.compact = false,
     super.key,
   });
 
@@ -24,6 +25,7 @@ class SewlectErrorState extends StatefulWidget {
   final String? detailsLabel;
   final String? hideDetailsLabel;
   final String? detail;
+  final bool compact;
 
   @override
   State<SewlectErrorState> createState() => _SewlectErrorStateState();
@@ -51,9 +53,12 @@ class _SewlectErrorStateState extends State<SewlectErrorState> {
           style: theme.text.body,
           textAlign: TextAlign.center,
         ),
-        SizedBox(height: spacing.s16),
+        SizedBox(height: widget.compact ? spacing.s8 : spacing.s16),
         SewlectButton.secondary(
           label: widget.retryLabel,
+          size: widget.compact
+              ? SewlectButtonSize.compact
+              : SewlectButtonSize.regular,
           busy: widget.retrying,
           busyLabel: widget.busyLabel,
           onPressed: widget.onRetry,

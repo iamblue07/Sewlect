@@ -20,12 +20,12 @@ abstract class ProfileDetailsState with _$ProfileDetailsState {
   factory fromProfile(UserProfile profile) => ProfileDetailsState(
     name: profile.displayName ?? '',
     birthDate: switch (profile.birthDate) {
-      final date? => _formatDate(date),
+      final date? => BirthDate.format(date),
       null => '',
     },
-    height: _formatMeasurement(profile.heightCm),
-    weight: _formatMeasurement(profile.weightKg),
-    footLength: _formatMeasurement(profile.footLengthCm),
+    height: BodyMeasurement.format(profile.heightCm),
+    weight: BodyMeasurement.format(profile.weightKg),
+    footLength: BodyMeasurement.format(profile.footLengthCm),
   );
 
   const new _();
@@ -46,17 +46,26 @@ abstract class ProfileDetailsState with _$ProfileDetailsState {
   bool get isValid =>
       DisplayName.validate(name) == null &&
       BirthDate.validate(birthDate) == null &&
-      _measurementIssue(height, MeasurementKind.height) == null &&
-      _measurementIssue(weight, MeasurementKind.weight) == null &&
-      _measurementIssue(footLength, MeasurementKind.footLength) == null;
+      BodyMeasurement.validateOptional(height, MeasurementKind.height) ==
+          null &&
+      BodyMeasurement.validateOptional(weight, MeasurementKind.weight) ==
+          null &&
+      BodyMeasurement.validateOptional(
+            footLength,
+            MeasurementKind.footLength,
+          ) ==
+          null;
 
   ProfileChanges toChanges({Sex? sex}) => ProfileChanges(
     displayName: DisplayName(name).value,
     birthDate: BirthDate(birthDate).value,
     sex: sex,
-    heightCm: _measurement(height, MeasurementKind.height),
-    weightKg: _measurement(weight, MeasurementKind.weight),
-    footLengthCm: _measurement(footLength, MeasurementKind.footLength),
+    heightCm: BodyMeasurement.parseOptional(height, MeasurementKind.height),
+    weightKg: BodyMeasurement.parseOptional(weight, MeasurementKind.weight),
+    footLengthCm: BodyMeasurement.parseOptional(
+      footLength,
+      MeasurementKind.footLength,
+    ),
   );
 
   OnboardingMessage? get nameMessage =>
@@ -103,7 +112,7 @@ abstract class ProfileDetailsState with _$ProfileDetailsState {
     String input,
     MeasurementKind kind,
     String field,
-  ) => _local(switch (_measurementIssue(input, kind)) {
+  ) => _local(switch (BodyMeasurement.validateOptional(input, kind)) {
     final issue? => OnboardingMessage.measurement(issue, kind),
     null => null,
   }, field);
@@ -120,23 +129,4 @@ abstract class ProfileDetailsState with _$ProfileDetailsState {
       _ => null,
     };
   }
-
-  static MeasurementIssue? _measurementIssue(
-    String input,
-    MeasurementKind kind,
-  ) => input.trim().isEmpty ? null : BodyMeasurement.validate(input, kind);
-
-  static double? _measurement(String input, MeasurementKind kind) =>
-      input.trim().isEmpty ? null : BodyMeasurement(input, kind).value;
-
-  static String _formatDate(DateTime date) =>
-      '${date.day.toString().padLeft(2, '0')}/'
-      '${date.month.toString().padLeft(2, '0')}/'
-      '${date.year.toString().padLeft(4, '0')}';
-
-  static String _formatMeasurement(double? value) => switch (value) {
-    null => '',
-    final v when v == v.roundToDouble() => v.toInt().toString(),
-    final v => v.toString(),
-  };
 }

@@ -17,6 +17,7 @@ import 'package:sewlect_ui/src/foundations/tokens/nav_bar_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/outfit_grid_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/pin_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/press_spec.dart';
+import 'package:sewlect_ui/src/foundations/tokens/profile_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/progress_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/rail_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/saved_tile_spec.dart';
@@ -90,6 +91,7 @@ final class SewlectTheme extends ThemeExtension<SewlectTheme> {
   LookSpec get look => const LookSpec();
   StylistSpec get stylist => const StylistSpec();
   SearchSpec get search => const SearchSpec();
+  ProfileSpec get profile => const ProfileSpec();
   SwatchShades get swatches => const SwatchShades();
 
   @override

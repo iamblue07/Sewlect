@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect_gallery/gallery_controls.dart';
+import 'package:sewlect_gallery/sections/account_section.dart';
 import 'package:sewlect_gallery/sections/atoms_section.dart';
 import 'package:sewlect_gallery/sections/brand_section.dart';
 import 'package:sewlect_gallery/sections/foundations_section.dart';
@@ -63,6 +64,7 @@ class _GalleryPageState extends State<GalleryPage> {
               const LookSection(),
               const StylistSection(),
               const SearchSection(),
+              const AccountSection(),
             ],
           ),
           Positioned(

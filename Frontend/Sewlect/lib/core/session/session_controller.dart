@@ -37,12 +37,15 @@ class SessionController extends _$SessionController {
   }
 
   Future<void> end({required SignedOutReason reason}) async {
+    if (state is SessionSignedOut) {
+      return;
+    }
     final effective =
         _userSignOutInProgress && reason == SignedOutReason.expired
         ? SignedOutReason.signedOutByUser
         : reason;
     await ref.read(tokenStoreProvider).clear();
-    if (ref.mounted) {
+    if (ref.mounted && state is! SessionSignedOut) {
       state = SessionState.signedOut(reason: effective);
     }
   }

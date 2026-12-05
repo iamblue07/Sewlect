@@ -7,6 +7,7 @@ import 'package:sewlect/app/feedback/toast_host.dart';
 import 'package:sewlect/core/config/app_environment.dart';
 import 'package:sewlect/core/config/app_environment_provider.dart';
 import 'package:sewlect/core/images/product_image_factory.dart';
+import 'package:sewlect/core/platform/app_version.dart';
 import 'package:sewlect/core/polling/app_foreground_provider.dart';
 import 'package:sewlect/core/session/token_pair.dart';
 import 'package:sewlect/core/session/token_store.dart';
@@ -16,6 +17,7 @@ import 'package:sewlect/features/auth/auth.dart';
 import 'package:sewlect/features/feed/feed.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/profile/data/repositories/account_repository_provider.dart';
+import 'package:sewlect/features/profile/presentation/controllers/profile_image_factory.dart';
 import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect/features/social/social.dart';
 import 'package:sewlect/features/stylist/stylist.dart';
@@ -26,11 +28,13 @@ import 'package:sewlect_ui/testing.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'fake_account_repository.dart';
+import 'fake_account_security_repository.dart';
 import 'fake_auth_repository.dart';
 import 'fake_feed_repository.dart';
 import 'fake_feed_search_repository.dart';
 import 'fake_interaction_repository.dart';
 import 'fake_outfit_repository.dart';
+import 'fake_photo_picker.dart';
 import 'fake_profile_repository.dart';
 import 'fake_saved_outfits_repository.dart';
 import 'fake_share_sheet.dart';
@@ -73,6 +77,8 @@ Future<ProviderContainer> testContainer({
   FakePhotoGallery? gallery,
   FakeStylistRepository? stylist,
   ValueListenable<bool>? foreground,
+  FakeAccountSecurityRepository? security,
+  FakePhotoPicker? picker,
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
   final store = TokenStore(const FlutterSecureStorage());
@@ -115,6 +121,14 @@ Future<ProviderContainer> testContainer({
         accounts ?? FakeAccountRepository(),
       ),
       authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+      accountSecurityRepositoryProvider.overrideWithValue(
+        security ?? FakeAccountSecurityRepository(),
+      ),
+      photoPickerProvider.overrideWithValue(picker ?? FakePhotoPicker()),
+      appVersionProvider.overrideWith((ref) => '1.0.0'),
+      profileImageFactoryProvider.overrideWithValue(
+        (url) => const SwatchImage(color: Color(0xFFC9DBFF)),
+      ),
       profileRepositoryProvider.overrideWithValue(
         profile ?? FakeProfileRepository(),
       ),

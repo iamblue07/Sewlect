@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect_gallery/gallery_app.dart';
 import 'package:sewlect_gallery/gallery_controls.dart';
+import 'package:sewlect_gallery/sections/account_section.dart';
 import 'package:sewlect_gallery/sections/atoms_section.dart';
 import 'package:sewlect_gallery/sections/brand_section.dart';
 import 'package:sewlect_gallery/sections/foundations_section.dart';
@@ -27,6 +28,7 @@ void main() {
     'Atoms': (controls) => AtomsSection(controls: controls),
     'Molecules': (_) => const MoleculesSection(),
     'Search': (_) => const SearchSection(),
+    'Account': (_) => const AccountSection(),
   };
 
   for (final MapEntry(key: name, value: build) in sections.entries) {

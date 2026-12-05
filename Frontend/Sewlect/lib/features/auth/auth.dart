@@ -1,4 +1,11 @@
+export 'data/repositories/account_security_repository_provider.dart';
 export 'data/repositories/auth_repository_provider.dart';
+export 'domain/enums/account_deletion.dart';
+export 'domain/models/password.dart';
+export 'domain/models/password_change.dart';
+export 'domain/repositories/account_security_repository.dart';
 export 'domain/repositories/auth_repository.dart';
 export 'presentation/pages/auth_page.dart';
+export 'presentation/pages/change_password_page.dart';
+export 'presentation/pages/settings_page.dart';
 export 'presentation/state/auth_mode.dart';

@@ -38,6 +38,7 @@ final class FakeTryonRepository implements TryonRepository {
   submitHandler;
   Future<TryonStatus> Function(String requestId)? statusHandler;
   Future<TryonQuota> Function()? quotaHandler;
+  Future<TryonListPage> Function(int page)? historyHandler;
 
   final List<String> calls = [];
 
@@ -75,7 +76,37 @@ final class FakeTryonRepository implements TryonRepository {
       null => Future.value(testQuota),
     };
   }
+
+  @override
+  Future<TryonListPage> history({required int page, int size = 20}) {
+    calls.add('history:$page');
+    return historyHandler?.call(page) ??
+        Future.value(testTryonPage(const [], pageIndex: page));
+  }
 }
+
+TryonSummary testTryonSummary(
+  String id, {
+  String? outfitId = 'o1',
+  DateTime? completedAt,
+}) => TryonSummary(
+  id: id,
+  outfitId: outfitId,
+  imageUrl: Uri.parse('https://storage.test/$id.png'),
+  completedAt: completedAt ?? DateTime(2026, 11, 12, 10),
+);
+
+TryonListPage testTryonPage(
+  List<TryonSummary> items, {
+  int pageIndex = 0,
+  int? totalCount,
+  bool hasMore = false,
+}) => TryonListPage(
+  items: items,
+  totalCount: totalCount ?? items.length,
+  pageIndex: pageIndex,
+  hasMore: hasMore,
+);
 
 final class FakeTryonImageRepository implements TryonImageRepository {
   Future<TryonImage> Function(Uri url)? downloadHandler;

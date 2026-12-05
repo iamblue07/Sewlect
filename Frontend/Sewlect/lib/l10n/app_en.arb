@@ -487,10 +487,6 @@
   "@outfitShareSubject": {
     "description": "Subject used by share targets that have one, such as e-mail."
   },
-  "profileTitle": "Profile",
-  "@profileTitle": {
-    "description": "Title of the Profile page."
-  },
   "onboardingStepLabel": "Step {current} of {total}",
   "@onboardingStepLabel": {
     "description": "Onboarding header: the current step and the step count.",
@@ -1440,5 +1436,333 @@
   "stylistStartChat": "Start a chat",
   "@stylistStartChat": {
     "description": "Button of the empty chat history."
+  },
+  "accountDeletedToast": "Your account was deleted.",
+  "@accountDeletedToast": {
+    "description": "Toast on the sign-in page after the account was deleted."
+  },
+  "profileSettings": "Settings",
+  "@profileSettings": {
+    "description": "Spoken label of the button that opens Settings from Profile."
+  },
+  "profileAvatarLabel": "Avatar",
+  "@profileAvatarLabel": {
+    "description": "Spoken label of the initial in a circle on Profile."
+  },
+  "profileAddName": "Add your name",
+  "@profileAddName": {
+    "description": "Link shown on Profile when there is no display name."
+  },
+  "profileMemberSince": "Member since {date}",
+  "@profileMemberSince": {
+    "description": "When the account was created.",
+    "placeholders": {
+      "date": {"type": "String", "example": "May 2026"}
+    }
+  },
+  "profileBodyPhotos": "Body photos",
+  "@profileBodyPhotos": {
+    "description": "Heading of the body photo section."
+  },
+  "profileBodyPhotosSubtitle": "Used only for try-on",
+  "@profileBodyPhotosSubtitle": {
+    "description": "Reassurance under the body photo heading."
+  },
+  "profileFrontSlot": "Front",
+  "@profileFrontSlot": {
+    "description": "Name of the front body photo tile."
+  },
+  "profileBackSlot": "Back",
+  "@profileBackSlot": {
+    "description": "Name of the back body photo tile."
+  },
+  "profileFrontCaption": "Needed for try-on",
+  "@profileFrontCaption": {
+    "description": "Caption of the front photo tile."
+  },
+  "profileBackCaption": "Optional",
+  "@profileBackCaption": {
+    "description": "Caption of the back photo tile when there is a photo."
+  },
+  "profileAddBack": "Add back",
+  "@profileAddBack": {
+    "description": "Caption of the back photo tile when there is no photo."
+  },
+  "profileFrontPhotoLabel": "Front photo",
+  "@profileFrontPhotoLabel": {
+    "description": "Spoken label of the front tile and title of its sheet."
+  },
+  "profileBackPhotoLabel": "Back photo",
+  "@profileBackPhotoLabel": {
+    "description": "Spoken label of the back tile and title of its sheet."
+  },
+  "profileUploadingPhoto": "Uploading photo",
+  "@profileUploadingPhoto": {
+    "description": "Spoken while a body photo is being uploaded."
+  },
+  "profilePhotoUpdated": "Photo updated",
+  "@profilePhotoUpdated": {
+    "description": "Toast after a body photo was replaced."
+  },
+  "profileFrontWarning": "Your past try-ons stay in your history, but outfits will need a new try-on.",
+  "@profileFrontWarning": {
+    "description": "Warning before the front photo is replaced."
+  },
+  "profileReplace": "Replace",
+  "@profileReplace": {
+    "description": "Confirms replacing the front photo."
+  },
+  "profileCancel": "Cancel",
+  "@profileCancel": {
+    "description": "Closes the front photo warning without replacing."
+  },
+  "profileDetailsHeading": "Your details",
+  "@profileDetailsHeading": {
+    "description": "Heading of the details section on Profile."
+  },
+  "profilePreferencesHeading": "Preferences",
+  "@profilePreferencesHeading": {
+    "description": "Heading of the preferences section on Profile."
+  },
+  "profileDetailsTitle": "Name and birth date",
+  "@profileDetailsTitle": {
+    "description": "Row on Profile and title of its edit page."
+  },
+  "profileMeasurementsTitle": "Measurements",
+  "@profileMeasurementsTitle": {
+    "description": "Row on Profile and title of its edit page."
+  },
+  "profileBudgetTitle": "Budget",
+  "@profileBudgetTitle": {
+    "description": "Row on Profile and title of its edit page."
+  },
+  "profileStylesTitle": "Styles",
+  "@profileStylesTitle": {
+    "description": "Row on Profile and title of its edit page."
+  },
+  "profileNotSet": "Not set",
+  "@profileNotSet": {
+    "description": "Value of a Profile row with nothing stored."
+  },
+  "profileHeightValue": "{value} cm",
+  "@profileHeightValue": {
+    "description": "Height in the measurements line.",
+    "placeholders": {
+      "value": {"type": "String", "example": "168"}
+    }
+  },
+  "profileWeightValue": "{value} kg",
+  "@profileWeightValue": {
+    "description": "Weight in the measurements line.",
+    "placeholders": {
+      "value": {"type": "String", "example": "62"}
+    }
+  },
+  "profileFootValue": "{value} cm foot",
+  "@profileFootValue": {
+    "description": "Foot length in the measurements line.",
+    "placeholders": {
+      "value": {"type": "String", "example": "25.5"}
+    }
+  },
+  "profileMoreStyles": "+{count}",
+  "@profileMoreStyles": {
+    "description": "How many more styles there are than the ones named.",
+    "placeholders": {
+      "count": {"type": "int", "example": "2"}
+    }
+  },
+  "profileCatalogNote": "Your catalog was set when you joined and can't be changed.",
+  "@profileCatalogNote": {
+    "description": "Why the catalog row is locked."
+  },
+  "profileStylistChats": "Your stylist chats",
+  "@profileStylistChats": {
+    "description": "Row that opens the stylist chat history."
+  },
+  "profileSave": "Save",
+  "@profileSave": {
+    "description": "Button that saves an edit page."
+  },
+  "profileSaving": "Saving",
+  "@profileSaving": {
+    "description": "Spoken while an edit is being saved."
+  },
+  "profileSaved": "Saved",
+  "@profileSaved": {
+    "description": "Toast after a profile edit was saved."
+  },
+  "profileBack": "Back",
+  "@profileBack": {
+    "description": "Spoken label of the back button on an edit page."
+  },
+  "profileLoading": "Loading",
+  "@profileLoading": {
+    "description": "Spoken while an edit page loads."
+  },
+  "profileDiscardTitle": "Discard changes?",
+  "@profileDiscardTitle": {
+    "description": "Asked when leaving an edit page with unsaved changes."
+  },
+  "profileDiscard": "Discard",
+  "@profileDiscard": {
+    "description": "Leaves the edit page and drops the changes."
+  },
+  "profileKeepEditing": "Keep editing",
+  "@profileKeepEditing": {
+    "description": "Stays on the edit page."
+  },
+  "tryonHistoryTitle": "Your try-ons",
+  "@tryonHistoryTitle": {
+    "description": "Heading of the try-on strip and title of the try-on grid."
+  },
+  "tryonHistoryCount": "{count, plural, =1{1 try-on} other{{count} try-ons}}",
+  "@tryonHistoryCount": {
+    "description": "How many try-ons the history holds.",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
+  },
+  "tryonSeeAll": "See all",
+  "@tryonSeeAll": {
+    "description": "Opens the try-on grid."
+  },
+  "tryonHistoryEmptyTitle": "No try-ons yet",
+  "@tryonHistoryEmptyTitle": {
+    "description": "Title of the empty try-on grid."
+  },
+  "tryonHistoryEmpty": "Your try-ons will appear here.",
+  "@tryonHistoryEmpty": {
+    "description": "Text of the empty try-on strip and grid."
+  },
+  "tryonHistoryBrowse": "Try an outfit on",
+  "@tryonHistoryBrowse": {
+    "description": "Button of the empty try-on history; opens the feed."
+  },
+  "tryonHistoryLoading": "Loading your try-ons",
+  "@tryonHistoryLoading": {
+    "description": "Spoken while try-ons load."
+  },
+  "tryonFromDate": "Try-on from {date}",
+  "@tryonFromDate": {
+    "description": "Spoken label of a try-on tile.",
+    "placeholders": {
+      "date": {"type": "String", "example": "12 Nov"}
+    }
+  },
+  "tryonViewerTitle": "Try-on",
+  "@tryonViewerTitle": {
+    "description": "Title of the try-on viewer before the date is known."
+  },
+  "tryonViewOutfit": "View outfit",
+  "@tryonViewOutfit": {
+    "description": "Opens the outfit a try-on was made from."
+  },
+  "tryonNotFoundTitle": "Try-on not found",
+  "@tryonNotFoundTitle": {
+    "description": "Title when a try-on can't be found."
+  },
+  "tryonNotFound": "It may no longer be available.",
+  "@tryonNotFound": {
+    "description": "Text when a try-on can't be found."
+  },
+  "tryonBack": "Back",
+  "@tryonBack": {
+    "description": "Back button of the try-on grid and viewer."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the Settings page."
+  },
+  "settingsBack": "Back",
+  "@settingsBack": {
+    "description": "Spoken label of the back button in Settings."
+  },
+  "settingsAccount": "Account",
+  "@settingsAccount": {
+    "description": "Heading of the account section in Settings."
+  },
+  "settingsChangePassword": "Change password",
+  "@settingsChangePassword": {
+    "description": "Settings row, page title and button."
+  },
+  "settingsChangingPassword": "Changing password",
+  "@settingsChangingPassword": {
+    "description": "Spoken while the password is being changed."
+  },
+  "settingsCurrentPassword": "Current password",
+  "@settingsCurrentPassword": {
+    "description": "Field label."
+  },
+  "settingsNewPassword": "New password",
+  "@settingsNewPassword": {
+    "description": "Field label."
+  },
+  "settingsConfirmPassword": "Confirm new password",
+  "@settingsConfirmPassword": {
+    "description": "Field label."
+  },
+  "settingsCurrentPasswordEmpty": "Enter your current password.",
+  "@settingsCurrentPasswordEmpty": {
+    "description": "Current password field issue: nothing entered."
+  },
+  "settingsWrongCurrentPassword": "That's not your current password.",
+  "@settingsWrongCurrentPassword": {
+    "description": "The backend refused the current password."
+  },
+  "settingsPasswordMismatch": "The passwords don't match.",
+  "@settingsPasswordMismatch": {
+    "description": "The confirmation differs from the new password."
+  },
+  "settingsPasswordUnchanged": "Choose a password that differs from your current one.",
+  "@settingsPasswordUnchanged": {
+    "description": "New password field issue: it equals the current password."
+  },
+  "settingsPasswordWarning": "Changing your password signs you out on your other devices.",
+  "@settingsPasswordWarning": {
+    "description": "Warning above the button on the change password page."
+  },
+  "settingsPasswordChanged": "Password changed. Other devices were signed out.",
+  "@settingsPasswordChanged": {
+    "description": "Toast after the password was changed."
+  },
+  "settingsSignOut": "Sign out",
+  "@settingsSignOut": {
+    "description": "Settings row and confirmation button."
+  },
+  "settingsSignOutTitle": "Sign out of Sewlect?",
+  "@settingsSignOutTitle": {
+    "description": "Question of the sign-out confirmation."
+  },
+  "settingsCancel": "Cancel",
+  "@settingsCancel": {
+    "description": "Closes a Settings confirmation without acting."
+  },
+  "settingsDeleteAccount": "Delete account",
+  "@settingsDeleteAccount": {
+    "description": "Settings row and the button that deletes the account."
+  },
+  "settingsDeleting": "Deleting your account",
+  "@settingsDeleting": {
+    "description": "Spoken while the account is being deleted."
+  },
+  "settingsDeleteTitle": "Delete your account?",
+  "@settingsDeleteTitle": {
+    "description": "Title of the account deletion sheet."
+  },
+  "settingsDeleteBody": "This permanently deletes your profile, photos, try‑ons, saved outfits, stylist chats and history. It can't be undone.",
+  "@settingsDeleteBody": {
+    "description": "What deleting the account removes."
+  },
+  "settingsWrongPassword": "That password isn't right.",
+  "@settingsWrongPassword": {
+    "description": "The backend refused the password for deleting the account."
+  },
+  "settingsVersion": "Sewlect {version}",
+  "@settingsVersion": {
+    "description": "App name and version at the bottom of Settings.",
+    "placeholders": {
+      "version": {"type": "String", "example": "1.0.0"}
+    }
   }
 }

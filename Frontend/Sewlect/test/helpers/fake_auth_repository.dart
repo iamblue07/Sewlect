@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:sewlect/core/session/token_pair.dart';
 import 'package:sewlect/features/auth/auth.dart';
 import 'package:sewlect/features/auth/domain/models/email_address.dart';
-import 'package:sewlect/features/auth/domain/models/password.dart';
 
 final class FakeAuthRepository implements AuthRepository {
   final List<(String, EmailAddress, Password)> calls = [];
   Completer<TokenPair>? pending;
   Object? failure;
+  int signOuts = 0;
 
   static final pair = TokenPair(
     accessToken: 'access',
@@ -25,7 +25,9 @@ final class FakeAuthRepository implements AuthRepository {
       _answer('register', email, password);
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async {
+    signOuts++;
+  }
 
   Future<TokenPair> _answer(
     String method,

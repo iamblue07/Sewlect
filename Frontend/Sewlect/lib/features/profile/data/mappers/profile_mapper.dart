@@ -1,4 +1,5 @@
 import 'package:sewlect/features/profile/data/mappers/style_tag_mapper.dart';
+import 'package:sewlect/features/profile/domain/enums/clearable_profile_field.dart';
 import 'package:sewlect/features/profile/domain/enums/sex.dart';
 import 'package:sewlect/features/profile/domain/models/profile_changes.dart';
 import 'package:sewlect/features/profile/domain/models/user_profile.dart';
@@ -51,7 +52,25 @@ extension ProfileChangesMapper on ProfileChanges {
     footLengthCm: footLengthCm,
     averageBudgetPerOutfit: averageBudgetPerOutfit,
     currency: currency,
+    clear: clear.isEmpty
+        ? null
+        : [for (final field in clear) _clearItem(field)],
   );
+
+  static api.UserProfileUpdateRequestClearItem _clearItem(
+    ClearableProfileField field,
+  ) => switch (field) {
+    ClearableProfileField.averageBudgetPerOutfit =>
+      api.UserProfileUpdateRequestClearItem.averageBudgetPerOutfit,
+    ClearableProfileField.heightCm =>
+      api.UserProfileUpdateRequestClearItem.heightCm,
+    ClearableProfileField.weightKg =>
+      api.UserProfileUpdateRequestClearItem.weightKg,
+    ClearableProfileField.footLengthCm =>
+      api.UserProfileUpdateRequestClearItem.footLengthCm,
+    ClearableProfileField.birthDate =>
+      api.UserProfileUpdateRequestClearItem.birthDate,
+  };
 
   static String _formatDate(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'

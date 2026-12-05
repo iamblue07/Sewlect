@@ -102,13 +102,22 @@ class SewlectSheet extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (primary != null)
-                        SewlectButton.primary(
-                          label: primary.label,
-                          onPressed: primary.onPressed,
-                          busy: primary.busy,
-                          busyLabel: primary.busyLabel,
-                          expand: true,
-                        ),
+                        if (primary.danger)
+                          SewlectButton.danger(
+                            label: primary.label,
+                            onPressed: primary.onPressed,
+                            busy: primary.busy,
+                            busyLabel: primary.busyLabel,
+                            expand: true,
+                          )
+                        else
+                          SewlectButton.primary(
+                            label: primary.label,
+                            onPressed: primary.onPressed,
+                            busy: primary.busy,
+                            busyLabel: primary.busyLabel,
+                            expand: true,
+                          ),
                       if (primary != null && secondary != null)
                         SizedBox(height: spec.actionGap),
                       if (secondary != null)

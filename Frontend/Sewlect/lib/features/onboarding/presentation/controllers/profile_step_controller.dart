@@ -5,8 +5,6 @@ import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
 import 'package:sewlect/core/feedback/toast_tone.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
-import 'package:sewlect/features/onboarding/data/repositories/default_model_repository_provider.dart';
-import 'package:sewlect/features/onboarding/domain/models/default_model.dart';
 import 'package:sewlect/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:sewlect/features/onboarding/presentation/state/photo_candidate.dart';
 import 'package:sewlect/features/onboarding/presentation/state/profile_details_state.dart';
