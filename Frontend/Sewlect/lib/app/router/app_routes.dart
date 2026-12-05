@@ -108,12 +108,17 @@ class OutfitRoute extends GoRouteData with $OutfitRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final router = GoRouter.of(context);
-    return OutfitOverviewPage(
-      outfitId: outfitId,
-      outfit: $extra,
-      onBack: router.pop,
-      onAdjust: (outfit) => unawaited(
-        router.push(OutfitAdjustRoute(outfit.outfitId).location, extra: outfit),
+    return _BackToFeed(
+      builder: (onBack) => OutfitOverviewPage(
+        outfitId: outfitId,
+        outfit: $extra,
+        onBack: onBack,
+        onAdjust: (outfit) => unawaited(
+          router.push(
+            OutfitAdjustRoute(outfit.outfitId).location,
+            extra: outfit,
+          ),
+        ),
       ),
     );
   }
@@ -129,25 +134,25 @@ class OutfitAdjustRoute extends GoRouteData with $OutfitAdjustRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final router = GoRouter.of(context);
-    return OutfitPage(
-      outfitId: outfitId,
-      outfit: $extra,
-      onBack: () => router.canPop()
-          ? router.pop()
-          : router.go(OutfitRoute(outfitId).location),
-      onReplace: (outfit, {onlyFrom}) {
-        final current = router.state.uri.path;
-        if (onlyFrom != null &&
-            current != OutfitAdjustRoute(onlyFrom).location) {
-          return;
-        }
-        unawaited(
-          router.pushReplacement(
-            OutfitAdjustRoute(outfit.outfitId).location,
-            extra: outfit,
-          ),
-        );
-      },
+    return _BackToFeed(
+      builder: (onBack) => OutfitPage(
+        outfitId: outfitId,
+        outfit: $extra,
+        onBack: onBack,
+        onReplace: (outfit, {onlyFrom}) {
+          final current = router.state.uri.path;
+          if (onlyFrom != null &&
+              current != OutfitAdjustRoute(onlyFrom).location) {
+            return;
+          }
+          unawaited(
+            router.pushReplacement(
+              OutfitAdjustRoute(outfit.outfitId).location,
+              extra: outfit,
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -174,6 +179,27 @@ class TryonViewerRoute extends GoRouteData with $TryonViewerRoute {
         shareMessage: (outfitId, l10n) =>
             ref.read(outfitSharerProvider).messageFor(outfitId, l10n),
       ),
+    );
+  }
+}
+
+class _BackToFeed extends StatelessWidget {
+  const new({required this.builder});
+
+  final Widget Function(VoidCallback onBack) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final router = GoRouter.of(context);
+    void toFeed() => router.go(const FeedRoute().location);
+    return PopScope<Object?>(
+      canPop: !(ModalRoute.of(context)?.isFirst ?? false),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          toFeed();
+        }
+      },
+      child: builder(() => router.canPop() ? router.pop() : toFeed()),
     );
   }
 }

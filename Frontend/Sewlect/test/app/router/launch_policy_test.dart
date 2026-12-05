@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/app/router/launch_policy.dart';
+import 'package:sewlect/app/router/pending_link.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/session/session_state.dart';
 import 'package:sewlect/core/session/signed_out_reason.dart';
@@ -179,6 +180,7 @@ void main() {
             session: row.session,
             account: row.account,
             location: location,
+            pending: PendingLink(),
           ),
           row.expected,
         );
@@ -190,5 +192,65 @@ void main() {
     final covered = {for (final row in rows) ...row.requested};
 
     expect(covered, containsAll(anyLocations));
+  });
+
+  group('pending link', () {
+    late PendingLink pending;
+
+    setUp(() => pending = PendingLink());
+
+    String? redirect(
+      SessionState session,
+      AsyncValue<Account?> account,
+      String location,
+    ) => LaunchPolicy.redirect(
+      session: session,
+      account: account,
+      location: location,
+      pending: pending,
+    );
+
+    test('a cold start on an outfit returns to it once', () {
+      expect(redirect(unknown, noAccount, '/o/o1'), '/launch');
+      expect(redirect(signedIn, loading, '/launch'), isNull);
+      expect(redirect(signedIn, complete, '/launch'), '/o/o1');
+      expect(redirect(signedIn, complete, '/o/o1'), isNull);
+      expect(redirect(signedIn, complete, '/launch'), '/feed');
+    });
+
+    test('it survives signing in', () {
+      expect(redirect(signedOut, noAccount, '/o/o1'), '/sign-in');
+      expect(redirect(signedOut, noAccount, '/create-account'), isNull);
+      expect(redirect(signedIn, loading, '/create-account'), '/launch');
+      expect(redirect(signedIn, complete, '/launch'), '/o/o1');
+    });
+
+    test('it survives onboarding', () {
+      expect(redirect(signedIn, needsProfile, '/o/o1'), '/onboarding/profile');
+      expect(redirect(signedIn, needsStyles, '/onboarding/style'), isNull);
+      expect(redirect(signedIn, complete, '/onboarding/style'), '/o/o1');
+    });
+
+    test('the latest outfit wins', () {
+      redirect(unknown, noAccount, '/o/o1');
+      redirect(unknown, noAccount, '/o/o2');
+
+      expect(redirect(signedIn, complete, '/launch'), '/o/o2');
+    });
+
+    for (final location in ['/o/o1/adjust', '/o', '/o/', '/profile']) {
+      test('$location is not remembered', () {
+        redirect(unknown, noAccount, location);
+
+        expect(redirect(signedIn, complete, '/launch'), '/feed');
+      });
+    }
+
+    test('clearing forgets it', () {
+      redirect(unknown, noAccount, '/o/o1');
+      pending.clear();
+
+      expect(redirect(signedIn, complete, '/launch'), '/feed');
+    });
   });
 }
