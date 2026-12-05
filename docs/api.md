@@ -158,6 +158,8 @@ Response `200`:
 ### `PUT /users/me/profile`
 Partial update: fields you leave out stay as they are. Body: any of `displayName`, `birthDate`, `sex` (`MALE`, `FEMALE`, `OTHER`), `heightCm`, `weightKg`, `footLengthCm`, `averageBudgetPerOutfit`, `currency`.
 
+To remove a stored value, list it in `clear`: `{ "clear": ["averageBudgetPerOutfit", "heightCm"] }`. Clearable: `averageBudgetPerOutfit` (a cleared budget means no limit), `heightCm`, `weightKg`, `footLengthCm`, `birthDate`. `displayName`, `sex` and `currency` can't be cleared. Sending `null` for a field doesn't clear it. A field that is both cleared and given a value is `400` with a `fieldErrors` entry for it, and nothing is saved; an unknown `clear` value is `400` too.
+
 Response `200`: the updated profile, same shape as `GET`.
 
 ### `PUT /users/me/style-preferences`

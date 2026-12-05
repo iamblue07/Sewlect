@@ -41,7 +41,7 @@ Every check the API makes, the limits it enforces, and the status code you get w
 | `currency` | Three uppercase letters, e.g. `EUR` |
 | Style preferences | Every id must be an existing style tag. The list replaces the old one |
 
-Fields left out of `PUT /users/me/profile` are not changed.
+Fields left out of `PUT /users/me/profile` are not changed. To remove a value, list it in `clear`: only `averageBudgetPerOutfit`, `heightCm`, `weightKg`, `footLengthCm` and `birthDate` can be cleared. A field both cleared and set in one request is `400` (`fieldErrors`), and nothing is saved. Repeating a field in `clear` is harmless. Clearing never changes the onboarding state, which depends only on `sex`.
 
 ## Body photos
 

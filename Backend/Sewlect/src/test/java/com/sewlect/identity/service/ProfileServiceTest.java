@@ -1,9 +1,11 @@
 package com.sewlect.identity.service;
 
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.identity.dto.StyleTagResponse;
 import com.sewlect.identity.dto.UserProfileResponse;
 import com.sewlect.identity.dto.UserProfileUpdateRequest;
+import com.sewlect.identity.enums.ClearableProfileField;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.common.taxonomy.entity.StyleTag;
 import com.sewlect.identity.entity.User;
@@ -15,6 +17,8 @@ import com.sewlect.identity.repository.UserRepository;
 import com.sewlect.identity.repository.UserStylePreferenceRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
@@ -105,7 +109,7 @@ class ProfileServiceTest {
                 .build();
 
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, null, BigDecimal.valueOf(175), null, null, null, "EUR");
+                null, null, null, BigDecimal.valueOf(175), null, null, null, "EUR", null);
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -139,7 +143,7 @@ class ProfileServiceTest {
                 .build();
 
         UserProfileUpdateRequest request =
-                new UserProfileUpdateRequest(null, null, null, null, null, null, null, null);
+                new UserProfileUpdateRequest(null, null, null, null, null, null, null, null, null);
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -276,7 +280,7 @@ class ProfileServiceTest {
         UUID userId = UUID.randomUUID();
         UserProfile profile = UserProfile.builder().userId(userId).build();
         UserProfileUpdateRequest request =
-                new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(180), null, null, null, null);
+                new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(180), null, null, null, null, null);
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -330,7 +334,7 @@ class ProfileServiceTest {
                 .averageBudgetPerOutfit(BigDecimal.valueOf(150)).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, Sex.MALE, null, null, null, BigDecimal.valueOf(90), null);
+                null, null, Sex.MALE, null, null, null, BigDecimal.valueOf(90), null, null);
 
         assertThatThrownBy(() -> profileService.updateProfile(userId, request))
                 .isInstanceOf(BadRequestException.class);
@@ -346,7 +350,7 @@ class ProfileServiceTest {
                 .averageBudgetPerOutfit(BigDecimal.valueOf(150)).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, Sex.FEMALE, null, null, null, BigDecimal.valueOf(90), null);
+                null, null, Sex.FEMALE, null, null, null, BigDecimal.valueOf(90), null, null);
 
         UserProfileResponse response = profileService.updateProfile(userId, request);
 
@@ -361,14 +365,139 @@ class ProfileServiceTest {
         UserProfile profile = UserProfile.builder().userId(userId).sex(Sex.MALE).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, null, null, null, null, BigDecimal.valueOf(120), null);
+                null, null, null, null, null, null, BigDecimal.valueOf(120), null, null);
 
         UserProfileResponse response = profileService.updateProfile(userId, request);
 
         assertThat(response.sex()).isEqualTo(Sex.MALE);
     }
 
+    @ParameterizedTest
+    @EnumSource(ClearableProfileField.class)
+    void updateProfile_eachClearableField_isSetToNullAndTheRestIsKept(ClearableProfileField field) {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = fullProfile(userId);
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
+
+        profileService.updateProfile(userId, clearing(List.of(field)));
+
+        assertThat(valueOf(profile, field)).isNull();
+        for (ClearableProfileField other : ClearableProfileField.values()) {
+            if (other != field) {
+                assertThat(valueOf(profile, other)).isNotNull();
+            }
+        }
+        assertThat(profile.getDisplayName()).isEqualTo("Ana");
+        assertThat(profile.getSex()).isEqualTo(Sex.FEMALE);
+        assertThat(profile.getCurrency()).isEqualTo("RON");
+        verify(userProfileRepository).save(profile);
+    }
+
+    @Test
+    void updateProfile_clearingOneFieldWhileSettingAnother_appliesBoth() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = fullProfile(userId);
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
+        UserProfileUpdateRequest request = new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(181),
+                null, null, null, null, List.of(ClearableProfileField.AVERAGE_BUDGET_PER_OUTFIT));
+
+        UserProfileResponse response = profileService.updateProfile(userId, request);
+
+        assertThat(response.averageBudgetPerOutfit()).isNull();
+        assertThat(response.heightCm()).isEqualByComparingTo(BigDecimal.valueOf(181));
+        verify(userProfileRepository).save(profile);
+    }
+
+    @Test
+    void updateProfile_fieldBothClearedAndSet_isRejectedWithAFieldErrorAndNothingIsSaved() {
+        UUID userId = UUID.randomUUID();
+        UserProfileUpdateRequest request = new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(181),
+                null, null, BigDecimal.valueOf(90), null,
+                List.of(ClearableProfileField.HEIGHT_CM, ClearableProfileField.AVERAGE_BUDGET_PER_OUTFIT,
+                        ClearableProfileField.WEIGHT_KG));
+
+        assertThatThrownBy(() -> profileService.updateProfile(userId, request))
+                .isInstanceOfSatisfying(FieldValidationException.class, exception -> assertThat(
+                        exception.getFieldErrors()).containsOnlyKeys("heightCm", "averageBudgetPerOutfit"));
+
+        verify(userProfileRepository, never()).findById(any());
+        verify(userProfileRepository, never()).save(any());
+    }
+
+    @Test
+    void updateProfile_duplicateClearValues_areHarmless() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = fullProfile(userId);
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
+
+        profileService.updateProfile(userId, clearing(List.of(ClearableProfileField.BIRTH_DATE,
+                ClearableProfileField.BIRTH_DATE)));
+
+        assertThat(profile.getBirthDate()).isNull();
+        assertThat(profile.getHeightCm()).isNotNull();
+    }
+
+    @Test
+    void updateProfile_emptyOrMissingClear_changesNothing() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = fullProfile(userId);
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
+
+        profileService.updateProfile(userId, clearing(List.of()));
+        profileService.updateProfile(userId, clearing(null));
+
+        for (ClearableProfileField field : ClearableProfileField.values()) {
+            assertThat(valueOf(profile, field)).isNotNull();
+        }
+    }
+
+    @Test
+    void updateProfile_clearingEveryField_keepsTheSexThatProfileCompleteDependsOn() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = fullProfile(userId);
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
+
+        UserProfileResponse response = profileService.updateProfile(userId,
+                clearing(List.of(ClearableProfileField.values())));
+
+        assertThat(response.sex()).isEqualTo(Sex.FEMALE);
+        assertThat(profile.getSex()).isEqualTo(Sex.FEMALE);
+    }
+
+    private UserProfile fullProfile(UUID userId) {
+        return UserProfile.builder()
+                .userId(userId)
+                .displayName("Ana")
+                .birthDate(LocalDate.of(1998, 4, 12))
+                .sex(Sex.FEMALE)
+                .heightCm(BigDecimal.valueOf(170))
+                .weightKg(BigDecimal.valueOf(62))
+                .footLengthCm(BigDecimal.valueOf(24.5))
+                .averageBudgetPerOutfit(BigDecimal.valueOf(150))
+                .currency("RON")
+                .build();
+    }
+
+    private UserProfileUpdateRequest clearing(List<ClearableProfileField> fields) {
+        return new UserProfileUpdateRequest(null, null, null, null, null, null, null, null, fields);
+    }
+
+    private Object valueOf(UserProfile profile, ClearableProfileField field) {
+        return switch (field) {
+            case AVERAGE_BUDGET_PER_OUTFIT -> profile.getAverageBudgetPerOutfit();
+            case HEIGHT_CM -> profile.getHeightCm();
+            case WEIGHT_KG -> profile.getWeightKg();
+            case FOOT_LENGTH_CM -> profile.getFootLengthCm();
+            case BIRTH_DATE -> profile.getBirthDate();
+        };
+    }
+
     private UserProfileUpdateRequest sexOnly(Sex sex) {
-        return new UserProfileUpdateRequest(null, null, sex, null, null, null, null, null);
+        return new UserProfileUpdateRequest(null, null, sex, null, null, null, null, null, null);
     }
 }
