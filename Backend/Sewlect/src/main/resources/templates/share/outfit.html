@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <th:block th:replace="~{share/fragments :: assets}"></th:block>
+    <title th:text="${page.title()}">An outfit on Sewlect</title>
+    <meta name="description" th:content="${page.description()}">
+    <meta property="og:title" th:content="${page.title()}">
+    <meta property="og:description" th:content="${page.description()}">
+    <meta property="og:image" th:if="${page.previewImageUrl() != null}" th:content="${page.previewImageUrl()}">
+    <meta property="og:url" th:content="${page.canonicalUrl()}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sewlect">
+    <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="page">
+    <header th:replace="~{share/fragments :: brand}"></header>
+    <main class="layout">
+        <section class="card outfit" aria-labelledby="outfit-heading">
+            <h1 id="outfit-heading" class="visually-hidden">An outfit on Sewlect</h1>
+            <div th:class="'grid grid-' + ${page.gridPieces().size()}">
+                <div th:each="piece, row : ${page.gridPieces()}" th:class="'tile tile-' + ${row.count}">
+                    <img th:if="${piece.imageUrl() != null}" th:src="${piece.imageUrl()}" th:alt="${piece.name()}"
+                         width="190" height="250" decoding="async">
+                    <span th:unless="${piece.imageUrl() != null}" class="no-photo" th:text="${piece.slot()}"></span>
+                </div>
+            </div>
+            <div class="tag-shadow">
+                <p class="tag"><span class="eyelet" aria-hidden="true"></span><span class="visually-hidden">Total </span><span
+                        class="tag-price" th:text="${page.total()}"></span></p>
+            </div>
+            <p th:if="${page.likes() != null}" class="likes" th:text="${page.likes()}"></p>
+        </section>
+
+        <div class="details">
+            <section class="card pieces" aria-labelledby="pieces-heading">
+                <h2 id="pieces-heading">The pieces</h2>
+                <ul>
+                    <li th:each="piece : ${page.pieces()}">
+                        <div class="piece-text">
+                            <span class="slot" th:text="${piece.slot()}"></span>
+                            <span class="name" th:text="${piece.name()}"></span>
+                        </div>
+                        <span class="price" th:text="${piece.price()}"></span>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="actions" aria-label="Get the app">
+                <a th:if="${page.openInAppUrl() != null}" class="button button-primary"
+                   th:href="${page.openInAppUrl()}">Open in Sewlect</a>
+                <th:block th:replace="~{share/fragments :: store}"></th:block>
+            </section>
+        </div>
+    </main>
+    <footer th:replace="~{share/fragments :: footer}"></footer>
+</div>
+</body>
+</html>

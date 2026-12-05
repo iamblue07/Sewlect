@@ -6,7 +6,7 @@ The interactive reference is at `/swagger-ui.html` when the app is running, and 
 
 - **Base path:** `/api/v1`
 - **Format:** JSON in and out (`Content-Type: application/json`). Other content types get `415`.
-- **Authentication:** send `Authorization: Bearer <accessToken>`. Only register, login, refresh and `/public/**` work without a token. Endpoints under `/admin/**` need the `ADMIN` role.
+- **Authentication:** send `Authorization: Bearer <accessToken>`. Only register, login, refresh, `/public/**` and the [share pages](#share-pages) work without a token. Endpoints under `/admin/**` need the `ADMIN` role.
 - **Tokens:** access tokens last 15 minutes; refresh tokens last 7 days and can be used once. Each refresh returns a new pair.
 - **Ids** are UUIDs. **Money** is a number in EUR. **Scores** are numbers between 0 and 1.
 - **Product images** are the catalog's own external URLs, always returned over `https://`.
@@ -526,6 +526,33 @@ Response `200`: your finished try-ons, newest first.
 ```
 
 Each `resultImageUrl` is a fresh download link valid for 15 minutes. `size` is capped at 100.
+
+## Share pages
+
+Outside `/api/v1`, not part of the OpenAPI spec, public and `GET` only.
+
+### `GET /o/{outfitId}`
+The landing page behind a shared link: server-rendered HTML without JavaScript, showing the outfit's pieces and prices, the total and the like count, with Open Graph tags for link previews. Android browsers also get an "Open in Sewlect" button, so the response varies by `User-Agent`. It is cached for 5 minutes.
+
+An unknown or malformed id is `404`, too many requests `429` and an unexpected failure `500`, each as an HTML page. Its fonts, stylesheet and icon are served under `/share/`.
+
+### `GET /.well-known/assetlinks.json`
+Android App Links verification. Response `200`:
+
+```json
+[ { "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": { "namespace": "android_app", "package_name": "com.sewlect.app", "sha256_cert_fingerprints": ["..."] } } ]
+```
+
+`404` while no fingerprint is configured.
+
+### Settings
+| Variable | Meaning | Default |
+|---|---|---|
+| `SHARE_BASE_URL` | Public origin used in the page's canonical and preview links; set it behind a proxy | the request's origin |
+| `SHARE_STORE_URL` | Where "Get the app" leads; the button is hidden when empty | empty |
+| `SHARE_ANDROID_PACKAGE_NAME` | Android application id | `com.sewlect.app` |
+| `SHARE_ANDROID_SHA256_FINGERPRINTS` | Comma-separated signing certificate fingerprints | empty |
 
 ## Admin
 

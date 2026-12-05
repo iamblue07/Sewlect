@@ -7,9 +7,11 @@ import com.sewlect.common.security.filter.PublicApiRateLimitFilter;
 import com.sewlect.common.security.properties.AuthRateLimitProperties;
 import com.sewlect.common.security.properties.CorsProperties;
 import com.sewlect.common.security.properties.PublicApiRateLimitProperties;
+import com.sewlect.common.security.support.PageRateLimitRejectionWriter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -59,6 +61,12 @@ public class SecurityConfig {
 
     };
 
+    private static final String[] PUBLIC_PAGES = {
+            "/o/**",
+            "/share/**",
+            "/.well-known/assetlinks.json"
+    };
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
@@ -104,11 +112,13 @@ public class SecurityConfig {
                                                    AuthRateLimitProperties authRateLimitProperties,
                                                    PublicApiRateLimitProperties publicApiRateLimitProperties,
                                                    RateLimitRejectionWriter rateLimitRejectionWriter,
+                                                   PageRateLimitRejectionWriter pageRateLimitRejectionWriter,
                                                    JsonMapper jsonMapper) throws Exception {
         AuthRateLimitFilter authRateLimitFilter = new AuthRateLimitFilter(
                 rateLimiter, rateLimitSubjectHasher, authRateLimitProperties, rateLimitRejectionWriter, jsonMapper);
         PublicApiRateLimitFilter publicApiRateLimitFilter = new PublicApiRateLimitFilter(
-                rateLimiter, rateLimitSubjectHasher, publicApiRateLimitProperties, rateLimitRejectionWriter);
+                rateLimiter, rateLimitSubjectHasher, publicApiRateLimitProperties, rateLimitRejectionWriter,
+                pageRateLimitRejectionWriter);
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -125,6 +135,7 @@ public class SecurityConfig {
                 .addFilterBefore(publicApiRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

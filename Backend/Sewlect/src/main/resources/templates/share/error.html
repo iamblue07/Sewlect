@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <th:block th:replace="~{share/fragments :: assets}"></th:block>
+    <title th:text="${error.heading} + ' · Sewlect'">Sewlect</title>
+</head>
+<body>
+<div class="page page-error">
+    <header th:replace="~{share/fragments :: brand}"></header>
+    <main class="layout layout-error">
+        <section class="card message">
+            <h1 th:text="${error.heading}"></h1>
+            <p class="muted" th:text="${error.message}"></p>
+        </section>
+        <section th:if="${error.offersApp}" class="actions" aria-label="Get the app">
+            <th:block th:replace="~{share/fragments :: store}"></th:block>
+        </section>
+    </main>
+    <footer th:replace="~{share/fragments :: footer}"></footer>
+</div>
+</body>
+</html>
