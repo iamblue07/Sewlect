@@ -9,6 +9,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -36,5 +37,12 @@ class AssetLinksControllerTest {
                           "target": {"namespace": "android_app", "package_name": "com.sewlect.app",
                                      "sha256_cert_fingerprints": ["AA:BB:CC", "DD:EE:FF"]}}]
                         """, org.springframework.test.json.JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void head_withoutAuthentication_returns200() throws Exception {
+        mockMvc.perform(head("/.well-known/assetlinks.json"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"));
     }
 }

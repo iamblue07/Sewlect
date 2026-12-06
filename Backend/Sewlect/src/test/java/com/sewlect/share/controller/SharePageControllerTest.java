@@ -30,6 +30,8 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -229,6 +231,34 @@ class SharePageControllerTest {
     void otherPathsStillRequireAuthentication() throws Exception {
         mockMvc.perform(get("/api/v1/outfits/{id}", UUID.randomUUID())).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/anything-else")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void head_existingOutfit_returns200WithTheGetContentType() throws Exception {
+        UUID id = UUID.randomUUID();
+        stub(id, 0L, item("Tee", "10", GarmentRole.TOP, null));
+        String getContentType = mockMvc.perform(get("/o/{id}", id).with(fromIp("198.51.100.20")))
+                .andReturn().getResponse().getContentType();
+
+        mockMvc.perform(head("/o/{id}", id).with(fromIp("198.51.100.20")))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, getContentType));
+    }
+
+    @Test
+    void head_unknownOutfit_returns404() throws Exception {
+        UUID unknown = UUID.randomUUID();
+        when(publicOutfitQueryService.getPublicView(unknown))
+                .thenThrow(new ResourceNotFoundException("Outfit not found: " + unknown));
+
+        mockMvc.perform(head("/o/{id}", unknown).with(fromIp("198.51.100.21")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void post_toSharePage_stillRequiresAuthentication() throws Exception {
+        mockMvc.perform(post("/o/{id}", UUID.randomUUID()).with(fromIp("198.51.100.22")))
+                .andExpect(status().isUnauthorized());
     }
 
     private void stub(UUID id, long likes, PublicOutfitItemResponse... items) {

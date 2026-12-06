@@ -1,0 +1,5 @@
+{
+  "SEWLECT_ENVIRONMENT": "prod",
+  "SEWLECT_API_ORIGIN": "https://sewlect.duckdns.org",
+  "SEWLECT_SHARE_BASE_URL": "https://sewlect.duckdns.org"
+}

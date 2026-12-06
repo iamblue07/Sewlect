@@ -9,6 +9,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AssetLinksController.class)
@@ -28,5 +29,10 @@ class AssetLinksUnconfiguredTest {
     @Test
     void assetLinks_withoutFingerprints_returns404() throws Exception {
         mockMvc.perform(get("/.well-known/assetlinks.json")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void head_withoutFingerprints_returns404() throws Exception {
+        mockMvc.perform(head("/.well-known/assetlinks.json")).andExpect(status().isNotFound());
     }
 }

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/core/config/app_environment.dart';
 import 'package:sewlect/core/config/app_environment_exception.dart';
@@ -111,6 +114,25 @@ void main() {
         );
       });
     }
+  });
+
+  group('env/prod.json', () {
+    test('is a valid https environment sharing on the API host', () {
+      final values = (jsonDecode(
+        File('env/prod.json').readAsStringSync(),
+      ) as Map<String, dynamic>).cast<String, String>();
+
+      final environment = AppEnvironment.fromValues(
+        name: values[AppEnvironment.nameKey]!,
+        apiOrigin: values[AppEnvironment.apiOriginKey]!,
+        shareBaseUrl: values[AppEnvironment.shareBaseUrlKey]!,
+      );
+
+      expect(environment.name, 'prod');
+      expect(environment.apiOrigin.scheme, 'https');
+      expect(environment.shareBaseUrl.scheme, 'https');
+      expect(environment.shareBaseUrl.host, environment.apiOrigin.host);
+    });
   });
 
   group('AppEnvironment.fromDartDefines', () {
