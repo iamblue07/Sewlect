@@ -115,7 +115,7 @@ flutter run --dart-define-from-file=env/dev.json
 
 ## Deployment
 
-Production runs on one Oracle Cloud Always Free ARM VM: Caddy for HTTPS, the app image from GHCR and Redis, under Docker Compose, with Postgres on Aiven. The files are in `Backend/Sewlect/deploy`, and the setup, deploys, rollbacks and troubleshooting are in the [deployment runbook](docs/deployment.md).
+Production runs on one Oracle Cloud Always Free ARM VM: Caddy for HTTPS, the app image from GHCR, Postgres with pgvector and Redis, under Docker Compose. A nightly database dump goes to a private R2 bucket. The files are in `Backend/Sewlect/deploy`, and the setup, deploys, rollbacks and troubleshooting are in the [deployment runbook](docs/deployment.md).
 
 ## Documentation
 

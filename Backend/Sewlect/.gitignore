@@ -39,4 +39,7 @@ Claude outputs/
 deploy/.env.prod
 deploy/aiven-ca.pem
 deploy/.deployed-tag
+deploy/seed/
+deploy/backups/
+deploy/backup.log
 !deploy/.env.prod.example

@@ -2,11 +2,12 @@
 
 This runbook covers how production is set up, deployed, checked and rolled back.
 
-- **Production** is one Oracle Cloud Always Free VM, which runs three containers under Docker Compose:
+- **Production** is one Oracle Cloud Always Free VM, which runs four containers under Docker Compose:
   - `caddy`: HTTPS on ports 80 and 443;
   - `app`: the Sewlect image from GHCR, pinned to a commit;
+  - `postgres`: pgvector on Postgres 18, reachable only inside the stack;
   - `redis`.
-- **Postgres** is the Aiven service.
+- **Two one-off services** run only when asked: `seed` loads the catalog once (section 7), and `backup` uploads the nightly database dump to R2 (section 8).
 - **The files** are in [`Backend/Sewlect/deploy`](../Backend/Sewlect/deploy):
 
 | File | What it is |
@@ -14,7 +15,16 @@ This runbook covers how production is set up, deployed, checked and rolled back.
 | `compose.prod.yaml` | The production stack |
 | `Caddyfile` | HTTPS, compression and the proxy to `app:8080` |
 | `deploy.sh` | Deploys one commit, and rolls back if it fails |
+| `backup.sh` | Dumps the database, checks the dump and uploads it to the backup bucket |
 | `.env.prod.example` | Every value `.env.prod` needs |
+
+### Moving off Aiven
+
+Production used Aiven's free Postgres until the first live deploy. Building V16's HNSW index filled Aiven's free-plan disk and the service went read-only. The catalog needs roughly 1.5–2 GB once restored with its index, which no free managed Postgres offers. So:
+
+- Postgres now runs on the VM, which is resized to 2 OCPU and 12 GB.
+- Production starts fresh: the catalog is loaded from the `catalog-seed-v1` dump and users start empty.
+- Aiven is no longer used. Nothing in the stack refers to it, and `aiven-ca.pem` can be deleted from the VM.
 
 The production host is `sewlect.duckdns.org`. The commands below use `deploy` as the VM user and `~/sewlect` as the deploy folder; the workflow expects both.
 
@@ -27,10 +37,11 @@ The production host is `sewlect.duckdns.org`. The commands below use `deploy` as
 | Setting | Value |
 |---|---|
 | Image | Canonical Ubuntu 24.04 (the `aarch64` build) |
-| Shape | `VM.Standard.A1.Flex`, 2 OCPU, 6 GB memory |
+| Shape | `VM.Standard.A1.Flex`, 2 OCPU, 12 GB memory |
 | Networking | A public subnet with a public IPv4 address |
 | SSH key | Your own key, for the default `ubuntu` user |
 
+   An existing 6 GB instance is resized from *Instance details → Edit → Edit shape*; the instance restarts, and the stack comes back on its own.
 2. Point DuckDNS at the VM: on duckdns.org, set `sewlect` to the instance's public IP. The IP stays the same while the instance exists, including across stops and reboots.
 
 ### Open the ports
@@ -93,7 +104,7 @@ GitHub Actions signs in as `deploy`. Membership of the `docker` group is equival
    ```
 3. From your machine, check the login: `ssh -i sewlect-deploy deploy@sewlect.duckdns.org docker ps` should list no containers, with no error.
 
-## 4. The deploy folder, `.env.prod` and `aiven-ca.pem`
+## 4. The deploy folder and `.env.prod`
 
 The commands in this section run as `deploy`: use `sudo -iu deploy`.
 
@@ -101,28 +112,25 @@ The commands in this section run as `deploy`: use `sudo -iu deploy`.
    ```bash
    mkdir -p ~/sewlect && cd ~/sewlect
    ```
-2. **`.env.prod`.** It holds exactly the keys in `.env.prod.example`. If you created it before this runbook, compare the two key lists; nothing else is needed.
-   - **Copied values:**
-     - `DB_*` from the Aiven service's overview;
-     - `R2_*`, `DEEPINFRA_API_KEY` and `FASHN_API_KEY` from the existing accounts.
+2. **`.env.prod`.** It holds exactly the keys in `.env.prod.example`. If you created it for Aiven, compare the two key lists: remove `DB_HOST` and `DB_PORT`, and add the `BACKUP_R2_*` keys.
+   - **Database:** `DB_NAME=sewlect` and `DB_USER=sewlect`. The Postgres container creates both on its first start.
+   - **Copied values:** `R2_*`, `DEEPINFRA_API_KEY` and `FASHN_API_KEY` from the existing accounts.
    - **New production secrets.** Generate these on the VM:
      ```bash
      openssl rand -base64 48   # JWT_SECRET
      openssl rand -base64 48   # RATE_LIMIT_HASH_SECRET
      openssl rand -hex 32      # REDIS_PASSWORD
+     openssl rand -hex 32      # DB_PASSWORD
      ```
+     Set `DB_PASSWORD` before the first start. Postgres stores it in the `postgres-data` volume when it creates the database, so changing it in `.env.prod` later doesn't change it in Postgres.
+   - **Backups:** the `BACKUP_R2_*` keys, from section 8. Deploys work while they are empty; only `backup.sh` needs them.
    - **Permissions:**
      ```bash
      chmod 600 .env.prod
      ```
-3. **`aiven-ca.pem`.** Download the CA certificate from the Aiven service's overview and save it as `~/sewlect/aiven-ca.pem`. It is public, not a secret. Give it mode `644`: the app runs as an unprivileged user inside the container and must be able to read it:
-   ```bash
-   chmod 644 aiven-ca.pem
-   ```
-4. **Aiven's IP allow-list.** In Aiven, under *Allowed IP addresses*, add the VM's public IP as `<ip>/32`, unless the service already allows every address.
-5. **GHCR.** The image package `ghcr.io/iamblue07/sewlect` must be public, so the VM can pull it without signing in: on GitHub, open *Packages → sewlect → Package settings → Change visibility → Public*.
+3. **GHCR.** The image package `ghcr.io/iamblue07/sewlect` must be public, so the VM can pull it without signing in: on GitHub, open *Packages → sewlect → Package settings → Change visibility → Public*.
 
-The deploy workflow copies `compose.prod.yaml`, `Caddyfile` and `deploy.sh` into this folder on every deploy. Only `.env.prod`, `aiven-ca.pem` and `.deployed-tag` live there permanently, and none of them is in git.
+The deploy workflow copies `compose.prod.yaml`, `Caddyfile`, `deploy.sh` and `backup.sh` into this folder on every deploy. Only `.env.prod`, `.deployed-tag`, `seed/`, `backups/` and `backup.log` live there permanently, and none of them is in git. The database itself lives in the `postgres-data` Docker volume.
 
 ## 5. GitHub
 
@@ -172,7 +180,87 @@ cd ~/sewlect && ./deploy.sh <sha>
 
 **Rolling back past a migration.** Flyway ignores migrations it doesn't know, so an older image starts against a newer schema. That only works if the newer migrations were additive. If a migration renamed or dropped a column that the older code uses, the older app fails its healthcheck, and `deploy.sh` restores the newer version.
 
-## 7. Checks after a deploy
+Rollbacks never touch the database. To go back to earlier data, restore a backup (section 8).
+
+## 7. First load of the catalog
+
+The first deploy starts with an empty database: Flyway creates the schema, and users start empty. The catalog comes from the `catalog-seed-v1` dump. Load it once, after the first deploy is healthy, as `deploy`:
+
+1. Download the release asset `catalog.dump` from the `catalog-seed-v1` release on GitHub into `~/sewlect/seed/`:
+   ```bash
+   mkdir -p ~/sewlect/seed
+   curl -fL -o ~/sewlect/seed/catalog.dump \
+     https://github.com/iamblue07/Sewlect/releases/download/catalog-seed-v1/catalog.dump
+   ```
+2. Run the seed:
+   ```bash
+   cd ~/sewlect
+   SEWLECT_IMAGE_TAG="$(cat .deployed-tag)" docker compose -f compose.prod.yaml --env-file .env.prod --profile seed run --rm seed
+   ```
+
+What it does:
+- It skips if there's no `seed/catalog.dump`.
+- If `products` already has rows, it skips the restore and only makes sure the HNSW index exists.
+- Otherwise it drops the HNSW index, restores `style_tags`, `products`, `product_variants` and `product_style_tags`, rebuilds the index with V16's definition, and runs `ANALYZE`. Building the index once after the load is much faster than updating it for every inserted row.
+
+The restore and the index build run in **one transaction**. If anything fails, nothing is kept, the index from V16 is still there, and running the seed again starts over. It is always safe to run again.
+
+Expect a long run: the index build over 44k vectors takes most of it. Keep the SSH session open until it prints `Catalog seed complete`, or run it inside `tmux`. Afterwards the dump can be deleted to save disk.
+
+## 8. Backups
+
+`backup.sh` dumps the database with `pg_dump -Fc`, checks the dump with `pg_restore --list`, and uploads it to a private R2 bucket. It then deletes backups older than 7 days from the bucket. A dump that is empty, unreadable or has no `products` data is never uploaded. The local copy is always deleted.
+
+The `backup` service runs `rclone` with only the backup token. It never sees the app's secrets.
+
+### Set up the bucket
+
+1. In Cloudflare, under *R2 → Create bucket*, create a bucket such as `sewlect-backups`. It must be **private** (no public access, no custom domain), and it must not be the image bucket `R2_BUCKET`.
+2. Under *R2 → Manage API tokens → Create API token*, create a token with *Object Read & Write*, applied **only to the backup bucket**.
+3. In `.env.prod`, set `BACKUP_R2_BUCKET`, `BACKUP_R2_ACCESS_KEY_ID` and `BACKUP_R2_SECRET_ACCESS_KEY`. The endpoint is the existing `R2_S3_API`.
+
+### Run it every night
+
+As `deploy`, run `crontab -e` and add:
+
+```cron
+15 3 * * * $HOME/sewlect/backup.sh >> $HOME/sewlect/backup.log 2>&1
+```
+
+The VM's clock is UTC, so this runs at 03:15 UTC. Each run ends with one line such as `Uploaded sewlect-20261207T031500Z.dump (412M) to sewlect-backups`. A failure prints why and exits non-zero.
+
+### Run it by hand
+
+```bash
+~/sewlect/backup.sh
+```
+
+The bucket should then show the new `sewlect-<UTC time>.dump`.
+
+### Restore a dump
+
+Restoring replaces every table with the dump's contents. As `deploy`, with the `dc` helper from section 10:
+
+1. List the backups and download one into `~/sewlect/backups/`:
+   ```bash
+   dc --profile backup run --rm backup lsl r2:<bucket>
+   dc --profile backup run --rm --user "$(id -u):$(id -g)" backup copyto r2:<bucket>/<name>.dump /backups/<name>.dump
+   ```
+2. Stop the app, so nothing writes during the restore:
+   ```bash
+   dc stop app
+   ```
+3. Restore into the postgres container:
+   ```bash
+   dc exec -T postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backups/<name>.dump
+   ```
+4. Start the app and delete the local copy:
+   ```bash
+   dc up -d --wait
+   rm backups/<name>.dump
+   ```
+
+## 9. Checks after a deploy
 
 1. **Health:**
    ```bash
@@ -209,7 +297,7 @@ cd ~/sewlect && ./deploy.sh <sha>
    ./deploy.sh "$(cat .deployed-tag)"
    ```
 
-## 8. Troubleshooting
+## 10. Troubleshooting
 
 Every Compose command needs the image tag. On the VM, as `deploy`, define this helper first:
 
@@ -248,10 +336,27 @@ Oracle can stop Always Free instances that stay idle for 7 days. For A1 shapes, 
 - **If the instance was stopped,** start it from the console. Docker and every container start again on their own.
 - **To prevent it,** upgrade the tenancy to Pay As You Go. Always Free resources stay free, and the instance is no longer reclaimed.
 
-### Database connection
+### Postgres
 
-If the app log shows connection timeouts or refusals to the database:
-1. Check that the VM's public IP is on Aiven's allow-list.
-2. Check that the Aiven service is running.
+```bash
+dc logs --tail 200 postgres
+dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
 
-If it shows a TLS or certificate error instead, check that `aiven-ca.pem` is the service's current CA certificate and has mode `644`.
+Postgres has no published port. Admin access is `psql` inside the container, over SSH, as above.
+
+- **The app can't connect:** check that `dc ps` shows `postgres` as healthy, then look at its log.
+- **Password authentication fails** after `DB_PASSWORD` changed: Postgres keeps the password it was created with. Set it back in `.env.prod`, or change it in Postgres with `ALTER USER sewlect PASSWORD '…'` and redeploy.
+- **Out of memory:** Postgres is limited to 3 GB, and `dc ps` or `docker inspect` shows `OOMKilled` after a kill.
+
+### Disk space
+
+```bash
+df -h /
+docker system df
+```
+
+The database, old commit images and logs are the big users. To free space:
+- remove old images with `docker image prune -a`;
+- delete `seed/catalog.dump` once the catalog is loaded;
+- check that `backups/` is empty, since `backup.sh` deletes its local copy.

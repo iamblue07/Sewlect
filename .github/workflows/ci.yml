@@ -37,12 +37,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - run: shellcheck deploy.sh
+      - run: shellcheck deploy.sh backup.sh
 
       - name: Check compose.prod.yaml
         env:
           SEWLECT_IMAGE_TAG: 0000000000000000000000000000000000000000
           REDIS_PASSWORD: ci-check
+          DB_PASSWORD: ci-check
         run: |
           cp .env.prod.example .env.prod
           docker compose -f compose.prod.yaml --env-file .env.prod.example config -q

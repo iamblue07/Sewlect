@@ -58,7 +58,7 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
           scp -i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            compose.prod.yaml Caddyfile deploy.sh "$DEPLOY_USER@$DEPLOY_HOST:sewlect/"
+            compose.prod.yaml Caddyfile deploy.sh backup.sh "$DEPLOY_USER@$DEPLOY_HOST:sewlect/"
 
       - name: Deploy
         env:
@@ -66,7 +66,7 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
           ssh -i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" "chmod 755 sewlect/deploy.sh && sewlect/deploy.sh $TAG"
+            "$DEPLOY_USER@$DEPLOY_HOST" "chmod 755 sewlect/deploy.sh sewlect/backup.sh && sewlect/deploy.sh $TAG"
 
       - name: Remove the key
         if: always()
