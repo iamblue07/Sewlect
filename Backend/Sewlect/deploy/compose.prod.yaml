@@ -32,18 +32,20 @@ services:
       REDIS_PORT: "6379"
       OLLAMA_ENABLED: none
       FORWARD_HEADERS_STRATEGY: native
-      DB_SSL_MODE: verify-full
-      DB_SSL_CERT_PATH: /etc/sewlect/aiven-ca.pem
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_SSL_MODE: disable
+      DB_SSL_CERT_PATH: ""
       CATALOG_IMPORT_ENABLED: "false"
       CATALOG_ENRICHMENT_BATCH_ENABLED: "false"
       CATALOG_EMBEDDING_BATCH_ENABLED: "false"
       CATALOG_ROLE_BACKFILL_ENABLED: "false"
-    volumes:
-      - ./aiven-ca.pem:/etc/sewlect/aiven-ca.pem:ro
     ports:
       - "127.0.0.1:8080:8080"
     mem_limit: 3g
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
@@ -56,6 +58,32 @@ services:
       timeout: 5s
       retries: 30
       start_period: 60s
+
+  postgres:
+    image: pgvector/pgvector:0.8.6-pg18-trixie
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is required}
+      POSTGRES_USER: ${DB_USER:?DB_USER is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - maintenance_work_mem=1GB
+      - -c
+      - effective_cache_size=4GB
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    shm_size: 1g
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   redis:
     image: redis:8.10.2-alpine
@@ -82,7 +110,72 @@ services:
       timeout: 5s
       retries: 20
 
+  seed:
+    image: pgvector/pgvector:0.8.6-pg18-trixie
+    profiles: ["seed"]
+    logging: *logging
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${DB_NAME:?DB_NAME is required}
+      PGUSER: ${DB_USER:?DB_USER is required}
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    volumes:
+      - ./seed:/seed:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        index_sql='CREATE INDEX IF NOT EXISTS idx_products_text_embedding_hnsw ON products USING hnsw ((text_embedding::halfvec(2000)) halfvec_cosine_ops) WITH (m = 16, ef_construction = 64);'
+        if [ ! -f /seed/catalog.dump ]; then
+          echo "No seed/catalog.dump found - leaving the catalog empty"
+          exit 0
+        fi
+        count=$$(psql -v ON_ERROR_STOP=1 -tAc 'SELECT count(*) FROM products')
+        if [ "$$count" != "0" ]; then
+          echo "products already has rows - skipping the restore and making sure the HNSW index exists"
+          psql -v ON_ERROR_STOP=1 -c "SET maintenance_work_mem = '1GB'" -c "$$index_sql"
+          exit 0
+        fi
+        echo "Restoring the catalog and building the HNSW index in one transaction; this takes a while"
+        {
+          echo 'DROP INDEX IF EXISTS idx_products_text_embedding_hnsw;'
+          echo 'DELETE FROM style_tags;'
+          for table in style_tags products product_variants product_style_tags; do
+            echo "\\echo Restoring $$table"
+            if ! pg_restore --data-only --no-owner --no-privileges -t "$$table" -f - /seed/catalog.dump; then
+              echo "DO 'BEGIN RAISE EXCEPTION ''pg_restore of % failed'', ''$$table''; END';"
+              exit 1
+            fi
+          done
+          echo '\echo Building the HNSW index'
+          echo 'RESET search_path;'
+          echo "SET maintenance_work_mem = '1GB';"
+          echo "$$index_sql"
+        } | psql -q -o /dev/null -v ON_ERROR_STOP=1 --single-transaction
+        psql -v ON_ERROR_STOP=1 -c 'ANALYZE'
+        echo "Catalog seed complete"
+
+  backup:
+    image: rclone/rclone:1.76.0
+    profiles: ["backup"]
+    logging: *logging
+    environment:
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ENDPOINT: ${R2_S3_API:-}
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${BACKUP_R2_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${BACKUP_R2_SECRET_ACCESS_KEY:-}
+      RCLONE_CONFIG_R2_REGION: auto
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+    volumes:
+      - ./backups:/backups
+
 volumes:
+  postgres-data:
   redis-data:
   caddy-data:
   caddy-config:
