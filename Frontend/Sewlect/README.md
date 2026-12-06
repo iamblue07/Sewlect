@@ -2,7 +2,7 @@
 
 The mobile client for Sewlect: outfit discovery and virtual try-on on a real fashion catalog. It talks to the Spring Boot backend in `../../Backend/Sewlect`.
 
-**Status:** foundations (design system, gallery, networking and session), sign-in with launch routing, and the two-step onboarding are done; the feed is next. Android first, iOS later.
+**Status:** the Android app is feature-complete and runs against production (`https://sewlect.duckdns.org`): the feed, outfit editing, try-on, the stylist, saved outfits, profile and shared links. The iOS phase is next.
 
 ## Prerequisites
 

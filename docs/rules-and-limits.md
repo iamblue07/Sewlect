@@ -183,11 +183,12 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 
 - Limits use fixed time windows. A refused request never counts against the limit.
 - IP addresses and emails are hashed before they're used as rate-limit keys.
+- Behind a reverse proxy, set `FORWARD_HEADERS_STRATEGY=native` so the IP address is the visitor's, read from the proxy's forwarded headers, and not the proxy's own. Production does.
 - If Redis is unreachable, rate-limited requests are refused with `429` rather than allowed through. Reading the try-on quota (`GET /tryon/quota`) answers `503` instead.
 
 ## Security
 
-- Every endpoint needs a valid access token, except register, login, refresh, `/public/**`, `/actuator/health`, the API docs and, for `GET` only, the share pages (`/o/**`, `/share/**`, `/.well-known/assetlinks.json`).
+- Every endpoint needs a valid access token, except register, login, refresh, `/public/**`, `/actuator/health`, the API docs and, for `GET` and `HEAD` only, the share pages (`/o/**`, `/share/**`, `/.well-known/assetlinks.json`).
 - `/admin/**` and every other `/actuator` endpoint need the `ADMIN` role.
 - Users can only reach their own profile, photos, chats and try-ons. Outfits are shared and visible to every signed-in user.
 - **Cross-origin browser requests** are blocked unless the origin is listed in `CORS_ALLOWED_ORIGINS`; none is by default.

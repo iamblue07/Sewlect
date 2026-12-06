@@ -6,8 +6,8 @@ The repository holds both halves:
 
 | Path | What it is | State |
 |---|---|---|
-| [`Backend/Sewlect`](Backend/Sewlect) | Spring Boot API | complete apart from deployment |
-| [`Frontend/Sewlect`](Frontend/Sewlect/README.md) | Flutter mobile app (Android first, iOS later) | in progress: foundations, sign-in and onboarding done |
+| [`Backend/Sewlect`](Backend/Sewlect) | Spring Boot API | complete; live at `https://sewlect.duckdns.org` |
+| [`Frontend/Sewlect`](Frontend/Sewlect/README.md) | Flutter mobile app (Android first, iOS later) | Android feature-complete and live; iOS next |
 | [`docs`](docs) | API reference, rules and limits, database schema | |
 
 ## Features
@@ -132,5 +132,5 @@ Once the repository variable `DEPLOY_ENABLED` is `true`, the `deploy` job then r
 
 ## Status
 
-- **Backend:** complete apart from deployment, which is next, and orders and checkout, which come after the Flutter frontend.
-- **Frontend:** project skeleton, design system, networking and session, sign-in with launch routing, and onboarding are done. The feed is next.
+- **Backend:** complete and deployed at `https://sewlect.duckdns.org`. Orders and checkout come after the Flutter frontend.
+- **Frontend:** the Android app is feature-complete: the feed, outfit editing, try-on, the stylist, saved outfits, profile and shared links. The iOS phase is next.

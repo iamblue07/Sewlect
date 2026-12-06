@@ -529,7 +529,7 @@ Each `resultImageUrl` is a fresh download link valid for 15 minutes. `size` is c
 
 ## Share pages
 
-Outside `/api/v1`, not part of the OpenAPI spec, public and `GET` only.
+Outside `/api/v1`, not part of the OpenAPI spec, public, and `GET` or `HEAD` only (link-preview crawlers often send `HEAD` first).
 
 ### `GET /o/{outfitId}`
 The landing page behind a shared link: server-rendered HTML without JavaScript, showing the outfit's pieces and prices, the total and the like count, with Open Graph tags for link previews. Android browsers also get an "Open in Sewlect" button, so the response varies by `User-Agent`. It is cached for 5 minutes.

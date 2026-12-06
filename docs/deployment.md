@@ -114,7 +114,7 @@ The commands in this section run as `deploy`: use `sudo -iu deploy`.
    ```
 2. **`.env.prod`.** It holds exactly the keys in `.env.prod.example`. If you created it for Aiven, compare the two key lists: remove `DB_HOST` and `DB_PORT`, and add the `BACKUP_R2_*` keys.
    - **Database:** `DB_NAME=sewlect` and `DB_USER=sewlect`. The Postgres container creates both on its first start.
-   - **Copied values:** `R2_*`, `DEEPINFRA_API_KEY` and `FASHN_API_KEY` from the existing accounts.
+   - **Copied values:** `R2_*`, `DEEPINFRA_API_KEY` and `FASHN_API_KEY` from the existing accounts. `R2_S3_API` is the account endpoint alone, `https://<account id>.r2.cloudflarestorage.com`, with no `/<bucket>` path: the app and `backup.sh` add the bucket themselves. A trailing `/sewlect` sends backups to the image bucket, where they fail with `AccessDenied`, and puts the app's objects under a `sewlect/` prefix.
    - **New production secrets.** Generate these on the VM:
      ```bash
      openssl rand -base64 48   # JWT_SECRET
