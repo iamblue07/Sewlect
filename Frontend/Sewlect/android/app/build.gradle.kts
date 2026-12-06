@@ -1,5 +1,7 @@
+import java.io.FileInputStream
 import java.net.URI
 import java.util.Base64
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -16,6 +18,15 @@ fun dartDefine(name: String): String? =
 
 val shareHost: String =
     dartDefine("SEWLECT_SHARE_BASE_URL")?.let { URI(it).host } ?: "share.sewlect.invalid"
+
+val releaseKeyProperties: Properties? =
+    rootProject.file("key.properties").takeIf { it.isFile }?.let { file ->
+        Properties().apply { FileInputStream(file).use { load(it) } }
+    }
+
+if (releaseKeyProperties == null) {
+    logger.warn("android/key.properties not found: release builds are signed with the debug key")
+}
 
 android {
     namespace = "com.sewlect.app"
@@ -42,11 +53,20 @@ android {
         manifestPlaceholders["shareHost"] = shareHost
     }
 
+    signingConfigs {
+        if (releaseKeyProperties != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeyProperties.getProperty("storeFile"))
+                storePassword = releaseKeyProperties.getProperty("storePassword")
+                keyAlias = releaseKeyProperties.getProperty("keyAlias")
+                keyPassword = releaseKeyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeyProperties != null) "release" else "debug")
         }
     }
 }

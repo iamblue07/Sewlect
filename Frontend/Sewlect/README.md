@@ -24,6 +24,23 @@ The mobile client for Sewlect: outfit discovery and virtual try-on on a real fas
 
 `env/dev.json` points the app at `http://10.0.2.2:8080`, the emulator's route to the host machine. The app refuses to start without an environment file.
 
+### Release build
+
+```bash
+flutter build apk --release --dart-define-from-file=env/prod.json
+```
+
+`env/prod.json` points the app at `https://sewlect.duckdns.org`. The APK is signed with the upload key described in `android/key.properties`:
+
+```properties
+storeFile=upload-keystore.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+`storeFile` is relative to `android/`, or absolute. Without `key.properties` the release build is signed with the debug key, and Gradle prints a warning. `key.properties` and keystores are gitignored.
+
 ## Code generation
 
 Models, providers and routes are generated, and the generated files are committed. After changing an annotated file:

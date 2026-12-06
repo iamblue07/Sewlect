@@ -1,0 +1,88 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS is required}
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_started
+
+  app:
+    image: ghcr.io/iamblue07/sewlect:${SEWLECT_IMAGE_TAG:?SEWLECT_IMAGE_TAG is required}
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env.prod
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      OLLAMA_ENABLED: none
+      FORWARD_HEADERS_STRATEGY: native
+      DB_SSL_MODE: verify-full
+      DB_SSL_CERT_PATH: /etc/sewlect/aiven-ca.pem
+      CATALOG_IMPORT_ENABLED: "false"
+      CATALOG_ENRICHMENT_BATCH_ENABLED: "false"
+      CATALOG_EMBEDDING_BATCH_ENABLED: "false"
+      CATALOG_ROLE_BACKFILL_ENABLED: "false"
+    volumes:
+      - ./aiven-ca.pem:/etc/sewlect/aiven-ca.pem:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 3g
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  redis:
+    image: redis:8.10.2-alpine
+    restart: unless-stopped
+    logging: *logging
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    volumes:
+      - redis-data:/data
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  redis-data:
+  caddy-data:
+  caddy-config:

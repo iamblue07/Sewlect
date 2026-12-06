@@ -113,15 +113,22 @@ flutter pub get
 flutter run --dart-define-from-file=env/dev.json
 ```
 
+## Deployment
+
+Production runs on one Oracle Cloud Always Free ARM VM: Caddy for HTTPS, the app image from GHCR and Redis, under Docker Compose, with Postgres on Aiven. The files are in `Backend/Sewlect/deploy`, and the setup, deploys, rollbacks and troubleshooting are in the [deployment runbook](docs/deployment.md).
+
 ## Documentation
 
+- [Deployment runbook](docs/deployment.md): the production VM, secrets, deploys and rollbacks
 - [API reference](docs/api.md): every endpoint with request and response examples
 - [Rules and limits](docs/rules-and-limits.md): validation, business rules, rate limits and error codes
 - [Database schema](docs/database-schema.md): tables, relationships diagram, indexes and migrations
 
 ## CI
 
-Every push to `master` and every pull request runs the backend test suite on GitHub Actions. When it passes on `master`, a Docker image for `amd64` and `arm64` is published to `ghcr.io/iamblue07/sewlect`, tagged with the commit SHA and `latest`.
+Every push to `master` and every pull request runs the backend test suite on GitHub Actions. When it passes on `master`, a Docker image for `amd64` and `arm64` is published to `ghcr.io/iamblue07/sewlect`, tagged with the commit SHA and `latest`. A parallel job checks the deploy files with `shellcheck` and `docker compose config`.
+
+Once the repository variable `DEPLOY_ENABLED` is `true`, the `deploy` job then runs the *Deploy* workflow, which deploys that commit's image to the production VM over SSH. *Deploy* can also be run by hand with any earlier commit, to redeploy or roll back.
 
 ## Status
 
