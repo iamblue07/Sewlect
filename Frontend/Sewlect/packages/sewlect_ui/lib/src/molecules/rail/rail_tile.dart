@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:sewlect_ui/src/atoms/chip/sewlect_chip.dart';
 import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptic_feedback.dart';
 import 'package:sewlect_ui/src/foundations/interaction/sewlect_pressable.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
@@ -12,6 +13,7 @@ class RailTile extends StatelessWidget {
     required this.semanticLabel,
     required this.onPressed,
     this.currentLabel,
+    this.unavailableLabel,
     this.width,
     super.key,
   });
@@ -21,6 +23,9 @@ class RailTile extends StatelessWidget {
   final String semanticLabel;
   final VoidCallback? onPressed;
   final String? currentLabel;
+
+  /// Set when the product has left the catalog; shown as a chip on the photo.
+  final String? unavailableLabel;
   final double? width;
 
   @override
@@ -30,11 +35,22 @@ class RailTile extends StatelessWidget {
     final colors = theme.colors;
     final outline = RoundedRectOutline(spec.emptyRadius);
     final label = currentLabel;
+    final unavailable = unavailableLabel;
 
     final picture = Stack(
       fit: StackFit.expand,
       children: [
         photo,
+        if (unavailable != null)
+          Positioned(
+            top: theme.spacing.s4,
+            left: theme.spacing.s4,
+            right: theme.spacing.s4,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SewlectChip.display(label: unavailable),
+            ),
+          ),
         if (label != null) ...[
           Positioned.fill(
             child: IgnorePointer(
@@ -80,7 +96,7 @@ class RailTile extends StatelessWidget {
         onPressed: onPressed,
         outline: outline,
         label: semanticLabel,
-        haptic: SewlectHapticFeedback.selection,
+        haptic: SewlectHapticAction.select.feedback,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

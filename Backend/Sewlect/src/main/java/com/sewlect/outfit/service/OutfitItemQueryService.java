@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -47,6 +48,13 @@ public class OutfitItemQueryService {
         return productIdsByOutfitId;
     }
 
+    public List<UUID> findOutfitIdsHoldingProducts(Collection<UUID> productIds) {
+        if (productIds.isEmpty()) {
+            return List.of();
+        }
+        return outfitItemRepository.findOutfitIdsByProductIdIn(productIds);
+    }
+
     public List<OutfitItemView> findItemViews(UUID outfitId) {
         return outfitItemRepository.findByOutfitId(outfitId).stream()
                 .map(this::toItemView)
@@ -61,7 +69,8 @@ public class OutfitItemQueryService {
                 item.getProduct().getImageUrl(),
                 item.getProduct().getBasePrice(),
                 item.getSlot(),
-                outfitShapeValidator.isOptional(item.getSlot()));
+                outfitShapeValidator.isOptional(item.getSlot()),
+                !item.getProduct().isRetired());
     }
 
     public Map<UUID, List<OutfitItemView>> findItemViewsForOutfits(List<UUID> outfitIds) {

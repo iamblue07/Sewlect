@@ -43,6 +43,48 @@ class AccountSection extends StatelessWidget {
           ),
         ),
         GalleryItem(
+          label: 'Avatar: initial, picture, busy, edit badge, small picture',
+          child: Wrap(
+            spacing: spacing.s16,
+            runSpacing: spacing.s12,
+            children: [
+              const SewlectAvatar(
+                name: 'Jane',
+                semanticLabel: 'Initial',
+                size: SewlectAvatarSize.large,
+              ),
+              const SewlectAvatar(
+                name: 'Jane',
+                semanticLabel: 'Picture',
+                size: SewlectAvatarSize.large,
+                image: _swatch,
+              ),
+              const SewlectAvatar(
+                name: 'Jane',
+                semanticLabel: 'Busy',
+                size: SewlectAvatarSize.large,
+                image: _swatch,
+                busy: true,
+                busyLabel: 'Updating',
+              ),
+              SewlectAvatar(
+                name: 'Jane',
+                semanticLabel: 'Editable',
+                size: SewlectAvatarSize.large,
+                image: _swatch,
+                showEditBadge: true,
+                onPressed: _nothing,
+              ),
+              SewlectAvatar(
+                name: 'Jane',
+                semanticLabel: 'Small',
+                image: _swatch,
+                onPressed: _nothing,
+              ),
+            ],
+          ),
+        ),
+        GalleryItem(
           label: 'Section card with list rows',
           child: SewlectSectionCard(
             title: 'Preferences',

@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +33,14 @@ public class FeedEntryPersistenceService {
         } catch (DataIntegrityViolationException e) {
             return false;
         }
+    }
+
+    @Transactional
+    public int deleteUnseenForOutfits(Collection<UUID> outfitIds) {
+        if (outfitIds.isEmpty()) {
+            return 0;
+        }
+        return feedEntryRepository.deleteUnseenByOutfitIdIn(outfitIds);
     }
 
     @Transactional

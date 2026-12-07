@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:sewlect/app/launch/launch_page.dart';
 import 'package:sewlect/app/shell/app_shell.dart';
 import 'package:sewlect/app/shell/app_tab.dart';
 import 'package:sewlect/app/shell/selected_tab_scope.dart';
+import 'package:sewlect/features/admin/admin.dart';
 import 'package:sewlect/features/auth/auth.dart';
 import 'package:sewlect/features/feed/feed.dart';
 import 'package:sewlect/features/onboarding/onboarding.dart';
@@ -183,6 +185,89 @@ class TryonViewerRoute extends GoRouteData with $TryonViewerRoute {
   }
 }
 
+/// Leaves an admin page: back to where the admin came from, else the console
+/// home.
+void _adminBack(GoRouter router, {required String fallback}) =>
+    router.canPop() ? router.pop() : router.go(fallback);
+
+@TypedGoRoute<AdminRoute>(path: '/admin')
+class AdminRoute extends GoRouteData with $AdminRoute {
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return AdminOverviewPage(
+      onBack: () =>
+          _adminBack(router, fallback: const SettingsRoute().location),
+      onOpenJobs: () => unawaited(const AdminJobsRoute().push(context)),
+      onOpenJob: (id) => unawaited(AdminJobRoute(id).push(context)),
+      onOpenModels: () => unawaited(const AdminModelsRoute().push(context)),
+      onOpenAudit: () => unawaited(const AdminAuditRoute().push(context)),
+    );
+  }
+}
+
+@TypedGoRoute<AdminJobsRoute>(path: '/admin/jobs')
+class AdminJobsRoute extends GoRouteData with $AdminJobsRoute {
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return AdminJobsPage(
+      onBack: () => _adminBack(router, fallback: const AdminRoute().location),
+      onOpenJob: (id) => unawaited(AdminJobRoute(id).push(context)),
+    );
+  }
+}
+
+@TypedGoRoute<AdminJobRoute>(path: '/admin/jobs/:id')
+class AdminJobRoute extends GoRouteData with $AdminJobRoute {
+  const new(this.id);
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return AdminJobPage(
+      key: ValueKey(id),
+      jobId: id,
+      onBack: () =>
+          _adminBack(router, fallback: const AdminJobsRoute().location),
+    );
+  }
+}
+
+@TypedGoRoute<AdminModelsRoute>(path: '/admin/models')
+class AdminModelsRoute extends GoRouteData with $AdminModelsRoute {
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return AdminModelsPage(
+      onBack: () => _adminBack(router, fallback: const AdminRoute().location),
+      onOpenJob: (id) => unawaited(AdminJobRoute(id).push(context)),
+    );
+  }
+}
+
+@TypedGoRoute<AdminAuditRoute>(path: '/admin/audit')
+class AdminAuditRoute extends GoRouteData with $AdminAuditRoute {
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return AdminAuditPage(
+      onBack: () => _adminBack(router, fallback: const AdminRoute().location),
+      onOpenJob: (id) => unawaited(AdminJobRoute(id).push(context)),
+    );
+  }
+}
+
 class _BackToFeed extends StatelessWidget {
   const new({required this.builder});
 
@@ -237,6 +322,7 @@ Page<void> _crossFade(BuildContext context, GoRouterState state, Widget child) {
     TypedStatefulShellBranch<ProfileBranch>(
       routes: [
         TypedGoRoute<ProfileRoute>(path: '/profile'),
+        TypedGoRoute<AvatarCropRoute>(path: '/profile/avatar'),
         TypedGoRoute<TryonHistoryRoute>(path: '/profile/try-ons'),
         TypedGoRoute<ProfileEditRoute>(path: '/profile/edit/:section'),
         TypedGoRoute<SettingsRoute>(path: '/profile/settings'),
@@ -281,6 +367,9 @@ class FeedRoute extends GoRouteData with $FeedRoute {
   Widget build(BuildContext context, GoRouterState state) => FeedPage(
     onOpenOutfit: (outfit) =>
         unawaited(OutfitRoute(outfit.outfitId, $extra: outfit).push(context)),
+    accountAction: AccountAvatarButton(
+      onPressed: () => const ProfileRoute().go(context),
+    ),
   );
 }
 
@@ -391,9 +480,32 @@ class ProfileRoute extends GoRouteData with $ProfileRoute {
         onOpenStylistChats: () => const StylistHistoryRoute().go(context),
         onOpenSettings: () => unawaited(const SettingsRoute().push(context)),
         onEdit: (section) => unawaited(ProfileEditRoute(section).push(context)),
+        onCropAvatar: (photo) =>
+            unawaited(AvatarCropRoute($extra: photo).push(context)),
       );
     },
   );
+}
+
+class AvatarCropRoute extends GoRouteData with $AvatarCropRoute {
+  const new({this.$extra});
+
+  final Uint8List? $extra;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      $extra == null ? const ProfileRoute().location : null;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final router = GoRouter.of(context);
+    return AvatarCropPage(
+      photo: $extra!,
+      onClose: () => router.canPop()
+          ? router.pop()
+          : router.go(const ProfileRoute().location),
+    );
+  }
 }
 
 class TryonHistoryRoute extends GoRouteData with $TryonHistoryRoute {
@@ -445,6 +557,10 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
             : router.go(const ProfileRoute().location),
         onChangePassword: () =>
             unawaited(const ChangePasswordRoute().push(context)),
+        onOpenAdmin:
+            ref.watch(currentAccountProvider).value?.role == AccountRole.admin
+            ? () => unawaited(const AdminRoute().push(context))
+            : null,
       ),
     );
   }

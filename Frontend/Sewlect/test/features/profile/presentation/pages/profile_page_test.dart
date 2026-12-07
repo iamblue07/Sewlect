@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import 'package:sewlect_ui/sewlect_ui.dart';
 
 import '../../../../helpers/app_test_harness.dart';
 import '../../../../helpers/fake_account_repository.dart';
+import '../../../../helpers/fake_avatar.dart';
 import '../../../../helpers/fake_photo_picker.dart';
 import '../../../../helpers/fake_profile_repository.dart';
 import '../../../../helpers/fake_tryon.dart';
@@ -42,7 +45,12 @@ void main() {
   late ProviderContainer container;
   late FakeBodyPhotoRepository photos;
   late FakePhotoPicker picker;
+  late FakeAvatarRepository avatars;
   late List<Object> events;
+  final withPicture = Avatar(
+    url: Uri.parse('https://r2.test/avatar'),
+    updatedAt: DateTime.utc(2026, 12, 6, 10),
+  );
 
   Future<void> pumpPage(
     WidgetTester tester, {
@@ -50,6 +58,7 @@ void main() {
     List<BodyPhoto>? stored,
     List<TryonSummary>? tryons,
     AppFailure? photoFailure,
+    Avatar? avatar,
     Size size = phoneSize,
   }) async {
     tester.view
@@ -61,6 +70,7 @@ void main() {
       ..stored = stored ?? bothPhotos
       ..listFailure = photoFailure;
     picker = FakePhotoPicker();
+    avatars = FakeAvatarRepository();
     final history =
         tryons ??
         [
@@ -72,7 +82,8 @@ void main() {
         ];
     container = await testContainer(
       profile: FakeProfileRepository(profile: profile ?? complete),
-      accounts: FakeAccountRepository(),
+      accounts: FakeAccountRepository(() async => testAccount(avatar: avatar)),
+      avatars: avatars,
       photos: photos,
       picker: picker,
       tryon: FakeTryonRepository()
@@ -99,6 +110,7 @@ void main() {
             onOpenStylistChats: () => events.add('chats'),
             onOpenSettings: () => events.add('settings'),
             onEdit: events.add,
+            onCropAvatar: events.add,
           ),
         ),
         disableAnimations: true,
@@ -243,6 +255,104 @@ void main() {
     expect(find.text(testL10n.profileFrontWarning), findsNothing);
     expect(find.text(testL10n.onboardingTakePhoto), findsOneWidget);
     expect(find.byType(ModelRail), findsNothing);
+  });
+
+  group('profile picture', () {
+    final avatarLabel = testL10n.avatarEditLabel;
+
+    testWidgets('shows the picture with an edit badge', (tester) async {
+      await pumpPage(tester, avatar: withPicture, size: tall);
+
+      final avatar = tester.widget<SewlectAvatar>(find.byType(SewlectAvatar));
+      expect(avatar.image, isNotNull);
+      expect(avatar.showEditBadge, isTrue);
+    });
+
+    testWidgets('without a picture the initial stays', (tester) async {
+      await pumpPage(tester, size: tall);
+
+      final avatar = tester.widget<SewlectAvatar>(find.byType(SewlectAvatar));
+      expect(avatar.image, isNull);
+      expect(avatar.name, 'Jane');
+    });
+
+    testWidgets('the sheet offers no removal without a picture', (
+      tester,
+    ) async {
+      await pumpPage(tester, size: tall);
+
+      await tap(tester, find.bySemanticsLabel(avatarLabel));
+
+      expect(find.text(testL10n.avatarTakePhoto), findsOneWidget);
+      expect(find.text(testL10n.avatarChoosePhoto), findsOneWidget);
+      expect(find.text(testL10n.avatarRemove), findsNothing);
+    });
+
+    testWidgets('a chosen photo goes to the crop page', (tester) async {
+      await pumpPage(tester, size: tall);
+
+      await tap(tester, find.bySemanticsLabel(avatarLabel));
+      await tap(tester, find.text(testL10n.avatarChoosePhoto));
+
+      expect(picker.picks, [PhotoSource.gallery]);
+      expect(events.single, isA<Uint8List>());
+    });
+
+    testWidgets('a taken photo uses the camera', (tester) async {
+      await pumpPage(tester, size: tall);
+
+      await tap(tester, find.bySemanticsLabel(avatarLabel));
+      await tap(tester, find.text(testL10n.avatarTakePhoto));
+
+      expect(picker.picks, [PhotoSource.camera]);
+    });
+
+    testWidgets('backing out of the picker changes nothing', (tester) async {
+      await pumpPage(tester, size: tall);
+      picker.answer = (_) async => null;
+
+      await tap(tester, find.bySemanticsLabel(avatarLabel));
+      await tap(tester, find.text(testL10n.avatarChoosePhoto));
+
+      expect(events, isEmpty);
+    });
+
+    testWidgets('removing asks first, then deletes', (tester) async {
+      await pumpPage(tester, avatar: withPicture, size: tall);
+
+      await tap(tester, find.bySemanticsLabel(avatarLabel));
+      await tap(tester, find.text(testL10n.avatarRemove));
+
+      expect(find.text(testL10n.avatarRemoveTitle), findsOneWidget);
+      expect(avatars.removals, 0);
+
+      await tap(tester, find.text(testL10n.avatarRemoveConfirm));
+
+      expect(avatars.removals, 1);
+    });
+
+    testWidgets('cancelling the removal keeps the picture', (tester) async {
+      await pumpPage(tester, avatar: withPicture, size: tall);
+
+      await tap(tester, find.bySemanticsLabel(avatarLabel));
+      await tap(tester, find.text(testL10n.avatarRemove));
+      await tap(tester, find.text(testL10n.profileCancel));
+
+      expect(avatars.removals, 0);
+    });
+
+    testWidgets('golden: with picture', tags: goldenTag, (tester) async {
+      await pumpPage(tester, avatar: withPicture, size: tall);
+
+      await expectScreenGolden('profile_avatar_picture');
+    });
+
+    testWidgets('golden: picture options', tags: goldenTag, (tester) async {
+      await pumpPage(tester, avatar: withPicture);
+      await tap(tester, find.bySemanticsLabel(avatarLabel));
+
+      await expectScreenGolden('profile_avatar_sheet');
+    });
   });
 
   testWidgets('golden: complete', tags: goldenTag, (tester) async {

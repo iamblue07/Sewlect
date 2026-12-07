@@ -94,6 +94,18 @@ class OutfitEditServiceTest {
     }
 
     @Test
+    void swap_retiredCandidate_throwsBadRequest() {
+        Product retired = product(GarmentRole.ACCESSORY, "Men", "20");
+        retired.setRetiredAt(java.time.LocalDateTime.of(2026, 12, 1, 9, 0));
+        stubFound(retired);
+
+        assertThatThrownBy(() -> service.swap(scarfTarget(), retired.getId(), userId))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("no longer available");
+        verifyNoInteractions(outfitVariantService);
+    }
+
+    @Test
     void swap_candidateOfADifferentRole_throwsBadRequest() {
         Product sneakers = product(GarmentRole.FOOTWEAR, "Men", "20");
         stubFound(sneakers);

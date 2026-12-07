@@ -13,6 +13,7 @@ public record OutfitItemView(
         @Nullable String imageUrl,
         BigDecimal basePrice,
         GarmentRole slot,
-        boolean removable
+        boolean removable,
+        boolean available
 ) {
 }

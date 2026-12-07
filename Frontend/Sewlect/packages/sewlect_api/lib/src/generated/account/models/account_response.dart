@@ -2,6 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import '../../profile_picture/models/avatar_response.dart';
 import 'account_response_role.dart';
 import 'onboarding_state.dart';
 
@@ -20,6 +21,7 @@ class AccountResponse {
     this.displayName,
     required this.createdAt,
     required this.onboarding,
+    this.avatar,
     this.additionalProperties = const {},
   });
 
@@ -54,6 +56,9 @@ class AccountResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final OnboardingState onboarding;
 
+  @JsonKey(includeIfNull: false)
+  final AvatarResponse? avatar;
+
   static const _knownKeys = <String>{
     "id",
     "email",
@@ -61,6 +66,7 @@ class AccountResponse {
     "displayName",
     "createdAt",
     "onboarding",
+    "avatar",
   };
 
   @JsonKey(

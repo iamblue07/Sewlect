@@ -53,6 +53,6 @@ public class FeedResponseAssembler {
     private FeedOutfitItemResponse toItemResponse(OutfitItemView view) {
         return new FeedOutfitItemResponse(
                 view.itemId(), view.productId(), view.productDisplayName(), view.imageUrl(), view.basePrice(), view.slot(),
-                view.removable());
+                view.removable(), view.available());
     }
 }

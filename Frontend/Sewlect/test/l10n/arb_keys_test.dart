@@ -22,7 +22,8 @@ void main() {
 
     final unused = [
       for (final key in keys)
-        if (!RegExp('\\.$key\\b').hasMatch(source)) key,
+        // `l10n.key`, or the bare `key` inside an extension on the class.
+        if (!RegExp('\\b$key\\b').hasMatch(source)) key,
     ];
 
     expect(unused, isEmpty, reason: 'unused ARB keys');

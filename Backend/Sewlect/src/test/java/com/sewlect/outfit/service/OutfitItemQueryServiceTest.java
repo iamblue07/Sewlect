@@ -127,6 +127,16 @@ class OutfitItemQueryServiceTest {
         assertThat(result).isEqualTo(reference);
     }
 
+    @Test
+    void toItemView_marksRetiredProductsAsUnavailable() {
+        Product live = productWithId();
+        Product retired = productWithId();
+        retired.setRetiredAt(java.time.LocalDateTime.of(2026, 12, 1, 9, 0));
+
+        assertThat(service.toItemView(itemWithSlot(live, GarmentRole.TOP)).available()).isTrue();
+        assertThat(service.toItemView(itemWithSlot(retired, GarmentRole.BOTTOM)).available()).isFalse();
+    }
+
     private Product productWithId() {
         return Product.builder().id(UUID.randomUUID()).build();
     }

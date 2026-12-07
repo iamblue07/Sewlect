@@ -136,6 +136,18 @@ abstract class AppLocalizations {
   /// **'Building your feed'**
   String get feedBuildingTitle;
 
+  /// Screen reader label of the feed list, which carries the rebuild action.
+  ///
+  /// In en, this message translates to:
+  /// **'Your feed'**
+  String get feedListLabel;
+
+  /// Screen reader action that does what pull to refresh does.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebuild your feed'**
+  String get feedRebuildAction;
+
   /// Line under the building-your-feed title.
   ///
   /// In en, this message translates to:
@@ -145,7 +157,7 @@ abstract class AppLocalizations {
   /// Empty state when the feed has no outfits.
   ///
   /// In en, this message translates to:
-  /// **'No outfits yet'**
+  /// **'Nothing on the rack just yet. Give it another go.'**
   String get feedEmpty;
 
   /// Accessibility label of the like toggle when the outfit is not liked.
@@ -1177,7 +1189,7 @@ abstract class AppLocalizations {
   /// Generic message for an upstream failure.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong on our side. Try again.'**
+  /// **'A thread snagged on our side. Try again.'**
   String get failureUpstream;
 
   /// Generic message for a temporarily unavailable service.
@@ -1201,7 +1213,7 @@ abstract class AppLocalizations {
   /// Generic message for an unexpected failure.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong. Try again.'**
+  /// **'Something came loose. Try again.'**
   String get failureUnexpected;
 
   /// Toast shown once when the session expires.
@@ -2032,11 +2044,101 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get profileSettings;
 
-  /// Spoken label of the initial in a circle on Profile.
+  /// Spoken label of the Profile avatar when it opens the picture options.
   ///
   /// In en, this message translates to:
-  /// **'Avatar'**
-  String get profileAvatarLabel;
+  /// **'Change profile picture'**
+  String get avatarEditLabel;
+
+  /// Title of the sheet with the profile picture options.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture'**
+  String get avatarSheetTitle;
+
+  /// Sheet row that opens the camera for a profile picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get avatarTakePhoto;
+
+  /// Sheet row that opens the gallery for a profile picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get avatarChoosePhoto;
+
+  /// Sheet row that removes the profile picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get avatarRemove;
+
+  /// Question shown before the profile picture is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove your profile picture?'**
+  String get avatarRemoveTitle;
+
+  /// Button that confirms removing the profile picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get avatarRemoveConfirm;
+
+  /// Spoken while the profile picture is uploading or being removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating profile picture'**
+  String get avatarUpdating;
+
+  /// Toast after a new profile picture was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture updated'**
+  String get avatarUpdated;
+
+  /// Toast after the profile picture was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture removed'**
+  String get avatarRemoved;
+
+  /// Title of the page where the profile picture is cropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust your photo'**
+  String get avatarCropTitle;
+
+  /// Instruction under the profile picture crop window.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag and pinch to place your face inside the circle.'**
+  String get avatarCropHint;
+
+  /// Spoken label of the circular crop window.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop window'**
+  String get avatarCropWindowLabel;
+
+  /// Spoken label of the tape ring that shows the crop zoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get avatarCropZoomLabel;
+
+  /// Button that crops and uploads the profile picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Use photo'**
+  String get avatarCropUse;
+
+  /// Button that leaves the crop page without uploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get avatarCropCancel;
 
   /// Link shown on Profile when there is no display name.
   ///
@@ -2475,6 +2577,1164 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sewlect {version}'**
   String settingsVersion(String version);
+
+  /// Chip on a piece whose product has left the catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer available'**
+  String get outfitPieceUnavailable;
+
+  /// Settings section title that only admins see.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get settingsAdminSection;
+
+  /// Settings row that opens the admin console.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin console'**
+  String get settingsAdminConsole;
+
+  /// Screen reader label of the back button on admin pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get adminBack;
+
+  /// Title of the admin console overview.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get adminConsoleTitle;
+
+  /// Shown while an admin page or list is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get adminLoading;
+
+  /// Dismisses an admin confirmation without doing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get adminCancel;
+
+  /// Button label while an admin action is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get adminWorking;
+
+  /// Button label while a job is being started.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get adminStarting;
+
+  /// A whole percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String adminPercent(int percent);
+
+  /// Fetches the next page of an admin list.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get adminLoadMore;
+
+  /// Toast action that takes back an audit decision.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get adminUndo;
+
+  /// An admin action was refused because the queue is full or a service is not configured.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy or this isn\'t set up on it. Try again in a moment.'**
+  String get adminUnavailable;
+
+  /// Starting a job was refused because a conflicting one is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Another job is already doing this.'**
+  String get adminConflict;
+
+  /// Starting a job was refused because this job is in the way.
+  ///
+  /// In en, this message translates to:
+  /// **'A {job} job is already running.'**
+  String adminConflictNamed(String job);
+
+  /// Opens the job that is in the way.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it'**
+  String get adminConflictOpen;
+
+  /// Overview card title for the jobs in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get adminRunningJobs;
+
+  /// Overview card text when no job is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is running.'**
+  String get adminNoRunningJobs;
+
+  /// Opens the jobs list.
+  ///
+  /// In en, this message translates to:
+  /// **'All jobs'**
+  String get adminSeeJobs;
+
+  /// Overview card title for the catalog's health.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get adminCatalogHeading;
+
+  /// How many products the catalog holds. The count is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} products'**
+  String adminCatalogProducts(String count);
+
+  /// Screen reader label of the catalog tape.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of products embedded, missing an embedding, and retired'**
+  String get adminCatalogTapeLabel;
+
+  /// Catalog tape legend: products with an embedding.
+  ///
+  /// In en, this message translates to:
+  /// **'Embedded'**
+  String get adminTapeEmbedded;
+
+  /// Catalog tape legend: products without an embedding.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get adminTapeMissing;
+
+  /// Catalog tape legend: retired products.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get adminTapeRetired;
+
+  /// Overview heading for open catalog audits.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit flags'**
+  String get adminAuditFlags;
+
+  /// Overview text when no audit is open.
+  ///
+  /// In en, this message translates to:
+  /// **'No open flags.'**
+  String get adminNoFlags;
+
+  /// A verdict and how many audits have it.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {count}'**
+  String adminVerdictCount(String label, int count);
+
+  /// Audit verdict: the product should leave the catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire'**
+  String get adminVerdictRetire;
+
+  /// Audit verdict: the product has attributes that should change.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get adminVerdictFix;
+
+  /// Audit verdict: something is off and needs a person.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get adminVerdictReview;
+
+  /// Audit verdict: nothing to do.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine'**
+  String get adminVerdictOk;
+
+  /// Opens the audit review queue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Review 1 flagged product} other{Review {count} flagged products}}'**
+  String adminReviewFlagged(int count);
+
+  /// Overview card title for the active models.
+  ///
+  /// In en, this message translates to:
+  /// **'Models'**
+  String get adminModelsHeading;
+
+  /// Opens the models page.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage models'**
+  String get adminOpenModels;
+
+  /// Overview line for a new embedding model being filled. Numbers are already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{model}: {filled} of {total} embedded'**
+  String adminShadowLine(String model, String filled, String total);
+
+  /// Overview card title for the system's health.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get adminHealthHeading;
+
+  /// Row label for the cache service.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache'**
+  String get adminRedis;
+
+  /// The cache service is reachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get adminRedisUp;
+
+  /// The cache service is not reachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get adminRedisDown;
+
+  /// Row label for the database size.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get adminDatabase;
+
+  /// The database size in megabytes, already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String adminDatabaseSize(String size);
+
+  /// Overview card title for one-tap jobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick actions'**
+  String get adminQuickActions;
+
+  /// Starts a job that embeds the products without an embedding. The count is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Embed {count} missing'**
+  String adminActionEmbedMissing(String count);
+
+  /// Opens the start sheet for a catalog audit.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit the catalog'**
+  String get adminActionAudit;
+
+  /// Starts the job that clears cached outfits.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear outfit cache'**
+  String get adminActionClearCache;
+
+  /// Starts the job that removes retired products from feeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop retired feed entries'**
+  String get adminActionDropRetired;
+
+  /// Title of the jobs list.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs'**
+  String get adminJobsTitle;
+
+  /// Jobs list heading for jobs in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get adminJobsActive;
+
+  /// Jobs list heading for finished jobs.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get adminJobsHistory;
+
+  /// Jobs list text when there are none.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs yet.'**
+  String get adminJobsEmpty;
+
+  /// Screen reader label of the button that starts a job.
+  ///
+  /// In en, this message translates to:
+  /// **'New job'**
+  String get adminJobNew;
+
+  /// Job type: embeds products that have no embedding.
+  ///
+  /// In en, this message translates to:
+  /// **'Embed missing products'**
+  String get adminJobEmbedMissing;
+
+  /// Job type: embeds every product again.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-embed everything'**
+  String get adminJobReembedAll;
+
+  /// Job type: checks products with the classifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog audit'**
+  String get adminJobCatalogAudit;
+
+  /// Job type: applies many audit fixes at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply audit fixes'**
+  String get adminJobBulkApply;
+
+  /// Job type: clears cached outfits.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear outfit cache'**
+  String get adminJobClearCache;
+
+  /// Job type: removes retired products from feeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop retired feed entries'**
+  String get adminJobDropRetired;
+
+  /// A job type or verdict this app version does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Other job'**
+  String get adminJobUnknown;
+
+  /// Job status: waiting to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get adminStatusQueued;
+
+  /// Job status: in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get adminStatusRunning;
+
+  /// Job status: stopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling'**
+  String get adminStatusCancelling;
+
+  /// Job status: finished without a failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get adminStatusSucceeded;
+
+  /// Job status: stopped by an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get adminStatusFailed;
+
+  /// Job status: stopped by an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get adminStatusCancelled;
+
+  /// Job status: stopped when the server restarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted'**
+  String get adminStatusInterrupted;
+
+  /// Job status this app version does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get adminStatusUnknown;
+
+  /// How far a job has got. Numbers are already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{processed} of {total}'**
+  String adminJobProgress(String processed, String total);
+
+  /// Screen reader label of a job's progress tape.
+  ///
+  /// In en, this message translates to:
+  /// **'Job progress'**
+  String get adminJobProgressLabel;
+
+  /// How many items of a job failed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} failed'**
+  String adminJobFailedCount(int count);
+
+  /// How fast a job is moving. The rate is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} a minute'**
+  String adminJobRate(String rate);
+
+  /// When a running job should finish. The time is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'done around {time}'**
+  String adminJobEta(String time);
+
+  /// When a job started. The time is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String adminJobStartedAt(String time);
+
+  /// When a job finished. The time is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished {time}'**
+  String adminJobFinishedAt(String time);
+
+  /// When an interrupted job stopped. The time is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped {time}'**
+  String adminJobStoppedAt(String time);
+
+  /// When a job failed. The time is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed {time}'**
+  String adminJobFailedAt(String time);
+
+  /// Title of a single job's page.
+  ///
+  /// In en, this message translates to:
+  /// **'Job'**
+  String get adminJobTitle;
+
+  /// Card title for a job's facts.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get adminJobDetails;
+
+  /// Row label for how many times a job was tried.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempt'**
+  String get adminJobAttempt;
+
+  /// Row label for when a job started.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get adminJobStarted;
+
+  /// Row label for when a job finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get adminJobFinished;
+
+  /// Row label for when an interrupted job stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get adminJobStopped;
+
+  /// Row label for when a job failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get adminJobFailedLabel;
+
+  /// Card title for a job's latest errors.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent errors'**
+  String get adminJobErrors;
+
+  /// The item a job error belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {id}'**
+  String adminJobErrorItem(String id);
+
+  /// Button that stops a job.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel job'**
+  String get adminJobCancel;
+
+  /// Cancel button label while the job is stopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get adminJobCancelling;
+
+  /// Title of the confirmation before cancelling a job.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this job?'**
+  String get adminJobCancelTitle;
+
+  /// Explains what cancelling a job does.
+  ///
+  /// In en, this message translates to:
+  /// **'Work already done stays done. A cancelled job can\'t be resumed.'**
+  String get adminJobCancelBody;
+
+  /// Confirms cancelling a job.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel job'**
+  String get adminJobCancelConfirm;
+
+  /// Backs out of cancelling a job.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running'**
+  String get adminJobKeep;
+
+  /// Button that continues an interrupted or failed job.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get adminJobResume;
+
+  /// Resume button label while the job is restarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Resuming…'**
+  String get adminJobResuming;
+
+  /// Title of the sheet that starts a job.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a job'**
+  String get adminStartTitle;
+
+  /// Label for the job type choice in the start sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'What to run'**
+  String get adminStartType;
+
+  /// Starts the chosen job.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get adminStartButton;
+
+  /// Job parameter: how many items to process at most.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get adminParamLimit;
+
+  /// Hint of the empty limit field: no limit.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get adminParamLimitHint;
+
+  /// Job parameter: which model to use.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get adminParamModel;
+
+  /// Explains that re-embedding writes to the shadow index.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills the new embedding model\'s shadow index.'**
+  String get adminParamModelShadowNote;
+
+  /// Job parameter: the score each audit check must reach.
+  ///
+  /// In en, this message translates to:
+  /// **'Thresholds'**
+  String get adminParamThresholds;
+
+  /// Hint of a threshold field showing the server's default.
+  ///
+  /// In en, this message translates to:
+  /// **'Default {value}'**
+  String adminParamThresholdDefault(String value);
+
+  /// Error under a threshold field with a bad value.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 0 to 1.'**
+  String get adminParamThresholdInvalid;
+
+  /// Job parameter: include products that were audited before.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit again'**
+  String get adminParamReaudit;
+
+  /// Explains the audit again switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes products that already have an audit.'**
+  String get adminParamReauditNote;
+
+  /// Job parameter: how sure a fix must be to be applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum confidence'**
+  String get adminParamMinConfidence;
+
+  /// Audit check: the picture shows a single item.
+  ///
+  /// In en, this message translates to:
+  /// **'One item'**
+  String get adminCheckSingleItem;
+
+  /// Audit check: the name matches the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get adminCheckName;
+
+  /// Audit check and attribute: gender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get adminCheckGender;
+
+  /// Audit check and attribute: article type.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get adminCheckArticleType;
+
+  /// Audit check and attribute: base colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get adminCheckBaseColour;
+
+  /// Audit check and attribute: usage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get adminCheckUsage;
+
+  /// Title of the models page.
+  ///
+  /// In en, this message translates to:
+  /// **'Models'**
+  String get adminModelsTitle;
+
+  /// Model role: the stylist chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get adminModelChat;
+
+  /// Model role: the catalog classifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Classifier'**
+  String get adminModelClassifier;
+
+  /// Model role: the embedding model.
+  ///
+  /// In en, this message translates to:
+  /// **'Embedding'**
+  String get adminModelEmbedding;
+
+  /// Card title for the safety model.
+  ///
+  /// In en, this message translates to:
+  /// **'Guard'**
+  String get adminModelsGuard;
+
+  /// Explains that the guard model is configuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Set on the server. It can\'t be changed here.'**
+  String get adminModelsServerSet;
+
+  /// Title of the confirmation before switching a model.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch the {role} model?'**
+  String adminModelSwitchTitle(String role);
+
+  /// Explains what switching a model does.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone will use {model} from now on.'**
+  String adminModelSwitchBody(String model);
+
+  /// Confirms switching a model.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get adminModelSwitch;
+
+  /// Card title for the embedding model being filled in beside the live one.
+  ///
+  /// In en, this message translates to:
+  /// **'New embedding model'**
+  String get adminShadowHeading;
+
+  /// Shown when there is no shadow embedding model.
+  ///
+  /// In en, this message translates to:
+  /// **'No new embedding model is being filled.'**
+  String get adminShadowNone;
+
+  /// How much of the catalog the new model has embedded. Numbers are already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{filled} of {total} embedded'**
+  String adminShadowFill(String filled, String total);
+
+  /// Explains that a roll back is possible.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous model is kept, so this can be rolled back.'**
+  String get adminShadowPrevious;
+
+  /// The new model's search index is built.
+  ///
+  /// In en, this message translates to:
+  /// **'Search index ready'**
+  String get adminShadowIndexReady;
+
+  /// The new model's search index is not built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Search index building'**
+  String get adminShadowIndexBuilding;
+
+  /// Why Activate is disabled: products are still missing the new embedding.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate once all {total} are embedded'**
+  String adminShadowActivateNeedsFill(String total);
+
+  /// Why Activate is disabled: the new model's search index is not ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate once the search index is built'**
+  String get adminShadowActivateNeedsIndex;
+
+  /// Why Activate is disabled: a job is writing embeddings.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate after the running embedding job'**
+  String get adminShadowActivateNeedsJob;
+
+  /// Why Roll back is disabled: products are missing the previous embedding.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll back once all {total} are embedded'**
+  String adminShadowRollBackNeedsFill(String total);
+
+  /// Why Roll back is disabled: the previous model's search index is not ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll back once the search index is built'**
+  String get adminShadowRollBackNeedsIndex;
+
+  /// Why Roll back is disabled: a job is writing embeddings.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll back after the running embedding job'**
+  String get adminShadowRollBackNeedsJob;
+
+  /// Makes the new embedding model the live one.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get adminShadowActivate;
+
+  /// Title of the confirmation before activating the new embedding model.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch search to {model}?'**
+  String adminShadowActivateTitle(String model);
+
+  /// Explains what activating the new embedding model does.
+  ///
+  /// In en, this message translates to:
+  /// **'Search and outfits start using the new embeddings. You can roll back afterwards.'**
+  String get adminShadowActivateBody;
+
+  /// Returns to the previous embedding model.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll back'**
+  String get adminShadowRollBack;
+
+  /// Title of the confirmation before rolling back.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll back to the previous model?'**
+  String get adminShadowRollBackTitle;
+
+  /// Explains what rolling back does.
+  ///
+  /// In en, this message translates to:
+  /// **'Search goes back to the previous embeddings.'**
+  String get adminShadowRollBackBody;
+
+  /// Deletes the new embedding model's embeddings.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get adminShadowDiscard;
+
+  /// Title of the confirmation before discarding the shadow embeddings.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the new embeddings?'**
+  String get adminShadowDiscardTitle;
+
+  /// Explains what discarding does.
+  ///
+  /// In en, this message translates to:
+  /// **'What has been embedded so far is deleted.'**
+  String get adminShadowDiscardBody;
+
+  /// Opens the start sheet for re-embedding with another model.
+  ///
+  /// In en, this message translates to:
+  /// **'Embed with a new model'**
+  String get adminShadowFillNew;
+
+  /// Title of the audit review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog audit'**
+  String get adminAuditTitle;
+
+  /// Segment of the audit page: audits waiting for a decision.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get adminAuditQueue;
+
+  /// Segment of the audit page: audits already decided.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed'**
+  String get adminAuditReviewedTab;
+
+  /// How many audits are waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing to review} =1{1 audit to review} other{{count} audits to review}}'**
+  String adminAuditCount(int count);
+
+  /// Audit filter chip: every verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get adminAuditAllVerdicts;
+
+  /// Audit filter chip: every outfit role.
+  ///
+  /// In en, this message translates to:
+  /// **'Any piece'**
+  String get adminAuditAllRoles;
+
+  /// Shown when the audit queue is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to review.'**
+  String get adminAuditEmpty;
+
+  /// Shown when no audit has been decided.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been reviewed yet.'**
+  String get adminAuditEmptyReviewed;
+
+  /// Screen reader label of the button that opens the bulk apply sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply many fixes'**
+  String get adminBulkAction;
+
+  /// Shown behind an audit card swiped right.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get adminAuditSwipeApply;
+
+  /// Shown behind an audit card swiped left.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks fine'**
+  String get adminAuditSwipeDismiss;
+
+  /// Title of the confirmation before retiring a product.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire this product?'**
+  String get adminAuditRetireTitle;
+
+  /// Explains what retiring a product does.
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves the catalog. Outfits that already have it keep it, shown as no longer available.'**
+  String get adminAuditRetireBody;
+
+  /// Confirms retiring a product.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire'**
+  String get adminAuditRetireConfirm;
+
+  /// Title of an audited product with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed product'**
+  String get adminAuditUnnamed;
+
+  /// Heading above an audit's check scores.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks'**
+  String get adminAuditChecks;
+
+  /// Expands an audited product's description.
+  ///
+  /// In en, this message translates to:
+  /// **'Show description'**
+  String get adminAuditDescriptionMore;
+
+  /// Collapses an audited product's description.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide description'**
+  String get adminAuditDescriptionLess;
+
+  /// Why a retire verdict was given.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t a single piece of clothing, so it should leave the catalog.'**
+  String get adminAuditRetireWhy;
+
+  /// Why a review verdict was given for the name check.
+  ///
+  /// In en, this message translates to:
+  /// **'The name may not match the picture.'**
+  String get adminAuditReviewName;
+
+  /// A review verdict without suggested changes.
+  ///
+  /// In en, this message translates to:
+  /// **'No confident fix. Take a look.'**
+  String get adminAuditReviewNoFix;
+
+  /// Applies the audit's enabled changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Apply 1 change} other{Apply {count} changes}}'**
+  String adminAuditApply(int count);
+
+  /// Retires the audited product.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire'**
+  String get adminAuditRetire;
+
+  /// Dismisses an audit as a false alarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks fine'**
+  String get adminAuditLooksFine;
+
+  /// A suggested change's toggle while it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this change'**
+  String get adminAuditUseChange;
+
+  /// A suggested change's toggle while it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Using this change'**
+  String get adminAuditUsingChange;
+
+  /// An attribute's value before and after a change.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} → {target}'**
+  String adminAuditChange(String current, String target);
+
+  /// An attribute that has no value.
+  ///
+  /// In en, this message translates to:
+  /// **'not set'**
+  String get adminAuditNotSet;
+
+  /// Replaces the confidence when the admin picked another value.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited by you'**
+  String get adminAuditEdited;
+
+  /// How sure the classifier is of a suggested value.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% sure'**
+  String adminAuditConfidence(int percent);
+
+  /// Picks another value for a suggested change.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get adminAuditEdit;
+
+  /// Notes that changing the article type moves the product to another role.
+  ///
+  /// In en, this message translates to:
+  /// **'The outfit role follows this change.'**
+  String get adminAuditCategoryFollows;
+
+  /// Toast after applying an audit.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes applied'**
+  String get adminAuditApplied;
+
+  /// Toast after retiring a product.
+  ///
+  /// In en, this message translates to:
+  /// **'Product retired'**
+  String get adminAuditRetired;
+
+  /// Toast after dismissing an audit.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as fine'**
+  String get adminAuditDismissed;
+
+  /// Toast after reverting an applied audit.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes reverted'**
+  String get adminAuditReverted;
+
+  /// Toast after reopening a decided audit.
+  ///
+  /// In en, this message translates to:
+  /// **'Back in the queue'**
+  String get adminAuditReopened;
+
+  /// Undoes an applied audit.
+  ///
+  /// In en, this message translates to:
+  /// **'Revert changes'**
+  String get adminAuditRevert;
+
+  /// Puts a retired or dismissed audit back in the queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get adminAuditReopen;
+
+  /// Review status: changes were applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied'**
+  String get adminAuditStatusApplied;
+
+  /// Review status: the product was retired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get adminAuditStatusRetired;
+
+  /// Review status: marked as fine.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed'**
+  String get adminAuditStatusDismissed;
+
+  /// Review status: waiting for a decision.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get adminAuditStatusOpen;
+
+  /// Title of the sheet that picks a catalog value.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick {attribute}'**
+  String adminVocabularyTitle(String attribute);
+
+  /// Hint of the catalog value search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search values'**
+  String get adminVocabularySearch;
+
+  /// Title of the bulk apply sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply many fixes'**
+  String get adminBulkTitle;
+
+  /// Explains what bulk applying does.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies every fix at or above this confidence, as one job.'**
+  String get adminBulkBody;
+
+  /// What a bulk apply would touch.
+  ///
+  /// In en, this message translates to:
+  /// **'{audits} audits, {changes} changes'**
+  String adminBulkCounts(int audits, int changes);
+
+  /// Starts the bulk apply job.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Apply 1 audit} other{Apply {count} audits}}'**
+  String adminBulkApply(int count);
+
+  /// Shown when no audit is confident enough for a bulk apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing reaches this confidence.'**
+  String get adminBulkNone;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,351 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/error/failure_error_state.dart';
+import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
+import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
+import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
+import 'package:sewlect/features/admin/domain/enums/model_role.dart';
+import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
+import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
+import 'package:sewlect/features/admin/presentation/controllers/admin_audit_lookups.dart';
+import 'package:sewlect/features/admin/presentation/controllers/admin_job_starter.dart';
+import 'package:sewlect/features/admin/presentation/controllers/admin_models_controller.dart';
+import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
+import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
+import 'package:sewlect_ui/sewlect_ui.dart';
+
+/// Opens the start sheet. Returns the id of the job to look at: the one just
+/// started, or the one that is in the way.
+Future<String?> showStartJobSheet(
+  BuildContext context, {
+  AdminJobKind? kind,
+  String? model,
+}) => showSewlectSheet<String>(
+  context: context,
+  useRootNavigator: true,
+  builder: (_) => StartJobSheet(initialKind: kind, initialModel: model),
+);
+
+class StartJobSheet extends ConsumerStatefulWidget {
+  const new({this.initialKind, this.initialModel, super.key});
+
+  final AdminJobKind? initialKind;
+  final String? initialModel;
+
+  @override
+  ConsumerState<StartJobSheet> createState() => _StartJobSheetState();
+}
+
+class _StartJobSheetState extends ConsumerState<StartJobSheet> {
+  static const _defaultThreshold = '0.50';
+  static const _minConfidenceFloor = 70;
+  static const _minConfidenceStops = 30;
+
+  late AdminJobKind? _kind = widget.initialKind;
+  late String? _model = widget.initialModel;
+  final TextEditingController _limit = TextEditingController();
+  final Map<AuditCheck, TextEditingController> _thresholds = {
+    for (final check in AuditCheck.values) check: TextEditingController(),
+  };
+  bool _reaudit = false;
+  int _confidenceIndex = 20;
+  bool _invalid = false;
+  StartOutcome? _outcome;
+
+  @override
+  void dispose() {
+    _limit.dispose();
+    for (final controller in _thresholds.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  double? _threshold(AuditCheck check) {
+    final text = _thresholds[check]!.text.trim().replaceAll(',', '.');
+    return text.isEmpty ? null : double.tryParse(text);
+  }
+
+  bool _thresholdInvalid(AuditCheck check) {
+    final text = _thresholds[check]!.text.trim();
+    if (text.isEmpty) {
+      return false;
+    }
+    final value = _threshold(check);
+    return value == null || value < 0 || value > 1;
+  }
+
+  Future<void> _start(JobTypeInfo type) async {
+    final accepts = type.parameters;
+    final invalid =
+        accepts.contains(JobParameter.thresholds) &&
+        AuditCheck.values.any(_thresholdInvalid);
+    if (invalid) {
+      setState(() => _invalid = true);
+      return;
+    }
+    final thresholds = {
+      for (final check in AuditCheck.values)
+        if (accepts.contains(JobParameter.thresholds) &&
+            _threshold(check) != null)
+          check.thresholdKey: _threshold(check)!,
+    };
+    final parameters = JobParameters(
+      limit: accepts.contains(JobParameter.limit)
+          ? int.tryParse(_limit.text.trim())
+          : null,
+      model: accepts.contains(JobParameter.model) ? _model : null,
+      thresholds: thresholds.isEmpty ? null : thresholds,
+      minConfidence: accepts.contains(JobParameter.minConfidence)
+          ? (_minConfidenceFloor + _confidenceIndex) / 100
+          : null,
+      reaudit: accepts.contains(JobParameter.reaudit) && _reaudit ? true : null,
+    );
+    final outcome = await ref
+        .read(adminJobStarterProvider.notifier)
+        .start(type, parameters);
+    if (!mounted) {
+      return;
+    }
+    if (outcome case JobStarted(:final job)) {
+      Navigator.of(context).pop(job.id);
+      return;
+    }
+    setState(() => _outcome = outcome);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.sewlect;
+    final spacing = theme.spacing;
+    final l10n = context.l10n;
+    final types = ref.watch(adminJobTypesProvider);
+    final starting = ref.watch(adminJobStarterProvider);
+
+    final heading = Semantics(
+      header: true,
+      child: Text(
+        l10n.adminStartTitle,
+        style: theme.text.titleSmall,
+        textAlign: TextAlign.center,
+      ),
+    );
+
+    return switch (types) {
+      AsyncValue(:final value?) => _form(context, value, starting, heading),
+      AsyncValue(:final error?) => SewlectSheet(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            SizedBox(height: spacing.s12),
+            FailureErrorState(
+              error: error,
+              retrying: types.isLoading,
+              onRetry: () => ref.invalidate(adminJobTypesProvider),
+              compact: true,
+            ),
+          ],
+        ),
+      ),
+      _ => SewlectSheet(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            SizedBox(height: spacing.s12),
+            SewlectProgressBar(value: null, semanticLabel: l10n.adminLoading),
+          ],
+        ),
+      ),
+    };
+  }
+
+  Widget _form(
+    BuildContext context,
+    List<JobTypeInfo> types,
+    bool starting,
+    Widget heading,
+  ) {
+    final theme = context.sewlect;
+    final spacing = theme.spacing;
+    final l10n = context.l10n;
+    final selected = types.firstWhere(
+      (type) => type.kind == _kind,
+      orElse: () => types.first,
+    );
+    final accepts = selected.parameters;
+    final embedding = ref
+        .watch(adminModelsControllerProvider)
+        .value
+        ?.models
+        .roleOf(ModelRole.embedding);
+
+    final outcome = _outcome;
+    final message = switch (outcome) {
+      JobConflict(:final inTheWay) => l10n.adminFailureText(
+        const ConflictFailure(),
+        inTheWay: inTheWay,
+      ),
+      JobStartFailed(:final failure) => l10n.adminFailureText(failure),
+      _ => null,
+    };
+
+    return SewlectSheet(
+      primary: SewlectSheetAction(
+        label: l10n.adminStartButton,
+        busy: starting,
+        busyLabel: l10n.adminStarting,
+        onPressed: starting ? null : () => unawaited(_start(selected)),
+      ),
+      secondary: SewlectSheetAction(
+        label: l10n.adminCancel,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          heading,
+          SizedBox(height: spacing.s12),
+          Text(l10n.adminStartType, style: theme.text.labelStrongMuted),
+          SizedBox(height: spacing.s8),
+          Wrap(
+            spacing: spacing.s8,
+            runSpacing: spacing.s8,
+            children: [
+              for (final type in types)
+                SewlectChip.selectable(
+                  label: l10n.jobKindLabel(type.kind),
+                  selected: type.kind == selected.kind,
+                  onChanged: (_) => setState(() {
+                    _kind = type.kind;
+                    _outcome = null;
+                  }),
+                ),
+            ],
+          ),
+          if (accepts.contains(JobParameter.limit)) ...[
+            SizedBox(height: spacing.s16),
+            SewlectTextField(
+              label: l10n.adminParamLimit,
+              hint: l10n.adminParamLimitHint,
+              controller: _limit,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            ),
+          ],
+          if (accepts.contains(JobParameter.model) && embedding != null) ...[
+            SizedBox(height: spacing.s16),
+            Text(l10n.adminParamModel, style: theme.text.labelStrongMuted),
+            SizedBox(height: spacing.s8),
+            Wrap(
+              spacing: spacing.s8,
+              runSpacing: spacing.s8,
+              children: [
+                for (final model in embedding.allowedModels)
+                  SewlectChip.selectable(
+                    label: model,
+                    selected: (_model ?? embedding.activeModel) == model,
+                    onChanged: (_) => setState(() => _model = model),
+                  ),
+              ],
+            ),
+            if ((_model ?? embedding.activeModel) != embedding.activeModel) ...[
+              SizedBox(height: spacing.s8),
+              Text(
+                l10n.adminParamModelShadowNote,
+                style: theme.text.labelMuted,
+              ),
+            ],
+          ],
+          if (accepts.contains(JobParameter.thresholds)) ...[
+            SizedBox(height: spacing.s16),
+            Text(l10n.adminParamThresholds, style: theme.text.labelStrongMuted),
+            SizedBox(height: spacing.s8),
+            for (final check in AuditCheck.values) ...[
+              SewlectTextField(
+                label: l10n.checkLabel(check),
+                hint: l10n.adminParamThresholdDefault(_defaultThreshold),
+                controller: _thresholds[check],
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                error: _invalid && _thresholdInvalid(check)
+                    ? l10n.adminParamThresholdInvalid
+                    : null,
+              ),
+              SizedBox(height: spacing.s8),
+            ],
+          ],
+          if (accepts.contains(JobParameter.reaudit)) ...[
+            SizedBox(height: spacing.s8),
+            SewlectChip.selectable(
+              label: l10n.adminParamReaudit,
+              selected: _reaudit,
+              onChanged: (value) => setState(() => _reaudit = value),
+            ),
+            SizedBox(height: spacing.s8),
+            Text(l10n.adminParamReauditNote, style: theme.text.labelMuted),
+          ],
+          if (accepts.contains(JobParameter.minConfidence)) ...[
+            SizedBox(height: spacing.s16),
+            _confidence(context),
+          ],
+          if (message != null) ...[
+            SizedBox(height: spacing.s16),
+            Semantics(liveRegion: true, child: SewlectNotice(message: message)),
+            if (outcome case JobConflict(:final inTheWay?))
+              SewlectButton.text(
+                label: l10n.adminConflictOpen,
+                onPressed: () => Navigator.of(context).pop(inTheWay.id),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _confidence(BuildContext context) {
+    final theme = context.sewlect;
+    final spacing = theme.spacing;
+    final l10n = context.l10n;
+    final hundredths = _minConfidenceFloor + _confidenceIndex;
+    final preview = ref.watch(adminBulkPreviewProvider(hundredths));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.adminParamMinConfidence, style: theme.text.labelStrongMuted),
+        SizedBox(height: spacing.s8),
+        SewlectTapeSlider(
+          stops: _minConfidenceStops,
+          index: _confidenceIndex,
+          onChanged: (index) => setState(() => _confidenceIndex = index),
+          semanticLabel: l10n.adminParamMinConfidence,
+          valueLabelOf: (index) =>
+              l10n.adminPercent(_minConfidenceFloor + index),
+          startLabel: l10n.adminPercent(_minConfidenceFloor),
+          endLabel: l10n.adminPercent(
+            _minConfidenceFloor + _minConfidenceStops - 1,
+          ),
+        ),
+        SizedBox(height: spacing.s8),
+        Text(
+          switch (preview) {
+            AsyncValue(:final value?) => l10n.adminBulkCounts(
+              value.audits,
+              value.changes,
+            ),
+            _ => l10n.adminLoading,
+          },
+          style: theme.text.labelStrong,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}

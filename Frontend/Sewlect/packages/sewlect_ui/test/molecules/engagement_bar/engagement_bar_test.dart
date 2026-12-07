@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -202,6 +203,115 @@ void main() {
       isSemantics(hasToggledState: true, isToggled: false),
     );
     semantics.dispose();
+  });
+
+  Future<void> toggle(
+    WidgetTester tester, {
+    required bool liked,
+    required bool saved,
+    bool reduced = false,
+  }) => tester.pumpWidget(
+    sewlectTestApp(
+      bar(liked: liked, saved: saved, onLike: noop, onSave: noop),
+      disableAnimations: reduced,
+    ),
+  );
+
+  testWidgets('liking closes a stitch around the heart once', (tester) async {
+    await toggle(tester, liked: false, saved: false);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    await toggle(tester, liked: true, saved: false);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.hasRunningAnimations, isTrue);
+
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('the like stitch, half closed', tags: goldenTag, (tester) async {
+    await pumpGolden(
+      tester,
+      Padding(
+        padding: const EdgeInsets.all(24),
+        child: bar(onLike: noop, onSave: noop),
+      ),
+      size: const Size(220, 90),
+    );
+    await toggle(tester, liked: true, saved: false);
+    await tester.pump(const Duration(milliseconds: 250));
+    await expectGolden('engagement_like_stitch');
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('saving drops a pin on the bookmark, then it settles', (
+    tester,
+  ) async {
+    await toggle(tester, liked: false, saved: false);
+    expect(find.byType(Pin), findsNothing);
+
+    await toggle(tester, liked: false, saved: true);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(Pin), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.byType(Pin), findsNothing);
+  });
+
+  testWidgets('the save pin, mid-drop', tags: goldenTag, (tester) async {
+    await pumpGolden(
+      tester,
+      Padding(
+        padding: const EdgeInsets.all(24),
+        child: bar(onLike: noop, onSave: noop),
+      ),
+      size: const Size(220, 90),
+    );
+    await toggle(tester, liked: false, saved: true);
+    await tester.pump(const Duration(milliseconds: 150));
+    await expectGolden('engagement_save_pin');
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('reduced motion gives the filled icons and nothing else', (
+    tester,
+  ) async {
+    await toggle(tester, liked: false, saved: false, reduced: true);
+    await toggle(tester, liked: true, saved: true, reduced: true);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(Pin), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('like and save give a light tap', (tester) async {
+    final taps = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          taps.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      sewlectTestApp(bar(onLike: noop, onSave: noop), disableAnimations: true),
+    );
+
+    await tester.tap(find.text('12'));
+    await tester.tap(find.byType(SewlectPressable).last);
+
+    expect(taps, [
+      'HapticFeedbackType.lightImpact',
+      'HapticFeedbackType.lightImpact',
+    ]);
   });
 
   testWidgets('both toggles keep a 44 px touch target', (tester) async {

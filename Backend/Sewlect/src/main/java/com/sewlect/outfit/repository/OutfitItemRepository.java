@@ -29,6 +29,9 @@ public interface OutfitItemRepository extends JpaRepository<OutfitItem, UUID> {
             + "FROM OutfitItem oi WHERE oi.outfit.id IN :outfitIds GROUP BY oi.outfit.id")
     List<OutfitBasePriceTotal> sumBasePriceByOutfitIdIn(@Param("outfitIds") Collection<UUID> outfitIds);
 
+    @Query("SELECT DISTINCT oi.outfit.id FROM OutfitItem oi WHERE oi.product.id IN :productIds")
+    List<UUID> findOutfitIdsByProductIdIn(@Param("productIds") Collection<UUID> productIds);
+
     interface OutfitProductId {
         UUID getOutfitId();
 

@@ -13,12 +13,16 @@ class SettingsPage extends ConsumerStatefulWidget {
     required this.email,
     required this.onBack,
     required this.onChangePassword,
+    this.onOpenAdmin,
     super.key,
   });
 
   final String? email;
   final VoidCallback onBack;
   final VoidCallback onChangePassword;
+
+  /// Given only to an admin, so the row never shows for anyone else.
+  final VoidCallback? onOpenAdmin;
 
   @override
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
@@ -123,6 +127,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ],
                     ),
                   ),
+                  if (widget.onOpenAdmin case final openAdmin?) ...[
+                    SizedBox(height: spacing.s16),
+                    SewlectSectionCard(
+                      title: l10n.settingsAdminSection,
+                      child: SewlectListRow(
+                        label: l10n.settingsAdminConsole,
+                        leading: SewlectIconName.spark,
+                        onPressed: openAdmin,
+                      ),
+                    ),
+                  ],
                   SizedBox(height: spacing.s32),
                   SewlectListRow(
                     label: l10n.settingsDeleteAccount,

@@ -28,6 +28,7 @@ void main() {
             'basePrice': 40,
             'slot': 'TOP',
             'removable': false,
+            'available': true,
           },
         ],
         'engagement': {

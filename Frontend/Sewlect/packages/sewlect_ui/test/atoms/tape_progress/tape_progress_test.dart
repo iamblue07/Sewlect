@@ -47,11 +47,24 @@ void main() {
     expect(filled(tester), 0.9);
   });
 
-  testWidgets('reduced motion keeps the caption only', (tester) async {
-    await tester.pumpWidget(sewlectTestApp(tape(0.5), disableAnimations: true));
+  testWidgets('reduced motion draws the tape at its value at once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      sewlectTestApp(tape(0.5, holding: true), disableAnimations: true),
+    );
 
-    expect(find.byType(MeasuringTape), findsNothing);
+    expect(find.byType(MeasuringTape), findsOneWidget);
+    expect(filled(tester), 0.5);
     expect(find.text('Finding pieces'), findsOneWidget);
+    expect(
+      tester.widget<RunningStitch>(find.byType(RunningStitch)).running,
+      isFalse,
+    );
+
+    await tester.pumpWidget(sewlectTestApp(tape(0.8), disableAnimations: true));
+
+    expect(filled(tester), 0.8);
   });
 
   testWidgets('it announces what is happening', (tester) async {

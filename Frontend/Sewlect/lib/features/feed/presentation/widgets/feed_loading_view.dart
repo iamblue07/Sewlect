@@ -7,7 +7,11 @@ import 'package:sewlect/features/feed/presentation/widgets/feed_skeleton.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 class FeedLoadingView extends StatefulWidget {
-  const new({super.key});
+  /// [building] starts on the building view, for a feed that was reset on
+  /// purpose and will take a while.
+  const new({this.building = false, super.key});
+
+  final bool building;
 
   @override
   State<FeedLoadingView> createState() => _FeedLoadingViewState();
@@ -15,16 +19,18 @@ class FeedLoadingView extends StatefulWidget {
 
 class _FeedLoadingViewState extends State<FeedLoadingView> {
   Timer? _timer;
-  bool _building = false;
+  late bool _building = widget.building;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(FeedTuning.buildingDelay, () {
-      if (mounted) {
-        setState(() => _building = true);
-      }
-    });
+    if (!_building) {
+      _timer = Timer(FeedTuning.buildingDelay, () {
+        if (mounted) {
+          setState(() => _building = true);
+        }
+      });
+    }
   }
 
   @override

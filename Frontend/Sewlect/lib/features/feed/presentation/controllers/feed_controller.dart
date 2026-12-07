@@ -50,6 +50,20 @@ class FeedController extends _$FeedController {
     await _loadFrom(current);
   }
 
+  /// Throws the feed away and builds it again. When the server refuses (a rate
+  /// limit) the feed stays as it was and the failure is returned.
+  Future<AppFailure?> reset() async {
+    try {
+      await ref.read(feedRepositoryProvider).reset();
+    } on AppFailure catch (failure) {
+      return failure;
+    }
+    if (ref.mounted) {
+      ref.invalidateSelf();
+    }
+    return null;
+  }
+
   Future<void> toggleLike(String outfitId) =>
       _toggler.toggle(outfitId, EngagementToggle.like);
 

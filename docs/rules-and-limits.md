@@ -24,7 +24,7 @@ Every check the API makes, the limits it enforces, and the status code you get w
 - **Password:** at least 8 characters and at most 72 bytes (BCrypt's limit; accented letters and symbols can take 2–4 bytes each).
 - **Changing the password** needs the current one, and the new one must be different. It signs out every other device. Access tokens already issued elsewhere keep working until they expire, at most 15 minutes.
 - **Refresh tokens** can each be used once. Presenting a used token again is treated as theft: every session of that user is revoked. Two refreshes of the same token at the same moment count as reuse too, so a client should never refresh in parallel.
-- **Deleting the account** needs the password; a wrong one is `400`. It shares the password-change attempt limit. Everything the user owns is deleted, including stored body photos and try-on images; shared outfits stay. Access tokens already issued keep working until they expire, at most 15 minutes.
+- **Deleting the account** needs the password; a wrong one is `400`. It shares the password-change attempt limit. Everything the user owns is deleted, including the stored profile picture, body photos and try-on images; shared outfits stay. Access tokens already issued keep working until they expire, at most 15 minutes.
 - **Access tokens** are HS256 JWTs valid for 15 minutes, with issuer `https://sewlect.local` and audience `sewlect-api`.
 
 ## Profile
@@ -50,6 +50,12 @@ Fields left out of `PUT /users/me/profile` are not changed. To remove a value, l
 - Confirming an upload checks that the file is really in storage; if not, `400`.
 - Replacing the front photo makes old try-on results stale, so the next try-on renders again.
 
+## Profile picture
+
+- One picture per user; uploading again replaces it.
+- The upload link is valid for 15 minutes and only accepts `Content-Type: image/jpeg`. Confirming checks that the file is in storage; if not, `400`.
+- Removing the picture is idempotent. Deleting the account removes it from storage.
+
 ## Who an outfit is for, and budget
 
 - **Gender filter from the profile:** `MALE` sees Men and Unisex products, `FEMALE` sees Women and Unisex, `OTHER` sees everything.
@@ -61,12 +67,13 @@ Fields left out of `PUT /users/me/profile` are not changed. To remove a value, l
 - **Shape:** an outfit has either a top and a bottom, or one full-body piece; always footwear; and optionally outerwear and an accessory. Each role appears at most once.
 - **Outfits never change.** Swapping, removing or adding returns a different outfit; if the same combination already exists, that outfit is returned.
 - **Variety:** within one batch (a feed refill or a prompt search), a product appears in at most 3 outfits.
+- **Retired products** never appear in new outfits, alternatives, rails, refinements or search results. Existing outfits keep them, with `available: false`; unseen feed entries holding them are dropped.
 
 ### Editing
 
 | Action | Allowed when | Otherwise |
 |---|---|---|
-| Swap an item | The new product has the same garment role, is not already in that slot, is eligible for the outfit's gender (the item's gender plus Unisex; a Unisex item allows any), has been enriched, and fits the remaining budget | `400`; `404` for an unknown product or an item not in the outfit |
+| Swap an item | The new product is still available (not retired), has the same garment role, is not already in that slot, is eligible for the outfit's gender (the item's gender plus Unisex; a Unisex item allows any), has been enriched, and fits the remaining budget | `400`; `404` for an unknown product or an item not in the outfit |
 | Remove an item | The item is `OUTERWEAR` or `ACCESSORY` | `400` |
 | Add to a slot | The role is `OUTERWEAR` or `ACCESSORY` | `400` |
 | | The slot is empty | `409`; swap instead |
@@ -185,6 +192,18 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 - IP addresses and emails are hashed before they're used as rate-limit keys.
 - Behind a reverse proxy, set `FORWARD_HEADERS_STRATEGY=native` so the IP address is the visitor's, read from the proxy's forwarded headers, and not the proxy's own. Production does.
 - If Redis is unreachable, rate-limited requests are refused with `429` rather than allowed through. Reading the try-on quota (`GET /tryon/quota`) answers `503` instead.
+
+## Admin jobs and the catalog audit
+
+- **One at a time:** one active job (`QUEUED`, `RUNNING` or `CANCELLING`) per type, and the two embedding jobs never run together. A conflicting start or resume is `409`.
+- **Queue:** 2 jobs run at once and 4 can wait; beyond that, starting is `503`.
+- **Parameters:** each type accepts only its own (see [api.md](api.md#jobs)); any other is `400`. `limit` must be positive; `thresholds` and `minConfidence` must be between 0 and 1.
+- **Stalls and restarts:** a running job with no progress for 5 minutes, and every running or queued job when the app restarts, becomes `INTERRUPTED`. Only `INTERRUPTED` and `FAILED` jobs can be resumed; they continue where they stopped.
+- **Errors:** a job keeps its last 20 item errors.
+- **Models:** the chat and classifier models can only be set to a model on their allow-list (`400` otherwise). The embedding model changes only by filling a shadow and activating it, which is `409` while the shadow is incomplete, its index isn't built, or an embedding job is running. Rollback has the same conditions.
+- **Audit:** the job needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN`; without them, starting it is `503`. A product whose classifier call fails is counted as failed and stays in scope, so resuming retries it. Jev calls are retried twice on `429` and `529`.
+- **Review actions:** apply, retire and dismiss need an `OPEN` audit; revert needs `APPLIED`; reopen needs `RETIRED` or `DISMISSED`. Otherwise `409`. Applied values must already exist for that attribute in the catalog (`400`).
+- **Re-auditing** never redoes a product whose latest audit an admin applied, retired or dismissed.
 
 ## Security
 

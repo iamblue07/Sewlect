@@ -27,7 +27,8 @@ void main() {
     GlassNavItem(
       label: 'Profile',
       icon: (_) => const SewlectIcon(SewlectIconName.user),
-      selectedIcon: (_) => const SewlectIcon(SewlectIconName.user),
+      selectedIcon: (_) =>
+          const SewlectIcon(SewlectIconName.user, filled: true),
     ),
   ];
 
@@ -59,6 +60,38 @@ void main() {
       await expectGolden('glass_nav_bar_${item.label.toLowerCase()}');
     });
   }
+
+  testWidgets(
+    'the stitch is half sewn mid-way to the new tab',
+    tags: goldenTag,
+    (tester) async {
+      await pumpGolden(tester, bar(0), size: const Size(390, 140));
+      await tester.pumpWidget(sewlectTestApp(bar(1)));
+      await tester.pump(const Duration(milliseconds: 125));
+      await expectGolden('glass_nav_bar_mid_sew');
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('under reduced motion the stitch is sewn at once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(sewlectTestApp(bar(0), disableAnimations: true));
+    await tester.pumpWidget(sewlectTestApp(bar(1), disableAnimations: true));
+    await tester.pump();
+
+    final sewn = [
+      for (final paint in tester.widgetList<CustomPaint>(
+        find.descendant(
+          of: find.byType(GestureDetector),
+          matching: find.byType(CustomPaint),
+        ),
+      ))
+        if (paint.foregroundPainter case final DashedPathPainter stitch)
+          stitch.progress,
+    ];
+    expect(sewn, [0, 1, 0, 0]);
+  });
 
   testWidgets('selecting another tab reports it and clicks', (tester) async {
     final clicks = <Object?>[];

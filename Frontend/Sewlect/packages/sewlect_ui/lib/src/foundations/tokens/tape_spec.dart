@@ -15,4 +15,10 @@ final class TapeSpec {
   double get majorOpacity => 0.8;
   double get labelInset => 8;
   double get labelEdgeInset => 2;
+
+  /// The pull-to-refresh tape: how far it takes to commit, the most it is drawn
+  /// out, and how many pixels one counted numeral is.
+  double get pullThreshold => 88;
+  double get pullMax => 132;
+  double get pullStep => 7;
 }

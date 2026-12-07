@@ -12,12 +12,16 @@ class MeasuringTape extends StatelessWidget {
     this.axis = Axis.horizontal,
     this.startLabel,
     this.endLabel,
+    this.fill,
     super.key,
   });
 
   final Axis axis;
   final String? startLabel;
   final String? endLabel;
+
+  /// Painted on the tape and under its ticks, so they stay readable.
+  final Widget? fill;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +80,13 @@ class MeasuringTape extends StatelessWidget {
           height: horizontal ? tape.thickness : double.infinity,
           child: Stack(
             children: [
+              if (fill case final fill?)
+                Positioned.fill(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(tape.radius),
+                    child: fill,
+                  ),
+                ),
               if (startLabel case final text?) label(text, start: true),
               if (endLabel case final text?) label(text, start: false),
             ],

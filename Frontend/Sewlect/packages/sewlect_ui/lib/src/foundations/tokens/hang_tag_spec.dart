@@ -19,7 +19,6 @@ final class HangTagSpec {
   double get eyeletDiameter => 12;
   double get eyeletHaloWidth => 3;
   double get eyeletRimWidth => 1;
-  double get swingDegrees => 4;
 
   double get horizontalStartPadding => 30;
   double get horizontalEndPadding => 14;

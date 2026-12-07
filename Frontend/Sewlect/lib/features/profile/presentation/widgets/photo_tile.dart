@@ -61,7 +61,7 @@ class PhotoTile extends StatelessWidget {
       outline: RoundedRectOutline(radius),
       label: semanticLabel,
       selected: selected,
-      haptic: SewlectHapticFeedback.selection,
+      haptic: SewlectHapticAction.select.feedback,
       child: tile,
     );
   }

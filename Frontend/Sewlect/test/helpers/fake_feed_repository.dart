@@ -19,9 +19,19 @@ final class FakeFeedRepository implements FeedRepository {
   FeedHandler handler;
   final List<String?> cursors = [];
 
+  /// How many times the feed was reset, and what resetting does.
+  int resets = 0;
+  Future<void> Function() onReset = () async {};
+
   @override
   Future<FeedBatch> page({String? cursor}) {
     cursors.add(cursor);
     return handler(cursor);
+  }
+
+  @override
+  Future<void> reset() {
+    resets++;
+    return onReset();
   }
 }

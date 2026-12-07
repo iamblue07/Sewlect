@@ -11,6 +11,7 @@ abstract class OutfitItem with _$OutfitItem {
     required double basePrice,
     required GarmentRole role,
     required bool removable,
+    @Default(true) bool available,
     String? productName,
     Uri? imageUrl,
   }) = _OutfitItem;

@@ -27,6 +27,9 @@ AccountResponse _$AccountResponseFromJson(Map<String, dynamic> json) {
     onboarding: OnboardingState.fromJson(
       json['onboarding'] as Map<String, dynamic>,
     ),
+    avatar: json['avatar'] == null
+        ? null
+        : AvatarResponse.fromJson(json['avatar'] as Map<String, dynamic>),
     additionalProperties:
         AccountResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -44,4 +47,5 @@ Map<String, dynamic> _$AccountResponseToJson(AccountResponse instance) =>
       'displayName': ?instance.displayName,
       'createdAt': ?AccountResponse._write_createdAt(instance.createdAt),
       'onboarding': instance.onboarding.toJson(),
+      'avatar': ?instance.avatar?.toJson(),
     };

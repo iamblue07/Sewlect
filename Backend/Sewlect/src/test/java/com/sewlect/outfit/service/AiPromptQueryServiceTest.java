@@ -1,6 +1,6 @@
 package com.sewlect.outfit.service;
 
-import com.sewlect.common.ai.properties.DeepInfraProperties;
+import com.sewlect.common.ai.service.AiModelSelection;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.service.UserReferenceQueryService;
 import com.sewlect.outfit.entity.AiPromptQuery;
@@ -19,13 +19,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -126,10 +127,9 @@ class AiPromptQueryServiceTest {
     }
 
     private AiPromptQueryService serviceWithModel(String chatModel) {
-        DeepInfraProperties properties = new DeepInfraProperties(
-                "https://api.deepinfra.test/v1/openai", "test-key", "Qwen/Qwen3-Embedding-4B",
-                chatModel, "meta-llama/Llama-Guard-4-12B", "low", Duration.ofSeconds(60), Duration.ofSeconds(10), 1);
+        AiModelSelection aiModelSelection = mock(AiModelSelection.class);
+        lenient().when(aiModelSelection.chatModel()).thenReturn(chatModel);
         return new AiPromptQueryService(aiPromptQueryRepository, aiPromptQueryOutfitRepository, outfitRepository,
-                userReferenceQueryService, JsonMapper.builder().build(), properties);
+                userReferenceQueryService, JsonMapper.builder().build(), aiModelSelection);
     }
 }

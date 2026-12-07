@@ -4,5 +4,7 @@ import java.util.List;
 
 public interface EmbeddingService {
 
-    List<float[]> embed(List<String> texts);
+    List<float[]> embed(List<String> texts, String model);
+
+    int chunkSize();
 }

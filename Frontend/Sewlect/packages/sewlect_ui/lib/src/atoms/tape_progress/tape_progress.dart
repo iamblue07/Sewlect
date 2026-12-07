@@ -29,40 +29,48 @@ class TapeProgress extends StatelessWidget {
     final colors = theme.colors;
     final motion = context.sewlectMotion;
     final outline = RoundedRectOutline(theme.tape.radius);
+    final target = value.clamp(0, 1).toDouble();
+    // Reduced motion takes the movement away, not the information: the tape is
+    // drawn at its value, with no travel and no running stitch.
+    final stitching = holding && !motion.reduced;
+
+    Widget fill(double filled) => FractionallySizedBox(
+      alignment: AlignmentDirectional.centerStart,
+      widthFactor: filled,
+      child: CustomPaint(
+        painter: OutlineSurfacePainter(
+          outline: outline,
+          color: colors.azure.withValues(alpha: spec.tapeFillOpacity),
+        ),
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: SizedBox(
+            width: spec.tapeTipWidth,
+            height: double.infinity,
+            child: ColoredBox(color: colors.deepBlue),
+          ),
+        ),
+      ),
+    );
 
     final tape = RunningStitch(
       outline: outline,
       inset: -spec.tapeStitchOutset,
-      color: holding ? colors.azure : colors.transparent,
+      color: stitching ? colors.azure : colors.transparent,
       strokeWidth: theme.stitch.fineWidth,
-      running: holding,
+      running: stitching,
       child: Stack(
         children: [
           const MeasuringTape(),
           Positioned.fill(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
-              duration: travel ?? spec.tapeTravel,
-              curve: Curves.easeOutCubic,
-              builder: (context, filled, _) => FractionallySizedBox(
-                alignment: AlignmentDirectional.centerStart,
-                widthFactor: filled,
-                child: CustomPaint(
-                  painter: OutlineSurfacePainter(
-                    outline: outline,
-                    color: colors.azure.withValues(alpha: spec.tapeFillOpacity),
+            child: motion.reduced
+                ? fill(target)
+                : TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: target),
+                    duration: travel ?? spec.tapeTravel,
+                    curve: Curves.easeOutCubic,
+                    builder: (context, filled, _) => fill(filled),
                   ),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: SizedBox(
-                      width: spec.tapeTipWidth,
-                      height: double.infinity,
-                      child: ColoredBox(color: colors.deepBlue),
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ),
         ],
       ),
@@ -78,10 +86,8 @@ class TapeProgress extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!motion.reduced) ...[
-              tape,
-              SizedBox(height: spec.tapeCaptionGap),
-            ],
+            tape,
+            SizedBox(height: spec.tapeCaptionGap),
             AnimatedSwitcher(
               duration: motion.duration(SewlectDuration.medium),
               child: Text(

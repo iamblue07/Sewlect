@@ -16,6 +16,11 @@ List<RouteBase> get $appRoutes => [
   $outfitRoute,
   $outfitAdjustRoute,
   $tryonViewerRoute,
+  $adminRoute,
+  $adminJobsRoute,
+  $adminJobRoute,
+  $adminModelsRoute,
+  $adminAuditRoute,
   $appShellRoute,
 ];
 
@@ -282,6 +287,143 @@ mixin $TryonViewerRoute on GoRouteData {
       context.replace(location, extra: _self.$extra);
 }
 
+RouteBase get $adminRoute => GoRouteData.$route(
+  path: '/admin',
+  hasOverriddenOnExit: false,
+  factory: $AdminRoute._fromState,
+);
+
+mixin $AdminRoute on GoRouteData {
+  static AdminRoute _fromState(GoRouterState state) => const AdminRoute();
+
+  @override
+  String get location => GoRouteData.$location('/admin');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $adminJobsRoute => GoRouteData.$route(
+  path: '/admin/jobs',
+  hasOverriddenOnExit: false,
+  factory: $AdminJobsRoute._fromState,
+);
+
+mixin $AdminJobsRoute on GoRouteData {
+  static AdminJobsRoute _fromState(GoRouterState state) =>
+      const AdminJobsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/admin/jobs');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $adminJobRoute => GoRouteData.$route(
+  path: '/admin/jobs/:id',
+  hasOverriddenOnExit: false,
+  factory: $AdminJobRoute._fromState,
+);
+
+mixin $AdminJobRoute on GoRouteData {
+  static AdminJobRoute _fromState(GoRouterState state) =>
+      AdminJobRoute(state.pathParameters['id']!);
+
+  AdminJobRoute get _self => this as AdminJobRoute;
+
+  @override
+  String get location =>
+      GoRouteData.$location('/admin/jobs/${Uri.encodeComponent(_self.id)}');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $adminModelsRoute => GoRouteData.$route(
+  path: '/admin/models',
+  hasOverriddenOnExit: false,
+  factory: $AdminModelsRoute._fromState,
+);
+
+mixin $AdminModelsRoute on GoRouteData {
+  static AdminModelsRoute _fromState(GoRouterState state) =>
+      const AdminModelsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/admin/models');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $adminAuditRoute => GoRouteData.$route(
+  path: '/admin/audit',
+  hasOverriddenOnExit: false,
+  factory: $AdminAuditRoute._fromState,
+);
+
+mixin $AdminAuditRoute on GoRouteData {
+  static AdminAuditRoute _fromState(GoRouterState state) =>
+      const AdminAuditRoute();
+
+  @override
+  String get location => GoRouteData.$location('/admin/audit');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
 RouteBase get $appShellRoute => StatefulShellRouteData.$route(
   factory: $AppShellRouteExtension._fromState,
   branches: [
@@ -333,6 +475,11 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/profile',
           hasOverriddenOnExit: false,
           factory: $ProfileRoute._fromState,
+        ),
+        GoRouteData.$route(
+          path: '/profile/avatar',
+          hasOverriddenOnExit: false,
+          factory: $AvatarCropRoute._fromState,
         ),
         GoRouteData.$route(
           path: '/profile/try-ons',
@@ -529,6 +676,31 @@ mixin $ProfileRoute on GoRouteData {
 
   @override
   void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $AvatarCropRoute on GoRouteData {
+  static AvatarCropRoute _fromState(GoRouterState state) =>
+      AvatarCropRoute($extra: state.extra as Uint8List?);
+
+  AvatarCropRoute get _self => this as AvatarCropRoute;
+
+  @override
+  String get location => GoRouteData.$location('/profile/avatar');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
 }
 
 mixin $TryonHistoryRoute on GoRouteData {

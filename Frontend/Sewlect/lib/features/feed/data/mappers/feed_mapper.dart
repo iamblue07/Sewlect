@@ -66,6 +66,7 @@ extension FeedOutfitItemResponseMapper on api.FeedOutfitItemResponse {
       basePrice: basePrice.toDouble(),
       role: role,
       removable: removable,
+      available: available,
     );
   }
 }

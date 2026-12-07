@@ -11,6 +11,7 @@ public record PublicOutfitItemResponse(
         @Nullable String productDisplayName,
         @Nullable String imageUrl,
         BigDecimal basePrice,
-        GarmentRole slot
+        GarmentRole slot,
+        boolean available
 ) {
 }

@@ -158,6 +158,6 @@ class OutfitViewAssemblerTest {
 
     private OutfitItemView itemView() {
         return new OutfitItemView(UUID.randomUUID(), UUID.randomUUID(), "Product",
-                "https://example.com/p.jpg", new BigDecimal("10.00"), GarmentRole.TOP, false);
+                "https://example.com/p.jpg", new BigDecimal("10.00"), GarmentRole.TOP, false, true);
     }
 }

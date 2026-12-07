@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_entry.dart';
+import 'package:sewlect/features/feed/presentation/state/feed_tag_sway.dart';
 import 'package:sewlect/features/feed/presentation/widgets/feed_sliver_list.dart';
 
 class FeedList extends StatelessWidget {
@@ -29,20 +30,22 @@ class FeedList extends StatelessWidget {
   final Widget? footer;
 
   @override
-  Widget build(BuildContext context) => CustomScrollView(
-    slivers: [
-      FeedSliverList(
-        entries: entries,
-        onNearEnd: onNearEnd,
-        onOpen: onOpen,
-        hasSwung: hasSwung,
-        onSwung: onSwung,
-        onToggleLike: onToggleLike,
-        onToggleSave: onToggleSave,
-        onShare: onShare,
-        header: header,
-        footer: footer,
-      ),
-    ],
+  Widget build(BuildContext context) => FeedTagSwayScope(
+    child: CustomScrollView(
+      slivers: [
+        FeedSliverList(
+          entries: entries,
+          onNearEnd: onNearEnd,
+          onOpen: onOpen,
+          hasSwung: hasSwung,
+          onSwung: onSwung,
+          onToggleLike: onToggleLike,
+          onToggleSave: onToggleSave,
+          onShare: onShare,
+          header: header,
+          footer: footer,
+        ),
+      ],
+    ),
   );
 }

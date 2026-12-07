@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:sewlect_ui/src/atoms/button/sewlect_button.dart';
 import 'package:sewlect_ui/src/atoms/button/sewlect_button_size.dart';
+import 'package:sewlect_ui/src/foundations/icons/sewlect_icon_name.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
+import 'package:sewlect_ui/src/molecules/pinned_swatch/pinned_swatch.dart';
 
 class SewlectErrorState extends StatefulWidget {
   const new({
@@ -14,6 +16,7 @@ class SewlectErrorState extends StatefulWidget {
     this.hideDetailsLabel,
     this.detail,
     this.compact = false,
+    this.glyph = SewlectIconName.hanger,
     super.key,
   });
 
@@ -25,7 +28,11 @@ class SewlectErrorState extends StatefulWidget {
   final String? detailsLabel;
   final String? hideDetailsLabel;
   final String? detail;
+
+  /// Inline (compact) errors keep to one line; the others sit on a pinned
+  /// swatch showing [glyph].
   final bool compact;
+  final SewlectIconName glyph;
 
   @override
   State<SewlectErrorState> createState() => _SewlectErrorStateState();
@@ -48,6 +55,10 @@ class _SewlectErrorStateState extends State<SewlectErrorState> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!widget.compact) ...[
+          Center(child: PinnedSwatch(glyph: widget.glyph)),
+          SizedBox(height: spacing.s20),
+        ],
         Text(
           widget.message,
           style: theme.text.body,

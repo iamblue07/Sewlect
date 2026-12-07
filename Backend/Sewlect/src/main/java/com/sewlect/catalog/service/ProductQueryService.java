@@ -49,6 +49,7 @@ public class ProductQueryService {
                 product.getSeason(),
                 product.getUsage(),
                 product.getDescription(),
-                styleTags);
+                styleTags,
+                !product.isRetired());
     }
 }

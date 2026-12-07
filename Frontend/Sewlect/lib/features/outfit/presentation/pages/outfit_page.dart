@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,7 @@ class OutfitPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: switch (page) {
@@ -206,7 +208,10 @@ class _OutfitBody extends ConsumerWidget {
               final spec = context.sewlect.rail;
               return ListView(
                 padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom,
+                  bottom: math.max(
+                    MediaQuery.paddingOf(context).bottom,
+                    MediaQuery.viewInsetsOf(context).bottom,
+                  ),
                 ),
                 children: [
                   for (var index = 0; index < rails.length; index++)

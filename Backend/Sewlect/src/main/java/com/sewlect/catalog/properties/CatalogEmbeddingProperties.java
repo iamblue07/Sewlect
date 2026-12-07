@@ -7,5 +7,6 @@ public record CatalogEmbeddingProperties(
         boolean batchEnabled,
         int maxItems,
         boolean limitEnabled,
-        int chunkSize
+        int chunkSize,
+        int remoteChunkSize
 ) {}

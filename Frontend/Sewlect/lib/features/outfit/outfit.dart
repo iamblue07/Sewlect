@@ -21,3 +21,4 @@ export 'presentation/pages/outfit_overview_page.dart';
 export 'presentation/pages/outfit_page.dart';
 export 'presentation/pages/saved_page.dart';
 export 'presentation/state/outfit_replacement.dart';
+export 'presentation/widgets/outfit_photo_hero.dart';

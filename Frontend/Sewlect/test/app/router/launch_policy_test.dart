@@ -23,6 +23,10 @@ void main() {
   final completeWithoutPhoto = AsyncData<Account?>(
     testAccount(frontPhotoUploaded: false),
   );
+  final admin = AsyncData<Account?>(testAccount(role: AccountRole.admin));
+  final adminNeedsProfile = AsyncData<Account?>(
+    testAccount(role: AccountRole.admin, profileComplete: false),
+  );
 
   const anyLocations = [
     '/launch',
@@ -169,6 +173,46 @@ void main() {
           account: complete,
           requested: ['/feed', '/stylist', '/saved', '/profile', '/o/outfit-1'],
           expected: null,
+        ),
+        (
+          name: 'a user is kept out of the admin console',
+          session: signedIn,
+          account: complete,
+          requested: [
+            '/admin',
+            '/admin/jobs',
+            '/admin/jobs/job-1',
+            '/admin/models',
+            '/admin/audit',
+          ],
+          expected: '/feed',
+        ),
+        (
+          name: 'a route that only looks like the console is not guarded',
+          session: signedIn,
+          account: complete,
+          requested: ['/administrator'],
+          expected: null,
+        ),
+        (
+          name: 'an admin reaches every console page',
+          session: signedIn,
+          account: admin,
+          requested: [
+            '/admin',
+            '/admin/jobs',
+            '/admin/jobs/job-1',
+            '/admin/models',
+            '/admin/audit',
+          ],
+          expected: null,
+        ),
+        (
+          name: 'an admin who has not finished onboarding still onboards first',
+          session: signedIn,
+          account: adminNeedsProfile,
+          requested: ['/admin'],
+          expected: '/onboarding/profile',
         ),
       ];
 

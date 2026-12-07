@@ -63,8 +63,16 @@ void main() {
         widget.semanticLabel == testL10n.feedSearchBackToFeed,
   );
 
-  TextField field(WidgetTester tester) =>
-      tester.widget<TextField>(find.byType(TextField));
+  /// The bar is scrolled off when the header is hidden, so it counts as off
+  /// stage.
+  TextField field(WidgetTester tester) {
+    final shown = find.byType(TextField);
+    return tester.widget<TextField>(
+      shown.evaluate().isNotEmpty
+          ? shown
+          : find.byType(TextField, skipOffstage: false).first,
+    );
+  }
 
   double offsetOf(WidgetTester tester) => tester
       .state<ScrollableState>(
@@ -89,6 +97,18 @@ void main() {
 
   Future<void> focusField(WidgetTester tester) async {
     await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openKeyboard(WidgetTester tester) async {
+    tester.view.viewInsets = const FakeViewPadding(
+      bottom: 300 * goldenPixelRatio,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> closeKeyboard(WidgetTester tester) async {
+    tester.view.resetViewInsets();
     await tester.pumpAndSettle();
   }
 
@@ -146,13 +166,69 @@ void main() {
       expect(offsetOf(tester), before);
     });
 
-    testWidgets('stays while the bar is focused', (tester) async {
+    testWidgets('stays at the top while the bar is focused', (tester) async {
       await pumpPage(tester);
       await focusField(tester);
+      await openKeyboard(tester);
+
+      expect(tester.getTopLeft(header()).dy, moreOrLessEquals(0, epsilon: 0.5));
+      expect(chip(testL10n.feedSearchForMe), findsOneWidget);
+    });
+
+    testWidgets('a drag ends the focus, keeps the text and hides again', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await focusField(tester);
+      await tester.enterText(find.byType(TextField), 'black jeans');
+      await tester.pump();
 
       await drag(tester, -700);
 
-      expect(tester.getTopLeft(header()).dy, moreOrLessEquals(0, epsilon: 0.5));
+      expect(chip(testL10n.feedSearchForMe), findsNothing);
+      expect(field(tester).controller?.text, 'black jeans');
+      expect(headerBottom(tester), lessThanOrEqualTo(0));
+    });
+
+    testWidgets('closing the keyboard ends the focus and keeps the text', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await focusField(tester);
+      await tester.enterText(find.byType(TextField), 'black jeans');
+      await openKeyboard(tester);
+      expect(chip(testL10n.feedSearchForMe), findsOneWidget);
+
+      await closeKeyboard(tester);
+
+      expect(chip(testL10n.feedSearchForMe), findsNothing);
+      expect(field(tester).controller?.text, 'black jeans');
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.focusNode.hasFocus, isFalse);
+    });
+
+    testWidgets('after the keyboard closes the header hides on scroll', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await focusField(tester);
+      await openKeyboard(tester);
+      await closeKeyboard(tester);
+
+      await drag(tester, -700);
+
+      expect(headerBottom(tester), lessThanOrEqualTo(0));
+    });
+
+    testWidgets('a keyboard that was never open does not end the focus', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await focusField(tester);
+
+      await closeKeyboard(tester);
+
+      expect(chip(testL10n.feedSearchForMe), findsOneWidget);
     });
   });
 
@@ -316,7 +392,9 @@ void main() {
       expect(find.byType(OutfitCard), findsWidgets);
     });
 
-    testWidgets('reduced motion shows the stage text only', (tester) async {
+    testWidgets('reduced motion shows a still tape and the stage', (
+      tester,
+    ) async {
       await pumpPage(
         tester,
         search: FakeFeedSearchRepository.pending(),
@@ -326,7 +404,7 @@ void main() {
       await send(tester);
 
       expect(find.text(testL10n.feedSearchStageReading), findsOneWidget);
-      expect(find.byType(MeasuringTape), findsNothing);
+      expect(find.byType(MeasuringTape), findsOneWidget);
 
       await tester.tap(resetButton());
       await tester.pumpAndSettle();

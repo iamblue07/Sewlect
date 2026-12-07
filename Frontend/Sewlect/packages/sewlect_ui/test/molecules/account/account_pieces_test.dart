@@ -38,6 +38,117 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a picture covers the initial and a failing one reports', (
+    tester,
+  ) async {
+    var errors = 0;
+    await pump(
+      tester,
+      Center(
+        child: SewlectAvatar(
+          name: 'Jane',
+          semanticLabel: 'Picture',
+          image: const FailingImage(),
+          onImageError: () => errors++,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('J'), findsOneWidget);
+    expect(errors, 1);
+  });
+
+  testWidgets('an avatar with a handler answers taps and shows busy', (
+    tester,
+  ) async {
+    var taps = 0;
+    final semantics = tester.ensureSemantics();
+    await pump(
+      tester,
+      Center(
+        child: SewlectAvatar(
+          name: 'Jane',
+          semanticLabel: 'Change picture',
+          showEditBadge: true,
+          onPressed: () => taps++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.bySemanticsLabel('Change picture'));
+
+    expect(taps, 1);
+    expect(find.byType(SewlectIcon), findsOneWidget);
+
+    await pump(
+      tester,
+      Center(
+        child: SewlectAvatar(
+          name: 'Jane',
+          semanticLabel: 'Change picture',
+          busy: true,
+          busyLabel: 'Updating',
+          onPressed: () => taps++,
+        ),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Change picture'));
+
+    expect(taps, 1);
+    semantics.dispose();
+  });
+
+  testWidgets('golden: avatar states', tags: goldenTag, (tester) async {
+    await pumpGolden(
+      tester,
+      column([
+        const Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          children: [
+            SewlectAvatar(
+              name: 'Jane',
+              semanticLabel: 'a',
+              size: SewlectAvatarSize.large,
+            ),
+            SewlectAvatar(
+              name: 'Jane',
+              semanticLabel: 'b',
+              size: SewlectAvatarSize.large,
+              image: swatch,
+            ),
+            SewlectAvatar(
+              name: 'Jane',
+              semanticLabel: 'c',
+              size: SewlectAvatarSize.large,
+              image: swatch,
+              busy: true,
+              busyLabel: 'Updating',
+            ),
+            SewlectAvatar(
+              name: 'Jane',
+              semanticLabel: 'd',
+              size: SewlectAvatarSize.large,
+              image: swatch,
+              showEditBadge: true,
+            ),
+            SewlectAvatar(
+              name: 'Jane',
+              semanticLabel: 'e',
+              size: SewlectAvatarSize.small,
+              image: swatch,
+            ),
+          ],
+        ),
+      ]),
+      size: const Size(360, 220),
+      disableAnimations: true,
+    );
+
+    await expectGolden('avatar_states');
+  });
+
   testWidgets('a row answers taps unless disabled', (tester) async {
     var taps = 0;
     await pump(

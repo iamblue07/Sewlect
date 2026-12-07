@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptic_feedback.dart';
 
 final class SewlectSheetAction {
   const new({
@@ -7,6 +8,7 @@ final class SewlectSheetAction {
     this.busy = false,
     this.busyLabel,
     this.danger = false,
+    this.hapticAction,
   });
 
   final String label;
@@ -14,4 +16,7 @@ final class SewlectSheetAction {
   final bool busy;
   final String? busyLabel;
   final bool danger;
+
+  /// What the action does, for the haptic; a plain press when null.
+  final SewlectHapticAction? hapticAction;
 }

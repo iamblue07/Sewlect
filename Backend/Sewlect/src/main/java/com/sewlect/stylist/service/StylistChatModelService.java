@@ -2,6 +2,7 @@ package com.sewlect.stylist.service;
 
 import com.openai.errors.OpenAIException;
 import com.sewlect.common.ai.config.DeepInfraConfig;
+import com.sewlect.common.ai.service.AiModelSelection;
 import com.sewlect.common.ai.service.ContentSafetyService;
 import com.sewlect.common.ai.service.LanguageDetectionService;
 import com.sewlect.common.exception.ExternalServiceException;
@@ -25,6 +26,7 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -50,6 +52,7 @@ public class StylistChatModelService {
     private final ExternalCallLogger externalCallLogger;
     private final StylistGuardrailProperties guardrailProperties;
     private final LanguageDetectionService languageDetectionService;
+    private final AiModelSelection aiModelSelection;
 
     public AssistantTurn nextTurn(StylistPromptContext context, List<StylistMessage> history,
                                   String newUserContentOrNull, boolean proposalRequested) {
@@ -123,6 +126,7 @@ public class StylistChatModelService {
         AssistantTurn turn;
         try {
             turn = ChatClient.create(chatModel).prompt()
+                    .options(OpenAiChatOptions.builder().model(aiModelSelection.chatModel()))
                     .messages(messages)
                     .call()
                     .entity(AssistantTurn.class);

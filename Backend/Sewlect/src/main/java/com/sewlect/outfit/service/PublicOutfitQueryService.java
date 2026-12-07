@@ -33,6 +33,7 @@ public class PublicOutfitQueryService {
 
     private PublicOutfitItemResponse toPublicItem(OutfitItemView item) {
         return new PublicOutfitItemResponse(
-                item.productId(), item.productDisplayName(), item.imageUrl(), item.basePrice(), item.slot());
+                item.productId(), item.productDisplayName(), item.imageUrl(), item.basePrice(), item.slot(),
+                item.available());
     }
 }

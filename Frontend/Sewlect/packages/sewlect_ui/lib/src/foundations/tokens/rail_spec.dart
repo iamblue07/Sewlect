@@ -48,6 +48,7 @@ final class RailSpec {
   double get messageWidthFactor => 1.5;
   double get refinementChipMaxWidth => 150;
   int get placeholderCount => 3;
+  Duration get keyboardSettleDelay => const Duration(milliseconds: 120);
 
   double rowHeightFor(double viewportHeight) => viewportHeight / visibleRails;
 

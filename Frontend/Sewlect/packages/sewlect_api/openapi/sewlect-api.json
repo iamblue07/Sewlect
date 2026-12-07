@@ -22,12 +22,24 @@
       "description": "Asynchronous try-on jobs rendering the caller wearing an outfit"
     },
     {
+      "name": "Admin - overview",
+      "description": "Catalog counts, models, running jobs and health at a glance; requires the ADMIN role"
+    },
+    {
       "name": "Feed",
       "description": "The caller's personalised, never-repeating outfit feed"
     },
     {
       "name": "Public outfits",
       "description": "Unauthenticated, rate-limited view of a shared outfit"
+    },
+    {
+      "name": "Admin - jobs",
+      "description": "Long-running operator jobs: start, follow, cancel and resume; requires the ADMIN role"
+    },
+    {
+      "name": "Profile picture",
+      "description": "The caller's profile picture: presigned upload, confirm and delete"
     },
     {
       "name": "Account",
@@ -40,6 +52,10 @@
     {
       "name": "Stylist",
       "description": "Chat with a fashion stylist that proposes outfit searches and runs them on confirmation"
+    },
+    {
+      "name": "Admin - models",
+      "description": "Switch the chat and classifier models and swap the embedding model; requires the ADMIN role"
     },
     {
       "name": "Profile",
@@ -68,6 +84,10 @@
     {
       "name": "Outfit editing",
       "description": "Browsing alternatives for one garment slot, and swapping, removing or adding a garment; every edit creates a new outfit rather than mutating the existing one"
+    },
+    {
+      "name": "Admin - catalog audit",
+      "description": "Review the Jev catalog audit: apply fixes, retire, dismiss and undo; requires the ADMIN role"
     },
     {
       "name": "Outfits",
@@ -252,6 +272,104 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{role}": {
+      "put": {
+        "tags": [
+          "Admin - models"
+        ],
+        "summary": "Select the CHAT or CLASSIFIER model from its allow-list",
+        "description": "400 for another role or a model outside the allow-list.",
+        "operationId": "select",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CHAT",
+                "CLASSIFIER",
+                "EMBEDDING",
+                "EMBEDDING_SHADOW"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The model settings after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminModelsResponse"
                 }
               }
             }
@@ -506,6 +624,148 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/avatar/upload-url": {
+      "post": {
+        "tags": [
+          "Profile picture"
+        ],
+        "summary": "Issue a presigned PUT URL for a JPEG profile picture, valid for 15 minutes",
+        "operationId": "generateUploadUrl_1",
+        "responses": {
+          "200": {
+            "description": "A presigned upload URL for the profile picture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignedUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/avatar/confirm": {
+      "post": {
+        "tags": [
+          "Profile picture"
+        ],
+        "summary": "Confirm the uploaded profile picture; 400 when nothing was uploaded",
+        "operationId": "confirmUpload_1",
+        "responses": {
+          "200": {
+            "description": "The confirmed profile picture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarResponse"
                 }
               }
             }
@@ -2662,6 +2922,1021 @@
         "security": []
       }
     },
+    "/api/v1/admin/models/embedding/rollback": {
+      "post": {
+        "tags": [
+          "Admin - models"
+        ],
+        "summary": "Swap back to the previously active embedding model",
+        "description": "409 unless the shadow holds the previous model's complete vectors.",
+        "operationId": "rollback",
+        "responses": {
+          "200": {
+            "description": "The model settings after the swap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminModelsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/embedding/activate": {
+      "post": {
+        "tags": [
+          "Admin - models"
+        ],
+        "summary": "Make the filled shadow embedding model live",
+        "description": "409 while an embeddings job runs, while the shadow is incomplete or its index is missing, or when the shadow holds the previous model (use rollback).",
+        "operationId": "activate",
+        "responses": {
+          "200": {
+            "description": "The model settings after the swap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminModelsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs": {
+      "get": {
+        "tags": [
+          "Admin - jobs"
+        ],
+        "summary": "List jobs, newest first, optionally by status; size is clamped to the configured maximum",
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "QUEUED",
+                "RUNNING",
+                "CANCELLING",
+                "SUCCEEDED",
+                "FAILED",
+                "CANCELLED",
+                "INTERRUPTED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of jobs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminJobPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin - jobs"
+        ],
+        "summary": "Start a job; each type accepts only its own parameters",
+        "description": "409 when a job of the same type or conflict group is active; 503 when the job queue is full.",
+        "operationId": "start_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "503": {
+            "description": "The job queue is full",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The job was queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/{id}/resume": {
+      "post": {
+        "tags": [
+          "Admin - jobs"
+        ],
+        "summary": "Re-queue an interrupted or failed job; it continues from where it stopped",
+        "description": "409 when another job of its type or conflict group is active; 503 when the job queue is full.",
+        "operationId": "resume",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "The job queue is full",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The job was re-queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Admin - jobs"
+        ],
+        "summary": "Cancel a job: a running job stops after its current chunk, a queued or interrupted one is cancelled at once",
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job after the cancel request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/products/{id}/restore": {
+      "post": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "Restore a retired product so it can be picked again",
+        "operationId": "restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The product is available again"
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/audits/{id}/revert": {
+      "post": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "Restore the before-values of an applied audit; 409 unless it is APPLIED",
+        "operationId": "revert",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audit, OPEN again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogAuditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/audits/{id}/retire": {
+      "post": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "Retire the audited product; undo with reopen; 409 unless the audit is OPEN",
+        "operationId": "retire",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audit, now RETIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogAuditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/audits/{id}/reopen": {
+      "post": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "Return a retired or dismissed audit to OPEN; a retired product is restored",
+        "operationId": "reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audit, OPEN again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogAuditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/audits/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "Dismiss the audit; undo with reopen; 409 unless it is OPEN",
+        "operationId": "dismiss",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audit, now DISMISSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogAuditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/audits/{id}/apply": {
+      "post": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "Apply the accepted changes to the product",
+        "description": "Each value must already exist in the attribute's column. An article-type change also sets the categories and the garment role. 409 unless the audit is OPEN.",
+        "operationId": "apply",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyAuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The audit, now APPLIED, with the before-values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogAuditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/me": {
       "get": {
         "tags": [
@@ -4385,6 +5660,829 @@
           }
         }
       }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "tags": [
+          "Admin - overview"
+        ],
+        "summary": "Catalog counts, active models and shadow progress, running jobs, Redis and database health",
+        "operationId": "overview",
+        "responses": {
+          "200": {
+            "description": "The admin overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models": {
+      "get": {
+        "tags": [
+          "Admin - models"
+        ],
+        "summary": "The active model per role, the allow-lists, the guard model and the embedding shadow's progress",
+        "operationId": "get_1",
+        "responses": {
+          "200": {
+            "description": "The model settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminModelsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/{id}": {
+      "get": {
+        "tags": [
+          "Admin - jobs"
+        ],
+        "summary": "Get one job with its progress, rate and estimated finish",
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/types": {
+      "get": {
+        "tags": [
+          "Admin - jobs"
+        ],
+        "summary": "List the job types with their label key, conflict group and accepted parameters",
+        "operationId": "listTypes",
+        "responses": {
+          "200": {
+            "description": "The job types",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobTypeResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/vocabulary/{attribute}": {
+      "get": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "The distinct values of an audited attribute, most frequent first",
+        "operationId": "vocabulary",
+        "parameters": [
+          {
+            "name": "attribute",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GENDER",
+                "ARTICLE_TYPE",
+                "BASE_COLOUR",
+                "USAGE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attribute's values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/audits": {
+      "get": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "List audits worst score first; status defaults to OPEN; size is clamped to 100",
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "APPLIED",
+                "RETIRED",
+                "DISMISSED",
+                "SUPERSEDED"
+              ]
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RETIRE",
+                "FIX",
+                "REVIEW",
+                "OK"
+              ]
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TOP",
+                "BOTTOM",
+                "FULL_BODY",
+                "FOOTWEAR",
+                "OUTERWEAR",
+                "ACCESSORY"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of audits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogAuditPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/audits/{id}": {
+      "get": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "Get one audit with its product snapshot, scores and suggestions",
+        "operationId": "get_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogAuditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/audits/bulk-preview": {
+      "get": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "How many open FIX audits and changes a bulk apply at this confidence would take",
+        "operationId": "bulkPreview",
+        "parameters": [
+          {
+            "name": "minConfidence",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bulk-apply preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkApplyPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/avatar": {
+      "delete": {
+        "tags": [
+          "Profile picture"
+        ],
+        "summary": "Remove the profile picture; idempotent",
+        "operationId": "delete_1",
+        "responses": {
+          "204": {
+            "description": "The profile picture was removed"
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/embedding/shadow": {
+      "delete": {
+        "tags": [
+          "Admin - models"
+        ],
+        "summary": "Clear the shadow embedding column, its index and its model",
+        "description": "409 while an embeddings job runs.",
+        "operationId": "discard",
+        "responses": {
+          "200": {
+            "description": "The model settings without a shadow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminModelsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4592,6 +6690,107 @@
           "styleTags"
         ]
       },
+      "SelectModelRequest": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "model"
+        ]
+      },
+      "AdminModelsResponse": {
+        "type": "object",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelRoleResponse"
+            }
+          },
+          "guardModel": {
+            "type": "string"
+          },
+          "shadow": {
+            "$ref": "#/components/schemas/EmbeddingShadowResponse"
+          }
+        },
+        "required": [
+          "guardModel",
+          "roles",
+          "shadow"
+        ]
+      },
+      "EmbeddingShadowResponse": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previousActive": {
+            "type": "boolean"
+          },
+          "filled": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "indexReady": {
+            "type": "boolean"
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "complete",
+          "filled",
+          "indexReady",
+          "previousActive",
+          "total"
+        ]
+      },
+      "ModelRoleResponse": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "CHAT",
+              "CLASSIFIER",
+              "EMBEDDING",
+              "EMBEDDING_SHADOW"
+            ]
+          },
+          "activeModel": {
+            "type": "string"
+          },
+          "selectable": {
+            "type": "boolean"
+          },
+          "allowedModels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "activeModel",
+          "allowedModels",
+          "role",
+          "selectable"
+        ]
+      },
       "PresignedUploadRequest": {
         "type": "object",
         "properties": {
@@ -4697,6 +6896,22 @@
           "expiresIn",
           "refreshToken",
           "tokenType"
+        ]
+      },
+      "AvatarResponse": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "updatedAt",
+          "url"
         ]
       },
       "TryonSubmitRequest": {
@@ -5084,9 +7299,13 @@
           },
           "removable": {
             "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
           }
         },
         "required": [
+          "available",
           "basePrice",
           "itemId",
           "productId",
@@ -5234,6 +7453,524 @@
           "password"
         ]
       },
+      "StartJobRequest": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "model": {
+            "type": "string"
+          },
+          "thresholds": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "minConfidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "reaudit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "AdminJobResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "conflictGroup": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "CANCELLING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELLED",
+              "INTERRUPTED"
+            ]
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/JobParameters"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "processed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "attempt": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cancelRequested": {
+            "type": "boolean"
+          },
+          "recentErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobItemError"
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "errorMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastProgressAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "itemsPerMinute": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "estimatedFinishAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "attempt",
+          "cancelRequested",
+          "conflictGroup",
+          "createdAt",
+          "failed",
+          "id",
+          "parameters",
+          "processed",
+          "recentErrors",
+          "status",
+          "summary",
+          "total",
+          "type"
+        ]
+      },
+      "JobItemError": {
+        "type": "object",
+        "properties": {
+          "subjectId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "message",
+          "occurredAt"
+        ]
+      },
+      "JobParameters": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "thresholds": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "minConfidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "reaudit": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "AuditProductSnapshot": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "basePrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "garmentRole": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "TOP",
+              "BOTTOM",
+              "FULL_BODY",
+              "FOOTWEAR",
+              "OUTERWEAR",
+              "ACCESSORY",
+              null
+            ]
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "gender": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "articleType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseColour": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "usage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "productId",
+          "retired"
+        ]
+      },
+      "AuditSuggestionResponse": {
+        "type": "object",
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "enum": [
+              "GENDER",
+              "ARTICLE_TYPE",
+              "BASE_COLOUR",
+              "USAGE"
+            ]
+          },
+          "current": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suggested": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "currentProbability": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "differsFromCurrent": {
+            "type": "boolean"
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RankedOptionResponse"
+            }
+          }
+        },
+        "required": [
+          "attribute",
+          "confidence",
+          "differsFromCurrent",
+          "suggested",
+          "top"
+        ]
+      },
+      "CatalogAuditResponse": {
+        "type": "object",
+        "properties": {
+          "auditId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "product": {
+            "$ref": "#/components/schemas/AuditProductSnapshot"
+          },
+          "classifierModel": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "RETIRE",
+              "FIX",
+              "REVIEW",
+              "OK"
+            ]
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "APPLIED",
+              "RETIRED",
+              "DISMISSED",
+              "SUPERSEDED"
+            ]
+          },
+          "score": {
+            "type": "number"
+          },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "thresholds": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditSuggestionResponse"
+            }
+          },
+          "appliedChanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChangeResponse"
+            }
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "appliedChanges",
+          "auditId",
+          "classifierModel",
+          "createdAt",
+          "product",
+          "reviewStatus",
+          "score",
+          "scores",
+          "suggestions",
+          "thresholds",
+          "verdict"
+        ]
+      },
+      "FieldChangeResponse": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "GENDER",
+              "ARTICLE_TYPE",
+              "BASE_COLOUR",
+              "USAGE",
+              "MASTER_CATEGORY",
+              "SUB_CATEGORY",
+              "GARMENT_ROLE"
+            ]
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "field"
+        ]
+      },
+      "RankedOptionResponse": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "probability": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "probability",
+          "value"
+        ]
+      },
+      "ApplyAuditRequest": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "minProperties": 1
+          }
+        },
+        "required": [
+          "changes"
+        ]
+      },
       "AccountResponse": {
         "type": "object",
         "properties": {
@@ -5263,6 +8000,16 @@
           },
           "onboarding": {
             "$ref": "#/components/schemas/OnboardingState"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AvatarResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5615,9 +8362,13 @@
               "OUTERWEAR",
               "ACCESSORY"
             ]
+          },
+          "available": {
+            "type": "boolean"
           }
         },
         "required": [
+          "available",
           "basePrice",
           "productId",
           "slot"
@@ -5786,9 +8537,13 @@
             "items": {
               "$ref": "#/components/schemas/ProductStyleTagResponse"
             }
+          },
+          "available": {
+            "type": "boolean"
           }
         },
         "required": [
+          "available",
           "productId",
           "styleTags"
         ]
@@ -6012,9 +8767,13 @@
           },
           "removable": {
             "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
           }
         },
         "required": [
+          "available",
           "basePrice",
           "itemId",
           "productId",
@@ -6040,6 +8799,251 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "AdminOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "catalog": {
+            "$ref": "#/components/schemas/CatalogOverviewResponse"
+          },
+          "models": {
+            "$ref": "#/components/schemas/AdminModelsResponse"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminJobResponse"
+            }
+          },
+          "health": {
+            "$ref": "#/components/schemas/HealthResponse"
+          }
+        },
+        "required": [
+          "catalog",
+          "health",
+          "jobs",
+          "models"
+        ]
+      },
+      "CatalogOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "enriched": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "embedded": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "missingEmbedding": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "retired": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "audited": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openAuditsByVerdict": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "audited",
+          "embedded",
+          "enriched",
+          "missingEmbedding",
+          "openAuditsByVerdict",
+          "products",
+          "retired"
+        ]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "redisUp": {
+            "type": "boolean"
+          },
+          "databaseSizeBytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "required": [
+          "redisUp"
+        ]
+      },
+      "AdminJobPageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminJobResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "JobTypeResponse": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "conflictGroup": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "conflictGroup",
+          "labelKey",
+          "parameters",
+          "type"
+        ]
+      },
+      "VocabularyResponse": {
+        "type": "object",
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "enum": [
+              "GENDER",
+              "ARTICLE_TYPE",
+              "BASE_COLOUR",
+              "USAGE"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VocabularyValueResponse"
+            }
+          }
+        },
+        "required": [
+          "attribute",
+          "values"
+        ]
+      },
+      "VocabularyValueResponse": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "frequency",
+          "value"
+        ]
+      },
+      "CatalogAuditPageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogAuditResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "BulkApplyPreviewResponse": {
+        "type": "object",
+        "properties": {
+          "minConfidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "audits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "changes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "audits",
+          "changes",
+          "minConfidence"
         ]
       },
       "DeleteAccountRequest": {

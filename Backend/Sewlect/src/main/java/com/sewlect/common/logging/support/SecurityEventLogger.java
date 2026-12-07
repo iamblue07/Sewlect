@@ -68,4 +68,56 @@ public class SecurityEventLogger {
     public void stylistPaused(UUID userId, Duration duration) {
         log.warn("event=stylist_paused userId={} durationMinutes={}", userId, duration.toMinutes());
     }
+
+    public void adminJobStarted(UUID adminId, UUID jobId, String type) {
+        log.info("event=admin_job_started adminId={} jobId={} type={}", adminId, jobId, type);
+    }
+
+    public void adminJobCancelled(UUID adminId, UUID jobId) {
+        log.info("event=admin_job_cancelled adminId={} jobId={}", adminId, jobId);
+    }
+
+    public void adminJobResumed(UUID adminId, UUID jobId) {
+        log.info("event=admin_job_resumed adminId={} jobId={}", adminId, jobId);
+    }
+
+    public void aiModelChanged(UUID adminId, String role, String model) {
+        log.info("event=ai_model_changed adminId={} role={} model={}", adminId, role, model);
+    }
+
+    public void embeddingModelActivated(UUID adminId, String model) {
+        log.info("event=embedding_model_activated adminId={} model={}", adminId, model);
+    }
+
+    public void embeddingModelRolledBack(UUID adminId, String model) {
+        log.info("event=embedding_model_rolled_back adminId={} model={}", adminId, model);
+    }
+
+    public void embeddingShadowDiscarded(UUID adminId) {
+        log.info("event=embedding_shadow_discarded adminId={}", adminId);
+    }
+
+    public void productRetired(UUID adminId, UUID productId) {
+        log.info("event=product_retired adminId={} productId={}", adminId, productId);
+    }
+
+    public void productRestored(UUID adminId, UUID productId) {
+        log.info("event=product_restored adminId={} productId={}", adminId, productId);
+    }
+
+    public void catalogAuditApplied(UUID adminId, UUID auditId, UUID productId) {
+        log.info("event=catalog_audit_applied adminId={} auditId={} productId={}", adminId, auditId, productId);
+    }
+
+    public void catalogAuditReverted(UUID adminId, UUID auditId, UUID productId) {
+        log.info("event=catalog_audit_reverted adminId={} auditId={} productId={}", adminId, auditId, productId);
+    }
+
+    public void catalogAuditDismissed(UUID adminId, UUID auditId) {
+        log.info("event=catalog_audit_dismissed adminId={} auditId={}", adminId, auditId);
+    }
+
+    public void catalogAuditReopened(UUID adminId, UUID auditId) {
+        log.info("event=catalog_audit_reopened adminId={} auditId={}", adminId, auditId);
+    }
 }

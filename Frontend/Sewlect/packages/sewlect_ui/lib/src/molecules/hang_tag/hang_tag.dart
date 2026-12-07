@@ -9,6 +9,7 @@ import 'package:sewlect_ui/src/foundations/theme/sewlect_theme.dart';
 import 'package:sewlect_ui/src/materials/stitch/dashed_path_painter.dart';
 import 'package:sewlect_ui/src/materials/surface/outline_shadow_painter.dart';
 import 'package:sewlect_ui/src/materials/surface/outline_surface_painter.dart';
+import 'package:sewlect_ui/src/molecules/hang_tag/hang_tag_controller.dart';
 import 'package:sewlect_ui/src/molecules/hang_tag/hang_tag_outline.dart';
 import 'package:sewlect_ui/src/molecules/match_ring/match_ring.dart';
 
@@ -19,6 +20,7 @@ class HangTag extends StatefulWidget {
     this.percent,
     this.rotation = 0,
     this.swing = true,
+    this.controller,
     super.key,
   });
 
@@ -27,6 +29,7 @@ class HangTag extends StatefulWidget {
   final int? percent;
   final double rotation;
   final bool swing;
+  final HangTagController? controller;
 
   static const outline = HangTagOutline();
 
@@ -42,6 +45,12 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
   bool _swung = false;
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller?.addListener(_onControllerPush);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _swingIfAsked();
@@ -52,18 +61,35 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
       return;
     }
     _swung = true;
+    _push(context.sewlect.motion.tagFirstViewPeak);
+  }
+
+  void _onControllerPush() => _push(widget.controller!.lastPeak);
+
+  void _push(double peakDegrees) {
     final motion = context.sewlectMotion;
     if (motion.reduced) {
       return;
     }
-    final from = widget.rotation + context.sewlect.hangTag.swingDegrees;
-    _angle.value = from;
-    _angle.animateWith(motion.spring(from: from, to: widget.rotation));
+    final velocity =
+        motion.pendulumVelocityForPeak(peakDegrees) +
+        (_angle.isAnimating ? _angle.velocity : 0);
+    _angle.animateWith(
+      motion.pendulum(
+        rest: widget.rotation,
+        from: _angle.value,
+        velocity: velocity,
+      ),
+    );
   }
 
   @override
   void didUpdateWidget(HangTag oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.removeListener(_onControllerPush);
+      widget.controller?.addListener(_onControllerPush);
+    }
     _swingIfAsked();
     if (oldWidget.rotation != widget.rotation && !_angle.isAnimating) {
       _angle.value = widget.rotation;
@@ -72,6 +98,7 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    widget.controller?.removeListener(_onControllerPush);
     _angle.dispose();
     super.dispose();
   }
@@ -148,6 +175,7 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
       builder: (context, child) => Transform.rotate(
         angle: _angle.value * math.pi / 180,
         alignment: Alignment.topCenter,
+        origin: Offset(0, spec.eyeletCenterY),
         child: child,
       ),
       child: tag,

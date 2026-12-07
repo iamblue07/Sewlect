@@ -11,8 +11,8 @@ ProductDetailResponse _$ProductDetailResponseFromJson(
 ) {
   $checkKeys(
     json,
-    requiredKeys: const ['productId', 'styleTags'],
-    disallowNullValues: const ['productId', 'styleTags'],
+    requiredKeys: const ['productId', 'styleTags', 'available'],
+    disallowNullValues: const ['productId', 'styleTags', 'available'],
   );
   return ProductDetailResponse(
     productId: json['productId'] as String,
@@ -38,6 +38,7 @@ ProductDetailResponse _$ProductDetailResponseFromJson(
     styleTags: (json['styleTags'] as List<dynamic>)
         .map((e) => ProductStyleTagResponse.fromJson(e as Map<String, dynamic>))
         .toList(),
+    available: json['available'] as bool,
     additionalProperties:
         ProductDetailResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -73,4 +74,5 @@ Map<String, dynamic> _$ProductDetailResponseToJson(
   'usage': ?instance.usage,
   'description': ?instance.description,
   'styleTags': instance.styleTags.map((e) => e.toJson()).toList(),
+  'available': instance.available,
 };

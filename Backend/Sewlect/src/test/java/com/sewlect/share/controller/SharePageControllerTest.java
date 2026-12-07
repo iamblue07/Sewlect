@@ -261,6 +261,20 @@ class SharePageControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void outfit_marksRetiredPiecesAsNoLongerAvailable() throws Exception {
+        UUID id = UUID.randomUUID();
+        PublicOutfitItemResponse retired = new PublicOutfitItemResponse(UUID.randomUUID(), "Old Scarf",
+                "https://img.test/scarf.jpg", new BigDecimal("15"), GarmentRole.ACCESSORY, false);
+        stub(id, 0L, item("Linen Tee", "29.50", GarmentRole.TOP, "https://img.test/tee.jpg"), retired);
+
+        mockMvc.perform(get("/o/{id}", id).with(fromIp("198.51.100.30")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("is-unavailable"),
+                        containsString("No longer available"))));
+    }
+
     private void stub(UUID id, long likes, PublicOutfitItemResponse... items) {
         BigDecimal total = List.of(items).stream()
                 .map(PublicOutfitItemResponse::basePrice)
@@ -270,7 +284,7 @@ class SharePageControllerTest {
     }
 
     private static PublicOutfitItemResponse item(String name, String price, GarmentRole slot, String imageUrl) {
-        return new PublicOutfitItemResponse(UUID.randomUUID(), name, imageUrl, new BigDecimal(price), slot);
+        return new PublicOutfitItemResponse(UUID.randomUUID(), name, imageUrl, new BigDecimal(price), slot, true);
     }
 
     private static RequestPostProcessor fromIp(String ip) {

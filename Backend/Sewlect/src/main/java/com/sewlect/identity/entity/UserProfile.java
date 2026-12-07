@@ -46,6 +46,10 @@ public class UserProfile {
 
     private String currency;
 
+    private String avatarStorageKey;
+
+    private LocalDateTime avatarUpdatedAt;
+
     @LastModifiedDate
     private LocalDateTime updatedAt;
 }

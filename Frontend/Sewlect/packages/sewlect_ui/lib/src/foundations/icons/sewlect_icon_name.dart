@@ -2,7 +2,7 @@ enum SewlectIconName {
   home('home', hasFilled: true),
   spark('spark'),
   bookmark('bookmark', hasFilled: true),
-  user('user'),
+  user('user', hasFilled: true),
   heart('heart', hasFilled: true),
   share('share'),
   hanger('hanger'),

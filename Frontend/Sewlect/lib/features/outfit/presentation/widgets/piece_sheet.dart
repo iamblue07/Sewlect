@@ -57,23 +57,30 @@ class _PieceSheetState extends ConsumerState<PieceSheet> {
     final target = widget.target;
     final detail = ref.watch(productDetailProvider(target.productId));
     final callback = _busy ? null : () => unawaited(_confirm());
+    final available = target.available && (detail.value?.available ?? true);
 
     final action = switch (target.action) {
+      // A piece that has left the catalog can stay on a look but can't be
+      // brought in.
+      PieceAction.swapIn || PieceAction.addToOutfit when !available => null,
       PieceAction.swapIn => SewlectSheetAction(
         label: l10n.outfitSwapIn,
         busyLabel: l10n.outfitSwappingIn,
+        hapticAction: SewlectHapticAction.swap,
         busy: _busy,
         onPressed: callback,
       ),
       PieceAction.addToOutfit => SewlectSheetAction(
         label: l10n.outfitAddToOutfit,
         busyLabel: l10n.outfitAdding,
+        hapticAction: SewlectHapticAction.add,
         busy: _busy,
         onPressed: callback,
       ),
       PieceAction.remove => SewlectSheetAction(
         label: l10n.outfitRemoveFromOutfit,
         busyLabel: l10n.outfitRemoving,
+        hapticAction: SewlectHapticAction.remove,
         busy: _busy,
         onPressed: callback,
       ),
@@ -111,6 +118,13 @@ class _PieceSheetState extends ConsumerState<PieceSheet> {
                 SewlectPrice(target.basePrice, size: SewlectPriceSize.large),
               ],
             ),
+            if (!available) ...[
+              SizedBox(height: theme.spacing.s8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SewlectChip.display(label: l10n.outfitPieceUnavailable),
+              ),
+            ],
             SizedBox(height: spec.sectionGap),
             switch (detail) {
               AsyncValue(:final value?) => _Details(detail: value),

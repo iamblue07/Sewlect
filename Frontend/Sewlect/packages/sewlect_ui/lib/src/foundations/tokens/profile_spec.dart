@@ -6,6 +6,20 @@ final class ProfileSpec {
   double get avatarLarge => 72;
   double get avatarInitialFactor => 0.5;
   double get avatarFillOpacity => 0.7;
+  double get avatarImageInset => 6;
+  double get avatarBadgeSize => 26;
+  double get avatarBadgeOverhang => 4;
+  double get avatarBadgeIconSize => 14;
+  double get avatarBadgeOpacity => 0.92;
+
+  double get cropMaxScale => 4;
+  double get cropRingGap => 14;
+  double get cropMaxHeightFraction => 0.5;
+  int get cropRingTicks => 72;
+  double get cropRingTickLength => 6;
+  double get cropRingTickWidth => 1.6;
+  double get cropRingIdleOpacity => 0.35;
+  double get cropMarkerLength => 10;
 
   double get cardPadding => 16;
   double get cardHeaderMinHeight => 32;

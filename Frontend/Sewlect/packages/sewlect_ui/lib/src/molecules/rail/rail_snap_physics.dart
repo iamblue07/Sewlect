@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/widgets.dart';
+import 'package:sewlect_ui/src/foundations/motion/sewlect_motion.dart';
+import 'package:sewlect_ui/src/foundations/motion/sewlect_spring.dart';
 
 typedef RailStops = List<double> Function();
 
@@ -33,7 +35,7 @@ class RailSnapPhysics extends ScrollPhysics {
       return null;
     }
     return ScrollSpringSimulation(
-      spring,
+      SewlectMotion.descriptionOf(SewlectSpring.standard),
       position.pixels,
       target,
       velocity,

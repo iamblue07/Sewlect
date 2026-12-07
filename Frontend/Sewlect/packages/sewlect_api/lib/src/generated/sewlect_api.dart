@@ -7,6 +7,10 @@ import 'exports.dart'
     show
         AiPromptClient,
         AccountClient,
+        AdminCatalogAuditClient,
+        AdminJobsClient,
+        AdminModelsClient,
+        AdminOverviewClient,
         AuthenticationClient,
         BodyPhotosClient,
         FeedClient,
@@ -14,6 +18,7 @@ import 'exports.dart'
         OutfitsClient,
         ProductsClient,
         ProfileClient,
+        ProfilePictureClient,
         PublicOutfitsClient,
         SocialInteractionsClient,
         StyleTagsClient,
@@ -37,6 +42,16 @@ final class SewlectApi {
 
   late final clients.AiPromptClient aiPrompt = clients.AiPromptClient(_client);
   late final clients.AccountClient account = clients.AccountClient(_client);
+  late final clients.AdminCatalogAuditClient adminCatalogAudit =
+      clients.AdminCatalogAuditClient(_client);
+  late final clients.AdminJobsClient adminJobs = clients.AdminJobsClient(
+    _client,
+  );
+  late final clients.AdminModelsClient adminModels = clients.AdminModelsClient(
+    _client,
+  );
+  late final clients.AdminOverviewClient adminOverview =
+      clients.AdminOverviewClient(_client);
   late final clients.AuthenticationClient authentication =
       clients.AuthenticationClient(_client);
   late final clients.BodyPhotosClient bodyPhotos = clients.BodyPhotosClient(
@@ -48,6 +63,8 @@ final class SewlectApi {
   late final clients.OutfitsClient outfits = clients.OutfitsClient(_client);
   late final clients.ProductsClient products = clients.ProductsClient(_client);
   late final clients.ProfileClient profile = clients.ProfileClient(_client);
+  late final clients.ProfilePictureClient profilePicture =
+      clients.ProfilePictureClient(_client);
   late final clients.PublicOutfitsClient publicOutfits =
       clients.PublicOutfitsClient(_client);
   late final clients.SocialInteractionsClient socialInteractions =

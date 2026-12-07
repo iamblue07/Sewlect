@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/network/storage_dio_factory.dart';
 import 'package:sewlect/core/network/storage_uploader.dart';
+import 'package:sewlect/features/profile/data/repositories/api_avatar_repository.dart';
 import 'package:sewlect/features/profile/data/repositories/api_body_photo_repository.dart';
 import 'package:sewlect/features/profile/data/repositories/api_profile_repository.dart';
 import 'package:sewlect/features/profile/profile.dart';
@@ -113,6 +114,80 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('ApiAvatarRepository', () {
+    final bytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]);
+    late ApiAvatarRepository repository;
+
+    setUp(() {
+      adapter.handler = (options) async => switch (options.path) {
+        '/api/v1/users/me/avatar/upload-url' => FakeHttpAdapter.json(200, {
+          'uploadUrl': uploadUrl,
+          'expiresAt': '2026-12-01T10:15:00Z',
+        }),
+        '/api/v1/users/me/avatar/confirm' => FakeHttpAdapter.json(200, {
+          'url': 'https://r2.test/avatar',
+          'updatedAt': '2026-12-06T10:00:00Z',
+        }),
+        '/api/v1/users/me/avatar' => ResponseBody.fromString('', 204),
+        _ => ResponseBody.fromString('', 200),
+      };
+      final storage = StorageDioFactory.create()..httpClientAdapter = adapter;
+      repository = ApiAvatarRepository(
+        client: ProfilePictureClient(api),
+        storage: StorageUploader(storage),
+      );
+    });
+
+    test('upload requests the URL, puts the bytes, then confirms', () async {
+      final avatar = await repository.upload(bytes);
+
+      expect(
+        adapter.requests.map((request) => '${request.method} ${request.uri}'),
+        [
+          'POST http://api.test/api/v1/users/me/avatar/upload-url',
+          'PUT $uploadUrl',
+          'POST http://api.test/api/v1/users/me/avatar/confirm',
+        ],
+      );
+      expect(avatar.url, Uri.parse('https://r2.test/avatar'));
+      expect(avatar.updatedAt, DateTime.utc(2026, 12, 6, 10));
+    });
+
+    test('the storage PUT has no Bearer header and a JPEG type', () async {
+      await repository.upload(bytes);
+
+      final put = adapter.requests[1];
+      expect(
+        put.headers.keys.map((key) => key.toLowerCase()),
+        isNot(contains('authorization')),
+      );
+      expect(put.contentType, StorageUploader.jpegContentType);
+    });
+
+    test('a rejected storage PUT skips confirm', () async {
+      adapter.handler = (options) async => options.method == 'PUT'
+          ? ResponseBody.fromString('<Error/>', 403)
+          : FakeHttpAdapter.json(200, {
+              'uploadUrl': uploadUrl,
+              'expiresAt': '2026-12-01T10:15:00Z',
+            });
+
+      await expectLater(
+        repository.upload(bytes),
+        throwsA(isA<ForbiddenFailure>()),
+      );
+      expect(adapter.requests, hasLength(2));
+    });
+
+    test('remove deletes the picture', () async {
+      await repository.remove();
+
+      final request = adapter.requests.single;
+      expect(request.method, 'DELETE');
+      expect(request.path, '/api/v1/users/me/avatar');
     });
   });
 

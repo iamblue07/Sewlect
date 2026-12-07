@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptic_feedback.dart';
 import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptics.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
+import 'package:sewlect_ui/src/foundations/tokens/sewlect_duration.dart';
 import 'package:sewlect_ui/src/materials/glass/glass_surface.dart';
 import 'package:sewlect_ui/src/materials/glass/glass_tier.dart';
+import 'package:sewlect_ui/src/materials/stitch/dashed_path_painter.dart';
 import 'package:sewlect_ui/src/molecules/nav_bar/glass_nav_item.dart';
 
 class GlassNavBar extends StatelessWidget {
@@ -63,13 +66,13 @@ class GlassNavBar extends StatelessWidget {
 
   void _select(int index) {
     if (index != selectedIndex) {
-      unawaited(SewlectHaptics.selection());
+      unawaited(SewlectHaptics.action(SewlectHapticAction.select));
     }
     onSelected(index);
   }
 }
 
-class _GlassNavTab extends StatelessWidget {
+class _GlassNavTab extends StatefulWidget {
   const new({required this.item, required this.selected, required this.onTap});
 
   final GlassNavItem item;
@@ -77,7 +80,41 @@ class _GlassNavTab extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_GlassNavTab> createState() => _GlassNavTabState();
+}
+
+class _GlassNavTabState extends State<_GlassNavTab>
+    with SingleTickerProviderStateMixin {
+  /// How much of the stitch under the icon is sewn: all of it when the tab is
+  /// selected, none when it isn't.
+  late final AnimationController _sewn = AnimationController(
+    vsync: this,
+    value: widget.selected ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(_GlassNavTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) {
+      _sewn.animateTo(
+        widget.selected ? 1 : 0,
+        duration: context.sewlectMotion.duration(SewlectDuration.medium),
+        curve: context.sewlectMotion.curve,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _sewn.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final selected = widget.selected;
+    final onTap = widget.onTap;
     final theme = context.sewlect;
     final nav = theme.navBar;
     final color = selected ? theme.colors.azure : theme.colors.muted;
@@ -97,10 +134,32 @@ class _GlassNavTab extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconTheme(
-                  data: IconThemeData(color: color, size: nav.iconSize),
-                  child: Builder(
-                    builder: selected ? item.selectedIcon : item.icon,
+                AnimatedBuilder(
+                  animation: _sewn,
+                  builder: (context, child) => CustomPaint(
+                    foregroundPainter: DashedPathPainter(
+                      pathFor: (box) => Path()
+                        ..moveTo(
+                          box.width / 2 - nav.stitchWidth / 2,
+                          box.height,
+                        )
+                        ..lineTo(
+                          box.width / 2 + nav.stitchWidth / 2,
+                          box.height,
+                        ),
+                      color: theme.colors.azure,
+                      strokeWidth: theme.stitch.width,
+                      dash: theme.stitch.dash,
+                      gap: theme.stitch.gap,
+                      progress: _sewn.value,
+                    ),
+                    child: child,
+                  ),
+                  child: IconTheme(
+                    data: IconThemeData(color: color, size: nav.iconSize),
+                    child: Builder(
+                      builder: selected ? item.selectedIcon : item.icon,
+                    ),
                   ),
                 ),
                 SizedBox(height: nav.labelGap),

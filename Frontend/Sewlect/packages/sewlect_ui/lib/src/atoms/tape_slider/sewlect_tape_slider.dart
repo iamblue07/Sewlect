@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptic_feedback.dart';
 import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptics.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
 import 'package:sewlect_ui/src/foundations/tokens/sewlect_duration.dart';
@@ -53,7 +54,7 @@ class _SewlectTapeSliderState extends State<SewlectTapeSlider> {
       return;
     }
     _pending = target;
-    unawaited(SewlectHaptics.selection());
+    unawaited(SewlectHaptics.action(SewlectHapticAction.select));
     widget.onChanged(target);
   }
 

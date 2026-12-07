@@ -11,6 +11,7 @@ void main() {
     String? name = 'Linen shirt',
     String? imageUrl = 'https://img.test/p1.jpg',
     bool removable = false,
+    bool available = true,
   }) => api.FeedOutfitItemResponse(
     itemId: 'item-$id',
     productId: id,
@@ -19,6 +20,7 @@ void main() {
     basePrice: 39.9,
     slot: slot,
     removable: removable,
+    available: available,
   );
 
   api.FeedItemResponse feedItemOf(
@@ -75,8 +77,18 @@ void main() {
           )
           .having((item) => item.basePrice, 'basePrice', 39.9)
           .having((item) => item.role, 'role', GarmentRole.outerwear)
-          .having((item) => item.removable, 'removable', isTrue),
+          .having((item) => item.removable, 'removable', isTrue)
+          .having((item) => item.available, 'available', isTrue),
     );
+  });
+
+  test('a retired product maps to an unavailable item', () {
+    final item = itemOf(
+      api.FeedOutfitItemResponseSlot.top,
+      available: false,
+    ).toDomain();
+
+    expect(item?.available, isFalse);
   });
 
   test('a null final score means no match', () {

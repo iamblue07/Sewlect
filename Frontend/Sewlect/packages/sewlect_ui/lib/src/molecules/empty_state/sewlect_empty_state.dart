@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:sewlect_ui/src/atoms/button/sewlect_button.dart';
-import 'package:sewlect_ui/src/foundations/icons/sewlect_icon.dart';
 import 'package:sewlect_ui/src/foundations/icons/sewlect_icon_name.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
+import 'package:sewlect_ui/src/molecules/pinned_swatch/pinned_swatch.dart';
 
+/// An empty list or screen: a pinned paper swatch with a glyph for what is
+/// missing, then a title, a line, and an optional way forward.
 class SewlectEmptyState extends StatelessWidget {
   const new({
     required this.icon,
@@ -14,6 +16,7 @@ class SewlectEmptyState extends StatelessWidget {
     super.key,
   });
 
+  /// The glyph on the swatch, the role or thing that is missing.
   final SewlectIconName icon;
   final String title;
   final String message;
@@ -29,14 +32,8 @@ class SewlectEmptyState extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ExcludeSemantics(
-          child: SewlectIcon(
-            icon,
-            size: theme.emptyState.iconSize,
-            color: theme.colors.muted,
-          ),
-        ),
-        SizedBox(height: spacing.s16),
+        PinnedSwatch(glyph: icon),
+        SizedBox(height: spacing.s20),
         Text(title, style: theme.text.title, textAlign: TextAlign.center),
         SizedBox(height: spacing.s8),
         Text(message, style: theme.text.bodyMuted, textAlign: TextAlign.center),

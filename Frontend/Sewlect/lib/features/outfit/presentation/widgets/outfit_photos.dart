@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/outfit/domain/models/outfit.dart';
 import 'package:sewlect/features/outfit/domain/models/outfit_item.dart';
+import 'package:sewlect/features/outfit/presentation/widgets/outfit_photo_hero.dart';
 import 'package:sewlect/features/outfit/presentation/widgets/piece_image.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -33,11 +34,15 @@ class OutfitPhotos extends StatelessWidget {
             label:
                 '${item.productName ?? l10n.outfitUnnamedPiece}, '
                 '${SewlectPrice.format(item.basePrice)}',
-            child: PieceImage(
-              role: item.role,
-              productId: item.productId,
-              imageUrl: item.imageUrl,
-              name: item.productName,
+            child: OutfitPhotoHero(
+              outfitId: outfit.outfitId,
+              itemId: item.itemId,
+              child: PieceImage(
+                role: item.role,
+                productId: item.productId,
+                imageUrl: item.imageUrl,
+                name: item.productName,
+              ),
             ),
           ),
       ],

@@ -18,6 +18,7 @@ class PublicOutfitItemResponse {
     this.imageUrl,
     required this.basePrice,
     required this.slot,
+    required this.available,
     this.additionalProperties = const {},
   });
 
@@ -44,12 +45,16 @@ class PublicOutfitItemResponse {
   )
   final PublicOutfitItemResponseSlot slot;
 
+  @JsonKey(required: true, disallowNullValue: true)
+  final bool available;
+
   static const _knownKeys = <String>{
     "productId",
     "productDisplayName",
     "imageUrl",
     "basePrice",
     "slot",
+    "available",
   };
 
   @JsonKey(

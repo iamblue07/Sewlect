@@ -78,6 +78,51 @@ void main() {
     expect(find.byType(SewlectPressable), findsNothing);
   });
 
+  testWidgets('a toggle chip shows a check and is announced as a switch', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var on = true;
+    await tester.pumpWidget(
+      sewlectTestApp(
+        StatefulBuilder(
+          builder: (context, setState) => Center(
+            child: SewlectChip.toggle(
+              label: on ? 'Using it' : 'Use it',
+              selected: on,
+              onChanged: (value) => setState(() => on = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SewlectIcon), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byType(SewlectChip)),
+      matchesSemantics(
+        label: 'Using it',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasToggledState: true,
+        isToggled: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+        isFocusable: true,
+      ),
+    );
+
+    await tester.tap(find.byType(SewlectChip));
+    await tester.pumpAndSettle();
+
+    expect(on, isFalse);
+    expect(find.byType(SewlectIcon), findsNothing);
+    expect(find.text('Use it'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('selection toggles, clicks and is announced', (tester) async {
     final semantics = tester.ensureSemantics();
     final haptics = <Object?>[];

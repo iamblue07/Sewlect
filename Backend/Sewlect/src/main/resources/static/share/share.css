@@ -336,6 +336,26 @@ ul {
   letter-spacing: -0.01em;
 }
 
+.unavailable {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: var(--stitch-width) dashed var(--seam);
+  border-radius: var(--radius-tag);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.is-unavailable .name,
+.is-unavailable .price {
+  color: var(--muted);
+}
+
+.is-unavailable .price {
+  text-decoration: line-through;
+}
+
 .actions {
   display: flex;
   flex-direction: column;

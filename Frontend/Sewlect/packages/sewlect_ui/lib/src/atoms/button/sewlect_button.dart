@@ -23,6 +23,7 @@ class SewlectButton extends StatelessWidget {
     this.expand = false,
     this.busy = false,
     this.busyLabel,
+    this.hapticAction,
     super.key,
   }) : _kind = _ButtonKind.primary,
        progressValue = null,
@@ -40,6 +41,7 @@ class SewlectButton extends StatelessWidget {
        icon = null,
        busy = false,
        busyLabel = null,
+       hapticAction = null,
        flush = false;
 
   const new secondary({
@@ -50,6 +52,7 @@ class SewlectButton extends StatelessWidget {
     this.expand = false,
     this.busy = false,
     this.busyLabel,
+    this.hapticAction,
     super.key,
   }) : _kind = _ButtonKind.secondary,
        progressValue = null,
@@ -63,6 +66,7 @@ class SewlectButton extends StatelessWidget {
     this.expand = false,
     this.busy = false,
     this.busyLabel,
+    this.hapticAction,
     super.key,
   }) : _kind = _ButtonKind.danger,
        progressValue = null,
@@ -79,7 +83,8 @@ class SewlectButton extends StatelessWidget {
   }) : _kind = _ButtonKind.text,
        progressValue = null,
        busy = false,
-       busyLabel = null;
+       busyLabel = null,
+       hapticAction = null;
 
   final String label;
   final double? progressValue;
@@ -90,6 +95,10 @@ class SewlectButton extends StatelessWidget {
   final bool busy;
   final String? busyLabel;
   final bool flush;
+
+  /// What the press does, when more than a plain press. Primary buttons give
+  /// the plain press haptic by default; the others give none.
+  final SewlectHapticAction? hapticAction;
   final _ButtonKind _kind;
 
   @override
@@ -167,9 +176,11 @@ class SewlectButton extends StatelessWidget {
       outline: outline,
       busy: busy,
       busyLabel: busyLabel,
-      haptic: _kind == _ButtonKind.primary
-          ? SewlectHapticFeedback.lightImpact
-          : SewlectHapticFeedback.none,
+      haptic:
+          hapticAction?.feedback ??
+          (_kind == _ButtonKind.primary
+              ? SewlectHapticAction.press.feedback
+              : SewlectHapticFeedback.none),
       child: _surface(theme, outline, compact: compact, child: body),
     );
   }

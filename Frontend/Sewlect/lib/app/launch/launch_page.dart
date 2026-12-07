@@ -52,7 +52,7 @@ class LaunchPage extends ConsumerWidget {
   }
 }
 
-class _LaunchContent extends StatelessWidget {
+class _LaunchContent extends StatefulWidget {
   const new({
     required this.failure,
     required this.retrying,
@@ -64,15 +64,47 @@ class _LaunchContent extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
+  State<_LaunchContent> createState() => _LaunchContentState();
+}
+
+class _LaunchContentState extends State<_LaunchContent>
+    with SingleTickerProviderStateMixin {
+  /// The glint along the tape plays once and never holds the launch back.
+  static const _glintDuration = Duration(milliseconds: 900);
+
+  late final AnimationController _glint = AnimationController(
+    vsync: this,
+    duration: _glintDuration,
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      if (!context.sewlectMotion.reduced) {
+        _glint.forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _glint.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final l10n = context.l10n;
-    final failure = this.failure;
+    final failure = widget.failure;
     return Column(
       children: [
         const Spacer(),
-        SewlectMark(size: theme.brand.launchMarkSize),
+        SewlectMark(size: theme.brand.launchMarkSize, glint: _glint),
         Expanded(
           child: failure == null
               ? const SizedBox.shrink()
@@ -93,9 +125,9 @@ class _LaunchContent extends StatelessWidget {
                       SizedBox(height: spacing.s16),
                       SewlectButton.primary(
                         label: l10n.launchRetry,
-                        busy: retrying,
+                        busy: widget.retrying,
                         busyLabel: l10n.launchRetrying,
-                        onPressed: onRetry,
+                        onPressed: widget.onRetry,
                       ),
                     ],
                   ),

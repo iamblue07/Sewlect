@@ -31,7 +31,7 @@ public interface TryonRequestRepository extends JpaRepository<TryonRequest, UUID
     List<TryonRequest> findByStatusInAndUpdatedAtBefore(
             Collection<TryonRequestStatus> statuses, LocalDateTime cutoff);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             UPDATE TryonRequest r
             SET r.status = :target, r.updatedAt = :now
@@ -43,7 +43,7 @@ public interface TryonRequestRepository extends JpaRepository<TryonRequest, UUID
             @Param("target") TryonRequestStatus target,
             @Param("now") LocalDateTime now);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             UPDATE TryonRequest r
             SET r.status = :target, r.resultImageStorageKey = :storageKey, r.completedAt = :now, r.updatedAt = :now
@@ -56,7 +56,7 @@ public interface TryonRequestRepository extends JpaRepository<TryonRequest, UUID
             @Param("storageKey") String storageKey,
             @Param("now") LocalDateTime now);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             UPDATE TryonRequest r
             SET r.status = :target, r.errorMessage = :errorMessage, r.completedAt = :now, r.updatedAt = :now

@@ -11,8 +11,8 @@ PublicOutfitItemResponse _$PublicOutfitItemResponseFromJson(
 ) {
   $checkKeys(
     json,
-    requiredKeys: const ['productId', 'basePrice', 'slot'],
-    disallowNullValues: const ['productId', 'basePrice', 'slot'],
+    requiredKeys: const ['productId', 'basePrice', 'slot', 'available'],
+    disallowNullValues: const ['productId', 'basePrice', 'slot', 'available'],
   );
   return PublicOutfitItemResponse(
     productId: json['productId'] as String,
@@ -20,6 +20,7 @@ PublicOutfitItemResponse _$PublicOutfitItemResponseFromJson(
     imageUrl: json['imageUrl'] as String?,
     basePrice: json['basePrice'] as num,
     slot: PublicOutfitItemResponse._read_slot(json['slot']),
+    available: json['available'] as bool,
     additionalProperties:
         PublicOutfitItemResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -37,4 +38,5 @@ Map<String, dynamic> _$PublicOutfitItemResponseToJson(
   'imageUrl': ?instance.imageUrl,
   'basePrice': instance.basePrice,
   'slot': ?PublicOutfitItemResponse._write_slot(instance.slot),
+  'available': instance.available,
 };

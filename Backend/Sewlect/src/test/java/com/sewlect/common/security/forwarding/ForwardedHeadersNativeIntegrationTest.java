@@ -96,7 +96,7 @@ class ForwardedHeadersNativeIntegrationTest extends AbstractPostgresIntegrationT
 
     private void stubOutfit(UUID id) {
         when(publicOutfitQueryService.getPublicView(id)).thenReturn(new PublicOutfitResponse(id, new BigDecimal("10"), 0L,
-                List.of(new PublicOutfitItemResponse(UUID.randomUUID(), "Tee", null, new BigDecimal("10"), GarmentRole.TOP))));
+                List.of(new PublicOutfitItemResponse(UUID.randomUUID(), "Tee", null, new BigDecimal("10"), GarmentRole.TOP, true))));
     }
 
     private HttpResponse<String> fromVisitor(String ip) throws Exception {

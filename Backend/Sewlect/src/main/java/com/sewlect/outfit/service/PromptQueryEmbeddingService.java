@@ -1,12 +1,16 @@
 package com.sewlect.outfit.service;
 
 import com.sewlect.catalog.entity.Product;
-import com.sewlect.common.ai.util.EmbeddingVectorTruncator;
 import com.sewlect.common.ai.config.DeepInfraConfig;
+import com.sewlect.common.ai.service.AiModelSelection;
+import com.sewlect.common.ai.util.EmbeddingVectorTruncator;
 import com.sewlect.common.logging.enums.ExternalCallOutcome;
 import com.sewlect.common.logging.support.ExternalCallLogger;
 import lombok.AllArgsConstructor;
+import org.springframework.ai.embedding.Embedding;
+import org.springframework.ai.embedding.EmbeddingRequest;
 import org.springframework.ai.openai.OpenAiEmbeddingModel;
+import org.springframework.ai.openai.OpenAiEmbeddingOptions;
 import org.springframework.data.domain.Vector;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +24,7 @@ public class PromptQueryEmbeddingService {
 
     private final OpenAiEmbeddingModel openAiEmbeddingModel;
     private final ExternalCallLogger externalCallLogger;
+    private final AiModelSelection aiModelSelection;
 
     public Vector embed(String text) {
         return embedAll(List.of(text)).getFirst();
@@ -29,7 +34,11 @@ public class PromptQueryEmbeddingService {
         long startedAt = System.nanoTime();
         List<float[]> rawEmbeddings;
         try {
-            rawEmbeddings = openAiEmbeddingModel.embed(texts);
+            EmbeddingRequest request = new EmbeddingRequest(texts,
+                    OpenAiEmbeddingOptions.builder().model(aiModelSelection.embeddingModel()).build());
+            rawEmbeddings = openAiEmbeddingModel.call(request).getResults().stream()
+                    .map(Embedding::getOutput)
+                    .toList();
         } catch (RuntimeException e) {
             externalCallLogger.logCall(DeepInfraConfig.PROVIDER, OPERATION_EMBED, ExternalCallLogger.elapsedMillisSince(startedAt),
                     ExternalCallOutcome.PERMANENT_FAILURE);

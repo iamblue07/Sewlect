@@ -4,13 +4,52 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:sewlect/features/profile/domain/models/unreadable_photo_exception.dart';
+import 'package:sewlect/features/profile/domain/repositories/avatar_cropper.dart';
 
-final class PhotoPreparer {
+final class PhotoPreparer implements AvatarCropper {
   const new();
 
   static const maxEdge = 2048;
   static const normalizingQuality = 95;
   static const uploadQuality = 85;
+  static const avatarEdge = 512;
+
+  @override
+  Future<Uint8List> crop(Uint8List source, ui.Rect region) async {
+    try {
+      final codec = await ui.instantiateImageCodec(source);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      final image = frame.image;
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      final edge = avatarEdge.toDouble();
+      canvas.drawImageRect(
+        image,
+        region,
+        ui.Rect.fromLTWH(0, 0, edge, edge),
+        ui.Paint()..filterQuality = ui.FilterQuality.high,
+      );
+      image.dispose();
+      final picture = recorder.endRecording();
+      final square = await picture.toImage(avatarEdge, avatarEdge);
+      picture.dispose();
+      final png = await square.toByteData(format: ui.ImageByteFormat.png);
+      square.dispose();
+      if (png == null) {
+        throw const FormatException('Could not encode the cropped photo.');
+      }
+      return await _compress(
+        png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+        width: avatarEdge,
+        height: avatarEdge,
+        quality: uploadQuality,
+        correctOrientation: false,
+      );
+    } on Exception catch (error) {
+      throw UnreadablePhotoException(error);
+    }
+  }
 
   Future<Uint8List> prepare(Uint8List source) async {
     try {

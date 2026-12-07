@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -471,6 +472,99 @@ void main() {
     });
   });
 
+  group('keyboard', () {
+    const keyboard = 320.0;
+
+    Future<void> focusLastDescription(WidgetTester tester) async {
+      final bubble = find.byType(RailBubble).last;
+      await tester.ensureVisible(bubble);
+      await tester.pump();
+      await tester.tap(bubble);
+      await settleAssets(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RailAiPanel),
+          matching: find.byType(EditableText),
+        ),
+      );
+      await tester.pump();
+    }
+
+    Future<void> openKeyboard(WidgetTester tester) async {
+      tester.view.viewInsets = const FakeViewPadding(
+        bottom: keyboard * goldenPixelRatio,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the rails keep their height when the keyboard opens', (
+      tester,
+    ) async {
+      await pumpPage(tester, outfit: initial);
+      final before = tester.getSize(find.byType(RailRow).first);
+
+      await focusLastDescription(tester);
+      await openKeyboard(tester);
+
+      expect(tester.getSize(find.byType(RailRow).first), before);
+    });
+
+    testWidgets('the last rail panel ends above the keyboard', (tester) async {
+      await pumpPage(tester, outfit: initial);
+
+      await focusLastDescription(tester);
+      await openKeyboard(tester);
+
+      final panel = tester.getBottomLeft(find.byType(RailAiPanel)).dy;
+      expect(panel, lessThanOrEqualTo(phoneSize.height - keyboard + 0.5));
+      expect(tester.getTopLeft(find.byType(RailAiPanel)).dy, greaterThan(0));
+    });
+
+    testWidgets('the first rail panel is revealed too', (tester) async {
+      await pumpPage(tester, outfit: initial);
+      await tester.tap(find.byType(RailBubble).first);
+      await settleAssets(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RailAiPanel),
+          matching: find.byType(EditableText),
+        ),
+      );
+      await tester.pump();
+
+      await openKeyboard(tester);
+
+      final panel = tester.getBottomLeft(find.byType(RailAiPanel)).dy;
+      expect(panel, lessThanOrEqualTo(phoneSize.height - keyboard + 0.5));
+    });
+
+    testWidgets('the list can scroll past the keyboard only while it is up', (
+      tester,
+    ) async {
+      await pumpPage(tester, outfit: initial);
+      final list = find.byType(ListView).first;
+      final closed = tester
+          .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first,
+          )
+          .position
+          .maxScrollExtent;
+
+      await focusLastDescription(tester);
+      await openKeyboard(tester);
+      final open = tester
+          .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first,
+          )
+          .position
+          .maxScrollExtent;
+
+      expect(open, greaterThan(closed));
+    });
+  });
+
   group('goldens', () {
     testWidgets('header and rails, one empty', tags: goldenTag, (tester) async {
       final withEmpty = FakeOutfitRepository()
@@ -666,6 +760,35 @@ void main() {
       expect(find.byType(SewlectSheet), findsNothing);
       expect(find.text(testL10n.outfitUpdated), findsOneWidget);
       expect(find.text(testL10n.outfitUndo), findsOneWidget);
+    });
+
+    testWidgets('Swap in gives a medium tap', (tester) async {
+      final taps = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            taps.add(call.arguments);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpPage(tester, outfit: initial);
+      await openFirstTile(tester, index: 1);
+      taps.clear();
+
+      await tester.tap(find.text(testL10n.outfitSwapIn));
+      await settleAssets(tester, animating: true);
+      await tester.pump(sheetMotion);
+
+      expect(taps, contains('HapticFeedbackType.mediumImpact'));
+      expect(taps, isNot(contains('HapticFeedbackType.lightImpact')));
     });
 
     testWidgets('Undo publishes the reverse replacement and goes back', (

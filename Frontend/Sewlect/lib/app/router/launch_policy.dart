@@ -37,6 +37,11 @@ abstract final class LaunchPolicy {
     return target;
   }
 
+  static bool _isAdminLocation(String location) {
+    final admin = const AdminRoute().location;
+    return location == admin || location.startsWith('$admin/');
+  }
+
   static String? _target({
     required SessionState session,
     required AsyncValue<Account?> account,
@@ -64,12 +69,14 @@ abstract final class LaunchPolicy {
             steps.contains(location) ? null : OnboardingRoute.locationOf(start),
           null =>
             {
-                  launch,
-                  signIn,
-                  createAccount,
-                  onboarding,
-                  ...steps,
-                }.contains(location)
+                      launch,
+                      signIn,
+                      createAccount,
+                      onboarding,
+                      ...steps,
+                    }.contains(location) ||
+                    (_isAdminLocation(location) &&
+                        current.role != AccountRole.admin)
                 ? const FeedRoute().location
                 : null,
         },

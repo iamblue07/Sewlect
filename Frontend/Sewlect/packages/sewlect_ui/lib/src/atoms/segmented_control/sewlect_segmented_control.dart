@@ -111,7 +111,7 @@ class SewlectSegmentedControl extends StatelessWidget {
                             selected: index == selectedIndex,
                             haptic: index == selectedIndex
                                 ? SewlectHapticFeedback.none
-                                : SewlectHapticFeedback.selection,
+                                : SewlectHapticAction.select.feedback,
                             child: SizedBox(
                               width: segmentWidth,
                               height: segmentHeight,

@@ -73,7 +73,7 @@ class CatalogEmbeddingRunnerTest {
 
     private CatalogEmbeddingRunner runnerWithProperties(boolean batchEnabled) {
         return new CatalogEmbeddingRunner(
-                new CatalogEmbeddingProperties(batchEnabled, 0, false, 500),
+                new CatalogEmbeddingProperties(batchEnabled, 0, false, 500, 100),
                 catalogEmbeddingService);
     }
 

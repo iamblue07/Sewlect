@@ -83,6 +83,29 @@ void main() {
     expect(events, ['password']);
   });
 
+  testWidgets('a user has no admin console row', (tester) async {
+    await pump(tester, settings());
+
+    expect(find.text(testL10n.settingsAdminConsole), findsNothing);
+    expect(find.text(testL10n.settingsAdminSection), findsNothing);
+  });
+
+  testWidgets('an admin opens the console from Settings', (tester) async {
+    await pump(
+      tester,
+      SettingsPage(
+        email: 'daniel@sewlect.app',
+        onBack: () => events.add('back'),
+        onChangePassword: () => events.add('password'),
+        onOpenAdmin: () => events.add('admin'),
+      ),
+    );
+
+    await tester.tap(find.text(testL10n.settingsAdminConsole));
+
+    expect(events, ['admin']);
+  });
+
   testWidgets('sign out is confirmed first', (tester) async {
     await pump(tester, settings());
 

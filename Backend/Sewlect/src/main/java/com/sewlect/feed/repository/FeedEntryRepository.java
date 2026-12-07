@@ -42,11 +42,15 @@ public interface FeedEntryRepository extends JpaRepository<FeedEntry, UUID> {
     List<UUID> findOutfitIdsByUserIdAndOutfitIdIn(@Param("userId") UUID userId,
                                                   @Param("outfitIds") Collection<UUID> outfitIds);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM FeedEntry f WHERE f.user.id = :userId AND f.shownAt IS NULL")
     int deleteByUserIdAndShownAtIsNull(@Param("userId") UUID userId);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM FeedEntry f WHERE f.outfit.id IN :outfitIds AND f.shownAt IS NULL")
+    int deleteUnseenByOutfitIdIn(@Param("outfitIds") Collection<UUID> outfitIds);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE FeedEntry f SET f.shownAt = :shownAt WHERE f.id IN :ids")
     void markShown(@Param("ids") List<UUID> ids, @Param("shownAt") LocalDateTime shownAt);
 

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$OutfitItem {
 
- String get itemId; String get productId; double get basePrice; GarmentRole get role; bool get removable; String? get productName; Uri? get imageUrl;
+ String get itemId; String get productId; double get basePrice; GarmentRole get role; bool get removable; bool get available; String? get productName; Uri? get imageUrl;
 /// Create a copy of OutfitItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $OutfitItemCopyWith<OutfitItem> get copyWith => _$OutfitItemCopyWithImpl<OutfitI
 @override
 bool operator ==(Object other) {
   final _this = this as OutfitItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OutfitItem&&(identical(other.itemId, _this.itemId) || other.itemId == _this.itemId)&&(identical(other.productId, _this.productId) || other.productId == _this.productId)&&(identical(other.basePrice, _this.basePrice) || other.basePrice == _this.basePrice)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.removable, _this.removable) || other.removable == _this.removable)&&(identical(other.productName, _this.productName) || other.productName == _this.productName)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OutfitItem&&(identical(other.itemId, _this.itemId) || other.itemId == _this.itemId)&&(identical(other.productId, _this.productId) || other.productId == _this.productId)&&(identical(other.basePrice, _this.basePrice) || other.basePrice == _this.basePrice)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.removable, _this.removable) || other.removable == _this.removable)&&(identical(other.available, _this.available) || other.available == _this.available)&&(identical(other.productName, _this.productName) || other.productName == _this.productName)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl));
 }
 
 
 @override
 int get hashCode {
   final _this = this as OutfitItem;
-  return Object.hash(runtimeType,_this.itemId,_this.productId,_this.basePrice,_this.role,_this.removable,_this.productName,_this.imageUrl);
+  return Object.hash(runtimeType,_this.itemId,_this.productId,_this.basePrice,_this.role,_this.removable,_this.available,_this.productName,_this.imageUrl);
 }
 
 @override
 String toString() {
   final _this = this as OutfitItem;
-  return 'OutfitItem(itemId: ${_this.itemId}, productId: ${_this.productId}, basePrice: ${_this.basePrice}, role: ${_this.role}, removable: ${_this.removable}, productName: ${_this.productName}, imageUrl: ${_this.imageUrl})';
+  return 'OutfitItem(itemId: ${_this.itemId}, productId: ${_this.productId}, basePrice: ${_this.basePrice}, role: ${_this.role}, removable: ${_this.removable}, available: ${_this.available}, productName: ${_this.productName}, imageUrl: ${_this.imageUrl})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $OutfitItemCopyWith<$Res>  {
   factory $OutfitItemCopyWith(OutfitItem value, $Res Function(OutfitItem) _then) = _$OutfitItemCopyWithImpl;
 @useResult
 $Res call({
- String itemId, String productId, double basePrice, GarmentRole role, bool removable, String? productName, Uri? imageUrl
+ String itemId, String productId, double basePrice, GarmentRole role, bool removable, bool available, String? productName, Uri? imageUrl
 });
 
 
@@ -68,13 +68,14 @@ class _$OutfitItemCopyWithImpl<$Res>
 
 /// Create a copy of OutfitItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? itemId = null,Object? productId = null,Object? basePrice = null,Object? role = null,Object? removable = null,Object? productName = freezed,Object? imageUrl = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? itemId = null,Object? productId = null,Object? basePrice = null,Object? role = null,Object? removable = null,Object? available = null,Object? productName = freezed,Object? imageUrl = freezed,}) {
   return _then(OutfitItem(
 itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
 as String,productId: null == productId ? _self.productId : productId // ignore: cast_nullable_to_non_nullable
 as String,basePrice: null == basePrice ? _self.basePrice : basePrice // ignore: cast_nullable_to_non_nullable
 as double,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as GarmentRole,removable: null == removable ? _self.removable : removable // ignore: cast_nullable_to_non_nullable
+as bool,available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
 as bool,productName: freezed == productName ? _self.productName : productName // ignore: cast_nullable_to_non_nullable
 as String?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
 as Uri?,
@@ -162,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String itemId,  String productId,  double basePrice,  GarmentRole role,  bool removable,  String? productName,  Uri? imageUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String itemId,  String productId,  double basePrice,  GarmentRole role,  bool removable,  bool available,  String? productName,  Uri? imageUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OutfitItem() when $default != null:
-return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.removable,_that.productName,_that.imageUrl);case _:
+return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.removable,_that.available,_that.productName,_that.imageUrl);case _:
   return orElse();
 
 }
@@ -183,10 +184,10 @@ return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.re
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String itemId,  String productId,  double basePrice,  GarmentRole role,  bool removable,  String? productName,  Uri? imageUrl)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String itemId,  String productId,  double basePrice,  GarmentRole role,  bool removable,  bool available,  String? productName,  Uri? imageUrl)  $default,) {final _that = this;
 switch (_that) {
 case _OutfitItem():
-return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.removable,_that.productName,_that.imageUrl);case _:
+return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.removable,_that.available,_that.productName,_that.imageUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +204,10 @@ return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.re
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String itemId,  String productId,  double basePrice,  GarmentRole role,  bool removable,  String? productName,  Uri? imageUrl)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String itemId,  String productId,  double basePrice,  GarmentRole role,  bool removable,  bool available,  String? productName,  Uri? imageUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _OutfitItem() when $default != null:
-return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.removable,_that.productName,_that.imageUrl);case _:
+return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.removable,_that.available,_that.productName,_that.imageUrl);case _:
   return null;
 
 }
@@ -218,7 +219,7 @@ return $default(_that.itemId,_that.productId,_that.basePrice,_that.role,_that.re
 
 
 class _OutfitItem implements OutfitItem {
-  const _OutfitItem({required this.itemId, required this.productId, required this.basePrice, required this.role, required this.removable, this.productName, this.imageUrl});
+  const _OutfitItem({required this.itemId, required this.productId, required this.basePrice, required this.role, required this.removable, this.available = true, this.productName, this.imageUrl});
   
 
 @override final  String itemId;
@@ -226,6 +227,7 @@ class _OutfitItem implements OutfitItem {
 @override final  double basePrice;
 @override final  GarmentRole role;
 @override final  bool removable;
+@override@JsonKey() final  bool available;
 @override final  String? productName;
 @override final  Uri? imageUrl;
 
@@ -239,18 +241,18 @@ _$OutfitItemCopyWith<_OutfitItem> get copyWith => __$OutfitItemCopyWithImpl<_Out
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OutfitItem&&(identical(other.itemId, itemId) || other.itemId == itemId)&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.basePrice, basePrice) || other.basePrice == basePrice)&&(identical(other.role, role) || other.role == role)&&(identical(other.removable, removable) || other.removable == removable)&&(identical(other.productName, productName) || other.productName == productName)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OutfitItem&&(identical(other.itemId, itemId) || other.itemId == itemId)&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.basePrice, basePrice) || other.basePrice == basePrice)&&(identical(other.role, role) || other.role == role)&&(identical(other.removable, removable) || other.removable == removable)&&(identical(other.available, available) || other.available == available)&&(identical(other.productName, productName) || other.productName == productName)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,itemId,productId,basePrice,role,removable,productName,imageUrl);
+    return Object.hash(runtimeType,itemId,productId,basePrice,role,removable,available,productName,imageUrl);
 }
 
 @override
 String toString() {
-    return 'OutfitItem(itemId: $itemId, productId: $productId, basePrice: $basePrice, role: $role, removable: $removable, productName: $productName, imageUrl: $imageUrl)';
+    return 'OutfitItem(itemId: $itemId, productId: $productId, basePrice: $basePrice, role: $role, removable: $removable, available: $available, productName: $productName, imageUrl: $imageUrl)';
 }
 
 
@@ -261,7 +263,7 @@ abstract mixin class _$OutfitItemCopyWith<$Res> implements $OutfitItemCopyWith<$
   factory _$OutfitItemCopyWith(_OutfitItem value, $Res Function(_OutfitItem) _then) = __$OutfitItemCopyWithImpl;
 @override @useResult
 $Res call({
- String itemId, String productId, double basePrice, GarmentRole role, bool removable, String? productName, Uri? imageUrl
+ String itemId, String productId, double basePrice, GarmentRole role, bool removable, bool available, String? productName, Uri? imageUrl
 });
 
 
@@ -278,13 +280,14 @@ class __$OutfitItemCopyWithImpl<$Res>
 
 /// Create a copy of OutfitItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? itemId = null,Object? productId = null,Object? basePrice = null,Object? role = null,Object? removable = null,Object? productName = freezed,Object? imageUrl = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? itemId = null,Object? productId = null,Object? basePrice = null,Object? role = null,Object? removable = null,Object? available = null,Object? productName = freezed,Object? imageUrl = freezed,}) {
   return _then(_OutfitItem(
 itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
 as String,productId: null == productId ? _self.productId : productId // ignore: cast_nullable_to_non_nullable
 as String,basePrice: null == basePrice ? _self.basePrice : basePrice // ignore: cast_nullable_to_non_nullable
 as double,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as GarmentRole,removable: null == removable ? _self.removable : removable // ignore: cast_nullable_to_non_nullable
+as bool,available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
 as bool,productName: freezed == productName ? _self.productName : productName // ignore: cast_nullable_to_non_nullable
 as String?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
 as Uri?,

@@ -22,6 +22,7 @@ extension ProductDetailResponseMapper on api.ProductDetailResponse {
     season: season,
     description: description,
     styleTags: [for (final tag in styleTags) tag.name],
+    available: available,
   );
 }
 

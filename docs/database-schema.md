@@ -44,6 +44,9 @@ erDiagram
     orders ||--|{ order_items : "contains"
     product_variants ||--o{ order_items : ""
     outfits |o--o{ order_items : ""
+    users |o--o{ admin_jobs : "starts"
+    admin_jobs |o--o{ catalog_audits : "writes"
+    products ||--o{ catalog_audits : "audited in"
 
     users {
         uuid id PK
@@ -63,6 +66,8 @@ erDiagram
         numeric foot_length_cm
         numeric average_budget_per_outfit
         text currency
+        text avatar_storage_key
+        timestamp avatar_updated_at
         timestamp updated_at
     }
     refresh_tokens {
@@ -115,9 +120,12 @@ erDiagram
         text layering_role
         text description
         vector text_embedding "2000 dimensions"
+        vector text_embedding_next "2000 dimensions"
         text image_url
         numeric base_price
         text currency
+        timestamp retired_at
+        uuid retired_by FK
         timestamp created_at
         timestamp updated_at
     }
@@ -252,6 +260,45 @@ erDiagram
         int quantity
         numeric unit_price_at_purchase
     }
+    admin_jobs {
+        uuid id PK
+        text type
+        text conflict_group
+        text status
+        jsonb parameters
+        bigint total
+        bigint processed
+        bigint failed
+        int attempt
+        uuid started_by FK
+        boolean cancel_requested
+        text checkpoint
+        jsonb recent_errors
+        jsonb summary
+        timestamp created_at
+        timestamp finished_at
+    }
+    ai_model_settings {
+        text role PK
+        text model
+        boolean previous_active
+        uuid updated_by FK
+        timestamp updated_at
+    }
+    catalog_audits {
+        uuid id PK
+        uuid job_id FK
+        uuid product_id FK
+        text classifier_model
+        jsonb scores
+        jsonb suggestions
+        numeric score
+        text verdict
+        text review_status
+        jsonb applied_changes
+        uuid reviewed_by FK
+        timestamp created_at
+    }
 ```
 
 ## Tables
@@ -283,6 +330,8 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `foot_length_cm` | numeric(4,1) | *nullable* |
 | `average_budget_per_outfit` | numeric(10,2) | *nullable*; empty means no budget limit |
 | `currency` | text | *nullable*; ISO 4217 code |
+| `avatar_storage_key` | text | *nullable*; the profile picture's object key in Cloudflare R2 (`avatars/{userId}.jpg`), set on confirm |
+| `avatar_updated_at` | timestamp | *nullable*; changes on every new picture, so clients can refresh their cached copy |
 | `updated_at` | timestamp | *nullable* |
 
 **`refresh_tokens`**: one row per issued refresh token.
@@ -329,9 +378,12 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `base_colour`, `season`, `usage`, `product_display_name`, `image_url` | text | *nullable*; from the dataset. `image_url` is stored as the dataset has it (`http://`) and upgraded to `https://` when read |
 | `year` | integer | *nullable* |
 | `fit`, `silhouette`, `pattern`, `material_guess`, `formality`, `occasion`, `primary_color`, `secondary_color`, `layering_role`, `description` | text | *nullable*; from enrichment |
-| `text_embedding` | vector(2000) | *nullable*; embedding of `description` |
+| `text_embedding` | vector(2000) | *nullable*; embedding of `description` by the active embedding model |
+| `text_embedding_next` | vector(2000) | *nullable*; the shadow embedding, filled for a new model before it is activated (or holding the previous model after an activation, for rollback). Activating swaps the two columns and their indexes by renaming them |
 | `base_price` | numeric(10,2) | *nullable*; generated at enrichment |
 | `currency` | text | *nullable*; always EUR |
+| `retired_at` | timestamp | *nullable*; set when an admin retires the product. A retired product never appears in new outfits, alternatives or search results; existing outfits still show it, marked unavailable |
+| `retired_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 
 **`product_style_tags`**: `product_id` → `products` (deleted with the product), `style_tag_id` → `style_tags`; the pair is unique.
@@ -463,6 +515,58 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `status` | text | `PENDING`, `SUCCEEDED` or `FAILED` |
 | `ai_prompt_query_id` | uuid | *nullable*, unique; references `ai_prompt_queries`, set to null if that row is deleted |
 
+### Admin
+
+**`admin_jobs`**: long-running operator jobs (embedding, the catalog audit, bulk apply, cache and feed upkeep), run in the background and followed from the admin console.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid | Primary key |
+| `type` | text | `EMBED_MISSING`, `REEMBED_ALL`, `CATALOG_AUDIT`, `AUDIT_BULK_APPLY`, `CLEAR_OUTFIT_CACHE` or `DROP_RETIRED_FEED_ENTRIES` |
+| `conflict_group` | text | Jobs in the same group never run at the same time (both embedding jobs share `EMBEDDINGS`) |
+| `status` | text | See [Enumerated values](#enumerated-values). At most one `QUEUED`, `RUNNING` or `CANCELLING` job per type and per conflict group |
+| `parameters` | jsonb | What the job was started with: `limit`, `model`, `thresholds`, `minConfidence`, `reaudit` |
+| `total`, `processed`, `failed` | bigint | Progress; `processed` carries on across resumes |
+| `processed_at_attempt_start` | bigint | Progress when the current attempt began, for the rate and ETA |
+| `attempt` | integer | 1, plus one per resume |
+| `started_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
+| `cancel_requested` | boolean | Checked by the job between chunks |
+| `checkpoint` | text | *nullable*; where a resumed job continues |
+| `recent_errors` | jsonb | The last 20 item errors |
+| `summary` | jsonb | Per-type counters, for example verdict counts and Jev tokens for an audit |
+| `error_message` | text | *nullable*; why the whole job failed |
+| `created_at`, `updated_at` | timestamp | `updated_at` nullable |
+| `started_at`, `last_progress_at`, `finished_at` | timestamp | *nullable*. A running job that makes no progress for 5 minutes is marked `INTERRUPTED`; so is every running job when the app restarts |
+
+**`ai_model_settings`**: the AI model chosen per role at runtime, within the allow-lists in the configuration. A role with no row uses the configured default.
+
+| Column | Type | Notes |
+|---|---|---|
+| `role` | text | Primary key; `CHAT`, `CLASSIFIER`, `EMBEDDING` or `EMBEDDING_SHADOW` |
+| `model` | text | The model id, for example `openai/gpt-oss-120b`, `typesafe/jev-1.14.0`, `Qwen/Qwen3-Embedding-4B` |
+| `previous_active` | boolean | On `EMBEDDING_SHADOW`: the shadow holds the previously active model's complete vectors, so a rollback is possible |
+| `updated_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
+| `updated_at` | timestamp | |
+
+**`catalog_audits`**: one row per product audited by the Jev classifier.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid | Primary key |
+| `job_id` | uuid | *nullable*; references `admin_jobs`, set to null if the job is deleted |
+| `product_id` | uuid | References `products`, deleted with the product |
+| `classifier_model` | text | The Jev version that answered |
+| `thresholds` | jsonb | The per-check thresholds the verdict used |
+| `scores` | jsonb | Pass 1: the probability, per check, that the current value is right (`single_item`, `name`, `gender`, `article_type`, `base_colour`, `usage`) |
+| `suggestions` | jsonb | Pass 2, for low checks only: Jev's choice from the column's values, its confidence, the current value's probability and the top 5 |
+| `score` | numeric(6,4) | The lowest pass-1 probability; the review queue sorts by it |
+| `verdict` | text | `RETIRE`, `FIX`, `REVIEW` or `OK` |
+| `review_status` | text | `OPEN`, `APPLIED`, `RETIRED`, `DISMISSED` or `SUPERSEDED`. `OK` rows are stored `DISMISSED` with no reviewer; a new audit of the product supersedes its older open row |
+| `applied_changes` | jsonb | *nullable*; the fields changed by apply, with their values before, so the change can be reverted |
+| `reviewed_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
+| `reviewed_at` | timestamp | *nullable* |
+| `created_at`, `updated_at` | timestamp | `updated_at` nullable |
+
 ### Commerce (not used yet)
 
 **`orders`**: `user_id` → `users` (not deleted with the user, so deleting an account that has orders would fail), `status` (`pending`, `paid`, `fulfilled` or `cancelled`), `total_amount` numeric(10,2), `currency`, timestamps.
@@ -486,6 +590,13 @@ Besides primary keys and the unique constraints above:
 | `idx_stylist_conversations_user_id_updated_at_id` | `stylist_conversations (user_id, updated_at DESC, id DESC)` | Chat list |
 | `idx_stylist_conversations_executing_updated_at` | `stylist_conversations (updated_at) WHERE status = 'EXECUTING'` | Recovering stuck searches |
 | `idx_stylist_searches_proposal_message_id` | `stylist_searches (proposal_message_id)` | Deleting chats |
+| `idx_products_text_embedding_next_hnsw` | Same as the live index, on `text_embedding_next`; built by the re-embed job, not by a migration | Ready for activation |
+| `uq_admin_jobs_active_type` | Unique `admin_jobs (type) WHERE status IN ('QUEUED', 'RUNNING', 'CANCELLING')` | One active job per type |
+| `uq_admin_jobs_active_conflict_group` | Unique `admin_jobs (conflict_group)`, same condition | One active job per conflict group |
+| `idx_admin_jobs_created_at_id` | `admin_jobs (created_at DESC, id DESC)` | Job history |
+| `idx_catalog_audits_review_status_score` | `catalog_audits (review_status, score, id)` | The review queue |
+| `idx_catalog_audits_product_id` | `catalog_audits (product_id)` | A product's audits |
+| `idx_catalog_audits_job_id` | `catalog_audits (job_id)` | A job's audits |
 
 Every database connection sets `hnsw.ef_search = 100`, `hnsw.iterative_scan = relaxed_order` and `plan_cache_mode = force_custom_plan`.
 
@@ -506,10 +617,15 @@ Every database connection sets `hnsw.ef_search = 100`, `hnsw.iterative_scan = re
 | `stylist_conversations.status` | `OPEN`, `EXECUTING`, `COMPLETE`, `FAILED` |
 | `stylist_messages.role` | `USER`, `ASSISTANT` |
 | `stylist_searches.status` | `PENDING`, `SUCCEEDED`, `FAILED` |
+| `admin_jobs.type` | `EMBED_MISSING`, `REEMBED_ALL`, `CATALOG_AUDIT`, `AUDIT_BULK_APPLY`, `CLEAR_OUTFIT_CACHE`, `DROP_RETIRED_FEED_ENTRIES` |
+| `admin_jobs.status` | `QUEUED`, `RUNNING`, `CANCELLING`, `SUCCEEDED`, `FAILED`, `CANCELLED`, `INTERRUPTED` |
+| `ai_model_settings.role` | `CHAT`, `CLASSIFIER`, `EMBEDDING`, `EMBEDDING_SHADOW` |
+| `catalog_audits.verdict` | `RETIRE`, `FIX`, `REVIEW`, `OK` |
+| `catalog_audits.review_status` | `OPEN`, `APPLIED`, `RETIRED`, `DISMISSED`, `SUPERSEDED` |
 
 ## Data kept in Redis
 
-Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lock that prevents two feed refills for the same user at once, and caches of outfit views (12 hours), the style-tag list and the catalog's occasion list (24 hours each). Every key expires on its own, and losing Redis data never loses anything permanent.
+Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lock that prevents two feed refills for the same user at once, and caches of outfit views (12 hours), the style-tag list and the catalog's occasion list (24 hours each). Outfit views (key prefix `sewlect:outfit:view:v5:`) are also evicted when a product in them is retired, restored or corrected, and the admin console can clear them all. Every key expires on its own, and losing Redis data never loses anything permanent.
 
 ## Migrations
 
@@ -534,3 +650,8 @@ Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lo
 | V20 | Single-search stylist summaries |
 | V21 | Display name on user profiles |
 | V22 | Search basis on prompt queries |
+| V23 | Admin jobs |
+| V24 | AI model settings |
+| V25 | Product retirement and the shadow embedding column |
+| V26 | Catalog audits |
+| V27 | Profile picture on user profiles |

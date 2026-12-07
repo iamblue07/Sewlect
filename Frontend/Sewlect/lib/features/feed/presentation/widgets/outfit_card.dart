@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/images/product_image_factory.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/feed/presentation/state/feed_tag_sway.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_tuning.dart';
 import 'package:sewlect/features/feed/presentation/widgets/outfit_item_photo.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
@@ -35,10 +36,54 @@ class OutfitCard extends ConsumerStatefulWidget {
 }
 
 class _OutfitCardState extends ConsumerState<OutfitCard> {
+  final HangTagController _tag = HangTagController();
   late bool _pending = widget.swingPending;
   bool _swing = false;
+  bool _onScreen = false;
+  FeedTagSway? _sway;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final sway = FeedTagSway.maybeOf(context);
+    if (sway != _sway) {
+      _sway?.hide(_tag);
+      _sway = sway;
+      if (_onScreen) {
+        sway?.show(_tag);
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(OutfitCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.outfit.engagement.likedByViewer &&
+        widget.outfit.engagement.likedByViewer) {
+      _tag.push(context.sewlect.motion.tagLikePeak);
+    }
+  }
+
+  @override
+  void dispose() {
+    _sway?.hide(_tag);
+    _tag.dispose();
+    super.dispose();
+  }
 
   void _onVisibility(VisibilityInfo info) {
+    if (!mounted) {
+      return;
+    }
+    final onScreen = info.visibleFraction > 0;
+    if (onScreen != _onScreen) {
+      _onScreen = onScreen;
+      if (onScreen) {
+        _sway?.show(_tag);
+      } else {
+        _sway?.hide(_tag);
+      }
+    }
     if (!_pending || info.visibleFraction < FeedTuning.swingVisibleFraction) {
       return;
     }
@@ -87,10 +132,15 @@ class _OutfitCardState extends ConsumerState<OutfitCard> {
                     layout: layout,
                     tiles: [
                       for (final item in items)
-                        OutfitItemPhoto(item: item, imageFactory: imageFactory),
+                        OutfitItemPhoto(
+                          outfitId: outfit.outfitId,
+                          item: item,
+                          imageFactory: imageFactory,
+                        ),
                     ],
                     tag: HangTag(
                       swing: _swing,
+                      controller: _tag,
                       price: outfit.totalPrice,
                       percent: percent,
                       caption: percent == null

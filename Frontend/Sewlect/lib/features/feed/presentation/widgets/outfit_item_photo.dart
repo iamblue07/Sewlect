@@ -5,15 +5,21 @@ import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 class OutfitItemPhoto extends StatelessWidget {
-  const new({required this.item, required this.imageFactory, super.key});
+  const new({
+    required this.outfitId,
+    required this.item,
+    required this.imageFactory,
+    super.key,
+  });
 
+  final String outfitId;
   final OutfitItem item;
   final ProductImageFactory imageFactory;
 
   @override
   Widget build(BuildContext context) {
     final role = item.role;
-    return ProductPhoto(
+    final photo = ProductPhoto(
       image: switch (item.imageUrl) {
         final url? => imageFactory(url, item.productId),
         null => null,
@@ -28,6 +34,11 @@ class OutfitItemPhoto extends StatelessWidget {
         GarmentRole.accessory => SewlectIconName.accessory,
       },
       fallbackLabel: item.productName ?? context.l10n.feedImageUnavailable,
+    );
+    return OutfitPhotoHero(
+      outfitId: outfitId,
+      itemId: item.itemId,
+      child: photo,
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/app_failure.dart';
@@ -69,6 +71,8 @@ class _OutfitRailViewState extends State<OutfitRailView>
   final ScrollController _scroll = ScrollController();
   final TextEditingController _text = TextEditingController();
   final FocusNode _focus = FocusNode();
+  final GlobalKey _panelKey = GlobalKey();
+  Timer? _settle;
   bool _instantClose = false;
 
   bool get _refining => widget.refinement?.loading ?? false;
@@ -82,6 +86,7 @@ class _OutfitRailViewState extends State<OutfitRailView>
 
   @override
   void dispose() {
+    _settle?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _focus
       ..removeListener(_onFocusChanged)
@@ -125,19 +130,25 @@ class _OutfitRailViewState extends State<OutfitRailView>
     }
   }
 
-  void _scheduleReveal() =>
-      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  void _scheduleReveal() {
+    _settle?.cancel();
+    _settle = Timer(context.sewlect.rail.keyboardSettleDelay, _reveal);
+  }
 
   void _reveal() {
     if (!mounted || !_focus.hasFocus) {
       return;
     }
+    final panel = _panelKey.currentContext?.findRenderObject();
+    if (panel is! RenderBox || !panel.attached || !panel.hasSize) {
+      return;
+    }
     final motion = context.sewlectMotion;
-    Scrollable.ensureVisible(
-      context,
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    panel.showOnScreen(
+      rect: Rect.fromLTWH(0, 0, panel.size.width, panel.size.height + keyboard),
       duration: motion.duration(SewlectDuration.medium),
       curve: motion.curve,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     );
   }
 
@@ -220,7 +231,7 @@ class _OutfitRailViewState extends State<OutfitRailView>
               semanticLabel: l10n.outfitRefineWithAi,
               onPressed: widget.railsLoaded ? widget.onOpenMenu : null,
             ),
-            panel: _panel(l10n, role),
+            panel: KeyedSubtree(key: _panelKey, child: _panel(l10n, role)),
           ),
           if (current == null)
             RailEmptyTile(
@@ -383,6 +394,7 @@ class _CurrentTile extends StatelessWidget {
       priceLabel: price,
       semanticLabel: l10n.outfitCurrentPieceLabel(name, price),
       currentLabel: l10n.outfitOnLook,
+      unavailableLabel: item.available ? null : l10n.outfitPieceUnavailable,
       width: width,
       onPressed: () => onOpen(
         PieceTarget(
@@ -392,6 +404,7 @@ class _CurrentTile extends StatelessWidget {
           productName: item.productName,
           imageUrl: item.imageUrl,
           basePrice: item.basePrice,
+          available: item.available,
           action: rail.removable && _removable.contains(item.role)
               ? PieceAction.remove
               : PieceAction.none,

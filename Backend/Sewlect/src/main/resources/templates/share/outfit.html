@@ -36,10 +36,11 @@
             <section class="card pieces" aria-labelledby="pieces-heading">
                 <h2 id="pieces-heading">The pieces</h2>
                 <ul>
-                    <li th:each="piece : ${page.pieces()}">
+                    <li th:each="piece : ${page.pieces()}" th:classappend="${piece.available()} ? '' : 'is-unavailable'">
                         <div class="piece-text">
                             <span class="slot" th:text="${piece.slot()}"></span>
                             <span class="name" th:text="${piece.name()}"></span>
+                            <span class="unavailable" th:unless="${piece.available()}">No longer available</span>
                         </div>
                         <span class="price" th:text="${piece.price()}"></span>
                     </li>

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
+import 'package:sewlect/core/feedback/toast_controller.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/feed/presentation/controllers/feed_controller.dart';
 import 'package:sewlect/features/feed/presentation/controllers/feed_search_controller.dart';
@@ -19,9 +20,13 @@ import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 class FeedPage extends ConsumerStatefulWidget {
-  const new({required this.onOpenOutfit, super.key});
+  const new({required this.onOpenOutfit, this.accountAction, super.key});
 
   final ValueChanged<Outfit> onOpenOutfit;
+
+  /// The person's avatar in the brand row. The app provides it so this feature
+  /// does not import the profile feature.
+  final Widget? accountAction;
 
   @override
   ConsumerState<FeedPage> createState() => _FeedPageState();
@@ -29,6 +34,25 @@ class FeedPage extends ConsumerStatefulWidget {
 
 class _FeedPageState extends ConsumerState<FeedPage> {
   bool _searchFocused = false;
+
+  /// The feed was reset and the new one is still being built; the old one is
+  /// out of sight meanwhile.
+  bool _rebuilding = false;
+
+  /// Pull to refresh: the old feed gives way to the building view at once. If
+  /// the server refuses (a rate limit), the old feed comes back with a toast.
+  Future<void> _reset() async {
+    if (_rebuilding) {
+      return;
+    }
+    setState(() => _rebuilding = true);
+    final failure = await ref.read(feedControllerProvider.notifier).reset();
+    if (!mounted || failure == null) {
+      return;
+    }
+    setState(() => _rebuilding = false);
+    ref.read(toastControllerProvider.notifier).showFailure(failure);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +91,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
               FeedSearchResults(
                 search: search,
                 onOpenOutfit: widget.onOpenOutfit,
+                accountAction: widget.accountAction,
               ),
             const FeedStatusScrim(),
           ],
@@ -79,6 +104,11 @@ class _FeedPageState extends ConsumerState<FeedPage> {
     final feed = ref.watch(feedControllerProvider);
     final controller = ref.read(feedControllerProvider.notifier);
     final l10n = context.l10n;
+    ref.listen(feedControllerProvider, (previous, next) {
+      if (_rebuilding && (previous?.isLoading ?? false) && !next.isLoading) {
+        setState(() => _rebuilding = false);
+      }
+    });
 
     void reload() => ref.invalidate(feedControllerProvider);
 
@@ -102,6 +132,8 @@ class _FeedPageState extends ConsumerState<FeedPage> {
     );
 
     return FeedScrollView(
+      accountAction: widget.accountAction,
+      onRefresh: () => unawaited(_reset()),
       onSearch: (prompt, {required forSomeoneElse}) => unawaited(
         ref
             .read(feedSearchControllerProvider.notifier)
@@ -111,6 +143,9 @@ class _FeedPageState extends ConsumerState<FeedPage> {
           setState(() => _searchFocused = focused),
       slivers: [
         switch (feed) {
+          _ when _rebuilding => const SliverFillRemaining(
+            child: FeedLoadingView(building: true),
+          ),
           AsyncValue(:final value?) when value.entries.isEmpty =>
             FeedMessageSliver(
               child: SewlectErrorState(

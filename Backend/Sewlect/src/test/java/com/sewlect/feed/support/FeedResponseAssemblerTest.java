@@ -77,9 +77,9 @@ class FeedResponseAssemblerTest {
     void toResponses_mapsEachItemViewToAFeedOutfitItemResponsePreservingOrder() {
         Outfit outfit = outfitWithId();
         OutfitItemView top = new OutfitItemView(UUID.randomUUID(), UUID.randomUUID(), "Blue Shirt", "http://img/1.jpg",
-                new BigDecimal("40.00"), GarmentRole.TOP, false);
+                new BigDecimal("40.00"), GarmentRole.TOP, false, true);
         OutfitItemView scarf = new OutfitItemView(UUID.randomUUID(), UUID.randomUUID(), "Red Scarf", "http://img/2.jpg",
-                new BigDecimal("15.00"), GarmentRole.ACCESSORY, true);
+                new BigDecimal("15.00"), GarmentRole.ACCESSORY, true, true);
         FeedEntry entry = FeedEntry.builder().outfit(outfit).rankScore(BigDecimal.ONE).build();
         stubResponse(outfit, fullBreakdown(), new BigDecimal("55.00"), List.of(top, scarf));
 

@@ -20,6 +20,7 @@ class FeedOutfitItemResponse {
     required this.basePrice,
     required this.slot,
     required this.removable,
+    required this.available,
     this.additionalProperties = const {},
   });
 
@@ -52,6 +53,9 @@ class FeedOutfitItemResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final bool removable;
 
+  @JsonKey(required: true, disallowNullValue: true)
+  final bool available;
+
   static const _knownKeys = <String>{
     "itemId",
     "productId",
@@ -60,6 +64,7 @@ class FeedOutfitItemResponse {
     "basePrice",
     "slot",
     "removable",
+    "available",
   };
 
   @JsonKey(

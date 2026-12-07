@@ -131,7 +131,7 @@ class OutfitEditControllerSecurityTest {
         UUID resultItemId = UUID.randomUUID();
         OutfitResponse mockResponse = new OutfitResponse(resultOutfitId, breakdown("0.68"), new BigDecimal("104.99"),
                 List.of(new OutfitItemView(resultItemId, productId, "Slim Fit Tee", "https://example.com/tee.jpg",
-                        new BigDecimal("39.99"), GarmentRole.TOP, false)),
+                        new BigDecimal("39.99"), GarmentRole.TOP, false, true)),
                 new OutfitEngagement(3L, true, false));
         SlotEditTarget target = targetFor(outfitId);
         when(slotEditTargetResolver.forItem(outfitId, itemId)).thenReturn(target);

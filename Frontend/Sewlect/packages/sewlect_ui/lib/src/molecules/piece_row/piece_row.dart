@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:sewlect_ui/src/atoms/chip/sewlect_chip.dart';
 import 'package:sewlect_ui/src/atoms/price/sewlect_price.dart';
 import 'package:sewlect_ui/src/atoms/skeleton/sewlect_skeleton.dart';
 import 'package:sewlect_ui/src/foundations/icons/sewlect_icon_name.dart';
@@ -20,6 +21,7 @@ class PieceRow extends StatelessWidget {
     required this.semanticLabel,
     this.detail,
     this.detailLoading = false,
+    this.unavailableLabel,
     super.key,
   });
 
@@ -29,6 +31,9 @@ class PieceRow extends StatelessWidget {
   final String title;
   final String? detail;
   final bool detailLoading;
+
+  /// Set when the product has left the catalog; shown as a chip.
+  final String? unavailableLabel;
   final num price;
   final VoidCallback onPressed;
   final String semanticLabel;
@@ -39,6 +44,7 @@ class PieceRow extends StatelessWidget {
     final spec = theme.look;
     final spacing = theme.spacing;
     final detail = this.detail;
+    final unavailable = unavailableLabel;
 
     return SewlectPressable(
       onPressed: onPressed,
@@ -97,6 +103,10 @@ class PieceRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                    if (unavailable != null) ...[
+                      SizedBox(height: spacing.s4),
+                      SewlectChip.display(label: unavailable),
+                    ],
                   ],
                 ),
               ),

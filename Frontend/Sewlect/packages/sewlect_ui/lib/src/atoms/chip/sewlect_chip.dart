@@ -22,6 +22,17 @@ class SewlectChip extends StatelessWidget {
        semanticLabel = null,
        _kind = _ChipKind.selectable;
 
+  /// Something switched on or off. On shows a check; the caller's [label]
+  /// says which state it is in.
+  const new toggle({
+    required this.label,
+    required this.selected,
+    required this.onChanged,
+    super.key,
+  }) : onPressed = null,
+       semanticLabel = null,
+       _kind = _ChipKind.toggle;
+
   const new action({required this.label, required this.onPressed, super.key})
     : selected = false,
       onChanged = null,
@@ -139,6 +150,19 @@ class SewlectChip extends StatelessWidget {
                           ],
                         ),
                       )
+                    : _kind == _ChipKind.toggle && selected
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SewlectIcon(
+                            SewlectIconName.check,
+                            size: spec.removeIconSize,
+                            color: color,
+                          ),
+                          SizedBox(width: spec.removeIconGap),
+                          Flexible(child: text),
+                        ],
+                      )
                     : text,
               ),
             ),
@@ -151,19 +175,24 @@ class SewlectChip extends StatelessWidget {
       return body;
     }
     final selectable = _kind == _ChipKind.selectable;
+    final toggle = _kind == _ChipKind.toggle;
     return SewlectPressable(
-      onPressed: selectable
+      onPressed: selectable || toggle
           ? (onChanged == null ? null : () => onChanged(!selected))
           : onPressed,
       outline: outline,
       label: semanticLabel,
       selected: selectable ? selected : null,
-      haptic: selectable || removable
-          ? SewlectHapticFeedback.selection
-          : SewlectHapticFeedback.none,
+      toggled: toggle ? selected : null,
+      haptic: switch (_kind) {
+        _ChipKind.selectable ||
+        _ChipKind.removable => SewlectHapticAction.select.feedback,
+        _ChipKind.toggle => SewlectHapticAction.toggle.feedback,
+        _ChipKind.action || _ChipKind.display => SewlectHapticFeedback.none,
+      },
       child: body,
     );
   }
 }
 
-enum _ChipKind { selectable, action, display, removable }
+enum _ChipKind { selectable, toggle, action, display, removable }

@@ -23,14 +23,14 @@ public interface TryonRequestItemRepository extends JpaRepository<TryonRequestIt
     Optional<TryonRequestItem> findFirstByTryonRequestIdAndStatusOrderBySequenceOrderAsc(
             UUID tryonRequestId, TryonRequestItemStatus status);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE TryonRequestItem i SET i.status = :target WHERE i.id = :id AND i.status = :expected")
     int transitionStatus(
             @Param("id") UUID id,
             @Param("expected") TryonRequestItemStatus expected,
             @Param("target") TryonRequestItemStatus target);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             UPDATE TryonRequestItem i SET i.status = :target
             WHERE i.tryonRequest.id = :tryonRequestId AND i.status = :expected

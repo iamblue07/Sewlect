@@ -13,6 +13,7 @@ import 'package:sewlect/core/session/token_pair.dart';
 import 'package:sewlect/core/session/token_store.dart';
 import 'package:sewlect/core/session/token_store_provider.dart';
 import 'package:sewlect/core/share/share_sheet_provider.dart';
+import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
 import 'package:sewlect/features/auth/auth.dart';
 import 'package:sewlect/features/feed/feed.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
@@ -29,7 +30,9 @@ import 'package:visibility_detector/visibility_detector.dart';
 
 import 'fake_account_repository.dart';
 import 'fake_account_security_repository.dart';
+import 'fake_admin.dart';
 import 'fake_auth_repository.dart';
+import 'fake_avatar.dart';
 import 'fake_feed_repository.dart';
 import 'fake_feed_search_repository.dart';
 import 'fake_interaction_repository.dart';
@@ -79,6 +82,12 @@ Future<ProviderContainer> testContainer({
   ValueListenable<bool>? foreground,
   FakeAccountSecurityRepository? security,
   FakePhotoPicker? picker,
+  FakeAvatarRepository? avatars,
+  FakeAvatarCropper? avatarCropper,
+  FakeAdminOverviewRepository? adminOverview,
+  FakeAdminJobsRepository? adminJobs,
+  FakeAdminModelsRepository? adminModels,
+  FakeAdminAuditRepository? adminAudit,
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
   final store = TokenStore(const FlutterSecureStorage());
@@ -128,6 +137,27 @@ Future<ProviderContainer> testContainer({
       appVersionProvider.overrideWith((ref) => '1.0.0'),
       profileImageFactoryProvider.overrideWithValue(
         (url) => const SwatchImage(color: Color(0xFFC9DBFF)),
+      ),
+      avatarImageFactoryProvider.overrideWithValue(
+        (avatar, userId) => const SwatchImage(color: Color(0xFF9DB8E8)),
+      ),
+      avatarRepositoryProvider.overrideWithValue(
+        avatars ?? FakeAvatarRepository(),
+      ),
+      avatarCropperProvider.overrideWithValue(
+        avatarCropper ?? FakeAvatarCropper(),
+      ),
+      adminOverviewRepositoryProvider.overrideWithValue(
+        adminOverview ?? FakeAdminOverviewRepository(),
+      ),
+      adminJobsRepositoryProvider.overrideWithValue(
+        adminJobs ?? FakeAdminJobsRepository(),
+      ),
+      adminModelsRepositoryProvider.overrideWithValue(
+        adminModels ?? FakeAdminModelsRepository(),
+      ),
+      adminAuditRepositoryProvider.overrideWithValue(
+        adminAudit ?? FakeAdminAuditRepository(),
       ),
       profileRepositoryProvider.overrideWithValue(
         profile ?? FakeProfileRepository(),

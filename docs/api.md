@@ -55,14 +55,15 @@ Every error has the same shape:
       "imageUrl": "https://assets.myntassets.com/v1/images/style/properties/....jpg",
       "basePrice": 25.0,
       "slot": "TOP",
-      "removable": false
+      "removable": false,
+      "available": true
     }
   ],
   "engagement": { "likeCount": 1, "likedByViewer": true, "savedByViewer": false }
 }
 ```
 
-`slot` is one of `TOP`, `BOTTOM`, `FULL_BODY`, `FOOTWEAR`, `OUTERWEAR`, `ACCESSORY`. `removable` is true only for `OUTERWEAR` and `ACCESSORY` items.
+`slot` is one of `TOP`, `BOTTOM`, `FULL_BODY`, `FOOTWEAR`, `OUTERWEAR`, `ACCESSORY`. `removable` is true only for `OUTERWEAR` and `ACCESSORY` items. `available` is false when the product has been retired from the catalog: the outfit still opens, but the piece can't be bought and won't appear in new outfits, alternatives or search results.
 
 **Alternative** (`AlternativeCandidateResponse`): a product that could take a slot, with the outfit's score if it did:
 
@@ -122,16 +123,17 @@ Response `200`: who the caller is, and how far onboarding has got, so an app can
   "role": "USER",
   "displayName": "Jane",
   "createdAt": "2026-11-10T13:02:44.118204Z",
-  "onboarding": { "profileComplete": true, "stylesChosen": true, "frontPhotoUploaded": false }
+  "onboarding": { "profileComplete": true, "stylesChosen": true, "frontPhotoUploaded": false },
+  "avatar": { "url": "https://...", "updatedAt": "2026-12-06T10:15:02Z" }
 }
 ```
 
-`profileComplete` is true once `sex` is set (an empty budget is a valid "no limit" choice, so budget doesn't count). `stylesChosen` is true once at least one style tag is chosen. `frontPhotoUploaded` is true once a `FRONT` photo is confirmed. `displayName` is `null` until set.
+`profileComplete` is true once `sex` is set (an empty budget is a valid "no limit" choice, so budget doesn't count). `stylesChosen` is true once at least one style tag is chosen. `frontPhotoUploaded` is true once a `FRONT` photo is confirmed. `displayName` is `null` until set. `avatar` is `null` until a [profile picture](#profile-picture) is confirmed; its `url` is valid for 15 minutes, and `updatedAt` changes with every new picture.
 
 ### `DELETE /users/me`
 Request: `{ "password": "..." }`
 
-Response `204`. Permanently deletes the account and everything it owns: profile, photos, style preferences, sessions, feed, likes and saves, try-ons, stylist chats and prompt-search history. The body photos and try-on images are removed from storage too. Outfits are shared, so they stay. A wrong password is `400`, not `401`.
+Response `204`. Permanently deletes the account and everything it owns: profile, profile picture, photos, style preferences, sessions, feed, likes and saves, try-ons, stylist chats and prompt-search history. The body photos and try-on images are removed from storage too. Outfits are shared, so they stay. A wrong password is `400`, not `401`.
 
 ### `POST /users/me/password`
 Request: `{ "currentPassword": "...", "newPassword": "..." }`
@@ -189,6 +191,19 @@ Response `200`: `{ "photoType": "FRONT", "downloadUrl": "https://..." }`. `400` 
 ### `GET /users/me/photos`
 Response `200`: `[{ "photoType": "FRONT", "downloadUrl": "https://..." }]`. Download URLs are valid for 15 minutes.
 
+## Profile picture
+
+Like body photos, the picture goes straight to object storage. The app crops it to a square JPEG first.
+
+### `POST /users/me/avatar/upload-url`
+Response `200`: `{ "uploadUrl": "https://...", "expiresAt": "2026-12-06T10:29:43Z" }`. Upload the JPEG with `PUT <uploadUrl>` and `Content-Type: image/jpeg` within 15 minutes.
+
+### `POST /users/me/avatar/confirm`
+Response `200`: `{ "url": "https://...", "updatedAt": "2026-12-06T10:15:02Z" }`. `400` if nothing was uploaded. A new upload replaces the old picture.
+
+### `DELETE /users/me/avatar`
+Response `204`. Removes the picture; calling it again is harmless.
+
 ## Feed
 
 ### `GET /feed?cursor=<cursor>`
@@ -204,7 +219,7 @@ Response `200`:
       "compatibilityBreakdown": { "colorScore": 1.0, "layeringScore": 1.0, "structuredScore": 1.0, "embeddingScore": 0.79, "finalScore": 0.83 },
       "rankScore": 0.8891,
       "totalPrice": 138.0,
-      "items": [ { "itemId": "...", "productId": "...", "productDisplayName": "...", "imageUrl": "...", "basePrice": 25.0, "slot": "TOP", "removable": false } ],
+      "items": [ { "itemId": "...", "productId": "...", "productDisplayName": "...", "imageUrl": "...", "basePrice": 25.0, "slot": "TOP", "removable": false, "available": true } ],
       "engagement": { "likeCount": 0, "likedByViewer": false, "savedByViewer": false }
     }
   ],
@@ -244,9 +259,12 @@ Response `200`: one product with everything the catalog knows about it. `404` fo
   "season": "Summer",
   "usage": "Casual",
   "description": "A relaxed turquoise cotton top...",
-  "styleTags": [ { "id": "f8958d26-379e-474e-897b-62eac3ba20bc", "name": "casual" } ]
+  "styleTags": [ { "id": "f8958d26-379e-474e-897b-62eac3ba20bc", "name": "casual" } ],
+  "available": true
 }
 ```
+
+`available` is false for a retired product (see [Outfit](#shared-objects)).
 
 ## Outfits
 
@@ -261,7 +279,7 @@ Public, for shared links. Response `200`:
   "outfitId": "...",
   "totalPrice": 138.0,
   "likeCount": 1,
-  "items": [ { "productId": "...", "productDisplayName": "...", "imageUrl": "...", "basePrice": 25.0, "slot": "TOP" } ]
+  "items": [ { "productId": "...", "productDisplayName": "...", "imageUrl": "...", "basePrice": 25.0, "slot": "TOP", "available": true } ]
 }
 ```
 
@@ -532,7 +550,7 @@ Each `resultImageUrl` is a fresh download link valid for 15 minutes. `size` is c
 Outside `/api/v1`, not part of the OpenAPI spec, public, and `GET` or `HEAD` only (link-preview crawlers often send `HEAD` first).
 
 ### `GET /o/{outfitId}`
-The landing page behind a shared link: server-rendered HTML without JavaScript, showing the outfit's pieces and prices, the total and the like count, with Open Graph tags for link previews. Android browsers also get an "Open in Sewlect" button, so the response varies by `User-Agent`. It is cached for 5 minutes.
+The landing page behind a shared link: server-rendered HTML without JavaScript, showing the outfit's pieces and prices, the total and the like count, with Open Graph tags for link previews. A retired piece is marked as no longer available. Android browsers also get an "Open in Sewlect" button, so the response varies by `User-Agent`. It is cached for 5 minutes.
 
 An unknown or malformed id is `404`, too many requests `429` and an unexpected failure `500`, each as an HTML page. Its fonts, stylesheet and icon are served under `/share/`.
 
@@ -555,6 +573,155 @@ Android App Links verification. Response `200`:
 | `SHARE_ANDROID_SHA256_FINGERPRINTS` | Comma-separated signing certificate fingerprints | empty |
 
 ## Admin
+
+Everything under `/admin` needs the `ADMIN` role (`403` otherwise) and is written to the security audit log. The app's admin console uses these endpoints.
+
+### Overview
+
+#### `GET /admin/overview`
+Response `200`: one screen's worth of state.
+
+```json
+{
+  "catalog": { "products": 44424, "enriched": 44410, "embedded": 44410, "missingEmbedding": 0, "retired": 12, "audited": 500, "openAuditsByVerdict": { "RETIRE": 4, "FIX": 61, "REVIEW": 23 } },
+  "models": { "...": "as GET /admin/models" },
+  "jobs": [ { "...": "active jobs, as GET /admin/jobs/{id}" } ],
+  "health": { "redisUp": true, "databaseSizeBytes": 812345344 }
+}
+```
+
+### Jobs
+
+Long operations run as background jobs. Only one job of each type runs at a time, and jobs that write the same data (the two embedding jobs) never run together; starting a conflicting job is `409`.
+
+| Type | What it does | Parameters |
+|---|---|---|
+| `EMBED_MISSING` | Embeds every described product that has no vector | `limit` |
+| `REEMBED_ALL` | Re-embeds every product. With the active model it rewrites the live vectors; with another model from the allow-list it fills the shadow column and builds its index, ready to [activate](#models) | `limit`, `model` |
+| `CATALOG_AUDIT` | Checks products' attributes against their descriptions with the Jev classifier (see [Catalog audit](#catalog-audit)) | `limit`, `thresholds`, `reaudit` |
+| `AUDIT_BULK_APPLY` | Applies every open `FIX` audit whose suggestions all reach `minConfidence` | `minConfidence` (0–1) |
+| `CLEAR_OUTFIT_CACHE` | Empties the cached outfit views | none |
+| `DROP_RETIRED_FEED_ENTRIES` | Removes unseen feed entries that hold a retired product | none |
+
+#### `GET /admin/jobs/types`
+Response `200`: `[{ "type": "CATALOG_AUDIT", "labelKey": "admin.job.catalogAudit", "conflictGroup": "CATALOG_AUDIT", "parameters": ["limit", "reaudit", "thresholds"] }, ...]`
+
+#### `POST /admin/jobs`
+Request: `{ "type": "CATALOG_AUDIT", "limit": 500, "thresholds": { "GENDER": 0.4 }, "reaudit": false }`. Send only the parameters the type accepts; any other is `400`. `thresholds` keys are the check names (`SINGLE_ITEM`, `NAME`, `GENDER`, `ARTICLE_TYPE`, `BASE_COLOUR`, `USAGE`), the same keys an audit's `scores` and `thresholds` use, each 0–1; any other key is `400`.
+
+Response `201`: the job. `409` when a conflicting job is active, `503` when the job queue is full or the job needs a service that isn't configured (the audit needs the Cloudflare credentials).
+
+```json
+{
+  "id": "...", "type": "CATALOG_AUDIT", "conflictGroup": "CATALOG_AUDIT", "status": "RUNNING",
+  "parameters": { "limit": 500 }, "total": 500, "processed": 120, "failed": 1, "attempt": 1,
+  "startedBy": "...", "cancelRequested": false,
+  "recentErrors": [ { "subjectId": "...", "message": "Jev returned HTTP 500", "occurredAt": "2026-12-06T10:16:40Z" } ],
+  "summary": { "FIX": 14, "REVIEW": 6, "OK": 99, "RETIRE": 1, "inputTokens": 98012, "outputTokens": 1210 },
+  "errorMessage": null,
+  "createdAt": "2026-12-06T10:15:00Z", "startedAt": "2026-12-06T10:15:01Z", "lastProgressAt": "2026-12-06T10:17:12Z", "finishedAt": null,
+  "itemsPerMinute": 55.2, "estimatedFinishAt": "2026-12-06T10:24:05Z"
+}
+```
+
+`status` is `QUEUED`, `RUNNING`, `CANCELLING`, `SUCCEEDED`, `FAILED`, `CANCELLED` or `INTERRUPTED`. A job is `INTERRUPTED` when the app restarts while it runs, or when it makes no progress for 5 minutes. `itemsPerMinute` and `estimatedFinishAt` cover the current attempt and are `null` until there is progress.
+
+#### `GET /admin/jobs?status=&page=0&size=20`
+Response `200`: `{ "items": [job, ...], "page": 0, "size": 20, "totalElements": 31, "totalPages": 2 }`, newest first.
+
+#### `GET /admin/jobs/{id}`
+Response `200`: the job. Poll it to follow progress.
+
+#### `POST /admin/jobs/{id}/cancel`
+Response `200`: the job. A running job stops after its current chunk (`CANCELLING`, then `CANCELLED`); a queued or interrupted one is cancelled at once. `409` for a finished job.
+
+#### `POST /admin/jobs/{id}/resume`
+Response `200`: the job, queued again with `attempt` increased; it continues where it stopped. Only `INTERRUPTED` and `FAILED` jobs can be resumed (`409` otherwise, or when a conflicting job is active).
+
+### Models
+
+#### `GET /admin/models`
+Response `200`:
+
+```json
+{
+  "roles": [
+    { "role": "CHAT", "activeModel": "openai/gpt-oss-120b", "selectable": true, "allowedModels": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] },
+    { "role": "CLASSIFIER", "activeModel": "typesafe/jev-1.14.0", "selectable": true, "allowedModels": ["typesafe/jev-1.14.0", "typesafe/jev"] },
+    { "role": "EMBEDDING", "activeModel": "Qwen/Qwen3-Embedding-4B", "selectable": false, "allowedModels": ["Qwen/Qwen3-Embedding-4B", "Qwen/Qwen3-Embedding-8B"] }
+  ],
+  "guardModel": "meta-llama/Llama-Guard-4-12B",
+  "shadow": { "model": "Qwen/Qwen3-Embedding-8B", "previousActive": false, "filled": 20311, "total": 44410, "indexReady": false, "complete": false }
+}
+```
+
+`shadow.model` is `null` when there is no shadow.
+
+#### `PUT /admin/models/{role}`
+Request: `{ "model": "typesafe/jev" }`. Only `CHAT` and `CLASSIFIER` can be set here, and only to a model in their allow-list (`400` otherwise). Takes effect at once. Response `200`: the models.
+
+#### `POST /admin/models/embedding/activate`
+Makes the filled shadow model live, keeping the previous model's vectors as the shadow. `409` while the shadow is incomplete, its index isn't built, or an embedding job is running. Response `200`: the models.
+
+#### `POST /admin/models/embedding/rollback`
+Swaps back to the previous model after an activation, under the same conditions. Response `200`: the models.
+
+#### `DELETE /admin/models/embedding/shadow`
+Clears the shadow vectors, index and model. Response `200`: the models.
+
+### Catalog audit
+
+The `CATALOG_AUDIT` job asks the Jev classifier two things about each product, using the description written by the vision model:
+1. **Scores:** the probability that each current value is right: `single_item` (the description is one wearable product), `name`, `gender`, `article_type`, `base_colour` and `usage`.
+2. **Suggestions:** for each attribute that scores below its threshold (default 0.5) or is missing, Jev picks a value from that attribute's existing values in the catalog, reading only the description.
+
+The **verdict** is `RETIRE` when `single_item` is low, else `FIX` when a suggestion differs from the current value, else `REVIEW` when any check is low, else `OK` (stored as already dismissed). The **score** is the lowest probability; the queue shows the worst first.
+
+By default the job covers products that have never been audited. With `"reaudit": true` it also redoes products whose latest audit is still open or was an automatic `OK`; anything an admin applied, retired or dismissed is never redone.
+
+#### `GET /admin/catalog/audits?status=OPEN&verdict=&role=&page=0&size=20`
+Response `200`: `{ "items": [audit, ...], "page": 0, "size": 20, "totalElements": 88, "totalPages": 5 }`. `status` defaults to `OPEN`; `role` filters by garment role.
+
+```json
+{
+  "auditId": "...", "jobId": "...",
+  "product": { "productId": "...", "name": "Puma Men Black Shoes", "imageUrl": "https://...", "description": "...", "basePrice": 60.0, "currency": "EUR", "garmentRole": "FOOTWEAR", "retired": false, "gender": "Men", "articleType": "Casual Shoes", "baseColour": "White", "usage": "Casual" },
+  "classifierModel": "typesafe/jev-1.14.0",
+  "verdict": "FIX", "reviewStatus": "OPEN", "score": 0.0412,
+  "scores": { "SINGLE_ITEM": 0.98, "NAME": 0.91, "GENDER": 0.88, "ARTICLE_TYPE": 0.93, "BASE_COLOUR": 0.0412, "USAGE": 0.77 },
+  "thresholds": { "SINGLE_ITEM": 0.5, "NAME": 0.5, "GENDER": 0.5, "ARTICLE_TYPE": 0.5, "BASE_COLOUR": 0.5, "USAGE": 0.5 },
+  "suggestions": [ { "attribute": "BASE_COLOUR", "current": "White", "suggested": "Black", "confidence": 0.94, "currentProbability": 0.01, "differsFromCurrent": true, "top": [ { "value": "Black", "probability": 0.94 } ] } ],
+  "appliedChanges": [],
+  "reviewedAt": null, "createdAt": "2026-12-06T10:15:30Z"
+}
+```
+
+#### `GET /admin/catalog/audits/{id}`
+Response `200`: one audit.
+
+#### `GET /admin/catalog/vocabulary/{attribute}`
+`attribute` is `GENDER`, `ARTICLE_TYPE`, `BASE_COLOUR` or `USAGE`. Response `200`: `{ "attribute": "BASE_COLOUR", "values": [ { "value": "Black", "frequency": 9732 }, ... ] }`, most frequent first.
+
+#### `POST /admin/catalog/audits/{id}/apply`
+Request: `{ "changes": { "BASE_COLOUR": "Black" } }`. Each value must already exist for that attribute (`400` otherwise). Changing the article type also updates the categories and the garment role. Response `200`: the audit, `APPLIED`, with `appliedChanges` listing each field's value before and after. `409` unless the audit is `OPEN`.
+
+#### `POST /admin/catalog/audits/{id}/revert`
+Restores the values from before apply. Response `200`: the audit, `OPEN` again. `409` unless it is `APPLIED`.
+
+#### `POST /admin/catalog/audits/{id}/retire`
+Retires the product. Response `200`: the audit, `RETIRED`. `409` unless it is `OPEN`.
+
+#### `POST /admin/catalog/audits/{id}/dismiss`
+Response `200`: the audit, `DISMISSED`. `409` unless it is `OPEN`.
+
+#### `POST /admin/catalog/audits/{id}/reopen`
+Undoes retire or dismiss; a retired product is restored. Response `200`: the audit, `OPEN` again.
+
+#### `GET /admin/catalog/audits/bulk-preview?minConfidence=0.9`
+Response `200`: `{ "minConfidence": 0.9, "audits": 42, "changes": 47 }`: what an `AUDIT_BULK_APPLY` job at that confidence would apply. `minConfidence` outside 0–1 is `400`.
+
+#### `POST /admin/catalog/products/{id}/restore`
+Makes a retired product available again. Response `204`.
 
 ### `POST /admin/catalog/enrich-next`
 `ADMIN` only, and only when local Ollama is enabled. Enriches the next product that hasn't been enriched yet.

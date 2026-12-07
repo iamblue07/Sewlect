@@ -1,0 +1,199 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
+import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
+import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
+import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
+import 'package:sewlect/features/admin/presentation/state/audit_queue_state.dart';
+import 'package:sewlect/features/admin/presentation/widgets/audit_card.dart';
+import 'package:sewlect_ui/sewlect_ui.dart';
+
+import '../../../../helpers/app_test_harness.dart';
+import '../../../../helpers/fake_admin.dart';
+import '../../../../helpers/test_l10n.dart';
+
+void main() {
+  late List<String> events;
+
+  setUp(() => events = []);
+
+  Future<void> pumpCard(
+    WidgetTester tester,
+    CatalogAudit audit, {
+    AuditDraft draft = const AuditDraft(),
+    bool acting = false,
+  }) async {
+    tester.view
+      ..physicalSize = const Size(390, 1250) * goldenPixelRatio
+      ..devicePixelRatio = goldenPixelRatio;
+    addTearDown(tester.view.reset);
+    final container = await testContainer();
+    await tester.pumpWidget(
+      pageHarness(
+        container,
+        Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: AuditCard(
+              audit: audit,
+              draft: draft,
+              acting: acting,
+              onToggle: (s) => events.add('toggle:${s.attribute.name}'),
+              onEdit: (s) => events.add('edit:${s.attribute.name}'),
+              onApply: () => events.add('apply'),
+              onRetire: () => events.add('retire'),
+              onDismiss: () => events.add('dismiss'),
+            ),
+          ),
+        ),
+        disableAnimations: true,
+      ),
+    );
+    await settleAssets(tester);
+  }
+
+  final review =
+      testAudit(
+        id: 'audit-2',
+        verdict: AuditVerdict.review,
+        name: 'Mystery bundle',
+        suggestions: const [],
+      ).copyWith(
+        scores: const {AuditCheck.singleItem: 0.9, AuditCheck.name: 0.2},
+        thresholds: const {AuditCheck.name: 0.5},
+      );
+
+  final retire =
+      testAudit(
+        id: 'audit-3',
+        verdict: AuditVerdict.retire,
+        name: 'Gift box',
+        suggestions: const [],
+      ).copyWith(
+        scores: const {AuditCheck.singleItem: 0.1},
+        thresholds: const {AuditCheck.singleItem: 0.5},
+      );
+
+  group('a fix card', () {
+    testWidgets('shows each change as before and after', (tester) async {
+      await pumpCard(tester, testAudit());
+
+      expect(find.text(testL10n.adminAuditChange('Men', 'Women')), findsOne);
+      expect(
+        find.text(testL10n.adminAuditChange('Blue', 'Navy Blue')),
+        findsOne,
+      );
+      expect(find.text(testL10n.adminAuditApply(2)), findsOne);
+      expect(find.text(testL10n.adminAuditConfidence(90)), findsOne);
+    });
+
+    testWidgets('a switched off change leaves the count and the tick', (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        testAudit(),
+        draft: const AuditDraft(off: {AuditAttribute.gender}),
+      );
+
+      expect(find.text(testL10n.adminAuditApply(1)), findsOne);
+      // Each toggle says which state it is in.
+      final toggles = tester.widgetList<SewlectChip>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SewlectChip &&
+              (widget.label == testL10n.adminAuditUseChange ||
+                  widget.label == testL10n.adminAuditUsingChange),
+        ),
+      );
+      expect(
+        [for (final chip in toggles) (chip.label, chip.selected)],
+        [
+          (testL10n.adminAuditUseChange, false),
+          (testL10n.adminAuditUsingChange, true),
+        ],
+      );
+    });
+
+    testWidgets('the buttons call back', (tester) async {
+      await pumpCard(tester, testAudit());
+
+      await tester.tap(find.text(testL10n.adminAuditApply(2)));
+      await tester.tap(find.text(testL10n.adminAuditRetire));
+      await tester.tap(find.text(testL10n.adminAuditLooksFine));
+      await tester.tap(find.text(testL10n.adminAuditEdit).first);
+      await tester.tap(find.text(testL10n.adminAuditUsingChange).last);
+
+      expect(events, [
+        'apply',
+        'retire',
+        'dismiss',
+        'edit:gender',
+        'toggle:baseColour',
+      ]);
+    });
+
+    testWidgets('nothing can be pressed while it is being decided', (
+      tester,
+    ) async {
+      await pumpCard(tester, testAudit(), acting: true);
+
+      await tester.tap(find.text(testL10n.adminAuditRetire));
+      await tester.tap(find.text(testL10n.adminAuditLooksFine));
+
+      expect(events, isEmpty);
+    });
+
+    testWidgets('golden: fix', tags: goldenTag, (tester) async {
+      await pumpCard(tester, testAudit());
+
+      await expectScreenGolden('admin_audit_card_fix');
+    });
+
+    testWidgets('golden: fix with an edit and a change off', tags: goldenTag, (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        testAudit(),
+        draft: const AuditDraft(
+          off: {AuditAttribute.gender},
+          edits: {AuditAttribute.baseColour: 'Black'},
+        ),
+      );
+
+      await expectScreenGolden('admin_audit_card_fix_edited');
+    });
+  });
+
+  group('a review card', () {
+    testWidgets('has no apply button and says why', (tester) async {
+      await pumpCard(tester, review);
+
+      expect(find.text(testL10n.adminAuditReviewName), findsOne);
+      expect(find.textContaining('Apply'), findsNothing);
+    });
+
+    testWidgets('golden: review', tags: goldenTag, (tester) async {
+      await pumpCard(tester, review);
+
+      await expectScreenGolden('admin_audit_card_review');
+    });
+  });
+
+  group('a retire card', () {
+    testWidgets('puts Retire first and says why', (tester) async {
+      await pumpCard(tester, retire);
+
+      expect(find.text(testL10n.adminAuditRetireWhy), findsOne);
+      expect(find.text(testL10n.adminAuditApply(0)), findsNothing);
+    });
+
+    testWidgets('golden: retire', tags: goldenTag, (tester) async {
+      await pumpCard(tester, retire);
+
+      await expectScreenGolden('admin_audit_card_retire');
+    });
+  });
+}

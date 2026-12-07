@@ -67,7 +67,8 @@ public class SharePageService {
                 label(item.slot()),
                 Objects.requireNonNullElse(item.productDisplayName(), UNNAMED_PIECE),
                 item.imageUrl(),
-                SharePriceFormatter.format(item.basePrice()));
+                SharePriceFormatter.format(item.basePrice()),
+                item.available());
     }
 
     private static String label(GarmentRole slot) {

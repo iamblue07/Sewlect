@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -41,6 +43,27 @@ void main() {
       size: const Size(380, 480),
     );
     await expectGolden('icon_sheet');
+  });
+
+  test('every icon has one stroke weight and round corners', () {
+    for (final name in SewlectIconName.values) {
+      final files = [
+        name.fileName,
+        if (name.hasFilled) '${name.fileName}_filled',
+      ];
+      for (final file in files) {
+        final svg = File('assets/icons/$file.svg').readAsStringSync();
+        expect(svg, contains('stroke-width="1.7"'), reason: file);
+        expect(svg, contains('stroke-linecap="round"'), reason: file);
+        expect(svg, contains('stroke-linejoin="round"'), reason: file);
+      }
+    }
+  });
+
+  test('the home, saved and profile tabs have filled icons', () {
+    expect(SewlectIconName.home.hasFilled, isTrue);
+    expect(SewlectIconName.bookmark.hasFilled, isTrue);
+    expect(SewlectIconName.user.hasFilled, isTrue);
   });
 
   testWidgets('falls back to the ambient icon theme', (tester) async {

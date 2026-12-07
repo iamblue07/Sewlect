@@ -12,4 +12,7 @@ final class ApiFeedRepository implements FeedRepository {
   @override
   Future<FeedBatch> page({String? cursor}) async =>
       (await guardApiCall(() => _feed.getFeed(cursor: cursor))).toDomain();
+
+  @override
+  Future<void> reset() => guardApiCall(_feed.reset);
 }

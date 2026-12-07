@@ -52,6 +52,7 @@ extension OutfitItemViewMapper on api.OutfitItemView {
       basePrice: basePrice.toDouble(),
       role: role,
       removable: removable,
+      available: available,
     );
   }
 }

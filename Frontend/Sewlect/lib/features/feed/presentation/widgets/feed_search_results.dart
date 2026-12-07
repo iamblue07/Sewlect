@@ -15,10 +15,16 @@ import 'package:sewlect/features/feed/presentation/widgets/feed_sliver_list.dart
 import 'package:sewlect/features/outfit/outfit.dart';
 
 class FeedSearchResults extends ConsumerWidget {
-  const new({required this.search, required this.onOpenOutfit, super.key});
+  const new({
+    required this.search,
+    required this.onOpenOutfit,
+    this.accountAction,
+    super.key,
+  });
 
   final FeedSearchState search;
   final ValueChanged<Outfit> onOpenOutfit;
+  final Widget? accountAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,6 +51,7 @@ class FeedSearchResults extends ConsumerWidget {
         forSomeoneElse: forSomeoneElse,
         busy: search is FeedSearchInProgress,
         onReset: controller.reset,
+        accountAction: accountAction,
         onSearch: (prompt, {required forSomeoneElse}) => unawaited(
           controller.search(prompt, forSomeoneElse: forSomeoneElse),
         ),

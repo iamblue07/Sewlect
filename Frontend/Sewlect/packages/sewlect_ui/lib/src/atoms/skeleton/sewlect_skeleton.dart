@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:sewlect_ui/src/atoms/skeleton/skeleton_glint_painter.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
 import 'package:sewlect_ui/src/foundations/tokens/sewlect_duration.dart';
 import 'package:sewlect_ui/src/materials/outline/rounded_rect_outline.dart';
@@ -38,8 +39,15 @@ class SewlectSkeleton extends StatefulWidget {
 }
 
 class _SewlectSkeletonState extends State<SewlectSkeleton>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  /// How long the glint takes to cross the stitch.
+  static const _glintDuration = Duration(milliseconds: 1600);
+
   late final AnimationController _controller = AnimationController(vsync: this);
+  late final AnimationController _glint = AnimationController(
+    vsync: this,
+    duration: _glintDuration,
+  );
 
   @override
   void didChangeDependencies() {
@@ -49,10 +57,16 @@ class _SewlectSkeletonState extends State<SewlectSkeleton>
       _controller
         ..stop()
         ..value = 1;
+      _glint
+        ..stop()
+        ..value = 0;
     } else {
       _controller.duration = motion.duration(SewlectDuration.pulse);
       if (!_controller.isAnimating) {
         _controller.repeat(reverse: true);
+      }
+      if (!_glint.isAnimating) {
+        _glint.repeat();
       }
     }
   }
@@ -60,6 +74,7 @@ class _SewlectSkeletonState extends State<SewlectSkeleton>
   @override
   void dispose() {
     _controller.dispose();
+    _glint.dispose();
     super.dispose();
   }
 
@@ -84,6 +99,11 @@ class _SewlectSkeletonState extends State<SewlectSkeleton>
         painter: OutlineSurfacePainter(
           outline: RoundedRectOutline(radius),
           color: theme.colors.ice,
+        ),
+        foregroundPainter: SkeletonGlintPainter(
+          theme: theme,
+          radius: radius,
+          glint: context.sewlectMotion.reduced ? null : _glint,
         ),
       ),
     );

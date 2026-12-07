@@ -61,7 +61,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       GlassNavItem(
         label: l10n.navProfile,
         icon: (_) => const SewlectIcon(SewlectIconName.user),
-        selectedIcon: (_) => const SewlectIcon(SewlectIconName.user),
+        selectedIcon: (_) =>
+            const SewlectIcon(SewlectIconName.user, filled: true),
       ),
     ];
   }

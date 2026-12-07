@@ -31,10 +31,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedBuildingTitle => 'Building your feed';
 
   @override
+  String get feedListLabel => 'Your feed';
+
+  @override
+  String get feedRebuildAction => 'Rebuild your feed';
+
+  @override
   String get feedBuildingLine => 'Matching pieces to your styles';
 
   @override
-  String get feedEmpty => 'No outfits yet';
+  String get feedEmpty => 'Nothing on the rack just yet. Give it another go.';
 
   @override
   String get feedLike => 'Like';
@@ -657,7 +663,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'ve reached the limit for now. Try again later.';
 
   @override
-  String get failureUpstream => 'Something went wrong on our side. Try again.';
+  String get failureUpstream => 'A thread snagged on our side. Try again.';
 
   @override
   String get failureUnavailable =>
@@ -672,7 +678,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is taking longer than expected. Check back in a little while.';
 
   @override
-  String get failureUnexpected => 'Something went wrong. Try again.';
+  String get failureUnexpected => 'Something came loose. Try again.';
 
   @override
   String get sessionExpiredToast => 'You were signed out. Sign in again.';
@@ -1167,7 +1173,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSettings => 'Settings';
 
   @override
-  String get profileAvatarLabel => 'Avatar';
+  String get avatarEditLabel => 'Change profile picture';
+
+  @override
+  String get avatarSheetTitle => 'Profile picture';
+
+  @override
+  String get avatarTakePhoto => 'Take photo';
+
+  @override
+  String get avatarChoosePhoto => 'Choose photo';
+
+  @override
+  String get avatarRemove => 'Remove photo';
+
+  @override
+  String get avatarRemoveTitle => 'Remove your profile picture?';
+
+  @override
+  String get avatarRemoveConfirm => 'Remove';
+
+  @override
+  String get avatarUpdating => 'Updating profile picture';
+
+  @override
+  String get avatarUpdated => 'Profile picture updated';
+
+  @override
+  String get avatarRemoved => 'Profile picture removed';
+
+  @override
+  String get avatarCropTitle => 'Adjust your photo';
+
+  @override
+  String get avatarCropHint =>
+      'Drag and pinch to place your face inside the circle.';
+
+  @override
+  String get avatarCropWindowLabel => 'Crop window';
+
+  @override
+  String get avatarCropZoomLabel => 'Zoom';
+
+  @override
+  String get avatarCropUse => 'Use photo';
+
+  @override
+  String get avatarCropCancel => 'Cancel';
 
   @override
   String get profileAddName => 'Add your name';
@@ -1416,4 +1468,688 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsVersion(String version) {
     return 'Sewlect $version';
   }
+
+  @override
+  String get outfitPieceUnavailable => 'No longer available';
+
+  @override
+  String get settingsAdminSection => 'Admin';
+
+  @override
+  String get settingsAdminConsole => 'Admin console';
+
+  @override
+  String get adminBack => 'Back';
+
+  @override
+  String get adminConsoleTitle => 'Admin';
+
+  @override
+  String get adminLoading => 'Loading…';
+
+  @override
+  String get adminCancel => 'Cancel';
+
+  @override
+  String get adminWorking => 'Working…';
+
+  @override
+  String get adminStarting => 'Starting…';
+
+  @override
+  String adminPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get adminLoadMore => 'Load more';
+
+  @override
+  String get adminUndo => 'Undo';
+
+  @override
+  String get adminUnavailable =>
+      'The server is busy or this isn\'t set up on it. Try again in a moment.';
+
+  @override
+  String get adminConflict => 'Another job is already doing this.';
+
+  @override
+  String adminConflictNamed(String job) {
+    return 'A $job job is already running.';
+  }
+
+  @override
+  String get adminConflictOpen => 'Open it';
+
+  @override
+  String get adminRunningJobs => 'Running now';
+
+  @override
+  String get adminNoRunningJobs => 'Nothing is running.';
+
+  @override
+  String get adminSeeJobs => 'All jobs';
+
+  @override
+  String get adminCatalogHeading => 'Catalog';
+
+  @override
+  String adminCatalogProducts(String count) {
+    return '$count products';
+  }
+
+  @override
+  String get adminCatalogTapeLabel =>
+      'Share of products embedded, missing an embedding, and retired';
+
+  @override
+  String get adminTapeEmbedded => 'Embedded';
+
+  @override
+  String get adminTapeMissing => 'Missing';
+
+  @override
+  String get adminTapeRetired => 'Retired';
+
+  @override
+  String get adminAuditFlags => 'Audit flags';
+
+  @override
+  String get adminNoFlags => 'No open flags.';
+
+  @override
+  String adminVerdictCount(String label, int count) {
+    return '$label $count';
+  }
+
+  @override
+  String get adminVerdictRetire => 'Retire';
+
+  @override
+  String get adminVerdictFix => 'Fix';
+
+  @override
+  String get adminVerdictReview => 'Review';
+
+  @override
+  String get adminVerdictOk => 'Fine';
+
+  @override
+  String adminReviewFlagged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Review $count flagged products',
+      one: 'Review 1 flagged product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminModelsHeading => 'Models';
+
+  @override
+  String get adminOpenModels => 'Manage models';
+
+  @override
+  String adminShadowLine(String model, String filled, String total) {
+    return '$model: $filled of $total embedded';
+  }
+
+  @override
+  String get adminHealthHeading => 'System';
+
+  @override
+  String get adminRedis => 'Cache';
+
+  @override
+  String get adminRedisUp => 'Up';
+
+  @override
+  String get adminRedisDown => 'Down';
+
+  @override
+  String get adminDatabase => 'Database';
+
+  @override
+  String adminDatabaseSize(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String get adminQuickActions => 'Quick actions';
+
+  @override
+  String adminActionEmbedMissing(String count) {
+    return 'Embed $count missing';
+  }
+
+  @override
+  String get adminActionAudit => 'Audit the catalog';
+
+  @override
+  String get adminActionClearCache => 'Clear outfit cache';
+
+  @override
+  String get adminActionDropRetired => 'Drop retired feed entries';
+
+  @override
+  String get adminJobsTitle => 'Jobs';
+
+  @override
+  String get adminJobsActive => 'Active';
+
+  @override
+  String get adminJobsHistory => 'History';
+
+  @override
+  String get adminJobsEmpty => 'No jobs yet.';
+
+  @override
+  String get adminJobNew => 'New job';
+
+  @override
+  String get adminJobEmbedMissing => 'Embed missing products';
+
+  @override
+  String get adminJobReembedAll => 'Re-embed everything';
+
+  @override
+  String get adminJobCatalogAudit => 'Catalog audit';
+
+  @override
+  String get adminJobBulkApply => 'Apply audit fixes';
+
+  @override
+  String get adminJobClearCache => 'Clear outfit cache';
+
+  @override
+  String get adminJobDropRetired => 'Drop retired feed entries';
+
+  @override
+  String get adminJobUnknown => 'Other job';
+
+  @override
+  String get adminStatusQueued => 'Queued';
+
+  @override
+  String get adminStatusRunning => 'Running';
+
+  @override
+  String get adminStatusCancelling => 'Cancelling';
+
+  @override
+  String get adminStatusSucceeded => 'Done';
+
+  @override
+  String get adminStatusFailed => 'Failed';
+
+  @override
+  String get adminStatusCancelled => 'Cancelled';
+
+  @override
+  String get adminStatusInterrupted => 'Interrupted';
+
+  @override
+  String get adminStatusUnknown => 'Unknown';
+
+  @override
+  String adminJobProgress(String processed, String total) {
+    return '$processed of $total';
+  }
+
+  @override
+  String get adminJobProgressLabel => 'Job progress';
+
+  @override
+  String adminJobFailedCount(int count) {
+    return '$count failed';
+  }
+
+  @override
+  String adminJobRate(String rate) {
+    return '$rate a minute';
+  }
+
+  @override
+  String adminJobEta(String time) {
+    return 'done around $time';
+  }
+
+  @override
+  String adminJobStartedAt(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String adminJobFinishedAt(String time) {
+    return 'Finished $time';
+  }
+
+  @override
+  String adminJobStoppedAt(String time) {
+    return 'Stopped $time';
+  }
+
+  @override
+  String adminJobFailedAt(String time) {
+    return 'Failed $time';
+  }
+
+  @override
+  String get adminJobTitle => 'Job';
+
+  @override
+  String get adminJobDetails => 'Details';
+
+  @override
+  String get adminJobAttempt => 'Attempt';
+
+  @override
+  String get adminJobStarted => 'Started';
+
+  @override
+  String get adminJobFinished => 'Finished';
+
+  @override
+  String get adminJobStopped => 'Stopped';
+
+  @override
+  String get adminJobFailedLabel => 'Failed';
+
+  @override
+  String get adminJobErrors => 'Recent errors';
+
+  @override
+  String adminJobErrorItem(String id) {
+    return 'Item $id';
+  }
+
+  @override
+  String get adminJobCancel => 'Cancel job';
+
+  @override
+  String get adminJobCancelling => 'Cancelling…';
+
+  @override
+  String get adminJobCancelTitle => 'Cancel this job?';
+
+  @override
+  String get adminJobCancelBody =>
+      'Work already done stays done. A cancelled job can\'t be resumed.';
+
+  @override
+  String get adminJobCancelConfirm => 'Cancel job';
+
+  @override
+  String get adminJobKeep => 'Keep running';
+
+  @override
+  String get adminJobResume => 'Resume';
+
+  @override
+  String get adminJobResuming => 'Resuming…';
+
+  @override
+  String get adminStartTitle => 'Start a job';
+
+  @override
+  String get adminStartType => 'What to run';
+
+  @override
+  String get adminStartButton => 'Start';
+
+  @override
+  String get adminParamLimit => 'Limit';
+
+  @override
+  String get adminParamLimitHint => 'All';
+
+  @override
+  String get adminParamModel => 'Model';
+
+  @override
+  String get adminParamModelShadowNote =>
+      'Fills the new embedding model\'s shadow index.';
+
+  @override
+  String get adminParamThresholds => 'Thresholds';
+
+  @override
+  String adminParamThresholdDefault(String value) {
+    return 'Default $value';
+  }
+
+  @override
+  String get adminParamThresholdInvalid => 'Enter a number from 0 to 1.';
+
+  @override
+  String get adminParamReaudit => 'Audit again';
+
+  @override
+  String get adminParamReauditNote =>
+      'Includes products that already have an audit.';
+
+  @override
+  String get adminParamMinConfidence => 'Minimum confidence';
+
+  @override
+  String get adminCheckSingleItem => 'One item';
+
+  @override
+  String get adminCheckName => 'Name';
+
+  @override
+  String get adminCheckGender => 'Gender';
+
+  @override
+  String get adminCheckArticleType => 'Type';
+
+  @override
+  String get adminCheckBaseColour => 'Colour';
+
+  @override
+  String get adminCheckUsage => 'Usage';
+
+  @override
+  String get adminModelsTitle => 'Models';
+
+  @override
+  String get adminModelChat => 'Chat';
+
+  @override
+  String get adminModelClassifier => 'Classifier';
+
+  @override
+  String get adminModelEmbedding => 'Embedding';
+
+  @override
+  String get adminModelsGuard => 'Guard';
+
+  @override
+  String get adminModelsServerSet =>
+      'Set on the server. It can\'t be changed here.';
+
+  @override
+  String adminModelSwitchTitle(String role) {
+    return 'Switch the $role model?';
+  }
+
+  @override
+  String adminModelSwitchBody(String model) {
+    return 'Everyone will use $model from now on.';
+  }
+
+  @override
+  String get adminModelSwitch => 'Switch';
+
+  @override
+  String get adminShadowHeading => 'New embedding model';
+
+  @override
+  String get adminShadowNone => 'No new embedding model is being filled.';
+
+  @override
+  String adminShadowFill(String filled, String total) {
+    return '$filled of $total embedded';
+  }
+
+  @override
+  String get adminShadowPrevious =>
+      'The previous model is kept, so this can be rolled back.';
+
+  @override
+  String get adminShadowIndexReady => 'Search index ready';
+
+  @override
+  String get adminShadowIndexBuilding => 'Search index building';
+
+  @override
+  String adminShadowActivateNeedsFill(String total) {
+    return 'Activate once all $total are embedded';
+  }
+
+  @override
+  String get adminShadowActivateNeedsIndex =>
+      'Activate once the search index is built';
+
+  @override
+  String get adminShadowActivateNeedsJob =>
+      'Activate after the running embedding job';
+
+  @override
+  String adminShadowRollBackNeedsFill(String total) {
+    return 'Roll back once all $total are embedded';
+  }
+
+  @override
+  String get adminShadowRollBackNeedsIndex =>
+      'Roll back once the search index is built';
+
+  @override
+  String get adminShadowRollBackNeedsJob =>
+      'Roll back after the running embedding job';
+
+  @override
+  String get adminShadowActivate => 'Activate';
+
+  @override
+  String adminShadowActivateTitle(String model) {
+    return 'Switch search to $model?';
+  }
+
+  @override
+  String get adminShadowActivateBody =>
+      'Search and outfits start using the new embeddings. You can roll back afterwards.';
+
+  @override
+  String get adminShadowRollBack => 'Roll back';
+
+  @override
+  String get adminShadowRollBackTitle => 'Roll back to the previous model?';
+
+  @override
+  String get adminShadowRollBackBody =>
+      'Search goes back to the previous embeddings.';
+
+  @override
+  String get adminShadowDiscard => 'Discard';
+
+  @override
+  String get adminShadowDiscardTitle => 'Discard the new embeddings?';
+
+  @override
+  String get adminShadowDiscardBody =>
+      'What has been embedded so far is deleted.';
+
+  @override
+  String get adminShadowFillNew => 'Embed with a new model';
+
+  @override
+  String get adminAuditTitle => 'Catalog audit';
+
+  @override
+  String get adminAuditQueue => 'Queue';
+
+  @override
+  String get adminAuditReviewedTab => 'Reviewed';
+
+  @override
+  String adminAuditCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count audits to review',
+      one: '1 audit to review',
+      zero: 'Nothing to review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminAuditAllVerdicts => 'All';
+
+  @override
+  String get adminAuditAllRoles => 'Any piece';
+
+  @override
+  String get adminAuditEmpty => 'Nothing left to review.';
+
+  @override
+  String get adminAuditEmptyReviewed => 'Nothing has been reviewed yet.';
+
+  @override
+  String get adminBulkAction => 'Apply many fixes';
+
+  @override
+  String get adminAuditSwipeApply => 'Apply';
+
+  @override
+  String get adminAuditSwipeDismiss => 'Looks fine';
+
+  @override
+  String get adminAuditRetireTitle => 'Retire this product?';
+
+  @override
+  String get adminAuditRetireBody =>
+      'It leaves the catalog. Outfits that already have it keep it, shown as no longer available.';
+
+  @override
+  String get adminAuditRetireConfirm => 'Retire';
+
+  @override
+  String get adminAuditUnnamed => 'Unnamed product';
+
+  @override
+  String get adminAuditChecks => 'Checks';
+
+  @override
+  String get adminAuditDescriptionMore => 'Show description';
+
+  @override
+  String get adminAuditDescriptionLess => 'Hide description';
+
+  @override
+  String get adminAuditRetireWhy =>
+      'This isn\'t a single piece of clothing, so it should leave the catalog.';
+
+  @override
+  String get adminAuditReviewName => 'The name may not match the picture.';
+
+  @override
+  String get adminAuditReviewNoFix => 'No confident fix. Take a look.';
+
+  @override
+  String adminAuditApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Apply $count changes',
+      one: 'Apply 1 change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminAuditRetire => 'Retire';
+
+  @override
+  String get adminAuditLooksFine => 'Looks fine';
+
+  @override
+  String get adminAuditUseChange => 'Use this change';
+
+  @override
+  String get adminAuditUsingChange => 'Using this change';
+
+  @override
+  String adminAuditChange(String current, String target) {
+    return '$current → $target';
+  }
+
+  @override
+  String get adminAuditNotSet => 'not set';
+
+  @override
+  String get adminAuditEdited => 'Edited by you';
+
+  @override
+  String adminAuditConfidence(int percent) {
+    return '$percent% sure';
+  }
+
+  @override
+  String get adminAuditEdit => 'Edit';
+
+  @override
+  String get adminAuditCategoryFollows =>
+      'The outfit role follows this change.';
+
+  @override
+  String get adminAuditApplied => 'Changes applied';
+
+  @override
+  String get adminAuditRetired => 'Product retired';
+
+  @override
+  String get adminAuditDismissed => 'Marked as fine';
+
+  @override
+  String get adminAuditReverted => 'Changes reverted';
+
+  @override
+  String get adminAuditReopened => 'Back in the queue';
+
+  @override
+  String get adminAuditRevert => 'Revert changes';
+
+  @override
+  String get adminAuditReopen => 'Reopen';
+
+  @override
+  String get adminAuditStatusApplied => 'Applied';
+
+  @override
+  String get adminAuditStatusRetired => 'Retired';
+
+  @override
+  String get adminAuditStatusDismissed => 'Dismissed';
+
+  @override
+  String get adminAuditStatusOpen => 'Open';
+
+  @override
+  String adminVocabularyTitle(String attribute) {
+    return 'Pick $attribute';
+  }
+
+  @override
+  String get adminVocabularySearch => 'Search values';
+
+  @override
+  String get adminBulkTitle => 'Apply many fixes';
+
+  @override
+  String get adminBulkBody =>
+      'Applies every fix at or above this confidence, as one job.';
+
+  @override
+  String adminBulkCounts(int audits, int changes) {
+    return '$audits audits, $changes changes';
+  }
+
+  @override
+  String adminBulkApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Apply $count audits',
+      one: 'Apply 1 audit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminBulkNone => 'Nothing reaches this confidence.';
 }

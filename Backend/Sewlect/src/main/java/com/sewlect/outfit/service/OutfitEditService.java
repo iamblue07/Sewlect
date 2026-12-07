@@ -60,6 +60,9 @@ public class OutfitEditService {
     }
 
     private void validateCandidate(SlotEditTarget target, Product candidate, UUID userId) {
+        if (candidate.isRetired()) {
+            throw new BadRequestException("Product " + candidate.getId() + " is no longer available");
+        }
         if (candidate.getGarmentRole() != target.role()) {
             throw new BadRequestException("Product " + candidate.getId() + " has garment role "
                     + candidate.getGarmentRole() + ", but slot " + target.role() + " was targeted");

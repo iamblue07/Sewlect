@@ -37,11 +37,12 @@ class OutfitViewCacheTest extends AbstractRedisIntegrationTest {
 
     private OutfitViewCache cache;
     private OutfitViewAssembler assembler;
+    private RedisTemplate<String, OutfitView> template;
 
     @BeforeEach
     void setUp() {
         CacheSwitch cacheSwitch = new CacheSwitch(new CacheProperties(true), new RedisProperties(true));
-        RedisTemplate<String, OutfitView> template =
+        template =
                 new OutfitViewCacheConfig().outfitViewRedisTemplate(CONNECTION_FACTORY, JsonMapper.builder().build());
         template.afterPropertiesSet();
 
@@ -90,6 +91,34 @@ class OutfitViewCacheTest extends AbstractRedisIntegrationTest {
         assertThat(cache.getAll(List.of(o1.getId(), o2.getId(), o3.getId(), o4.getId()))).hasSize(4);
     }
 
+    @Test
+    void evict_removesOnlyTheGivenOutfits() {
+        OutfitView kept = response(UUID.randomUUID(), "10.00");
+        OutfitView evicted = response(UUID.randomUUID(), "20.00");
+        cache.putAll(Map.of(kept.outfitId(), kept, evicted.outfitId(), evicted));
+
+        cache.evict(List.of(evicted.outfitId()));
+
+        assertThat(cache.getAll(List.of(kept.outfitId(), evicted.outfitId()))).containsOnlyKeys(kept.outfitId());
+    }
+
+    @Test
+    void clearAll_deletesEveryOutfitViewKeyIncludingOlderVersions() {
+        OutfitView first = response(UUID.randomUUID(), "10.00");
+        OutfitView second = response(UUID.randomUUID(), "20.00");
+        cache.putAll(Map.of(first.outfitId(), first, second.outfitId(), second));
+        template.opsForValue().set("sewlect:outfit:view:v4:" + UUID.randomUUID(), first);
+        template.opsForValue().set("sewlect:other:key", first);
+
+        long deleted = cache.clearAll();
+
+        assertThat(deleted).isGreaterThanOrEqualTo(3);
+        assertThat(cache.getAll(List.of(first.outfitId(), second.outfitId()))).isEmpty();
+        assertThat(template.keys("sewlect:outfit:view:*")).isEmpty();
+        assertThat(template.hasKey("sewlect:other:key")).isTrue();
+        template.delete("sewlect:other:key");
+    }
+
     private static void assertSameView(OutfitView actual, OutfitView expected) {
         assertThat(actual).usingRecursiveComparison()
                 .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
@@ -106,7 +135,7 @@ class OutfitViewCacheTest extends AbstractRedisIntegrationTest {
                 new BigDecimal("0.7300"), new BigDecimal("0.7975"));
         OutfitItemView item = new OutfitItemView(
                 UUID.randomUUID(), UUID.randomUUID(), "Linen shirt", "https://img.test/linen.jpg",
-                new BigDecimal(totalPrice), GarmentRole.TOP, false);
+                new BigDecimal(totalPrice), GarmentRole.TOP, false, true);
         return new OutfitView(outfitId, breakdown, new BigDecimal(totalPrice), List.of(item));
     }
 }

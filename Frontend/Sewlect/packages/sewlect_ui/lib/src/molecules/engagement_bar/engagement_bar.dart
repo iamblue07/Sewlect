@@ -1,11 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:sewlect_ui/src/atoms/icon_button/sewlect_icon_button.dart';
 import 'package:sewlect_ui/src/foundations/haptics/sewlect_haptic_feedback.dart';
-import 'package:sewlect_ui/src/foundations/icons/sewlect_icon.dart';
 import 'package:sewlect_ui/src/foundations/icons/sewlect_icon_name.dart';
-import 'package:sewlect_ui/src/foundations/interaction/sewlect_pressable.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
-import 'package:sewlect_ui/src/materials/outline/rounded_rect_outline.dart';
+import 'package:sewlect_ui/src/molecules/engagement_bar/engagement_toggle.dart';
 
 class EngagementBar extends StatelessWidget {
   const new({
@@ -46,18 +44,22 @@ class EngagementBar extends StatelessWidget {
       direction: axis,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Toggle(
+        EngagementToggle(
           icon: SewlectIconName.heart,
           on: liked,
+          action: SewlectHapticAction.like,
+          flourish: EngagementFlourish.stitchRing,
           label: likeLabel,
           count: likeCount,
           countBelow: vertical,
           onPressed: onLike,
         ),
         SizedBox.square(dimension: theme.spacing.s16),
-        _Toggle(
+        EngagementToggle(
           icon: SewlectIconName.bookmark,
           on: saved,
+          action: SewlectHapticAction.save,
+          flourish: EngagementFlourish.pinDrop,
           label: saveLabel,
           onPressed: onSave,
         ),
@@ -70,57 +72,6 @@ class EngagementBar extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _Toggle extends StatelessWidget {
-  const new({
-    required this.icon,
-    required this.on,
-    required this.label,
-    required this.onPressed,
-    this.count,
-    this.countBelow = false,
-  });
-
-  final SewlectIconName icon;
-  final bool on;
-  final String label;
-  final int? count;
-  final bool countBelow;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.sewlect;
-    final color = on ? theme.colors.azure : theme.colors.ink;
-    final count = this.count;
-    return SewlectPressable(
-      onPressed: onPressed,
-      outline: RoundedRectOutline(theme.radii.pill),
-      label: label,
-      toggled: on,
-      haptic: SewlectHapticFeedback.selection,
-      child: Flex(
-        direction: countBelow ? Axis.vertical : Axis.horizontal,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SewlectIcon(
-            icon,
-            filled: on,
-            size: theme.iconButton.plainIconSize,
-            color: color,
-          ),
-          if (count != null) ...[
-            SizedBox.square(dimension: theme.iconButton.countGap),
-            Text(
-              '$count',
-              style: theme.text.labelStrong.copyWith(color: color),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

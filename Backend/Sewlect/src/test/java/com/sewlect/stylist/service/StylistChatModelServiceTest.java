@@ -2,6 +2,7 @@ package com.sewlect.stylist.service;
 
 import com.openai.errors.OpenAIIoException;
 import com.sewlect.common.ai.domain.SafetyVerdict;
+import com.sewlect.common.ai.service.AiModelSelection;
 import com.sewlect.common.ai.service.ContentSafetyService;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.exception.ServiceUnavailableException;
@@ -86,6 +87,9 @@ class StylistChatModelServiceTest {
     @Mock
     private ContentSafetyService contentSafetyService;
 
+    @Mock
+    private AiModelSelection aiModelSelection;
+
     private StylistChatModelService service;
     private SearchProposalCodec codec;
 
@@ -97,7 +101,8 @@ class StylistChatModelServiceTest {
         service = new StylistChatModelService(chatModel,
                 new StylistSystemPromptComposer(guardrailProperties),
                 new StylistTurnValidator(guardrailProperties, LanguageDetectors.production()), new StylistTurnRenderer(codec),
-                contentSafetyService, externalCallLogger, guardrailProperties, LanguageDetectors.production());
+                contentSafetyService, externalCallLogger, guardrailProperties, LanguageDetectors.production(), aiModelSelection);
+        lenient().when(aiModelSelection.chatModel()).thenReturn("openai/gpt-oss-120b");
         lenient().when(contentSafetyService.checkAssistantReply(any(), any())).thenReturn(SafetyVerdict.SAFE);
         lenient().when(chatModel.getOptions()).thenReturn(OpenAiChatOptions.builder().build());
         lenient().when(chatModel.getDefaultOptions()).thenReturn(OpenAiChatOptions.builder().build());
@@ -116,6 +121,18 @@ class StylistChatModelServiceTest {
         assertThat(turn.prompt()).isNull();
         verify(chatModel, times(1)).call(any(Prompt.class));
         verify(externalCallLogger).logCall(eq("deepinfra"), eq("stylist-turn"), anyLong(), eq(ExternalCallOutcome.SUCCESS));
+    }
+
+    @Test
+    void nextTurn_passesTheSelectedChatModelAsAPerCallOption() {
+        when(aiModelSelection.chatModel()).thenReturn("openai/gpt-oss-20b");
+        stubReplies(CLARIFYING);
+
+        service.nextTurn(context(), List.of(), "I need an outfit", false);
+
+        ArgumentCaptor<Prompt> captor = ArgumentCaptor.forClass(Prompt.class);
+        verify(chatModel).call(captor.capture());
+        assertThat(captor.getValue().getOptions().getModel()).isEqualTo("openai/gpt-oss-20b");
     }
 
     @Test

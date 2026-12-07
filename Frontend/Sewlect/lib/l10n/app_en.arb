@@ -28,11 +28,19 @@
   "@feedBuildingTitle": {
     "description": "Title of the panel shown while the first feed page is prepared; also its progress label."
   },
+  "feedListLabel": "Your feed",
+  "@feedListLabel": {
+    "description": "Screen reader label of the feed list, which carries the rebuild action."
+  },
+  "feedRebuildAction": "Rebuild your feed",
+  "@feedRebuildAction": {
+    "description": "Screen reader action that does what pull to refresh does."
+  },
   "feedBuildingLine": "Matching pieces to your styles",
   "@feedBuildingLine": {
     "description": "Line under the building-your-feed title."
   },
-  "feedEmpty": "No outfits yet",
+  "feedEmpty": "Nothing on the rack just yet. Give it another go.",
   "@feedEmpty": {
     "description": "Empty state when the feed has no outfits."
   },
@@ -796,7 +804,7 @@
   "@failureRateLimited": {
     "description": "Generic message for a rate limit."
   },
-  "failureUpstream": "Something went wrong on our side. Try again.",
+  "failureUpstream": "A thread snagged on our side. Try again.",
   "@failureUpstream": {
     "description": "Generic message for an upstream failure."
   },
@@ -812,7 +820,7 @@
   "@failureTimedOut": {
     "description": "Generic message when polling gave up."
   },
-  "failureUnexpected": "Something went wrong. Try again.",
+  "failureUnexpected": "Something came loose. Try again.",
   "@failureUnexpected": {
     "description": "Generic message for an unexpected failure."
   },
@@ -1445,9 +1453,69 @@
   "@profileSettings": {
     "description": "Spoken label of the button that opens Settings from Profile."
   },
-  "profileAvatarLabel": "Avatar",
-  "@profileAvatarLabel": {
-    "description": "Spoken label of the initial in a circle on Profile."
+  "avatarEditLabel": "Change profile picture",
+  "@avatarEditLabel": {
+    "description": "Spoken label of the Profile avatar when it opens the picture options."
+  },
+  "avatarSheetTitle": "Profile picture",
+  "@avatarSheetTitle": {
+    "description": "Title of the sheet with the profile picture options."
+  },
+  "avatarTakePhoto": "Take photo",
+  "@avatarTakePhoto": {
+    "description": "Sheet row that opens the camera for a profile picture."
+  },
+  "avatarChoosePhoto": "Choose photo",
+  "@avatarChoosePhoto": {
+    "description": "Sheet row that opens the gallery for a profile picture."
+  },
+  "avatarRemove": "Remove photo",
+  "@avatarRemove": {
+    "description": "Sheet row that removes the profile picture."
+  },
+  "avatarRemoveTitle": "Remove your profile picture?",
+  "@avatarRemoveTitle": {
+    "description": "Question shown before the profile picture is removed."
+  },
+  "avatarRemoveConfirm": "Remove",
+  "@avatarRemoveConfirm": {
+    "description": "Button that confirms removing the profile picture."
+  },
+  "avatarUpdating": "Updating profile picture",
+  "@avatarUpdating": {
+    "description": "Spoken while the profile picture is uploading or being removed."
+  },
+  "avatarUpdated": "Profile picture updated",
+  "@avatarUpdated": {
+    "description": "Toast after a new profile picture was saved."
+  },
+  "avatarRemoved": "Profile picture removed",
+  "@avatarRemoved": {
+    "description": "Toast after the profile picture was removed."
+  },
+  "avatarCropTitle": "Adjust your photo",
+  "@avatarCropTitle": {
+    "description": "Title of the page where the profile picture is cropped."
+  },
+  "avatarCropHint": "Drag and pinch to place your face inside the circle.",
+  "@avatarCropHint": {
+    "description": "Instruction under the profile picture crop window."
+  },
+  "avatarCropWindowLabel": "Crop window",
+  "@avatarCropWindowLabel": {
+    "description": "Spoken label of the circular crop window."
+  },
+  "avatarCropZoomLabel": "Zoom",
+  "@avatarCropZoomLabel": {
+    "description": "Spoken label of the tape ring that shows the crop zoom."
+  },
+  "avatarCropUse": "Use photo",
+  "@avatarCropUse": {
+    "description": "Button that crops and uploads the profile picture."
+  },
+  "avatarCropCancel": "Cancel",
+  "@avatarCropCancel": {
+    "description": "Button that leaves the crop page without uploading."
   },
   "profileAddName": "Add your name",
   "@profileAddName": {
@@ -1764,5 +1832,877 @@
     "placeholders": {
       "version": {"type": "String", "example": "1.0.0"}
     }
+  },
+  "outfitPieceUnavailable": "No longer available",
+  "@outfitPieceUnavailable": {
+    "description": "Chip on a piece whose product has left the catalog."
+  },
+  "settingsAdminSection": "Admin",
+  "@settingsAdminSection": {
+    "description": "Settings section title that only admins see."
+  },
+  "settingsAdminConsole": "Admin console",
+  "@settingsAdminConsole": {
+    "description": "Settings row that opens the admin console."
+  },
+  "adminBack": "Back",
+  "@adminBack": {
+    "description": "Screen reader label of the back button on admin pages."
+  },
+  "adminConsoleTitle": "Admin",
+  "@adminConsoleTitle": {
+    "description": "Title of the admin console overview."
+  },
+  "adminLoading": "Loading…",
+  "@adminLoading": {
+    "description": "Shown while an admin page or list is loading."
+  },
+  "adminCancel": "Cancel",
+  "@adminCancel": {
+    "description": "Dismisses an admin confirmation without doing anything."
+  },
+  "adminWorking": "Working…",
+  "@adminWorking": {
+    "description": "Button label while an admin action is in flight."
+  },
+  "adminStarting": "Starting…",
+  "@adminStarting": {
+    "description": "Button label while a job is being started."
+  },
+  "adminPercent": "{percent}%",
+  "@adminPercent": {
+    "description": "A whole percentage.",
+    "placeholders": {
+      "percent": {"type": "int", "example": "85"}
+    }
+  },
+  "adminLoadMore": "Load more",
+  "@adminLoadMore": {
+    "description": "Fetches the next page of an admin list."
+  },
+  "adminUndo": "Undo",
+  "@adminUndo": {
+    "description": "Toast action that takes back an audit decision."
+  },
+  "adminUnavailable": "The server is busy or this isn't set up on it. Try again in a moment.",
+  "@adminUnavailable": {
+    "description": "An admin action was refused because the queue is full or a service is not configured."
+  },
+  "adminConflict": "Another job is already doing this.",
+  "@adminConflict": {
+    "description": "Starting a job was refused because a conflicting one is active."
+  },
+  "adminConflictNamed": "A {job} job is already running.",
+  "@adminConflictNamed": {
+    "description": "Starting a job was refused because this job is in the way.",
+    "placeholders": {
+      "job": {"type": "String", "example": "Catalog audit"}
+    }
+  },
+  "adminConflictOpen": "Open it",
+  "@adminConflictOpen": {
+    "description": "Opens the job that is in the way."
+  },
+  "adminRunningJobs": "Running now",
+  "@adminRunningJobs": {
+    "description": "Overview card title for the jobs in progress."
+  },
+  "adminNoRunningJobs": "Nothing is running.",
+  "@adminNoRunningJobs": {
+    "description": "Overview card text when no job is active."
+  },
+  "adminSeeJobs": "All jobs",
+  "@adminSeeJobs": {
+    "description": "Opens the jobs list."
+  },
+  "adminCatalogHeading": "Catalog",
+  "@adminCatalogHeading": {
+    "description": "Overview card title for the catalog's health."
+  },
+  "adminCatalogProducts": "{count} products",
+  "@adminCatalogProducts": {
+    "description": "How many products the catalog holds. The count is already formatted.",
+    "placeholders": {
+      "count": {"type": "String", "example": "44,000"}
+    }
+  },
+  "adminCatalogTapeLabel": "Share of products embedded, missing an embedding, and retired",
+  "@adminCatalogTapeLabel": {
+    "description": "Screen reader label of the catalog tape."
+  },
+  "adminTapeEmbedded": "Embedded",
+  "@adminTapeEmbedded": {
+    "description": "Catalog tape legend: products with an embedding."
+  },
+  "adminTapeMissing": "Missing",
+  "@adminTapeMissing": {
+    "description": "Catalog tape legend: products without an embedding."
+  },
+  "adminTapeRetired": "Retired",
+  "@adminTapeRetired": {
+    "description": "Catalog tape legend: retired products."
+  },
+  "adminAuditFlags": "Audit flags",
+  "@adminAuditFlags": {
+    "description": "Overview heading for open catalog audits."
+  },
+  "adminNoFlags": "No open flags.",
+  "@adminNoFlags": {
+    "description": "Overview text when no audit is open."
+  },
+  "adminVerdictCount": "{label} {count}",
+  "@adminVerdictCount": {
+    "description": "A verdict and how many audits have it.",
+    "placeholders": {
+      "label": {"type": "String", "example": "Fix"},
+      "count": {"type": "int", "example": "12"}
+    }
+  },
+  "adminVerdictRetire": "Retire",
+  "@adminVerdictRetire": {
+    "description": "Audit verdict: the product should leave the catalog."
+  },
+  "adminVerdictFix": "Fix",
+  "@adminVerdictFix": {
+    "description": "Audit verdict: the product has attributes that should change."
+  },
+  "adminVerdictReview": "Review",
+  "@adminVerdictReview": {
+    "description": "Audit verdict: something is off and needs a person."
+  },
+  "adminVerdictOk": "Fine",
+  "@adminVerdictOk": {
+    "description": "Audit verdict: nothing to do."
+  },
+  "adminReviewFlagged": "{count, plural, =1{Review 1 flagged product} other{Review {count} flagged products}}",
+  "@adminReviewFlagged": {
+    "description": "Opens the audit review queue.",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
+  },
+  "adminModelsHeading": "Models",
+  "@adminModelsHeading": {
+    "description": "Overview card title for the active models."
+  },
+  "adminOpenModels": "Manage models",
+  "@adminOpenModels": {
+    "description": "Opens the models page."
+  },
+  "adminShadowLine": "{model}: {filled} of {total} embedded",
+  "@adminShadowLine": {
+    "description": "Overview line for a new embedding model being filled. Numbers are already formatted.",
+    "placeholders": {
+      "model": {"type": "String", "example": "embed-v3"},
+      "filled": {"type": "String", "example": "1,200"},
+      "total": {"type": "String", "example": "44,000"}
+    }
+  },
+  "adminHealthHeading": "System",
+  "@adminHealthHeading": {
+    "description": "Overview card title for the system's health."
+  },
+  "adminRedis": "Cache",
+  "@adminRedis": {
+    "description": "Row label for the cache service."
+  },
+  "adminRedisUp": "Up",
+  "@adminRedisUp": {
+    "description": "The cache service is reachable."
+  },
+  "adminRedisDown": "Down",
+  "@adminRedisDown": {
+    "description": "The cache service is not reachable."
+  },
+  "adminDatabase": "Database",
+  "@adminDatabase": {
+    "description": "Row label for the database size."
+  },
+  "adminDatabaseSize": "{size} MB",
+  "@adminDatabaseSize": {
+    "description": "The database size in megabytes, already formatted.",
+    "placeholders": {
+      "size": {"type": "String", "example": "512"}
+    }
+  },
+  "adminQuickActions": "Quick actions",
+  "@adminQuickActions": {
+    "description": "Overview card title for one-tap jobs."
+  },
+  "adminActionEmbedMissing": "Embed {count} missing",
+  "@adminActionEmbedMissing": {
+    "description": "Starts a job that embeds the products without an embedding. The count is already formatted.",
+    "placeholders": {
+      "count": {"type": "String", "example": "320"}
+    }
+  },
+  "adminActionAudit": "Audit the catalog",
+  "@adminActionAudit": {
+    "description": "Opens the start sheet for a catalog audit."
+  },
+  "adminActionClearCache": "Clear outfit cache",
+  "@adminActionClearCache": {
+    "description": "Starts the job that clears cached outfits."
+  },
+  "adminActionDropRetired": "Drop retired feed entries",
+  "@adminActionDropRetired": {
+    "description": "Starts the job that removes retired products from feeds."
+  },
+  "adminJobsTitle": "Jobs",
+  "@adminJobsTitle": {
+    "description": "Title of the jobs list."
+  },
+  "adminJobsActive": "Active",
+  "@adminJobsActive": {
+    "description": "Jobs list heading for jobs in progress."
+  },
+  "adminJobsHistory": "History",
+  "@adminJobsHistory": {
+    "description": "Jobs list heading for finished jobs."
+  },
+  "adminJobsEmpty": "No jobs yet.",
+  "@adminJobsEmpty": {
+    "description": "Jobs list text when there are none."
+  },
+  "adminJobNew": "New job",
+  "@adminJobNew": {
+    "description": "Screen reader label of the button that starts a job."
+  },
+  "adminJobEmbedMissing": "Embed missing products",
+  "@adminJobEmbedMissing": {
+    "description": "Job type: embeds products that have no embedding."
+  },
+  "adminJobReembedAll": "Re-embed everything",
+  "@adminJobReembedAll": {
+    "description": "Job type: embeds every product again."
+  },
+  "adminJobCatalogAudit": "Catalog audit",
+  "@adminJobCatalogAudit": {
+    "description": "Job type: checks products with the classifier."
+  },
+  "adminJobBulkApply": "Apply audit fixes",
+  "@adminJobBulkApply": {
+    "description": "Job type: applies many audit fixes at once."
+  },
+  "adminJobClearCache": "Clear outfit cache",
+  "@adminJobClearCache": {
+    "description": "Job type: clears cached outfits."
+  },
+  "adminJobDropRetired": "Drop retired feed entries",
+  "@adminJobDropRetired": {
+    "description": "Job type: removes retired products from feeds."
+  },
+  "adminJobUnknown": "Other job",
+  "@adminJobUnknown": {
+    "description": "A job type or verdict this app version does not know."
+  },
+  "adminStatusQueued": "Queued",
+  "@adminStatusQueued": {
+    "description": "Job status: waiting to start."
+  },
+  "adminStatusRunning": "Running",
+  "@adminStatusRunning": {
+    "description": "Job status: in progress."
+  },
+  "adminStatusCancelling": "Cancelling",
+  "@adminStatusCancelling": {
+    "description": "Job status: stopping."
+  },
+  "adminStatusSucceeded": "Done",
+  "@adminStatusSucceeded": {
+    "description": "Job status: finished without a failure."
+  },
+  "adminStatusFailed": "Failed",
+  "@adminStatusFailed": {
+    "description": "Job status: stopped by an error."
+  },
+  "adminStatusCancelled": "Cancelled",
+  "@adminStatusCancelled": {
+    "description": "Job status: stopped by an admin."
+  },
+  "adminStatusInterrupted": "Interrupted",
+  "@adminStatusInterrupted": {
+    "description": "Job status: stopped when the server restarted."
+  },
+  "adminStatusUnknown": "Unknown",
+  "@adminStatusUnknown": {
+    "description": "Job status this app version does not know."
+  },
+  "adminJobProgress": "{processed} of {total}",
+  "@adminJobProgress": {
+    "description": "How far a job has got. Numbers are already formatted.",
+    "placeholders": {
+      "processed": {"type": "String", "example": "1,200"},
+      "total": {"type": "String", "example": "44,000"}
+    }
+  },
+  "adminJobProgressLabel": "Job progress",
+  "@adminJobProgressLabel": {
+    "description": "Screen reader label of a job's progress tape."
+  },
+  "adminJobFailedCount": "{count} failed",
+  "@adminJobFailedCount": {
+    "description": "How many items of a job failed.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "adminJobRate": "{rate} a minute",
+  "@adminJobRate": {
+    "description": "How fast a job is moving. The rate is already formatted.",
+    "placeholders": {
+      "rate": {"type": "String", "example": "4.5"}
+    }
+  },
+  "adminJobEta": "done around {time}",
+  "@adminJobEta": {
+    "description": "When a running job should finish. The time is already formatted.",
+    "placeholders": {
+      "time": {"type": "String", "example": "14:30"}
+    }
+  },
+  "adminJobStartedAt": "Started {time}",
+  "@adminJobStartedAt": {
+    "description": "When a job started. The time is already formatted.",
+    "placeholders": {
+      "time": {"type": "String", "example": "Dec 6, 14:30"}
+    }
+  },
+  "adminJobFinishedAt": "Finished {time}",
+  "@adminJobFinishedAt": {
+    "description": "When a job finished. The time is already formatted.",
+    "placeholders": {
+      "time": {"type": "String", "example": "Dec 6, 14:30"}
+    }
+  },
+  "adminJobStoppedAt": "Stopped {time}",
+  "@adminJobStoppedAt": {
+    "description": "When an interrupted job stopped. The time is already formatted.",
+    "placeholders": {
+      "time": {"type": "String", "example": "Dec 6, 14:30"}
+    }
+  },
+  "adminJobFailedAt": "Failed {time}",
+  "@adminJobFailedAt": {
+    "description": "When a job failed. The time is already formatted.",
+    "placeholders": {
+      "time": {"type": "String", "example": "Dec 6, 14:30"}
+    }
+  },
+  "adminJobTitle": "Job",
+  "@adminJobTitle": {
+    "description": "Title of a single job's page."
+  },
+  "adminJobDetails": "Details",
+  "@adminJobDetails": {
+    "description": "Card title for a job's facts."
+  },
+  "adminJobAttempt": "Attempt",
+  "@adminJobAttempt": {
+    "description": "Row label for how many times a job was tried."
+  },
+  "adminJobStarted": "Started",
+  "@adminJobStarted": {
+    "description": "Row label for when a job started."
+  },
+  "adminJobFinished": "Finished",
+  "@adminJobFinished": {
+    "description": "Row label for when a job finished."
+  },
+  "adminJobStopped": "Stopped",
+  "@adminJobStopped": {
+    "description": "Row label for when an interrupted job stopped."
+  },
+  "adminJobFailedLabel": "Failed",
+  "@adminJobFailedLabel": {
+    "description": "Row label for when a job failed."
+  },
+  "adminJobErrors": "Recent errors",
+  "@adminJobErrors": {
+    "description": "Card title for a job's latest errors."
+  },
+  "adminJobErrorItem": "Item {id}",
+  "@adminJobErrorItem": {
+    "description": "The item a job error belongs to.",
+    "placeholders": {
+      "id": {"type": "String", "example": "15970"}
+    }
+  },
+  "adminJobCancel": "Cancel job",
+  "@adminJobCancel": {
+    "description": "Button that stops a job."
+  },
+  "adminJobCancelling": "Cancelling…",
+  "@adminJobCancelling": {
+    "description": "Cancel button label while the job is stopping."
+  },
+  "adminJobCancelTitle": "Cancel this job?",
+  "@adminJobCancelTitle": {
+    "description": "Title of the confirmation before cancelling a job."
+  },
+  "adminJobCancelBody": "Work already done stays done. A cancelled job can't be resumed.",
+  "@adminJobCancelBody": {
+    "description": "Explains what cancelling a job does."
+  },
+  "adminJobCancelConfirm": "Cancel job",
+  "@adminJobCancelConfirm": {
+    "description": "Confirms cancelling a job."
+  },
+  "adminJobKeep": "Keep running",
+  "@adminJobKeep": {
+    "description": "Backs out of cancelling a job."
+  },
+  "adminJobResume": "Resume",
+  "@adminJobResume": {
+    "description": "Button that continues an interrupted or failed job."
+  },
+  "adminJobResuming": "Resuming…",
+  "@adminJobResuming": {
+    "description": "Resume button label while the job is restarting."
+  },
+  "adminStartTitle": "Start a job",
+  "@adminStartTitle": {
+    "description": "Title of the sheet that starts a job."
+  },
+  "adminStartType": "What to run",
+  "@adminStartType": {
+    "description": "Label for the job type choice in the start sheet."
+  },
+  "adminStartButton": "Start",
+  "@adminStartButton": {
+    "description": "Starts the chosen job."
+  },
+  "adminParamLimit": "Limit",
+  "@adminParamLimit": {
+    "description": "Job parameter: how many items to process at most."
+  },
+  "adminParamLimitHint": "All",
+  "@adminParamLimitHint": {
+    "description": "Hint of the empty limit field: no limit."
+  },
+  "adminParamModel": "Model",
+  "@adminParamModel": {
+    "description": "Job parameter: which model to use."
+  },
+  "adminParamModelShadowNote": "Fills the new embedding model's shadow index.",
+  "@adminParamModelShadowNote": {
+    "description": "Explains that re-embedding writes to the shadow index."
+  },
+  "adminParamThresholds": "Thresholds",
+  "@adminParamThresholds": {
+    "description": "Job parameter: the score each audit check must reach."
+  },
+  "adminParamThresholdDefault": "Default {value}",
+  "@adminParamThresholdDefault": {
+    "description": "Hint of a threshold field showing the server's default.",
+    "placeholders": {
+      "value": {"type": "String", "example": "0.50"}
+    }
+  },
+  "adminParamThresholdInvalid": "Enter a number from 0 to 1.",
+  "@adminParamThresholdInvalid": {
+    "description": "Error under a threshold field with a bad value."
+  },
+  "adminParamReaudit": "Audit again",
+  "@adminParamReaudit": {
+    "description": "Job parameter: include products that were audited before."
+  },
+  "adminParamReauditNote": "Includes products that already have an audit.",
+  "@adminParamReauditNote": {
+    "description": "Explains the audit again switch."
+  },
+  "adminParamMinConfidence": "Minimum confidence",
+  "@adminParamMinConfidence": {
+    "description": "Job parameter: how sure a fix must be to be applied."
+  },
+  "adminCheckSingleItem": "One item",
+  "@adminCheckSingleItem": {
+    "description": "Audit check: the picture shows a single item."
+  },
+  "adminCheckName": "Name",
+  "@adminCheckName": {
+    "description": "Audit check: the name matches the picture."
+  },
+  "adminCheckGender": "Gender",
+  "@adminCheckGender": {
+    "description": "Audit check and attribute: gender."
+  },
+  "adminCheckArticleType": "Type",
+  "@adminCheckArticleType": {
+    "description": "Audit check and attribute: article type."
+  },
+  "adminCheckBaseColour": "Colour",
+  "@adminCheckBaseColour": {
+    "description": "Audit check and attribute: base colour."
+  },
+  "adminCheckUsage": "Usage",
+  "@adminCheckUsage": {
+    "description": "Audit check and attribute: usage."
+  },
+  "adminModelsTitle": "Models",
+  "@adminModelsTitle": {
+    "description": "Title of the models page."
+  },
+  "adminModelChat": "Chat",
+  "@adminModelChat": {
+    "description": "Model role: the stylist chat."
+  },
+  "adminModelClassifier": "Classifier",
+  "@adminModelClassifier": {
+    "description": "Model role: the catalog classifier."
+  },
+  "adminModelEmbedding": "Embedding",
+  "@adminModelEmbedding": {
+    "description": "Model role: the embedding model."
+  },
+  "adminModelsGuard": "Guard",
+  "@adminModelsGuard": {
+    "description": "Card title for the safety model."
+  },
+  "adminModelsServerSet": "Set on the server. It can't be changed here.",
+  "@adminModelsServerSet": {
+    "description": "Explains that the guard model is configuration."
+  },
+  "adminModelSwitchTitle": "Switch the {role} model?",
+  "@adminModelSwitchTitle": {
+    "description": "Title of the confirmation before switching a model.",
+    "placeholders": {
+      "role": {"type": "String", "example": "Chat"}
+    }
+  },
+  "adminModelSwitchBody": "Everyone will use {model} from now on.",
+  "@adminModelSwitchBody": {
+    "description": "Explains what switching a model does.",
+    "placeholders": {
+      "model": {"type": "String", "example": "gemma3:12b"}
+    }
+  },
+  "adminModelSwitch": "Switch",
+  "@adminModelSwitch": {
+    "description": "Confirms switching a model."
+  },
+  "adminShadowHeading": "New embedding model",
+  "@adminShadowHeading": {
+    "description": "Card title for the embedding model being filled in beside the live one."
+  },
+  "adminShadowNone": "No new embedding model is being filled.",
+  "@adminShadowNone": {
+    "description": "Shown when there is no shadow embedding model."
+  },
+  "adminShadowFill": "{filled} of {total} embedded",
+  "@adminShadowFill": {
+    "description": "How much of the catalog the new model has embedded. Numbers are already formatted.",
+    "placeholders": {
+      "filled": {"type": "String", "example": "1,200"},
+      "total": {"type": "String", "example": "44,000"}
+    }
+  },
+  "adminShadowPrevious": "The previous model is kept, so this can be rolled back.",
+  "@adminShadowPrevious": {
+    "description": "Explains that a roll back is possible."
+  },
+  "adminShadowIndexReady": "Search index ready",
+  "@adminShadowIndexReady": {
+    "description": "The new model's search index is built."
+  },
+  "adminShadowIndexBuilding": "Search index building",
+  "@adminShadowIndexBuilding": {
+    "description": "The new model's search index is not built yet."
+  },
+  "adminShadowActivateNeedsFill": "Activate once all {total} are embedded",
+  "@adminShadowActivateNeedsFill": {
+    "description": "Why Activate is disabled: products are still missing the new embedding.",
+    "placeholders": {
+      "total": {"type": "String", "example": "44,000"}
+    }
+  },
+  "adminShadowActivateNeedsIndex": "Activate once the search index is built",
+  "@adminShadowActivateNeedsIndex": {
+    "description": "Why Activate is disabled: the new model's search index is not ready."
+  },
+  "adminShadowActivateNeedsJob": "Activate after the running embedding job",
+  "@adminShadowActivateNeedsJob": {
+    "description": "Why Activate is disabled: a job is writing embeddings."
+  },
+  "adminShadowRollBackNeedsFill": "Roll back once all {total} are embedded",
+  "@adminShadowRollBackNeedsFill": {
+    "description": "Why Roll back is disabled: products are missing the previous embedding.",
+    "placeholders": {
+      "total": {"type": "String", "example": "44,000"}
+    }
+  },
+  "adminShadowRollBackNeedsIndex": "Roll back once the search index is built",
+  "@adminShadowRollBackNeedsIndex": {
+    "description": "Why Roll back is disabled: the previous model's search index is not ready."
+  },
+  "adminShadowRollBackNeedsJob": "Roll back after the running embedding job",
+  "@adminShadowRollBackNeedsJob": {
+    "description": "Why Roll back is disabled: a job is writing embeddings."
+  },
+  "adminShadowActivate": "Activate",
+  "@adminShadowActivate": {
+    "description": "Makes the new embedding model the live one."
+  },
+  "adminShadowActivateTitle": "Switch search to {model}?",
+  "@adminShadowActivateTitle": {
+    "description": "Title of the confirmation before activating the new embedding model.",
+    "placeholders": {
+      "model": {"type": "String", "example": "embed-v3"}
+    }
+  },
+  "adminShadowActivateBody": "Search and outfits start using the new embeddings. You can roll back afterwards.",
+  "@adminShadowActivateBody": {
+    "description": "Explains what activating the new embedding model does."
+  },
+  "adminShadowRollBack": "Roll back",
+  "@adminShadowRollBack": {
+    "description": "Returns to the previous embedding model."
+  },
+  "adminShadowRollBackTitle": "Roll back to the previous model?",
+  "@adminShadowRollBackTitle": {
+    "description": "Title of the confirmation before rolling back."
+  },
+  "adminShadowRollBackBody": "Search goes back to the previous embeddings.",
+  "@adminShadowRollBackBody": {
+    "description": "Explains what rolling back does."
+  },
+  "adminShadowDiscard": "Discard",
+  "@adminShadowDiscard": {
+    "description": "Deletes the new embedding model's embeddings."
+  },
+  "adminShadowDiscardTitle": "Discard the new embeddings?",
+  "@adminShadowDiscardTitle": {
+    "description": "Title of the confirmation before discarding the shadow embeddings."
+  },
+  "adminShadowDiscardBody": "What has been embedded so far is deleted.",
+  "@adminShadowDiscardBody": {
+    "description": "Explains what discarding does."
+  },
+  "adminShadowFillNew": "Embed with a new model",
+  "@adminShadowFillNew": {
+    "description": "Opens the start sheet for re-embedding with another model."
+  },
+  "adminAuditTitle": "Catalog audit",
+  "@adminAuditTitle": {
+    "description": "Title of the audit review page."
+  },
+  "adminAuditQueue": "Queue",
+  "@adminAuditQueue": {
+    "description": "Segment of the audit page: audits waiting for a decision."
+  },
+  "adminAuditReviewedTab": "Reviewed",
+  "@adminAuditReviewedTab": {
+    "description": "Segment of the audit page: audits already decided."
+  },
+  "adminAuditCount": "{count, plural, =0{Nothing to review} =1{1 audit to review} other{{count} audits to review}}",
+  "@adminAuditCount": {
+    "description": "How many audits are waiting.",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
+  },
+  "adminAuditAllVerdicts": "All",
+  "@adminAuditAllVerdicts": {
+    "description": "Audit filter chip: every verdict."
+  },
+  "adminAuditAllRoles": "Any piece",
+  "@adminAuditAllRoles": {
+    "description": "Audit filter chip: every outfit role."
+  },
+  "adminAuditEmpty": "Nothing left to review.",
+  "@adminAuditEmpty": {
+    "description": "Shown when the audit queue is empty."
+  },
+  "adminAuditEmptyReviewed": "Nothing has been reviewed yet.",
+  "@adminAuditEmptyReviewed": {
+    "description": "Shown when no audit has been decided."
+  },
+  "adminBulkAction": "Apply many fixes",
+  "@adminBulkAction": {
+    "description": "Screen reader label of the button that opens the bulk apply sheet."
+  },
+  "adminAuditSwipeApply": "Apply",
+  "@adminAuditSwipeApply": {
+    "description": "Shown behind an audit card swiped right."
+  },
+  "adminAuditSwipeDismiss": "Looks fine",
+  "@adminAuditSwipeDismiss": {
+    "description": "Shown behind an audit card swiped left."
+  },
+  "adminAuditRetireTitle": "Retire this product?",
+  "@adminAuditRetireTitle": {
+    "description": "Title of the confirmation before retiring a product."
+  },
+  "adminAuditRetireBody": "It leaves the catalog. Outfits that already have it keep it, shown as no longer available.",
+  "@adminAuditRetireBody": {
+    "description": "Explains what retiring a product does."
+  },
+  "adminAuditRetireConfirm": "Retire",
+  "@adminAuditRetireConfirm": {
+    "description": "Confirms retiring a product."
+  },
+  "adminAuditUnnamed": "Unnamed product",
+  "@adminAuditUnnamed": {
+    "description": "Title of an audited product with no name."
+  },
+  "adminAuditChecks": "Checks",
+  "@adminAuditChecks": {
+    "description": "Heading above an audit's check scores."
+  },
+  "adminAuditDescriptionMore": "Show description",
+  "@adminAuditDescriptionMore": {
+    "description": "Expands an audited product's description."
+  },
+  "adminAuditDescriptionLess": "Hide description",
+  "@adminAuditDescriptionLess": {
+    "description": "Collapses an audited product's description."
+  },
+  "adminAuditRetireWhy": "This isn't a single piece of clothing, so it should leave the catalog.",
+  "@adminAuditRetireWhy": {
+    "description": "Why a retire verdict was given."
+  },
+  "adminAuditReviewName": "The name may not match the picture.",
+  "@adminAuditReviewName": {
+    "description": "Why a review verdict was given for the name check."
+  },
+  "adminAuditReviewNoFix": "No confident fix. Take a look.",
+  "@adminAuditReviewNoFix": {
+    "description": "A review verdict without suggested changes."
+  },
+  "adminAuditApply": "{count, plural, =1{Apply 1 change} other{Apply {count} changes}}",
+  "@adminAuditApply": {
+    "description": "Applies the audit's enabled changes.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "adminAuditRetire": "Retire",
+  "@adminAuditRetire": {
+    "description": "Retires the audited product."
+  },
+  "adminAuditLooksFine": "Looks fine",
+  "@adminAuditLooksFine": {
+    "description": "Dismisses an audit as a false alarm."
+  },
+  "adminAuditUseChange": "Use this change",
+  "@adminAuditUseChange": {
+    "description": "A suggested change's toggle while it is off."
+  },
+  "adminAuditUsingChange": "Using this change",
+  "@adminAuditUsingChange": {
+    "description": "A suggested change's toggle while it is on."
+  },
+  "adminAuditChange": "{current} → {target}",
+  "@adminAuditChange": {
+    "description": "An attribute's value before and after a change.",
+    "placeholders": {
+      "current": {"type": "String", "example": "Men"},
+      "target": {"type": "String", "example": "Women"}
+    }
+  },
+  "adminAuditNotSet": "not set",
+  "@adminAuditNotSet": {
+    "description": "An attribute that has no value."
+  },
+  "adminAuditEdited": "Edited by you",
+  "@adminAuditEdited": {
+    "description": "Replaces the confidence when the admin picked another value."
+  },
+  "adminAuditConfidence": "{percent}% sure",
+  "@adminAuditConfidence": {
+    "description": "How sure the classifier is of a suggested value.",
+    "placeholders": {
+      "percent": {"type": "int", "example": "92"}
+    }
+  },
+  "adminAuditEdit": "Edit",
+  "@adminAuditEdit": {
+    "description": "Picks another value for a suggested change."
+  },
+  "adminAuditCategoryFollows": "The outfit role follows this change.",
+  "@adminAuditCategoryFollows": {
+    "description": "Notes that changing the article type moves the product to another role."
+  },
+  "adminAuditApplied": "Changes applied",
+  "@adminAuditApplied": {
+    "description": "Toast after applying an audit."
+  },
+  "adminAuditRetired": "Product retired",
+  "@adminAuditRetired": {
+    "description": "Toast after retiring a product."
+  },
+  "adminAuditDismissed": "Marked as fine",
+  "@adminAuditDismissed": {
+    "description": "Toast after dismissing an audit."
+  },
+  "adminAuditReverted": "Changes reverted",
+  "@adminAuditReverted": {
+    "description": "Toast after reverting an applied audit."
+  },
+  "adminAuditReopened": "Back in the queue",
+  "@adminAuditReopened": {
+    "description": "Toast after reopening a decided audit."
+  },
+  "adminAuditRevert": "Revert changes",
+  "@adminAuditRevert": {
+    "description": "Undoes an applied audit."
+  },
+  "adminAuditReopen": "Reopen",
+  "@adminAuditReopen": {
+    "description": "Puts a retired or dismissed audit back in the queue."
+  },
+  "adminAuditStatusApplied": "Applied",
+  "@adminAuditStatusApplied": {
+    "description": "Review status: changes were applied."
+  },
+  "adminAuditStatusRetired": "Retired",
+  "@adminAuditStatusRetired": {
+    "description": "Review status: the product was retired."
+  },
+  "adminAuditStatusDismissed": "Dismissed",
+  "@adminAuditStatusDismissed": {
+    "description": "Review status: marked as fine."
+  },
+  "adminAuditStatusOpen": "Open",
+  "@adminAuditStatusOpen": {
+    "description": "Review status: waiting for a decision."
+  },
+  "adminVocabularyTitle": "Pick {attribute}",
+  "@adminVocabularyTitle": {
+    "description": "Title of the sheet that picks a catalog value.",
+    "placeholders": {
+      "attribute": {"type": "String", "example": "Colour"}
+    }
+  },
+  "adminVocabularySearch": "Search values",
+  "@adminVocabularySearch": {
+    "description": "Hint of the catalog value search field."
+  },
+  "adminBulkTitle": "Apply many fixes",
+  "@adminBulkTitle": {
+    "description": "Title of the bulk apply sheet."
+  },
+  "adminBulkBody": "Applies every fix at or above this confidence, as one job.",
+  "@adminBulkBody": {
+    "description": "Explains what bulk applying does."
+  },
+  "adminBulkCounts": "{audits} audits, {changes} changes",
+  "@adminBulkCounts": {
+    "description": "What a bulk apply would touch.",
+    "placeholders": {
+      "audits": {"type": "int", "example": "40"},
+      "changes": {"type": "int", "example": "55"}
+    }
+  },
+  "adminBulkApply": "{count, plural, =1{Apply 1 audit} other{Apply {count} audits}}",
+  "@adminBulkApply": {
+    "description": "Starts the bulk apply job.",
+    "placeholders": {
+      "count": {"type": "int", "example": "40"}
+    }
+  },
+  "adminBulkNone": "Nothing reaches this confidence.",
+  "@adminBulkNone": {
+    "description": "Shown when no audit is confident enough for a bulk apply."
   }
 }

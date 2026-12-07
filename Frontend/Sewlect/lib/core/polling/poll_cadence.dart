@@ -20,6 +20,15 @@ final class PollCadence {
     hardCap: Duration(minutes: 11),
   );
 
+  /// Admin job progress: every 2 seconds, then every 10 after a minute
+  /// without change. Reaching the cap starts the poll again.
+  static const adminJobs = PollCadence(
+    initialInterval: Duration(seconds: 2),
+    backOffAfter: Duration(minutes: 1),
+    laterInterval: Duration(seconds: 10),
+    hardCap: Duration(hours: 1),
+  );
+
   final Duration initialInterval;
   final Duration backOffAfter;
   final Duration laterInterval;

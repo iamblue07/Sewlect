@@ -6,6 +6,7 @@ import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.storage.service.StorageService;
+import com.sewlect.common.storage.util.StorageKeys;
 import com.sewlect.identity.domain.OnboardingState;
 import com.sewlect.identity.dto.AccountResponse;
 import com.sewlect.identity.entity.User;
@@ -37,6 +38,7 @@ public class AccountService {
     private final UserProfileRepository userProfileRepository;
     private final UserStylePreferenceRepository userStylePreferenceRepository;
     private final PhotoService photoService;
+    private final AvatarService avatarService;
     private final TryonStorageQueryService tryonStorageQueryService;
     private final StorageService storageService;
     private final PasswordEncoder passwordEncoder;
@@ -56,7 +58,7 @@ public class AccountService {
                 photoService.hasPhoto(userId, PhotoType.FRONT));
 
         return new AccountResponse(user.getId(), user.getEmail(), user.getRole(), profile.getDisplayName(),
-                UtcInstants.fromUtc(user.getCreatedAt()), onboarding);
+                UtcInstants.fromUtc(user.getCreatedAt()), onboarding, avatarService.findAvatar(profile).orElse(null));
     }
 
     @Transactional
@@ -73,6 +75,7 @@ public class AccountService {
 
         List<String> storageKeys = new ArrayList<>(photoService.findStorageKeys(userId));
         storageKeys.addAll(tryonStorageQueryService.findResultKeys(userId));
+        storageKeys.add(StorageKeys.avatarKey(userId));
 
         userRepository.delete(user);
 

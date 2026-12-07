@@ -50,7 +50,7 @@ class PublicOutfitControllerTest {
         when(publicOutfitQueryService.getPublicView(outfitId)).thenReturn(new PublicOutfitResponse(
                 outfitId, new BigDecimal("129.99"), 4L,
                 List.of(new PublicOutfitItemResponse(productId, "Slim Fit Tee", "https://example.com/tee.jpg",
-                        new BigDecimal("39.99"), GarmentRole.TOP))));
+                        new BigDecimal("39.99"), GarmentRole.TOP, true))));
 
         mockMvc.perform(get("/api/v1/public/outfits/{outfitId}", outfitId).with(fromIp("203.0.113.10")))
                 .andExpect(status().isOk())

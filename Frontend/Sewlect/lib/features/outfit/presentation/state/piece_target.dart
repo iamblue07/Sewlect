@@ -12,6 +12,7 @@ abstract class PieceTarget with _$PieceTarget {
     required GarmentRole role,
     required PieceAction action,
     required double basePrice,
+    @Default(true) bool available,
     String? itemId,
     String? productName,
     Uri? imageUrl,

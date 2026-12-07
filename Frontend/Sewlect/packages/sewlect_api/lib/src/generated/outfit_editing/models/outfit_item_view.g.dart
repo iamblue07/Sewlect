@@ -15,6 +15,7 @@ OutfitItemView _$OutfitItemViewFromJson(Map<String, dynamic> json) {
       'basePrice',
       'slot',
       'removable',
+      'available',
     ],
     disallowNullValues: const [
       'itemId',
@@ -22,6 +23,7 @@ OutfitItemView _$OutfitItemViewFromJson(Map<String, dynamic> json) {
       'basePrice',
       'slot',
       'removable',
+      'available',
     ],
   );
   return OutfitItemView(
@@ -32,6 +34,7 @@ OutfitItemView _$OutfitItemViewFromJson(Map<String, dynamic> json) {
     basePrice: json['basePrice'] as num,
     slot: OutfitItemView._read_slot(json['slot']),
     removable: json['removable'] as bool,
+    available: json['available'] as bool,
     additionalProperties:
         OutfitItemView._extras(json, 'additionalProperties') == null
         ? const {}
@@ -50,4 +53,5 @@ Map<String, dynamic> _$OutfitItemViewToJson(OutfitItemView instance) =>
       'basePrice': instance.basePrice,
       'slot': ?OutfitItemView._write_slot(instance.slot),
       'removable': instance.removable,
+      'available': instance.available,
     };

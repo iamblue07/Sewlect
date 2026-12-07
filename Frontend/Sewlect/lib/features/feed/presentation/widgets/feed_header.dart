@@ -3,9 +3,13 @@ import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 class FeedHeader extends StatelessWidget {
-  const new({this.showTitle = true, super.key});
+  const new({this.showTitle = true, this.accountAction, super.key});
 
   final bool showTitle;
+
+  /// The person's small avatar, given by the app so the feed doesn't depend on
+  /// the profile feature.
+  final Widget? accountAction;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +33,10 @@ class FeedHeader extends StatelessWidget {
               header: true,
               child: Text(context.l10n.feedTitle, style: theme.text.titleSmall),
             ),
+          if (accountAction case final action?) ...[
+            SizedBox(width: spacing.s12),
+            action,
+          ],
         ],
       ),
     );

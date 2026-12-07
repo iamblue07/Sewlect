@@ -20,6 +20,10 @@ public final class StorageKeys {
         return String.format("body-photos/%s/%s.jpg", userId, photoType);
     }
 
+    public static String avatarKey(UUID userId) {
+        return String.format("avatars/%s.jpg", userId);
+    }
+
     public static String tryonResultKey(UUID requestId) {
         return String.format("tryon-results/%s.jpg", requestId);
     }

@@ -39,6 +39,9 @@ class _ToastPresenterState extends State<ToastPresenter>
     _curved = CurvedAnimation(parent: _entrance, curve: motion.curve);
     _entrance.duration = motion.fade(SewlectDuration.medium);
     _entrance.forward();
+    if (widget.request.tone == ToastTone.error) {
+      unawaited(SewlectHaptics.action(SewlectHapticAction.error));
+    }
     unawaited(
       SemanticsService.sendAnnouncement(
         View.of(context),

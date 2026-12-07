@@ -35,6 +35,7 @@ class ProductDetailResponse {
     this.usage,
     this.description,
     required this.styleTags,
+    required this.available,
     this.additionalProperties = const {},
   });
 
@@ -108,6 +109,9 @@ class ProductDetailResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final List<ProductStyleTagResponse> styleTags;
 
+  @JsonKey(required: true, disallowNullValue: true)
+  final bool available;
+
   static const _knownKeys = <String>{
     "productId",
     "productDisplayName",
@@ -130,6 +134,7 @@ class ProductDetailResponse {
     "usage",
     "description",
     "styleTags",
+    "available",
   };
 
   @JsonKey(

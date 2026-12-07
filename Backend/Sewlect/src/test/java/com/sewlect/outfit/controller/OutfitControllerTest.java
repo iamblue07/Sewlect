@@ -61,7 +61,7 @@ class OutfitControllerTest {
                         new BigDecimal("0.85"), new BigDecimal("0.7"), new BigDecimal("0.82")),
                 new BigDecimal("129.99"),
                 List.of(new OutfitItemView(itemId, productId, "Slim Fit Tee", "https://example.com/tee.jpg",
-                        new BigDecimal("39.99"), GarmentRole.TOP, false)),
+                        new BigDecimal("39.99"), GarmentRole.TOP, false, true)),
                 OutfitEngagement.none());
 
         when(outfitItemQueryService.getById(outfitId)).thenReturn(outfit);

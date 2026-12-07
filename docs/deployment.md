@@ -124,6 +124,7 @@ The commands in this section run as `deploy`: use `sudo -iu deploy`.
      ```
      Set `DB_PASSWORD` before the first start. Postgres stores it in the `postgres-data` volume when it creates the database, so changing it in `.env.prod` later doesn't change it in Postgres.
    - **Backups:** the `BACKUP_R2_*` keys, from section 8. Deploys work while they are empty; only `backup.sh` needs them.
+   - **Catalog audit:** `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN` (a Cloudflare API token with Workers AI access), for the Jev classifier. The app starts without them; only the catalog audit job needs them, and starting it without them returns `503`.
    - **Permissions:**
      ```bash
      chmod 600 .env.prod
@@ -206,6 +207,8 @@ What it does:
 The restore and the index build run in **one transaction**. If anything fails, nothing is kept, the index from V16 is still there, and running the seed again starts over. It is always safe to run again.
 
 Expect a long run: the index build over 44k vectors takes most of it. Keep the SSH session open until it prints `Catalog seed complete`, or run it inside `tmux`. Afterwards the dump can be deleted to save disk.
+
+Products added or described after the dump have no embedding. Fill them from the app's admin console with the **Embed missing** job (or `POST /api/v1/admin/jobs {"type":"EMBED_MISSING"}`), which runs on DeepInfra; production has no Ollama.
 
 ## 8. Backups
 

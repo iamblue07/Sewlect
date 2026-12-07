@@ -13,6 +13,7 @@ public record AccountResponse(
         Role role,
         @Nullable String displayName,
         Instant createdAt,
-        OnboardingState onboarding
+        OnboardingState onboarding,
+        @Nullable AvatarResponse avatar
 ) {
 }

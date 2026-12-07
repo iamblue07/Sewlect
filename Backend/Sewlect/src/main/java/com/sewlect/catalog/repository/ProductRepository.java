@@ -22,6 +22,21 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     String NEAREST_TO_REFERENCE = "ORDER BY CAST(p.text_embedding AS " + HALFVEC_TYPE + ")"
             + " <=> CAST(:reference AS " + HALFVEC_TYPE + ") LIMIT :limit";
 
+    String AUDITABLE_SCOPE = """
+            WHERE p.description IS NOT NULL
+              AND p.retired_at IS NULL
+              AND (NOT EXISTS (SELECT 1 FROM catalog_audits a WHERE a.product_id = p.id)
+                   OR (:reaudit = true AND EXISTS (
+                       SELECT 1 FROM (
+                           SELECT a.review_status, a.reviewed_by, a.job_id FROM catalog_audits a
+                           WHERE a.product_id = p.id
+                           ORDER BY a.created_at DESC, a.id DESC
+                           LIMIT 1) latest
+                       WHERE (latest.review_status = 'OPEN'
+                              OR (latest.review_status = 'DISMISSED' AND latest.reviewed_by IS NULL))
+                         AND latest.job_id IS DISTINCT FROM :jobId)))
+            """;
+
     @Query("SELECT p.externalId FROM Product p")
     List<String> findAllExternalIds();
 
@@ -45,7 +60,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     List<Product> findAllByGarmentRoleIsNullAndIdNotIn(Collection<UUID> excludedIds, Limit limit);
 
     @Transactional
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Product p SET p.garmentRole = :role WHERE p.id IN :ids")
     int updateGarmentRoleByIdIn(@Param("role") GarmentRole role, @Param("ids") Collection<UUID> ids);
 
@@ -56,6 +71,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               AND p.basePrice <= :priceCeiling
               AND p.primaryColor IS NOT NULL
               AND p.textEmbedding IS NOT NULL
+              AND p.retiredAt IS NULL
             """)
     List<UUID> findEligibleIds(@Param("role") GarmentRole role, @Param("genders") Collection<String> genders,
                                @Param("priceCeiling") BigDecimal priceCeiling);
@@ -67,6 +83,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               AND p.base_price <= :priceCeiling
               AND p.text_embedding IS NOT NULL
               AND p.primary_color IS NOT NULL
+              AND p.retired_at IS NULL
             """ + NEAREST_TO_REFERENCE, nativeQuery = true)
     List<Product> findNearestByRole(@Param("role") String role,
                                     @Param("genders") Collection<String> genders,
@@ -82,6 +99,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               AND p.occasion = :occasion
               AND p.text_embedding IS NOT NULL
               AND p.primary_color IS NOT NULL
+              AND p.retired_at IS NULL
             """ + NEAREST_TO_REFERENCE, nativeQuery = true)
     List<Product> findNearestByRoleAndOccasion(@Param("role") String role,
                                                @Param("genders") Collection<String> genders,
@@ -98,6 +116,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               AND p.id <> :excludedProductId
               AND p.text_embedding IS NOT NULL
               AND p.primary_color IS NOT NULL
+              AND p.retired_at IS NULL
             """ + NEAREST_TO_REFERENCE, nativeQuery = true)
     List<Product> findNearestOfArticleType(@Param("articleType") String articleType,
                                            @Param("genders") Collection<String> genders,
@@ -105,4 +124,92 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                                            @Param("excludedProductId") UUID excludedProductId,
                                            @Param("reference") String reference,
                                            @Param("limit") int limit);
+
+    @Query(value = """
+            SELECT count(*) AS products,
+                   count(*) FILTER (WHERE description IS NOT NULL) AS enriched,
+                   count(*) FILTER (WHERE text_embedding IS NOT NULL) AS embedded,
+                   count(*) FILTER (WHERE description IS NOT NULL AND text_embedding IS NULL) AS missing,
+                   count(*) FILTER (WHERE retired_at IS NOT NULL) AS retired
+            FROM products
+            """, nativeQuery = true)
+    ProductCounts countProductStates();
+
+    @Query("SELECT p.id FROM Product p WHERE p.retiredAt IS NOT NULL")
+    List<UUID> findRetiredIds();
+
+    @Query(value = "SELECT p.* FROM products p " + AUDITABLE_SCOPE + " AND p.id > :after ORDER BY p.id LIMIT :limit",
+            nativeQuery = true)
+    List<Product> findAuditableAfter(@Param("after") UUID after, @Param("limit") int limit,
+                                     @Param("reaudit") boolean reaudit, @Param("jobId") UUID jobId);
+
+    @Query(value = "SELECT count(*) FROM products p " + AUDITABLE_SCOPE, nativeQuery = true)
+    long countAuditable(@Param("reaudit") boolean reaudit, @Param("jobId") UUID jobId);
+
+    @Query("""
+            SELECT p.gender AS term, COUNT(p) AS frequency FROM Product p
+            WHERE p.gender IS NOT NULL GROUP BY p.gender ORDER BY COUNT(p) DESC, p.gender
+            """)
+    List<ValueFrequency> findGenderFrequencies();
+
+    @Query("""
+            SELECT p.articleType AS term, COUNT(p) AS frequency FROM Product p
+            WHERE p.articleType IS NOT NULL GROUP BY p.articleType ORDER BY COUNT(p) DESC, p.articleType
+            """)
+    List<ValueFrequency> findArticleTypeFrequencies();
+
+    @Query("""
+            SELECT p.baseColour AS term, COUNT(p) AS frequency FROM Product p
+            WHERE p.baseColour IS NOT NULL GROUP BY p.baseColour ORDER BY COUNT(p) DESC, p.baseColour
+            """)
+    List<ValueFrequency> findBaseColourFrequencies();
+
+    @Query("""
+            SELECT p.usage AS term, COUNT(p) AS frequency FROM Product p
+            WHERE p.usage IS NOT NULL GROUP BY p.usage ORDER BY COUNT(p) DESC, p.usage
+            """)
+    List<ValueFrequency> findUsageFrequencies();
+
+    boolean existsByGender(String gender);
+
+    boolean existsByArticleType(String articleType);
+
+    boolean existsByBaseColour(String baseColour);
+
+    boolean existsByUsage(String usage);
+
+    @Query("""
+            SELECT p.masterCategory AS masterCategory, p.subCategory AS subCategory, COUNT(p) AS frequency
+            FROM Product p WHERE p.articleType = :articleType
+            GROUP BY p.masterCategory, p.subCategory
+            ORDER BY COUNT(p) DESC
+            """)
+    List<CategoryPairing> findCategoryPairings(@Param("articleType") String articleType, Limit limit);
+
+    interface ProductCounts {
+
+        long getProducts();
+
+        long getEnriched();
+
+        long getEmbedded();
+
+        long getMissing();
+
+        long getRetired();
+    }
+
+    interface ValueFrequency {
+        String getTerm();
+
+        long getFrequency();
+    }
+
+    interface CategoryPairing {
+        String getMasterCategory();
+
+        String getSubCategory();
+
+        long getFrequency();
+    }
 }

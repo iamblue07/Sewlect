@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/error/app_failure_messages.dart';
 import 'package:sewlect/features/feed/feed.dart';
+import 'package:sewlect/features/feed/presentation/state/feed_tag_sway.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_tuning.dart';
 import 'package:sewlect/features/feed/presentation/widgets/building_feed_view.dart';
 import 'package:sewlect/features/feed/presentation/widgets/feed_skeleton.dart';
@@ -244,7 +245,7 @@ void main() {
 
       expect(find.text('12'), findsOneWidget);
 
-      await tester.tap(find.text('12'));
+      await tester.tap(find.text('12').first);
       await tester.pump();
 
       expect(find.text('13'), findsOneWidget);
@@ -265,7 +266,7 @@ void main() {
       );
       await settleAssets(tester);
 
-      await tester.tap(find.text('12'));
+      await tester.tap(find.text('12').first);
       await settleAssets(tester, animating: true);
 
       expect(find.text('12'), findsOneWidget);
@@ -437,15 +438,44 @@ void main() {
       expect(swings(tester), [true, true]);
     });
 
-    testWidgets('a visible card swings in', (tester) async {
+    testWidgets('a visible card starts at rest and is pushed', (tester) async {
       await pumpFeed(tester, feed: many);
       await tester.pump();
       await tester.pump();
       await tester.pump();
 
+      expect(angleOf(tester, 0), closeTo(0, 0.01));
+
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(angleOf(tester, 0).abs(), greaterThan(0.5));
+    });
+
+    testWidgets('only the cards in view are registered for the sway', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      tester.view.physicalSize = const Size(390, 600) * goldenPixelRatio;
+      final container = await testContainer(feed: many);
+      await tester.pumpWidget(pageHarness(container, feedPage()));
+      await settleAssets(tester, animating: true);
+      await tester.pump();
+
+      final sway = FeedTagSway.maybeOf(
+        tester.element(find.byType(OutfitCard).first),
+      )!;
+      final onScreen = [
+        for (final card in tester.widgetList(find.byType(OutfitCard)))
+          if (tester
+              .getRect(find.byWidget(card))
+              .overlaps(const Rect.fromLTWH(0, 0, 390, 600)))
+            card,
+      ];
+
+      expect(sway.visibleCount, onScreen.length);
       expect(
-        angleOf(tester, 0),
-        closeTo(const HangTagSpec().swingDegrees, 1.5),
+        find.byType(OutfitCard).evaluate().length,
+        greaterThanOrEqualTo(sway.visibleCount),
       );
     });
 
@@ -456,17 +486,23 @@ void main() {
 
       await scrollBy(tester, 5000);
       await tester.pumpAndSettle();
-      await scrollBy(tester, -5000);
+      // Back exactly to the top: pulling past it would refresh the feed.
+      final top = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
+      await scrollBy(tester, -top);
       await tester.pump();
 
       expect(swings(tester).first, isFalse);
       expect(angleOf(tester, 0), closeTo(0, 0.01));
     });
 
-    testWidgets('a like does not swing it', (tester) async {
+    testWidgets('a like gives the tag a smaller push', (tester) async {
       await pumpFeed(tester, feed: many);
       await settleAssets(tester, animating: true);
       await tester.pumpAndSettle();
+      expect(angleOf(tester, 0), closeTo(0, 0.01));
 
       await tester.tap(
         find
@@ -477,7 +513,38 @@ void main() {
             .first,
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+
+      var peak = 0.0;
+      for (var step = 0; step < 100; step++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        peak = math.max(peak, angleOf(tester, 0).abs());
+      }
+
+      expect(peak, greaterThan(1.5));
+      expect(peak, lessThan(const MotionSpec().tagFirstViewPeak));
+    });
+
+    testWidgets('an unlike does not push the tag', (tester) async {
+      final liked = testFeedItem(
+        'o0',
+        engagement: const Engagement(
+          likeCount: 12,
+          likedByViewer: true,
+          savedByViewer: false,
+        ),
+      );
+      await pumpFeed(
+        tester,
+        feed: FakeFeedRepository.paged([
+          [liked, testFeedItem('o1')],
+        ]),
+      );
+      await settleAssets(tester, animating: true);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('12').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
       expect(angleOf(tester, 0), closeTo(0, 0.01));
     });

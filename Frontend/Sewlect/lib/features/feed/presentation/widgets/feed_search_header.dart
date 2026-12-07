@@ -12,6 +12,7 @@ class FeedSearchHeader extends StatefulWidget {
     this.forSomeoneElse = false,
     this.busy = false,
     this.onReset,
+    this.accountAction,
     super.key,
   });
 
@@ -22,24 +23,44 @@ class FeedSearchHeader extends StatefulWidget {
   final bool forSomeoneElse;
   final bool busy;
   final VoidCallback? onReset;
+  final Widget? accountAction;
 
   @override
   State<FeedSearchHeader> createState() => _FeedSearchHeaderState();
 }
 
-class _FeedSearchHeaderState extends State<FeedSearchHeader> {
+class _FeedSearchHeaderState extends State<FeedSearchHeader>
+    with WidgetsBindingObserver {
   late final TextEditingController _text = TextEditingController(
     text: widget.prompt?.value,
   );
   final FocusNode _field = FocusNode();
   late bool _forSomeoneElse = widget.forSomeoneElse;
   bool _focused = false;
+  double _keyboardInset = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _text.dispose();
     _field.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    final inset = View.maybeOf(context)?.viewInsets.bottom ?? 0;
+    final closed = _keyboardInset > 0 && inset == 0;
+    _keyboardInset = inset;
+    if (closed && _field.hasFocus) {
+      _field.unfocus();
+    }
   }
 
   void _onFocusChange(bool focused) {
@@ -97,7 +118,10 @@ class _FeedSearchHeaderState extends State<FeedSearchHeader> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FeedHeader(showTitle: widget.prompt == null),
+              FeedHeader(
+                showTitle: widget.prompt == null,
+                accountAction: widget.accountAction,
+              ),
               SizedBox(height: spacing.s12),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: spacing.screenGutter),

@@ -28,6 +28,7 @@ public record ProductDetailResponse(
         @Nullable String season,
         @Nullable String usage,
         @Nullable String description,
-        List<ProductStyleTagResponse> styleTags
+        List<ProductStyleTagResponse> styleTags,
+        boolean available
 ) {
 }

@@ -1,0 +1,297 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
+import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
+import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
+import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
+import 'package:sewlect/features/admin/presentation/widgets/bulk_apply_sheet.dart';
+import 'package:sewlect/features/admin/presentation/widgets/start_job_sheet.dart';
+import 'package:sewlect_ui/sewlect_ui.dart';
+
+import '../../../../helpers/app_test_harness.dart';
+import '../../../../helpers/fake_admin.dart';
+import '../../../../helpers/test_l10n.dart';
+
+void main() {
+  late FakeAdminJobsRepository jobs;
+  late FakeAdminAuditRepository audits;
+  String? opened;
+
+  setUp(() {
+    jobs = FakeAdminJobsRepository();
+    audits = FakeAdminAuditRepository();
+    opened = null;
+  });
+
+  Future<void> pumpSheet(
+    WidgetTester tester,
+    Future<String?> Function(BuildContext context) open,
+  ) async {
+    usePhoneView(tester);
+    final container = await testContainer(adminJobs: jobs, adminAudit: audits);
+    await tester.pumpWidget(
+      pageHarness(
+        container,
+        Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () async => opened = await open(context),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+        disableAnimations: true,
+      ),
+    );
+    await settleAssets(tester);
+    await tester.tap(find.text('open'));
+    await settleAssets(tester);
+  }
+
+  Future<void> pick(WidgetTester tester, AdminJobKind kind) async {
+    await tester.tap(
+      find.widgetWithText(SewlectChip, testL10n.jobKindLabel(kind)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder inSheet(String text) =>
+      find.descendant(of: find.byType(SewlectSheet), matching: find.text(text));
+
+  Future<void> start(WidgetTester tester) async {
+    await tester.tap(find.text(testL10n.adminStartButton));
+    await settleAssets(tester);
+  }
+
+  group('start sheet', () {
+    Future<void> openStart(WidgetTester tester, {AdminJobKind? kind}) =>
+        pumpSheet(tester, (context) => showStartJobSheet(context, kind: kind));
+
+    testWidgets('shows only the parameters of the chosen type', (tester) async {
+      await openStart(tester, kind: AdminJobKind.embedMissing);
+
+      expect(inSheet(testL10n.adminParamLimit), findsOneWidget);
+      expect(inSheet(testL10n.adminParamThresholds), findsNothing);
+      expect(inSheet(testL10n.adminParamReaudit), findsNothing);
+      expect(inSheet(testL10n.adminParamMinConfidence), findsNothing);
+
+      await pick(tester, AdminJobKind.catalogAudit);
+
+      expect(inSheet(testL10n.adminParamLimit), findsOneWidget);
+      expect(inSheet(testL10n.adminParamThresholds), findsOneWidget);
+      expect(inSheet(testL10n.adminParamReaudit), findsOneWidget);
+      expect(inSheet(testL10n.adminParamModel), findsNothing);
+
+      await pick(tester, AdminJobKind.reembedAll);
+
+      expect(inSheet(testL10n.adminParamModel), findsOneWidget);
+      expect(inSheet(testL10n.adminParamThresholds), findsNothing);
+
+      await pick(tester, AdminJobKind.auditBulkApply);
+
+      expect(inSheet(testL10n.adminParamMinConfidence), findsOneWidget);
+      expect(inSheet(testL10n.adminParamLimit), findsNothing);
+
+      await pick(tester, AdminJobKind.clearOutfitCache);
+
+      expect(inSheet(testL10n.adminParamLimit), findsNothing);
+      expect(inSheet(testL10n.adminParamMinConfidence), findsNothing);
+      expect(inSheet(testL10n.adminParamThresholds), findsNothing);
+    });
+
+    testWidgets('starts the job with only what the type accepts', (
+      tester,
+    ) async {
+      await openStart(tester, kind: AdminJobKind.embedMissing);
+      await tester.enterText(find.byType(TextField).first, '50');
+
+      await start(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.embedMissing, const JobParameters(limit: 50)),
+      ]);
+      expect(opened, 'started-1');
+    });
+
+    testWidgets('sends only the thresholds that were filled in', (
+      tester,
+    ) async {
+      await openStart(tester, kind: AdminJobKind.catalogAudit);
+      final fields = find.byType(TextField);
+      // The limit comes first, then one field per check.
+      await tester.enterText(fields.at(2), '0.7');
+
+      await start(tester);
+
+      expect(jobs.started.single.$1, AdminJobKind.catalogAudit);
+      expect(jobs.started.single.$2.thresholds, {'name': 0.7});
+      expect(jobs.started.single.$2.reaudit, isNull);
+    });
+
+    testWidgets('a threshold outside 0 to 1 is not sent', (tester) async {
+      await openStart(tester, kind: AdminJobKind.catalogAudit);
+      await tester.enterText(find.byType(TextField).at(2), '1.5');
+
+      await start(tester);
+
+      expect(jobs.started, isEmpty);
+      expect(inSheet(testL10n.adminParamThresholdInvalid), findsOneWidget);
+    });
+
+    testWidgets('audit again is sent only when switched on', (tester) async {
+      await openStart(tester, kind: AdminJobKind.catalogAudit);
+      final reaudit = find.widgetWithText(
+        SewlectChip,
+        testL10n.adminParamReaudit,
+      );
+      await tester.ensureVisible(reaudit);
+      await tester.pumpAndSettle();
+      await tester.tap(reaudit);
+      await tester.pumpAndSettle();
+
+      await start(tester);
+
+      expect(jobs.started.single.$2.reaudit, isTrue);
+    });
+
+    testWidgets('a conflict names the job in the way and opens it', (
+      tester,
+    ) async {
+      jobs
+        ..jobs.add(testJob(id: 'running-1', kind: AdminJobKind.reembedAll))
+        ..startFailure = const AppFailure.conflict();
+      await openStart(tester, kind: AdminJobKind.embedMissing);
+
+      await start(tester);
+
+      expect(
+        inSheet(
+          testL10n.adminConflictNamed(
+            testL10n.jobKindLabel(AdminJobKind.reembedAll),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(jobs.started, isEmpty);
+
+      await tester.tap(find.text(testL10n.adminConflictOpen));
+      await settleAssets(tester);
+
+      expect(opened, 'running-1');
+    });
+
+    testWidgets('a conflict with nothing found says another job runs', (
+      tester,
+    ) async {
+      jobs.startFailure = const AppFailure.conflict();
+      await openStart(tester, kind: AdminJobKind.embedMissing);
+
+      await start(tester);
+
+      expect(inSheet(testL10n.adminConflict), findsOneWidget);
+      expect(find.text(testL10n.adminConflictOpen), findsNothing);
+    });
+
+    testWidgets('a conflict ignores a finished job in the same group', (
+      tester,
+    ) async {
+      jobs
+        ..jobs.add(testJob(id: 'done-1', status: AdminJobStatus.succeeded))
+        ..startFailure = const AppFailure.conflict();
+      await openStart(tester, kind: AdminJobKind.embedMissing);
+
+      await start(tester);
+
+      expect(inSheet(testL10n.adminConflict), findsOneWidget);
+    });
+
+    testWidgets('an unavailable server says to try again soon', (tester) async {
+      jobs.startFailure = const AppFailure.unavailable();
+      await openStart(tester, kind: AdminJobKind.embedMissing);
+
+      await start(tester);
+
+      expect(inSheet(testL10n.adminUnavailable), findsOneWidget);
+      expect(jobs.started, isEmpty);
+    });
+  });
+
+  group('bulk apply sheet', () {
+    Future<void> openBulk(WidgetTester tester) =>
+        pumpSheet(tester, showBulkApplySheet);
+
+    testWidgets('shows what the confidence would take', (tester) async {
+      await openBulk(tester);
+
+      expect(audits.previews, [0.9]);
+      expect(inSheet(testL10n.adminBulkCounts(40, 55)), findsOneWidget);
+      expect(inSheet(testL10n.adminBulkApply(40)), findsOneWidget);
+    });
+
+    testWidgets('starts the job at the previewed confidence', (tester) async {
+      await openBulk(tester);
+
+      await tester.tap(find.text(testL10n.adminBulkApply(40)));
+      await settleAssets(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.auditBulkApply, const JobParameters(minConfidence: 0.9)),
+      ]);
+      expect(opened, 'started-1');
+    });
+
+    testWidgets('cannot apply when nothing reaches the confidence', (
+      tester,
+    ) async {
+      audits.preview = const BulkPreview(
+        minConfidence: 0.9,
+        audits: 0,
+        changes: 0,
+      );
+      await openBulk(tester);
+
+      expect(inSheet(testL10n.adminBulkNone), findsOneWidget);
+      final button = tester.widget<SewlectButton>(
+        find.widgetWithText(SewlectButton, testL10n.adminBulkApply(0)),
+      );
+      expect(button.onPressed, isNull);
+    });
+
+    testWidgets('golden: bulk apply sheet', tags: goldenTag, (tester) async {
+      await openBulk(tester);
+
+      await expectScreenGolden('admin_bulk_apply_sheet');
+    });
+
+    testWidgets('a conflict is explained in the sheet', (tester) async {
+      jobs
+        ..jobs.add(
+          testJob(
+            id: 'audit-running',
+            kind: AdminJobKind.catalogAudit,
+            conflictGroup: 'audit',
+          ),
+        )
+        ..startFailure = const AppFailure.conflict();
+      await openBulk(tester);
+
+      await tester.tap(find.text(testL10n.adminBulkApply(40)));
+      await settleAssets(tester);
+
+      expect(
+        inSheet(
+          testL10n.adminConflictNamed(
+            testL10n.jobKindLabel(AdminJobKind.catalogAudit),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(opened, isNull);
+    });
+  });
+}

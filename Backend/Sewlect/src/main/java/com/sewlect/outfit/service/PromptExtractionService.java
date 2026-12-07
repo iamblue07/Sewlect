@@ -1,6 +1,7 @@
 package com.sewlect.outfit.service;
 
 import com.sewlect.common.ai.config.DeepInfraConfig;
+import com.sewlect.common.ai.service.AiModelSelection;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.logging.enums.ExternalCallOutcome;
 import com.sewlect.common.logging.support.ExternalCallLogger;
@@ -18,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -74,6 +76,7 @@ public class PromptExtractionService {
     private final OutfitPromptProperties properties;
     private final ExternalCallLogger externalCallLogger;
     private final OutfitShapeValidator outfitShapeValidator;
+    private final AiModelSelection aiModelSelection;
 
     public StructuredPromptQuery extract(String rawPrompt) {
         StructuredPromptQuery query = call(OPERATION_EXTRACT, buildPrompt(rawPrompt), StructuredPromptQuery.class,
@@ -123,6 +126,7 @@ public class PromptExtractionService {
         T result;
         try {
             result = ChatClient.create(chatModel).prompt()
+                    .options(OpenAiChatOptions.builder().model(aiModelSelection.chatModel()))
                     .user(prompt)
                     .call()
                     .entity(type);

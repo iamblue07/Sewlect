@@ -9,6 +9,7 @@ abstract class ProductDetail with _$ProductDetail {
     required String productId,
     required List<String> colours,
     required List<String> styleTags,
+    @Default(true) bool available,
     String? name,
     Uri? imageUrl,
     double? basePrice,

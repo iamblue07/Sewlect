@@ -105,8 +105,15 @@ class PiecesSection extends ConsumerWidget {
       title: name,
       detail: detail,
       detailLoading: facts is PieceFactsLoading,
+      unavailableLabel: item.available ? null : l10n.outfitPieceUnavailable,
       price: item.basePrice,
-      semanticLabel: [role, name, ?detail, price].join(', '),
+      semanticLabel: [
+        role,
+        name,
+        ?detail,
+        price,
+        if (!item.available) l10n.outfitPieceUnavailable,
+      ].join(', '),
       onPressed: () => onOpenPiece(item),
     );
   }

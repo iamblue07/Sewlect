@@ -79,24 +79,173 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('it swings in once and settles on its rotation', (tester) async {
+  Offset eyeletOf(WidgetTester tester) {
+    final tag = tester.renderObject<RenderBox>(
+      find
+          .descendant(
+            of: find
+                .descendant(
+                  of: find.byType(HangTag),
+                  matching: find.byType(Transform),
+                )
+                .first,
+            matching: find.byType(SizedBox),
+          )
+          .first,
+    );
+    return tag.localToGlobal(Offset(swing.width / 2, swing.eyeletCenterY));
+  }
+
+  Future<double> peakAfterPush(
+    WidgetTester tester, {
+    required double rest,
+  }) async {
+    var peak = 0.0;
+    for (var step = 0; step < 120; step++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      peak = math.max(
+        peak,
+        (angleOf(tester, find.byType(HangTag)) - rest).abs(),
+      );
+    }
+    return peak;
+  }
+
+  testWidgets('it starts at rest, then is pushed and settles', (tester) async {
     await tester.pumpWidget(
       sewlectTestApp(
         const HangTag(price: 99, caption: '3 pieces', rotation: 1),
       ),
     );
 
-    expect(
-      angleOf(tester, find.byType(HangTag)),
-      closeTo(1 + swing.swingDegrees, 0.5),
-    );
+    expect(angleOf(tester, find.byType(HangTag)), closeTo(1, 0.001));
 
     await tester.pump(const Duration(milliseconds: 16));
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(angleOf(tester, find.byType(HangTag)), isNot(closeTo(1, 0.01)));
 
     await tester.pumpAndSettle();
     expect(angleOf(tester, find.byType(HangTag)), closeTo(1, 0.01));
+  });
+
+  testWidgets('the first view pushes the tag to about five degrees', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      sewlectTestApp(const HangTag(price: 99, caption: '3 pieces')),
+    );
+
+    final peak = await peakAfterPush(tester, rest: 0);
+
+    expect(peak, closeTo(const MotionSpec().tagFirstViewPeak, 0.6));
+  });
+
+  testWidgets('the tag swings two to three times over about two seconds', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      sewlectTestApp(const HangTag(price: 99, caption: '3 pieces')),
+    );
+
+    var crossings = 0;
+    var previous = 0.0;
+    for (var step = 0; step < 250; step++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      final angle = angleOf(tester, find.byType(HangTag));
+      if (previous != 0 && angle.sign != previous.sign && angle != 0) {
+        crossings++;
+      }
+      if (angle != 0) {
+        previous = angle;
+      }
+    }
+
+    expect(crossings, inInclusiveRange(3, 6));
+    expect(angleOf(tester, find.byType(HangTag)).abs(), lessThan(1));
+  });
+
+  testWidgets('the pivot is the eyelet, so the thread stays attached', (
+    tester,
+  ) async {
+    final controller = HangTagController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      sewlectTestApp(
+        // Loose, so the tag is its own width and the pivot is where it says.
+        Align(
+          alignment: Alignment.topLeft,
+          child: HangTag(
+            price: 99,
+            caption: '3 pieces',
+            swing: false,
+            controller: controller,
+          ),
+        ),
+      ),
+    );
+    final atRest = eyeletOf(tester);
+
+    controller.push(5);
+    for (var step = 0; step < 20; step++) {
+      await tester.pump(const Duration(milliseconds: 25));
+      expect(eyeletOf(tester).dx, closeTo(atRest.dx, 0.1));
+      expect(eyeletOf(tester).dy, closeTo(atRest.dy, 0.1));
+    }
+    expect(angleOf(tester, find.byType(HangTag)).abs(), greaterThan(0.5));
+  });
+
+  testWidgets('a controller push is smaller on like than on first view', (
+    tester,
+  ) async {
+    final controller = HangTagController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      sewlectTestApp(
+        HangTag(
+          price: 99,
+          caption: '3 pieces',
+          swing: false,
+          controller: controller,
+        ),
+      ),
+    );
+
+    controller.push(const MotionSpec().tagLikePeak);
+    final peak = await peakAfterPush(tester, rest: 0);
+
+    expect(peak, closeTo(const MotionSpec().tagLikePeak, 0.5));
+  });
+
+  testWidgets('a push under reduced motion does nothing', (tester) async {
+    final controller = HangTagController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      sewlectTestApp(
+        HangTag(price: 99, caption: '3 pieces', controller: controller),
+        disableAnimations: true,
+      ),
+    );
+
+    controller.push(5);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(angleOf(tester, find.byType(HangTag)), closeTo(0, 0.001));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a controller detaches when the tag leaves', (tester) async {
+    final controller = HangTagController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      sewlectTestApp(
+        HangTag(price: 99, caption: '3 pieces', controller: controller),
+      ),
+    );
+    expect(controller.attached, isTrue);
+
+    await tester.pumpWidget(sewlectTestApp(const SizedBox.shrink()));
+
+    expect(controller.attached, isFalse);
   });
 
   testWidgets('it does not swing under reduced motion', (tester) async {
@@ -135,10 +284,8 @@ void main() {
     expect(angleOf(tester, find.byType(HangTag)), closeTo(0, 0.001));
 
     await tester.pumpWidget(tag(swing: true));
-    expect(
-      angleOf(tester, find.byType(HangTag)),
-      closeTo(swing.swingDegrees, 0.5),
-    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(angleOf(tester, find.byType(HangTag)).abs(), greaterThan(0.3));
     await tester.pumpAndSettle();
     expect(angleOf(tester, find.byType(HangTag)), closeTo(0, 0.01));
 

@@ -35,7 +35,7 @@ class SewlectOrbButton extends StatelessWidget {
       onPressed: onPressed,
       outline: RoundedRectOutline(theme.radii.pill),
       label: semanticLabel,
-      haptic: SewlectHapticFeedback.selection,
+      haptic: SewlectHapticAction.select.feedback,
       busy: busy,
       busyLabel: busyLabel,
       child: ShimmeringOrb(

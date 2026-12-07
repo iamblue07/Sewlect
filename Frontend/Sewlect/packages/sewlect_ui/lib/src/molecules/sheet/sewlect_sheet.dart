@@ -108,6 +108,7 @@ class SewlectSheet extends StatelessWidget {
                             onPressed: primary.onPressed,
                             busy: primary.busy,
                             busyLabel: primary.busyLabel,
+                            hapticAction: primary.hapticAction,
                             expand: true,
                           )
                         else
@@ -116,6 +117,7 @@ class SewlectSheet extends StatelessWidget {
                             onPressed: primary.onPressed,
                             busy: primary.busy,
                             busyLabel: primary.busyLabel,
+                            hapticAction: primary.hapticAction,
                             expand: true,
                           ),
                       if (primary != null && secondary != null)
@@ -126,6 +128,7 @@ class SewlectSheet extends StatelessWidget {
                           onPressed: secondary.onPressed,
                           busy: secondary.busy,
                           busyLabel: secondary.busyLabel,
+                          hapticAction: secondary.hapticAction,
                           expand: true,
                         ),
                     ],

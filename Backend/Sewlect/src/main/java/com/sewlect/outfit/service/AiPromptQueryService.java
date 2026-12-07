@@ -1,6 +1,6 @@
 package com.sewlect.outfit.service;
 
-import com.sewlect.common.ai.properties.DeepInfraProperties;
+import com.sewlect.common.ai.service.AiModelSelection;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.identity.service.UserReferenceQueryService;
 import com.sewlect.outfit.entity.AiPromptQuery;
@@ -29,7 +29,7 @@ public class AiPromptQueryService {
     private final OutfitRepository outfitRepository;
     private final UserReferenceQueryService userReferenceQueryService;
     private final JsonMapper jsonMapper;
-    private final DeepInfraProperties deepInfraProperties;
+    private final AiModelSelection aiModelSelection;
 
     @Transactional
     public AiPromptQuery logSuccess(UUID userId, String rawPrompt, Object query, boolean matchProfile,
@@ -41,7 +41,7 @@ public class AiPromptQueryService {
                 .matchProfile(matchProfile)
                 .status(AiPromptQueryStatus.SUCCESS)
                 .searchBasis(searchBasis)
-                .model(deepInfraProperties.chatModel())
+                .model(aiModelSelection.chatModel())
                 .build();
         aiPromptQueryRepository.save(aiPromptQuery);
 
@@ -64,7 +64,7 @@ public class AiPromptQueryService {
                 .rawPrompt(rawPrompt)
                 .status(AiPromptQueryStatus.FAILED)
                 .searchBasis(PromptSearchBasis.TAILORED)
-                .model(deepInfraProperties.chatModel())
+                .model(aiModelSelection.chatModel())
                 .errorMessage(errorMessage)
                 .build();
         return aiPromptQueryRepository.save(aiPromptQuery);

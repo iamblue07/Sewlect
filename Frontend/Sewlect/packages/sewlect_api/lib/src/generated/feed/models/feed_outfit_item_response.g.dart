@@ -17,6 +17,7 @@ FeedOutfitItemResponse _$FeedOutfitItemResponseFromJson(
       'basePrice',
       'slot',
       'removable',
+      'available',
     ],
     disallowNullValues: const [
       'itemId',
@@ -24,6 +25,7 @@ FeedOutfitItemResponse _$FeedOutfitItemResponseFromJson(
       'basePrice',
       'slot',
       'removable',
+      'available',
     ],
   );
   return FeedOutfitItemResponse(
@@ -34,6 +36,7 @@ FeedOutfitItemResponse _$FeedOutfitItemResponseFromJson(
     basePrice: json['basePrice'] as num,
     slot: FeedOutfitItemResponse._read_slot(json['slot']),
     removable: json['removable'] as bool,
+    available: json['available'] as bool,
     additionalProperties:
         FeedOutfitItemResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -53,4 +56,5 @@ Map<String, dynamic> _$FeedOutfitItemResponseToJson(
   'basePrice': instance.basePrice,
   'slot': ?FeedOutfitItemResponse._write_slot(instance.slot),
   'removable': instance.removable,
+  'available': instance.available,
 };

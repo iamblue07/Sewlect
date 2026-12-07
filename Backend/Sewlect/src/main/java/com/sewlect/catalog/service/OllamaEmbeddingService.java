@@ -1,6 +1,7 @@
 package com.sewlect.catalog.service;
 
 import com.sewlect.catalog.entity.Product;
+import com.sewlect.catalog.properties.CatalogEmbeddingProperties;
 import com.sewlect.common.ai.util.EmbeddingVectorTruncator;
 import lombok.AllArgsConstructor;
 import org.springframework.ai.ollama.OllamaEmbeddingModel;
@@ -15,11 +16,17 @@ import java.util.List;
 public class OllamaEmbeddingService implements EmbeddingService {
 
     private final OllamaEmbeddingModel ollamaEmbeddingModel;
+    private final CatalogEmbeddingProperties properties;
 
     @Override
-    public List<float[]> embed(List<String> texts) {
+    public List<float[]> embed(List<String> texts, String model) {
         return ollamaEmbeddingModel.embed(texts).stream()
                 .map(embedding -> EmbeddingVectorTruncator.truncateAndNormalize(embedding, Product.TEXT_EMBEDDING_DIMENSIONS))
                 .toList();
+    }
+
+    @Override
+    public int chunkSize() {
+        return properties.chunkSize();
     }
 }

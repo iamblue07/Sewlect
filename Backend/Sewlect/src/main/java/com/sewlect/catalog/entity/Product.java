@@ -15,6 +15,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @DynamicUpdate
@@ -62,5 +64,13 @@ public class Product extends AuditableEntity {
     @JdbcTypeCode(SqlTypes.VECTOR)
     @Array(length = TEXT_EMBEDDING_DIMENSIONS)
     private float[] textEmbedding;
+
+    private LocalDateTime retiredAt;
+
+    private UUID retiredBy;
+
+    public boolean isRetired() {
+        return retiredAt != null;
+    }
 
 }

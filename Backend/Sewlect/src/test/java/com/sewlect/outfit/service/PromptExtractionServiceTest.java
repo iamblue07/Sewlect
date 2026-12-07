@@ -1,5 +1,6 @@
 package com.sewlect.outfit.service;
 
+import com.sewlect.common.ai.service.AiModelSelection;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.logging.support.ExternalCallLogger;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
@@ -42,6 +43,9 @@ class PromptExtractionServiceTest {
     @Mock
     private ExternalCallLogger externalCallLogger;
 
+    @Mock
+    private AiModelSelection aiModelSelection;
+
     private PromptExtractionService service;
 
     @BeforeEach
@@ -49,8 +53,10 @@ class PromptExtractionServiceTest {
         OutfitPromptProperties properties = new OutfitPromptProperties(2, 3, 200, 200, 50, "simple everyday outfit");
         service = new PromptExtractionService(
                 chatModel, properties,
-                externalCallLogger, new OutfitShapeValidator());
+                externalCallLogger, new OutfitShapeValidator(), aiModelSelection);
         lenient().when(chatModel.getOptions()).thenReturn(OpenAiChatOptions.builder().build());
+        lenient().when(chatModel.getDefaultOptions()).thenReturn(OpenAiChatOptions.builder().build());
+        lenient().when(aiModelSelection.chatModel()).thenReturn("openai/gpt-oss-120b");
     }
 
     @Test
@@ -197,6 +203,20 @@ class PromptExtractionServiceTest {
         String description = service.extractSingleSlot("make it dressier", GarmentRole.TOP);
 
         assertThat(description).isEqualTo("a sharper tailored blazer");
+    }
+
+    @Test
+    void extractSingleSlot_passesTheSelectedChatModelAsAPerCallOption() {
+        when(aiModelSelection.chatModel()).thenReturn("openai/gpt-oss-20b");
+        stubChatResponse("""
+                {"role":"TOP","description":"a sharper tailored blazer"}
+                """);
+
+        service.extractSingleSlot("make it dressier", GarmentRole.TOP);
+
+        ArgumentCaptor<Prompt> captor = ArgumentCaptor.forClass(Prompt.class);
+        verify(chatModel).call(captor.capture());
+        assertThat(captor.getValue().getOptions().getModel()).isEqualTo("openai/gpt-oss-20b");
     }
 
     @Test

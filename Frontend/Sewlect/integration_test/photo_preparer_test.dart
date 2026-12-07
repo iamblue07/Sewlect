@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -84,6 +85,22 @@ void main() {
     final output = decode(await preparer.prepare(fixture(400, 300)));
 
     expect((output.width, output.height), (400, 300));
+  });
+
+  test('a profile picture is a 512 px square JPEG without metadata', () async {
+    final source = await preparer.prepare(fixture(1200, 800));
+    final output = await preparer.crop(
+      source,
+      const Rect.fromLTWH(200, 0, 800, 800),
+    );
+
+    expect(output.sublist(0, 2), [0xFF, 0xD8]);
+    final decoded = decode(output);
+    expect((decoded.width, decoded.height), (512, 512));
+    expect(
+      metadataSegments(output).where((s) => !s.contains('ICC_PROFILE')),
+      isEmpty,
+    );
   });
 
   test('an EXIF rotation is applied to the pixels', () async {

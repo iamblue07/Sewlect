@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Account {
 
- String get id; String get email; AccountRole get role; DateTime get createdAt; OnboardingState get onboarding; String? get displayName;
+ String get id; String get email; AccountRole get role; DateTime get createdAt; OnboardingState get onboarding; String? get displayName; Avatar? get avatar;
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $AccountCopyWith<Account> get copyWith => _$AccountCopyWithImpl<Account>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Account;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.onboarding, _this.onboarding) || other.onboarding == _this.onboarding)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.onboarding, _this.onboarding) || other.onboarding == _this.onboarding)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Account;
-  return Object.hash(runtimeType,_this.id,_this.email,_this.role,_this.createdAt,_this.onboarding,_this.displayName);
+  return Object.hash(runtimeType,_this.id,_this.email,_this.role,_this.createdAt,_this.onboarding,_this.displayName,_this.avatar);
 }
 
 @override
 String toString() {
   final _this = this as Account;
-  return 'Account(id: ${_this.id}, email: ${_this.email}, role: ${_this.role}, createdAt: ${_this.createdAt}, onboarding: ${_this.onboarding}, displayName: ${_this.displayName})';
+  return 'Account(id: ${_this.id}, email: ${_this.email}, role: ${_this.role}, createdAt: ${_this.createdAt}, onboarding: ${_this.onboarding}, displayName: ${_this.displayName}, avatar: ${_this.avatar})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $AccountCopyWith<$Res>  {
   factory $AccountCopyWith(Account value, $Res Function(Account) _then) = _$AccountCopyWithImpl;
 @useResult
 $Res call({
- String id, String email, AccountRole role, DateTime createdAt, OnboardingState onboarding, String? displayName
+ String id, String email, AccountRole role, DateTime createdAt, OnboardingState onboarding, String? displayName, Avatar? avatar
 });
 
 
-$OnboardingStateCopyWith<$Res> get onboarding;
+$OnboardingStateCopyWith<$Res> get onboarding;$AvatarCopyWith<$Res>? get avatar;
 
 }
 /// @nodoc
@@ -68,7 +68,7 @@ class _$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? email = null,Object? role = null,Object? createdAt = null,Object? onboarding = null,Object? displayName = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? email = null,Object? role = null,Object? createdAt = null,Object? onboarding = null,Object? displayName = freezed,Object? avatar = freezed,}) {
   return _then(Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
@@ -76,7 +76,8 @@ as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non
 as AccountRole,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,onboarding: null == onboarding ? _self.onboarding : onboarding // ignore: cast_nullable_to_non_nullable
 as OnboardingState,displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,avatar: freezed == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
+as Avatar?,
   ));
 }
 /// Create a copy of Account
@@ -87,6 +88,18 @@ $OnboardingStateCopyWith<$Res> get onboarding {
   
   return $OnboardingStateCopyWith<$Res>(_self.onboarding, (value) {
     return _then(_self.copyWith(onboarding: value));
+  });
+}/// Create a copy of Account
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AvatarCopyWith<$Res>? get avatar {
+    if (_self.avatar == null) {
+    return null;
+  }
+
+  return $AvatarCopyWith<$Res>(_self.avatar!, (value) {
+    return _then(_self.copyWith(avatar: value));
   });
 }
 }
@@ -170,10 +183,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String email,  AccountRole role,  DateTime createdAt,  OnboardingState onboarding,  String? displayName)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String email,  AccountRole role,  DateTime createdAt,  OnboardingState onboarding,  String? displayName,  Avatar? avatar)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding,_that.displayName);case _:
+return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding,_that.displayName,_that.avatar);case _:
   return orElse();
 
 }
@@ -191,10 +204,10 @@ return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String email,  AccountRole role,  DateTime createdAt,  OnboardingState onboarding,  String? displayName)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String email,  AccountRole role,  DateTime createdAt,  OnboardingState onboarding,  String? displayName,  Avatar? avatar)  $default,) {final _that = this;
 switch (_that) {
 case _Account():
-return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding,_that.displayName);case _:
+return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding,_that.displayName,_that.avatar);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -211,10 +224,10 @@ return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String email,  AccountRole role,  DateTime createdAt,  OnboardingState onboarding,  String? displayName)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String email,  AccountRole role,  DateTime createdAt,  OnboardingState onboarding,  String? displayName,  Avatar? avatar)?  $default,) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding,_that.displayName);case _:
+return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding,_that.displayName,_that.avatar);case _:
   return null;
 
 }
@@ -226,7 +239,7 @@ return $default(_that.id,_that.email,_that.role,_that.createdAt,_that.onboarding
 
 
 class _Account implements Account {
-  const _Account({required this.id, required this.email, required this.role, required this.createdAt, required this.onboarding, this.displayName});
+  const _Account({required this.id, required this.email, required this.role, required this.createdAt, required this.onboarding, this.displayName, this.avatar});
   
 
 @override final  String id;
@@ -235,6 +248,7 @@ class _Account implements Account {
 @override final  DateTime createdAt;
 @override final  OnboardingState onboarding;
 @override final  String? displayName;
+@override final  Avatar? avatar;
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
@@ -246,18 +260,18 @@ _$AccountCopyWith<_Account> get copyWith => __$AccountCopyWithImpl<_Account>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.email, email) || other.email == email)&&(identical(other.role, role) || other.role == role)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.onboarding, onboarding) || other.onboarding == onboarding)&&(identical(other.displayName, displayName) || other.displayName == displayName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.email, email) || other.email == email)&&(identical(other.role, role) || other.role == role)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.onboarding, onboarding) || other.onboarding == onboarding)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.avatar, avatar) || other.avatar == avatar));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,email,role,createdAt,onboarding,displayName);
+    return Object.hash(runtimeType,id,email,role,createdAt,onboarding,displayName,avatar);
 }
 
 @override
 String toString() {
-    return 'Account(id: $id, email: $email, role: $role, createdAt: $createdAt, onboarding: $onboarding, displayName: $displayName)';
+    return 'Account(id: $id, email: $email, role: $role, createdAt: $createdAt, onboarding: $onboarding, displayName: $displayName, avatar: $avatar)';
 }
 
 
@@ -268,11 +282,11 @@ abstract mixin class _$AccountCopyWith<$Res> implements $AccountCopyWith<$Res> {
   factory _$AccountCopyWith(_Account value, $Res Function(_Account) _then) = __$AccountCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String email, AccountRole role, DateTime createdAt, OnboardingState onboarding, String? displayName
+ String id, String email, AccountRole role, DateTime createdAt, OnboardingState onboarding, String? displayName, Avatar? avatar
 });
 
 
-@override $OnboardingStateCopyWith<$Res> get onboarding;
+@override $OnboardingStateCopyWith<$Res> get onboarding;@override $AvatarCopyWith<$Res>? get avatar;
 
 }
 /// @nodoc
@@ -285,7 +299,7 @@ class __$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? email = null,Object? role = null,Object? createdAt = null,Object? onboarding = null,Object? displayName = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? email = null,Object? role = null,Object? createdAt = null,Object? onboarding = null,Object? displayName = freezed,Object? avatar = freezed,}) {
   return _then(_Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
@@ -293,7 +307,8 @@ as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non
 as AccountRole,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,onboarding: null == onboarding ? _self.onboarding : onboarding // ignore: cast_nullable_to_non_nullable
 as OnboardingState,displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,avatar: freezed == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
+as Avatar?,
   ));
 }
 
@@ -305,6 +320,18 @@ $OnboardingStateCopyWith<$Res> get onboarding {
   
   return $OnboardingStateCopyWith<$Res>(_self.onboarding, (value) {
     return _then(_self.copyWith(onboarding: value));
+  });
+}/// Create a copy of Account
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AvatarCopyWith<$Res>? get avatar {
+    if (_self.avatar == null) {
+    return null;
+  }
+
+  return $AvatarCopyWith<$Res>(_self.avatar!, (value) {
+    return _then(_self.copyWith(avatar: value));
   });
 }
 }

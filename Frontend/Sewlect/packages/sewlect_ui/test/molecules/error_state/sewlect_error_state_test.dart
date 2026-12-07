@@ -27,7 +27,7 @@ void main() {
     await pumpGolden(
       tester,
       state(),
-      size: const Size(340, 260),
+      size: const Size(340, 320),
       disableAnimations: true,
     );
     await expectGolden('error_state');

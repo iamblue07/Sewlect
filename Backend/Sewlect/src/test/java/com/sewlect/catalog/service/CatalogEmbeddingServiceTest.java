@@ -1,15 +1,20 @@
-// test/catalog/service/CatalogEmbeddingServiceTest.java
 package com.sewlect.catalog.service;
 
+import com.sewlect.catalog.domain.EmbeddingChunkResult;
+import com.sewlect.catalog.domain.ProductDescription;
 import com.sewlect.catalog.entity.Product;
+import com.sewlect.catalog.enums.EmbeddingTarget;
 import com.sewlect.catalog.properties.CatalogEmbeddingProperties;
+import com.sewlect.catalog.repository.ProductEmbeddingColumnRepository;
 import com.sewlect.catalog.repository.ProductRepository;
+import com.sewlect.common.ai.service.AiModelSelection;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,11 +28,19 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CatalogEmbeddingServiceTest {
 
+    private static final String MODEL = "Qwen/Qwen3-Embedding-4B";
+
     @Mock
     private EmbeddingService embeddingService;
 
     @Mock
     private ProductRepository productRepository;
+
+    @Mock
+    private ProductEmbeddingColumnRepository embeddingColumnRepository;
+
+    @Mock
+    private AiModelSelection aiModelSelection;
 
     @Test
     void nextChunk_returnsUnembeddedProducts() {
@@ -69,7 +82,8 @@ class CatalogEmbeddingServiceTest {
         CatalogEmbeddingService service = serviceWithProperties(false, 0);
         Product product = productWithDescription("a cotton t-shirt");
         float[] vector = new float[]{0.1f, 0.2f, 0.3f};
-        when(embeddingService.embed(List.of("a cotton t-shirt"))).thenReturn(List.of(vector));
+        when(aiModelSelection.embeddingModel()).thenReturn(MODEL);
+        when(embeddingService.embed(List.of("a cotton t-shirt"), MODEL)).thenReturn(List.of(vector));
 
         service.embedChunk(List.of(product));
 
@@ -77,11 +91,58 @@ class CatalogEmbeddingServiceTest {
         verify(productRepository).saveAll(List.of(product));
     }
 
+    @Test
+    void embedDescriptions_batchSucceeds_writesEveryVectorToTheTarget() {
+        CatalogEmbeddingService service = serviceWithProperties(false, 0);
+        ProductDescription first = new ProductDescription(UUID.randomUUID(), "a red dress");
+        ProductDescription second = new ProductDescription(UUID.randomUUID(), "white sneakers");
+        float[] firstVector = {0.1f};
+        float[] secondVector = {0.2f};
+        when(embeddingService.embed(List.of("a red dress", "white sneakers"), MODEL))
+                .thenReturn(List.of(firstVector, secondVector));
+
+        EmbeddingChunkResult result = service.embedDescriptions(List.of(first, second), MODEL, EmbeddingTarget.SHADOW);
+
+        assertThat(result.succeeded()).isEqualTo(2);
+        assertThat(result.failures()).isEmpty();
+        verify(embeddingColumnRepository).write(EmbeddingTarget.SHADOW,
+                Map.of(first.id(), firstVector, second.id(), secondVector));
+    }
+
+    @Test
+    void embedDescriptions_batchFails_retriesItemByItemAndReportsTheFailedOne() {
+        CatalogEmbeddingService service = serviceWithProperties(false, 0);
+        ProductDescription good = new ProductDescription(UUID.randomUUID(), "a red dress");
+        ProductDescription bad = new ProductDescription(UUID.randomUUID(), "broken");
+        float[] goodVector = {0.1f};
+        when(embeddingService.embed(List.of("a red dress", "broken"), MODEL))
+                .thenThrow(new IllegalStateException("batch rejected"));
+        when(embeddingService.embed(List.of("a red dress"), MODEL)).thenReturn(List.<float[]>of(goodVector));
+        when(embeddingService.embed(List.of("broken"), MODEL)).thenThrow(new IllegalStateException("too long"));
+
+        EmbeddingChunkResult result = service.embedDescriptions(List.of(good, bad), MODEL, EmbeddingTarget.LIVE);
+
+        assertThat(result.succeeded()).isEqualTo(1);
+        assertThat(result.failures()).containsOnlyKeys(bad.id());
+        assertThat(result.failures().get(bad.id())).isEqualTo("too long");
+        verify(embeddingColumnRepository).write(EmbeddingTarget.LIVE, Map.of(good.id(), goodVector));
+    }
+
+    @Test
+    void chunkSize_comesFromTheActiveEmbeddingService() {
+        CatalogEmbeddingService service = serviceWithProperties(false, 0);
+        when(embeddingService.chunkSize()).thenReturn(100);
+
+        assertThat(service.chunkSize()).isEqualTo(100);
+    }
+
     private CatalogEmbeddingService serviceWithProperties(boolean limitEnabled, int maxItems) {
         return new CatalogEmbeddingService(
-                new CatalogEmbeddingProperties(true, maxItems, limitEnabled, 500),
+                new CatalogEmbeddingProperties(true, maxItems, limitEnabled, 500, 100),
                 embeddingService,
-                productRepository);
+                productRepository,
+                embeddingColumnRepository,
+                aiModelSelection);
     }
 
     private Product productWithDescription(String description) {

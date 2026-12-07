@@ -41,6 +41,19 @@ void main() {
     await expectGolden('skeleton');
   });
 
+  testWidgets('the glint is half-way along the stitch', tags: goldenTag, (
+    tester,
+  ) async {
+    await pumpGolden(
+      tester,
+      shapes(),
+      size: const Size(360, 190),
+      animating: true,
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    await expectGolden('skeleton_glint');
+  });
+
   testWidgets('pulses, and is still under reduced motion', (tester) async {
     await tester.pumpWidget(sewlectTestApp(shapes()));
     await tester.pump(const Duration(milliseconds: 300));

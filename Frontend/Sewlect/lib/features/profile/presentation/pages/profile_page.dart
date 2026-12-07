@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ class ProfilePage extends ConsumerStatefulWidget {
     required this.onOpenStylistChats,
     required this.onOpenSettings,
     required this.onEdit,
+    required this.onCropAvatar,
     super.key,
   });
 
@@ -27,6 +29,7 @@ class ProfilePage extends ConsumerStatefulWidget {
   final VoidCallback onOpenStylistChats;
   final VoidCallback onOpenSettings;
   final ValueChanged<ProfileSection> onEdit;
+  final ValueChanged<Uint8List> onCropAvatar;
 
   @override
   ConsumerState<ProfilePage> createState() => _ProfilePageState();
@@ -70,6 +73,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ProfileHeaderCard(
               onOpenSettings: widget.onOpenSettings,
               onAddName: () => widget.onEdit(ProfileSection.details),
+              onCropAvatar: widget.onCropAvatar,
             ),
             gap,
             widget.tryons,

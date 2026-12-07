@@ -26,6 +26,7 @@ void main() {
     'basePrice': 40,
     'slot': slot,
     'removable': slot == 'OUTERWEAR',
+    'available': true,
   };
 
   Map<String, Object?> outfitBody(String id) => {
@@ -269,6 +270,7 @@ void main() {
       'styleTags': [
         {'id': 't1', 'name': 'classic'},
       ],
+      'available': true,
     });
 
     final detail = await repository.getProduct('p1');

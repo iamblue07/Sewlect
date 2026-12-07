@@ -489,7 +489,7 @@ class OutfitInteractionServiceTest {
         Map<UUID, BigDecimal> totals = new java.util.HashMap<>();
         for (UUID outfitId : outfitIds) {
             views.put(outfitId, List.of(new OutfitItemView(UUID.randomUUID(), UUID.randomUUID(),
-                    "Product", "https://example.com/p.jpg", new BigDecimal("10.00"), GarmentRole.TOP, false)));
+                    "Product", "https://example.com/p.jpg", new BigDecimal("10.00"), GarmentRole.TOP, false, true)));
             totals.put(outfitId, new BigDecimal("10.00"));
         }
         when(outfitItemQueryService.findItemViewsForOutfits(outfitIds)).thenReturn(views);

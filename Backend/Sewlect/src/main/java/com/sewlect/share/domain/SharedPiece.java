@@ -6,6 +6,7 @@ public record SharedPiece(
         String slot,
         String name,
         @Nullable String imageUrl,
-        String price
+        String price,
+        boolean available
 ) {
 }
