@@ -11,6 +11,7 @@ import com.sewlect.common.exception.dto.ErrorResponse;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import com.sewlect.common.persistence.util.PageRequests;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -44,7 +45,8 @@ public class AdminJobController {
     private final AdminJobService adminJobService;
     private final AdminJobProperties properties;
 
-    @Operation(summary = "List the job types with their label key, conflict group and accepted parameters")
+    @Operation(summary = "List the job types with their label key, conflict group, accepted parameters and availability",
+            description = "available is false, with an unavailableReason, when a job of that type can't start now.")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "The job types")
     @GetMapping("/types")
@@ -53,9 +55,9 @@ public class AdminJobController {
     }
 
     @Operation(summary = "Start a job; each type accepts only its own parameters",
-            description = "409 when a job of the same type or conflict group is active; 503 when the job queue is full.")
+            description = "409 when a job of the same type or conflict group is active; 503 when the job type is unavailable (see /types) or the job queue is full.")
     @StandardApiErrors
-    @ApiResponse(responseCode = "503", description = "The job queue is full",
+    @ApiResponse(responseCode = "503", description = "The job type is unavailable, or the job queue is full",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "201", description = "The job was queued")
     @PostMapping
@@ -65,15 +67,19 @@ public class AdminJobController {
                 .body(adminJobService.start(request, UUID.fromString(jwt.getSubject())));
     }
 
-    @Operation(summary = "List jobs, newest first, optionally by status; size is clamped to the configured maximum")
+    @Operation(summary = "List jobs, newest first, optionally by status and job type; size is clamped to the configured maximum",
+            description = "Repeat type to list several types (?type=EMBED_MISSING&type=REEMBED_ALL); 400 for an unknown type.")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "A page of jobs")
     @GetMapping
-    public ResponseEntity<AdminJobPageResponse> list(@RequestParam(required = false) @Nullable AdminJobStatus status,
-                                                     @RequestParam(defaultValue = "0") int page,
-                                                     @RequestParam(defaultValue = "20") int size) {
+    public ResponseEntity<AdminJobPageResponse> list(
+            @RequestParam(required = false) @Nullable AdminJobStatus status,
+            @Parameter(description = "Job types to include, as listed by /types; repeatable")
+            @RequestParam(name = "type", required = false) @Nullable List<String> type,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         int clamped = Math.clamp(size, 1, properties.maxPageSize());
-        return ResponseEntity.ok(adminJobService.list(status, PageRequests.of(page, clamped)));
+        return ResponseEntity.ok(adminJobService.list(status, type, PageRequests.of(page, clamped)));
     }
 
     @Operation(summary = "Get one job with its progress, rate and estimated finish")
@@ -93,9 +99,9 @@ public class AdminJobController {
     }
 
     @Operation(summary = "Re-queue an interrupted or failed job; it continues from where it stopped",
-            description = "409 when another job of its type or conflict group is active; 503 when the job queue is full.")
+            description = "409 when another job of its type or conflict group is active; 503 when the job type is unavailable or the job queue is full.")
     @StandardApiErrors
-    @ApiResponse(responseCode = "503", description = "The job queue is full",
+    @ApiResponse(responseCode = "503", description = "The job type is unavailable, or the job queue is full",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "200", description = "The job was re-queued")
     @PostMapping("/{id}/resume")

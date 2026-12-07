@@ -11,7 +11,9 @@ import com.sewlect.catalog.service.CatalogAuditPersistenceService;
 import com.sewlect.catalog.service.CatalogAuditService;
 import com.sewlect.catalog.service.CatalogVocabularyQueryService;
 import com.sewlect.common.ai.service.AiModelSelection;
-import com.sewlect.common.ai.service.JevClassifierClient;
+import com.sewlect.common.ai.service.DecisionModelClient;
+import com.sewlect.common.exception.ProviderAccountException;
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.service.JobContext;
@@ -48,7 +50,7 @@ public class CatalogAuditJobHandler implements JobHandler {
     private final CatalogAuditPersistenceService persistenceService;
     private final CatalogVocabularyQueryService vocabularyQueryService;
     private final AiModelSelection aiModelSelection;
-    private final JevClassifierClient jevClassifierClient;
+    private final DecisionModelClient decisionModelClient;
     private final CatalogAuditProperties properties;
 
     @Override
@@ -72,8 +74,12 @@ public class CatalogAuditJobHandler implements JobHandler {
     }
 
     @Override
+    public JobAvailability availability() {
+        return JobAvailability.providerConfigured(decisionModelClient.configured());
+    }
+
+    @Override
     public void validate(JobParameters parameters, Map<String, String> fieldErrors) {
-        jevClassifierClient.requireConfigured();
         Map<String, Double> thresholds = parameters.thresholds();
         if (thresholds == null) {
             return;
@@ -134,11 +140,17 @@ public class CatalogAuditJobHandler implements JobHandler {
                 succeeded++;
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
+                cancelFrom(futures, index);
                 throw new IllegalStateException("The audit was interrupted", exception);
             } catch (ExecutionException | RuntimeException exception) {
                 Throwable cause = exception instanceof ExecutionException && exception.getCause() != null
                         ? exception.getCause()
                         : exception;
+                if (cause instanceof ProviderAccountException refusal) {
+                    cancelFrom(futures, index + 1);
+                    context.reportProgress(succeeded, failed);
+                    throw refusal;
+                }
                 log.warn("Catalog audit failed for product {} in job {}: {}", product.id(), context.jobId(),
                         cause.getMessage());
                 context.recordItemError(product.id().toString(), String.valueOf(cause.getMessage()));
@@ -146,6 +158,10 @@ public class CatalogAuditJobHandler implements JobHandler {
             }
         }
         context.reportProgress(succeeded, failed);
+    }
+
+    private void cancelFrom(List<Future<AuditOutcome>> futures, int fromIndex) {
+        futures.subList(fromIndex, futures.size()).forEach(future -> future.cancel(true));
     }
 
     private Map<AuditCheck, Double> thresholds(JobParameters parameters) {

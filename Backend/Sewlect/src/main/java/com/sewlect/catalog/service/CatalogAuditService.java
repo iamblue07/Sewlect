@@ -11,10 +11,11 @@ import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.support.AuditOptionSelector;
 import com.sewlect.catalog.support.AuditVerdictResolver;
 import com.sewlect.catalog.support.CatalogAuditQuestions;
-import com.sewlect.common.ai.domain.JevAnswer;
-import com.sewlect.common.ai.domain.JevResult;
-import com.sewlect.common.ai.domain.JevUsage;
-import com.sewlect.common.ai.service.JevClassifierClient;
+import com.sewlect.common.ai.domain.DecisionAnswer;
+import com.sewlect.common.ai.domain.DecisionModelLimits;
+import com.sewlect.common.ai.domain.DecisionResult;
+import com.sewlect.common.ai.domain.DecisionUsage;
+import com.sewlect.common.ai.service.DecisionModelClient;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -31,13 +32,14 @@ public class CatalogAuditService {
     public static final int TOP_OPTIONS = 5;
     private static final int MIN_CHOICE_OPTIONS = 2;
 
-    private final JevClassifierClient jevClassifierClient;
+    private final DecisionModelClient decisionModelClient;
     private final CatalogAuditQuestions questions;
     private final AuditOptionSelector optionSelector;
     private final AuditVerdictResolver verdictResolver;
 
     public AuditOutcome audit(AuditedProduct product, AuditRunSettings settings) {
-        JevResult pass1 = jevClassifierClient.classify(settings.model(), questions.pass1(product));
+        DecisionModelLimits limits = DecisionModelLimits.of(settings.model());
+        DecisionResult pass1 = decisionModelClient.decide(settings.model(), questions.pass1(product));
         Map<AuditCheck, Double> scores = readScores(product, pass1);
 
         List<AuditCheck> lowChecks = new ArrayList<>();
@@ -50,7 +52,8 @@ public class CatalogAuditService {
             }
             lowChecks.add(check);
             if (attribute != null) {
-                List<String> choices = optionSelector.select(settings.vocabulary(attribute), product.value(attribute));
+                List<String> choices = optionSelector.select(settings.vocabulary(attribute), product.value(attribute),
+                        limits.maxChoiceOptions());
                 if (choices.size() >= MIN_CHOICE_OPTIONS) {
                     options.put(attribute, choices);
                 }
@@ -58,28 +61,28 @@ public class CatalogAuditService {
         }
 
         List<AuditSuggestion> suggestions = List.of();
-        JevUsage pass2Usage = JevUsage.NONE;
+        DecisionUsage pass2Usage = DecisionUsage.NONE;
         if (!options.isEmpty()) {
-            JevResult pass2 = jevClassifierClient.classify(settings.model(), questions.pass2(product, options));
+            DecisionResult pass2 = decisionModelClient.decide(settings.model(), questions.pass2(product, options));
             suggestions = readSuggestions(product, options, pass2);
             pass2Usage = pass2.usageOrNone();
         }
 
         AuditVerdict verdict = verdictResolver.resolve(scores, lowChecks, suggestions, settings);
-        JevUsage pass1Usage = pass1.usageOrNone();
+        DecisionUsage pass1Usage = pass1.usageOrNone();
         return new AuditOutcome(scores, suggestions, verdict, verdictResolver.score(scores),
                 pass1Usage.inputTokens() + pass2Usage.inputTokens(),
                 pass1Usage.outputTokens() + pass2Usage.outputTokens());
     }
 
-    private Map<AuditCheck, Double> readScores(AuditedProduct product, JevResult result) {
+    private Map<AuditCheck, Double> readScores(AuditedProduct product, DecisionResult result) {
         Map<AuditCheck, Double> scores = new EnumMap<>(AuditCheck.class);
         for (AuditCheck check : AuditCheck.values()) {
             if (!asked(product, check)) {
                 continue;
             }
             double probability = result.noul(check.questionId())
-                    .orElseThrow(() -> new IllegalStateException("Jev gave no score for " + check.questionId()));
+                    .orElseThrow(() -> new IllegalStateException("The judge gave no score for " + check.questionId()));
             scores.put(check, probability);
         }
         return scores;
@@ -96,15 +99,15 @@ public class CatalogAuditService {
     }
 
     private List<AuditSuggestion> readSuggestions(AuditedProduct product, Map<AuditAttribute, List<String>> options,
-                                                  JevResult result) {
+                                                  DecisionResult result) {
         List<AuditSuggestion> suggestions = new ArrayList<>();
         options.forEach((attribute, choices) -> {
             String questionId = AuditCheck.of(attribute).questionId();
-            JevAnswer answer = result.answer(questionId)
-                    .orElseThrow(() -> new IllegalStateException("Jev gave no choice for " + questionId));
+            DecisionAnswer answer = result.answer(questionId)
+                    .orElseThrow(() -> new IllegalStateException("The judge gave no choice for " + questionId));
             String choice = answer.choice();
             if (choice == null || !choices.contains(choice)) {
-                throw new IllegalStateException("Jev chose an unknown option for " + questionId);
+                throw new IllegalStateException("The judge chose an unknown option for " + questionId);
             }
             Map<String, Double> probabilities = answer.probabilities() != null
                     ? answer.probabilities()

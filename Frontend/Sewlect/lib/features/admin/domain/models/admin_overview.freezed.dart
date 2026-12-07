@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CatalogHealth {
 
- int get products; int get enriched; int get embedded; int get missingEmbedding; int get retired; int get audited; Map<AuditVerdict, int> get openAudits;
+ int get products; int get enriched; int get embedded; int get missingEmbedding; int get retired; int get audited; int get auditable; Map<AuditVerdict, int> get openAudits;
 /// Create a copy of CatalogHealth
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $CatalogHealthCopyWith<CatalogHealth> get copyWith => _$CatalogHealthCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as CatalogHealth;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CatalogHealth&&(identical(other.products, _this.products) || other.products == _this.products)&&(identical(other.enriched, _this.enriched) || other.enriched == _this.enriched)&&(identical(other.embedded, _this.embedded) || other.embedded == _this.embedded)&&(identical(other.missingEmbedding, _this.missingEmbedding) || other.missingEmbedding == _this.missingEmbedding)&&(identical(other.retired, _this.retired) || other.retired == _this.retired)&&(identical(other.audited, _this.audited) || other.audited == _this.audited)&&const DeepCollectionEquality().equals(other.openAudits, _this.openAudits));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CatalogHealth&&(identical(other.products, _this.products) || other.products == _this.products)&&(identical(other.enriched, _this.enriched) || other.enriched == _this.enriched)&&(identical(other.embedded, _this.embedded) || other.embedded == _this.embedded)&&(identical(other.missingEmbedding, _this.missingEmbedding) || other.missingEmbedding == _this.missingEmbedding)&&(identical(other.retired, _this.retired) || other.retired == _this.retired)&&(identical(other.audited, _this.audited) || other.audited == _this.audited)&&(identical(other.auditable, _this.auditable) || other.auditable == _this.auditable)&&const DeepCollectionEquality().equals(other.openAudits, _this.openAudits));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CatalogHealth;
-  return Object.hash(runtimeType,_this.products,_this.enriched,_this.embedded,_this.missingEmbedding,_this.retired,_this.audited,const DeepCollectionEquality().hash(_this.openAudits));
+  return Object.hash(runtimeType,_this.products,_this.enriched,_this.embedded,_this.missingEmbedding,_this.retired,_this.audited,_this.auditable,const DeepCollectionEquality().hash(_this.openAudits));
 }
 
 @override
 String toString() {
   final _this = this as CatalogHealth;
-  return 'CatalogHealth(products: ${_this.products}, enriched: ${_this.enriched}, embedded: ${_this.embedded}, missingEmbedding: ${_this.missingEmbedding}, retired: ${_this.retired}, audited: ${_this.audited}, openAudits: ${_this.openAudits})';
+  return 'CatalogHealth(products: ${_this.products}, enriched: ${_this.enriched}, embedded: ${_this.embedded}, missingEmbedding: ${_this.missingEmbedding}, retired: ${_this.retired}, audited: ${_this.audited}, auditable: ${_this.auditable}, openAudits: ${_this.openAudits})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CatalogHealthCopyWith<$Res>  {
   factory $CatalogHealthCopyWith(CatalogHealth value, $Res Function(CatalogHealth) _then) = _$CatalogHealthCopyWithImpl;
 @useResult
 $Res call({
- int products, int enriched, int embedded, int missingEmbedding, int retired, int audited, Map<AuditVerdict, int> openAudits
+ int products, int enriched, int embedded, int missingEmbedding, int retired, int audited, int auditable, Map<AuditVerdict, int> openAudits
 });
 
 
@@ -68,7 +68,7 @@ class _$CatalogHealthCopyWithImpl<$Res>
 
 /// Create a copy of CatalogHealth
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? products = null,Object? enriched = null,Object? embedded = null,Object? missingEmbedding = null,Object? retired = null,Object? audited = null,Object? openAudits = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? products = null,Object? enriched = null,Object? embedded = null,Object? missingEmbedding = null,Object? retired = null,Object? audited = null,Object? auditable = null,Object? openAudits = null,}) {
   return _then(CatalogHealth(
 products: null == products ? _self.products : products // ignore: cast_nullable_to_non_nullable
 as int,enriched: null == enriched ? _self.enriched : enriched // ignore: cast_nullable_to_non_nullable
@@ -76,6 +76,7 @@ as int,embedded: null == embedded ? _self.embedded : embedded // ignore: cast_nu
 as int,missingEmbedding: null == missingEmbedding ? _self.missingEmbedding : missingEmbedding // ignore: cast_nullable_to_non_nullable
 as int,retired: null == retired ? _self.retired : retired // ignore: cast_nullable_to_non_nullable
 as int,audited: null == audited ? _self.audited : audited // ignore: cast_nullable_to_non_nullable
+as int,auditable: null == auditable ? _self.auditable : auditable // ignore: cast_nullable_to_non_nullable
 as int,openAudits: null == openAudits ? _self.openAudits : openAudits // ignore: cast_nullable_to_non_nullable
 as Map<AuditVerdict, int>,
   ));
@@ -162,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int products,  int enriched,  int embedded,  int missingEmbedding,  int retired,  int audited,  Map<AuditVerdict, int> openAudits)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int products,  int enriched,  int embedded,  int missingEmbedding,  int retired,  int audited,  int auditable,  Map<AuditVerdict, int> openAudits)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CatalogHealth() when $default != null:
-return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedding,_that.retired,_that.audited,_that.openAudits);case _:
+return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedding,_that.retired,_that.audited,_that.auditable,_that.openAudits);case _:
   return orElse();
 
 }
@@ -183,10 +184,10 @@ return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedd
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int products,  int enriched,  int embedded,  int missingEmbedding,  int retired,  int audited,  Map<AuditVerdict, int> openAudits)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int products,  int enriched,  int embedded,  int missingEmbedding,  int retired,  int audited,  int auditable,  Map<AuditVerdict, int> openAudits)  $default,) {final _that = this;
 switch (_that) {
 case _CatalogHealth():
-return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedding,_that.retired,_that.audited,_that.openAudits);case _:
+return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedding,_that.retired,_that.audited,_that.auditable,_that.openAudits);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +204,10 @@ return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedd
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int products,  int enriched,  int embedded,  int missingEmbedding,  int retired,  int audited,  Map<AuditVerdict, int> openAudits)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int products,  int enriched,  int embedded,  int missingEmbedding,  int retired,  int audited,  int auditable,  Map<AuditVerdict, int> openAudits)?  $default,) {final _that = this;
 switch (_that) {
 case _CatalogHealth() when $default != null:
-return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedding,_that.retired,_that.audited,_that.openAudits);case _:
+return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedding,_that.retired,_that.audited,_that.auditable,_that.openAudits);case _:
   return null;
 
 }
@@ -218,7 +219,7 @@ return $default(_that.products,_that.enriched,_that.embedded,_that.missingEmbedd
 
 
 class _CatalogHealth extends CatalogHealth {
-  const _CatalogHealth({required this.products, required this.enriched, required this.embedded, required this.missingEmbedding, required this.retired, required this.audited, required  Map<AuditVerdict, int> openAudits}): _openAudits = openAudits,super._();
+  const _CatalogHealth({required this.products, required this.enriched, required this.embedded, required this.missingEmbedding, required this.retired, required this.audited, required this.auditable, required  Map<AuditVerdict, int> openAudits}): _openAudits = openAudits,super._();
   
 
 @override final  int products;
@@ -227,6 +228,7 @@ class _CatalogHealth extends CatalogHealth {
 @override final  int missingEmbedding;
 @override final  int retired;
 @override final  int audited;
+@override final  int auditable;
  final  Map<AuditVerdict, int> _openAudits;
 @override Map<AuditVerdict, int> get openAudits {
   if (_openAudits is EqualUnmodifiableMapView) return _openAudits;
@@ -245,18 +247,18 @@ _$CatalogHealthCopyWith<_CatalogHealth> get copyWith => __$CatalogHealthCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CatalogHealth&&(identical(other.products, products) || other.products == products)&&(identical(other.enriched, enriched) || other.enriched == enriched)&&(identical(other.embedded, embedded) || other.embedded == embedded)&&(identical(other.missingEmbedding, missingEmbedding) || other.missingEmbedding == missingEmbedding)&&(identical(other.retired, retired) || other.retired == retired)&&(identical(other.audited, audited) || other.audited == audited)&&const DeepCollectionEquality().equals(other.openAudits, _openAudits));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CatalogHealth&&(identical(other.products, products) || other.products == products)&&(identical(other.enriched, enriched) || other.enriched == enriched)&&(identical(other.embedded, embedded) || other.embedded == embedded)&&(identical(other.missingEmbedding, missingEmbedding) || other.missingEmbedding == missingEmbedding)&&(identical(other.retired, retired) || other.retired == retired)&&(identical(other.audited, audited) || other.audited == audited)&&(identical(other.auditable, auditable) || other.auditable == auditable)&&const DeepCollectionEquality().equals(other.openAudits, _openAudits));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,products,enriched,embedded,missingEmbedding,retired,audited,const DeepCollectionEquality().hash(_openAudits));
+    return Object.hash(runtimeType,products,enriched,embedded,missingEmbedding,retired,audited,auditable,const DeepCollectionEquality().hash(_openAudits));
 }
 
 @override
 String toString() {
-    return 'CatalogHealth(products: $products, enriched: $enriched, embedded: $embedded, missingEmbedding: $missingEmbedding, retired: $retired, audited: $audited, openAudits: $openAudits)';
+    return 'CatalogHealth(products: $products, enriched: $enriched, embedded: $embedded, missingEmbedding: $missingEmbedding, retired: $retired, audited: $audited, auditable: $auditable, openAudits: $openAudits)';
 }
 
 
@@ -267,7 +269,7 @@ abstract mixin class _$CatalogHealthCopyWith<$Res> implements $CatalogHealthCopy
   factory _$CatalogHealthCopyWith(_CatalogHealth value, $Res Function(_CatalogHealth) _then) = __$CatalogHealthCopyWithImpl;
 @override @useResult
 $Res call({
- int products, int enriched, int embedded, int missingEmbedding, int retired, int audited, Map<AuditVerdict, int> openAudits
+ int products, int enriched, int embedded, int missingEmbedding, int retired, int audited, int auditable, Map<AuditVerdict, int> openAudits
 });
 
 
@@ -284,7 +286,7 @@ class __$CatalogHealthCopyWithImpl<$Res>
 
 /// Create a copy of CatalogHealth
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? products = null,Object? enriched = null,Object? embedded = null,Object? missingEmbedding = null,Object? retired = null,Object? audited = null,Object? openAudits = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? products = null,Object? enriched = null,Object? embedded = null,Object? missingEmbedding = null,Object? retired = null,Object? audited = null,Object? auditable = null,Object? openAudits = null,}) {
   return _then(_CatalogHealth(
 products: null == products ? _self.products : products // ignore: cast_nullable_to_non_nullable
 as int,enriched: null == enriched ? _self.enriched : enriched // ignore: cast_nullable_to_non_nullable
@@ -292,6 +294,7 @@ as int,embedded: null == embedded ? _self.embedded : embedded // ignore: cast_nu
 as int,missingEmbedding: null == missingEmbedding ? _self.missingEmbedding : missingEmbedding // ignore: cast_nullable_to_non_nullable
 as int,retired: null == retired ? _self.retired : retired // ignore: cast_nullable_to_non_nullable
 as int,audited: null == audited ? _self.audited : audited // ignore: cast_nullable_to_non_nullable
+as int,auditable: null == auditable ? _self.auditable : auditable // ignore: cast_nullable_to_non_nullable
 as int,openAudits: null == openAudits ? _self._openAudits : openAudits // ignore: cast_nullable_to_non_nullable
 as Map<AuditVerdict, int>,
   ));

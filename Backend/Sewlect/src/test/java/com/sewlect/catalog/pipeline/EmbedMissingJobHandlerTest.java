@@ -6,7 +6,10 @@ import com.sewlect.catalog.enums.EmbeddingTarget;
 import com.sewlect.catalog.repository.ProductEmbeddingColumnRepository;
 import com.sewlect.catalog.service.CatalogEmbeddingService;
 import com.sewlect.common.ai.service.AiModelSelection;
+import com.sewlect.common.exception.ProviderAccountException;
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
+import com.sewlect.common.job.enums.JobUnavailableReason;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -72,5 +76,33 @@ class EmbedMissingJobHandlerTest {
         assertThat(context.failed()).isEqualTo(1);
         assertThat(context.errorSubjects()).containsExactly(failedId.toString());
         verify(embeddingColumnRepository).findMissingAfter(eq(EmbeddingTarget.LIVE), eq(second.id()), eq(1));
+    }
+
+    @Test
+    void run_providerRefusal_failsTheJobAtOnceWithoutCountingTheChunk() {
+        ProductDescription first = new ProductDescription(UUID.randomUUID(), "a red dress");
+        when(aiModelSelection.embeddingModel()).thenReturn(MODEL);
+        when(catalogEmbeddingService.chunkSize()).thenReturn(2);
+        when(embeddingColumnRepository.findMissingAfter(EmbeddingTarget.LIVE, ProductEmbeddingColumnRepository.FIRST_ID, 2))
+                .thenReturn(List.of(first));
+        when(catalogEmbeddingService.embedDescriptions(List.of(first), MODEL, EmbeddingTarget.LIVE))
+                .thenThrow(new ProviderAccountException("DeepInfra", 402, "Insufficient balance"));
+        RecordingJobContext context = new RecordingJobContext(JobParameters.NONE, 2);
+
+        assertThatThrownBy(() -> handler.run(context))
+                .isInstanceOf(ProviderAccountException.class)
+                .hasMessageStartingWith("DeepInfra refused the call (402): Insufficient balance");
+
+        assertThat(context.processed()).isZero();
+        assertThat(context.failed()).isZero();
+    }
+
+    @Test
+    void availability_followsTheEmbeddingProvider() {
+        when(catalogEmbeddingService.providerConfigured()).thenReturn(false, true);
+
+        assertThat(handler.availability())
+                .isEqualTo(JobAvailability.unavailable(JobUnavailableReason.PROVIDER_NOT_CONFIGURED));
+        assertThat(handler.availability()).isEqualTo(JobAvailability.AVAILABLE);
     }
 }

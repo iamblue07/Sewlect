@@ -51,9 +51,9 @@ class AdminCatalogAuditControllerTest {
     void getAudit_sendsUtcDatesAndUppercaseCheckNames() throws Exception {
         UUID auditId = UUID.randomUUID();
         AuditProductSnapshot product = new AuditProductSnapshot(UUID.randomUUID(), "Linen shirt", null, "A shirt",
-                new BigDecimal("39.90"), "EUR", null, false, "Men", "Shirts", "White", "Casual");
+                new BigDecimal("39.90"), "EUR", null, false, "Men", "Shirts", "White", "Casual", Instant.parse("2026-12-06T10:00:00Z"));
         when(reviewService.get(auditId)).thenReturn(new CatalogAuditResponse(auditId, null, product,
-                "typesafe/jev-1.14.0", AuditVerdict.REVIEW,
+                "nace-ai/drex-max", AuditVerdict.REVIEW,
                 AuditReviewStatus.DISMISSED, new BigDecimal("0.3100"),
                 Map.of(AuditCheck.GENDER, 0.31), Map.of(AuditCheck.GENDER, 0.4), List.of(), List.of(),
                 Instant.parse("2026-12-06T11:30:00Z"), Instant.parse("2026-12-06T10:00:00Z")));
@@ -63,6 +63,7 @@ class AdminCatalogAuditControllerTest {
                                 "Bearer " + WebSliceTestConfig.accessToken(UUID.randomUUID(), "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.createdAt").value("2026-12-06T10:00:00Z"))
+                .andExpect(jsonPath("$.product.auditedAt").value("2026-12-06T10:00:00Z"))
                 .andExpect(jsonPath("$.reviewedAt").value("2026-12-06T11:30:00Z"))
                 .andExpect(jsonPath("$.thresholds.GENDER").value(0.4))
                 .andExpect(jsonPath("$.scores.GENDER").value(0.31));

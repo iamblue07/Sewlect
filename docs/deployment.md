@@ -124,7 +124,7 @@ The commands in this section run as `deploy`: use `sudo -iu deploy`.
      ```
      Set `DB_PASSWORD` before the first start. Postgres stores it in the `postgres-data` volume when it creates the database, so changing it in `.env.prod` later doesn't change it in Postgres.
    - **Backups:** the `BACKUP_R2_*` keys, from section 8. Deploys work while they are empty; only `backup.sh` needs them.
-   - **Catalog audit:** `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN` (a Cloudflare API token with Workers AI access), for the Jev classifier. The app starts without them; only the catalog audit job needs them, and starting it without them returns `503`.
+   - **Catalog audit:** no extra key. The judge (`nace-ai/drex-max`) runs on DeepInfra with `DEEPINFRA_API_KEY`. `DEEPINFRA_DECISIONS_URL` is optional and defaults to the public endpoint. Set a spending limit in DeepInfra's billing settings: when it is reached, audit and embedding jobs stop with DeepInfra's reason and can be resumed.
    - **Permissions:**
      ```bash
      chmod 600 .env.prod

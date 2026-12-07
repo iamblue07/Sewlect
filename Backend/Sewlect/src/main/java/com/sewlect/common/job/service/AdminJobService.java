@@ -3,6 +3,7 @@ package com.sewlect.common.job.service;
 import com.sewlect.common.exception.ConflictException;
 import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.common.exception.ServiceUnavailableException;
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.dto.AdminJobPageResponse;
 import com.sewlect.common.job.dto.AdminJobResponse;
@@ -11,6 +12,7 @@ import com.sewlect.common.job.dto.StartJobRequest;
 import com.sewlect.common.job.entity.AdminJob;
 import com.sewlect.common.job.enums.AdminJobStatus;
 import com.sewlect.common.job.enums.JobParameter;
+import com.sewlect.common.job.enums.JobUnavailableReason;
 import com.sewlect.common.job.repository.AdminJobRepository;
 import com.sewlect.common.job.support.AdminJobResponseAssembler;
 import com.sewlect.common.job.support.JobHandlerRegistry;
@@ -27,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -65,14 +68,14 @@ public class AdminJobService {
 
     public List<JobTypeResponse> listTypes() {
         return handlerRegistry.all().stream()
-                .map(handler -> new JobTypeResponse(handler.type(), handler.labelKey(), handler.conflictGroup(),
-                        handler.acceptedParameters().stream().map(JobParameter::fieldName).sorted().toList()))
+                .map(this::toTypeResponse)
                 .toList();
     }
 
     public AdminJobResponse start(StartJobRequest request, UUID adminId) {
         JobHandler handler = handlerRegistry.find(request.type()).orElseThrow(() ->
                 new FieldValidationException(Map.of("type", "is not a known job type")));
+        requireAvailable(handler, adminId);
         JobParameters parameters = new JobParameters(
                 request.limit(), request.model(), request.thresholds(), request.minConfidence(),
                 request.reaudit());
@@ -91,10 +94,18 @@ public class AdminJobService {
     }
 
     @Transactional(readOnly = true)
-    public AdminJobPageResponse list(@Nullable AdminJobStatus status, Pageable pageable) {
-        Page<AdminJob> page = status == null
-                ? adminJobRepository.findAllByOrderByCreatedAtDescIdDesc(pageable)
-                : adminJobRepository.findByStatusOrderByCreatedAtDescIdDesc(status, pageable);
+    public AdminJobPageResponse list(@Nullable AdminJobStatus status, @Nullable List<String> types, Pageable pageable) {
+        Set<String> typeFilter = requireKnownTypes(types);
+        Page<AdminJob> page;
+        if (typeFilter.isEmpty()) {
+            page = status == null
+                    ? adminJobRepository.findAllByOrderByCreatedAtDescIdDesc(pageable)
+                    : adminJobRepository.findByStatusOrderByCreatedAtDescIdDesc(status, pageable);
+        } else {
+            page = status == null
+                    ? adminJobRepository.findByTypeInOrderByCreatedAtDescIdDesc(typeFilter, pageable)
+                    : adminJobRepository.findByStatusAndTypeInOrderByCreatedAtDescIdDesc(status, typeFilter, pageable);
+        }
         return new AdminJobPageResponse(page.getContent().stream().map(assembler::toResponse).toList(),
                 page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
@@ -142,6 +153,7 @@ public class AdminJobService {
             throw new ConflictException("Job " + jobId + " is " + job.getStatus()
                     + "; only an interrupted or failed job can be resumed");
         }
+        requireAvailable(handlerRegistry.get(job.getType()), adminId);
         requireNoActiveJob(job.getConflictGroup());
         boolean requeued;
         try {
@@ -155,6 +167,36 @@ public class AdminJobService {
         dispatch(jobId);
         securityEventLogger.adminJobResumed(adminId, jobId);
         return get(jobId);
+    }
+
+    private JobTypeResponse toTypeResponse(JobHandler handler) {
+        JobAvailability availability = handler.availability();
+        return new JobTypeResponse(handler.type(), handler.labelKey(), handler.conflictGroup(),
+                handler.acceptedParameters().stream().map(JobParameter::fieldName).sorted().toList(),
+                availability.available(), availability.reason());
+    }
+
+    private void requireAvailable(JobHandler handler, UUID adminId) {
+        JobAvailability availability = handler.availability();
+        JobUnavailableReason reason = availability.reason();
+        if (reason == null) {
+            return;
+        }
+        log.warn("Admin {} tried to run an unavailable {} job: {}", adminId, handler.type(), reason);
+        throw new ServiceUnavailableException(handler.type() + " can't run: " + reason.description()
+                + " (" + reason + ")");
+    }
+
+    private Set<String> requireKnownTypes(@Nullable List<String> types) {
+        if (types == null || types.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> requested = new LinkedHashSet<>(types);
+        List<String> unknown = requested.stream().filter(type -> handlerRegistry.find(type).isEmpty()).toList();
+        if (!unknown.isEmpty()) {
+            throw new FieldValidationException(Map.of("type", "contains unknown job types: " + String.join(", ", unknown)));
+        }
+        return requested;
     }
 
     private void validate(JobHandler handler, JobParameters parameters) {

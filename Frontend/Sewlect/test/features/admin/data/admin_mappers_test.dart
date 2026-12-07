@@ -10,6 +10,7 @@ import 'package:sewlect/features/admin/domain/enums/audit_review_status.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_role.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
+import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect_api/sewlect_api.dart' as api;
@@ -110,6 +111,7 @@ void main() {
         'labelKey': 'jobs.catalogAudit',
         'conflictGroup': 'audit',
         'parameters': ['limit', 'thresholds', 'reaudit', 'somethingNew'],
+        'available': true,
       }).toDomain();
 
       expect(info.kind, AdminJobKind.catalogAudit);
@@ -119,6 +121,23 @@ void main() {
         JobParameter.thresholds,
         JobParameter.reaudit,
       });
+    });
+
+    test('an unavailable type keeps its reason', () {
+      final info = api.JobTypeResponse.fromJson({
+        'type': 'CATALOG_AUDIT',
+        'labelKey': 'jobs.catalogAudit',
+        'conflictGroup': 'audit',
+        'parameters': <String>[],
+        'available': false,
+        'unavailableReason': 'PROVIDER_NOT_CONFIGURED',
+      }).toDomain();
+
+      expect(info.available, isFalse);
+      expect(
+        info.unavailableReason,
+        JobUnavailableReason.providerNotConfigured,
+      );
     });
 
     test('a start request uses the type wire and lowercase check keys', () {
@@ -203,6 +222,7 @@ void main() {
           'missingEmbedding': 320,
           'retired': 180,
           'audited': 12000,
+          'auditable': 43000,
           'openAuditsByVerdict': {'FIX': 120, 'REVIEW': 30, 'NEW_ONE': 5},
         },
         'models': modelsJson,
@@ -211,6 +231,7 @@ void main() {
       }).toDomain();
 
       expect(overview.catalog.missingEmbedding, 320);
+      expect(overview.catalog.auditable, 43000);
       expect(overview.catalog.openOf(AuditVerdict.fix), 120);
       expect(overview.catalog.openOf(AuditVerdict.retire), 0);
       expect(overview.catalog.flagged, 150);
@@ -234,6 +255,7 @@ void main() {
         'retired': false,
         'gender': 'Men',
         'baseColour': 'Blue',
+        'auditedAt': '2026-12-06T11:00:00Z',
       },
       'classifierModel': 'gemma3:12b',
       'verdict': 'FIX',
@@ -277,6 +299,7 @@ void main() {
       expect(audit.product.role, AuditRole.top);
       expect(audit.product.imageUrl, Uri.parse('https://img.test/p1.jpg'));
       expect(audit.product.basePrice, 29.9);
+      expect(audit.product.auditedAt, DateTime.utc(2026, 12, 6, 11));
       expect(audit.scores[AuditCheck.gender], 0.3);
       expect(audit.thresholds[AuditCheck.singleItem], 0.5);
     });

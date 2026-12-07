@@ -126,6 +126,7 @@ erDiagram
         text currency
         timestamp retired_at
         uuid retired_by FK
+        timestamp audited_at
         timestamp created_at
         timestamp updated_at
     }
@@ -384,6 +385,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `currency` | text | *nullable*; always EUR |
 | `retired_at` | timestamp | *nullable*; set when an admin retires the product. A retired product never appears in new outfits, alternatives or search results; existing outfits still show it, marked unavailable |
 | `retired_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
+| `audited_at` | timestamp | *nullable*; set when a catalog audit of the product is saved, moved forward by a re-audit, never cleared by a review action. The audit job skips products that have it unless re-auditing |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 
 **`product_style_tags`**: `product_id` → `products` (deleted with the product), `style_tag_id` → `style_tags`; the pair is unique.
@@ -533,7 +535,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `cancel_requested` | boolean | Checked by the job between chunks |
 | `checkpoint` | text | *nullable*; where a resumed job continues |
 | `recent_errors` | jsonb | The last 20 item errors |
-| `summary` | jsonb | Per-type counters, for example verdict counts and Jev tokens for an audit |
+| `summary` | jsonb | Per-type counters, for example verdict counts and the judge's tokens for an audit |
 | `error_message` | text | *nullable*; why the whole job failed |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 | `started_at`, `last_progress_at`, `finished_at` | timestamp | *nullable*. A running job that makes no progress for 5 minutes is marked `INTERRUPTED`; so is every running job when the app restarts |
@@ -543,22 +545,22 @@ Columns are `NOT NULL` unless marked *nullable*.
 | Column | Type | Notes |
 |---|---|---|
 | `role` | text | Primary key; `CHAT`, `CLASSIFIER`, `EMBEDDING` or `EMBEDDING_SHADOW` |
-| `model` | text | The model id, for example `openai/gpt-oss-120b`, `typesafe/jev-1.14.0`, `Qwen/Qwen3-Embedding-4B` |
+| `model` | text | The model id, for example `openai/gpt-oss-120b`, `nace-ai/drex-max`, `Qwen/Qwen3-Embedding-4B` |
 | `previous_active` | boolean | On `EMBEDDING_SHADOW`: the shadow holds the previously active model's complete vectors, so a rollback is possible |
 | `updated_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
 | `updated_at` | timestamp | |
 
-**`catalog_audits`**: one row per product audited by the Jev classifier.
+**`catalog_audits`**: one row per product audited by the judge (a decision model on DeepInfra).
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid | Primary key |
 | `job_id` | uuid | *nullable*; references `admin_jobs`, set to null if the job is deleted |
 | `product_id` | uuid | References `products`, deleted with the product |
-| `classifier_model` | text | The Jev version that answered |
+| `classifier_model` | text | The judge model that answered |
 | `thresholds` | jsonb | The per-check thresholds the verdict used |
 | `scores` | jsonb | Pass 1: the probability, per check, that the current value is right (`single_item`, `name`, `gender`, `article_type`, `base_colour`, `usage`) |
-| `suggestions` | jsonb | Pass 2, for low checks only: Jev's choice from the column's values, its confidence, the current value's probability and the top 5 |
+| `suggestions` | jsonb | Pass 2, for low checks only: the judge's choice from the column's values, its confidence, the current value's probability and the top 5 |
 | `score` | numeric(6,4) | The lowest pass-1 probability; the review queue sorts by it |
 | `verdict` | text | `RETIRE`, `FIX`, `REVIEW` or `OK` |
 | `review_status` | text | `OPEN`, `APPLIED`, `RETIRED`, `DISMISSED` or `SUPERSEDED`. `OK` rows are stored `DISMISSED` with no reviewer; a new audit of the product supersedes its older open row |
@@ -597,6 +599,7 @@ Besides primary keys and the unique constraints above:
 | `idx_catalog_audits_review_status_score` | `catalog_audits (review_status, score, id)` | The review queue |
 | `idx_catalog_audits_product_id` | `catalog_audits (product_id)` | A product's audits |
 | `idx_catalog_audits_job_id` | `catalog_audits (job_id)` | A job's audits |
+| `idx_products_audit_pending` | `products (id) WHERE audited_at IS NULL AND retired_at IS NULL AND description IS NOT NULL` | Products still to audit |
 
 Every database connection sets `hnsw.ef_search = 100`, `hnsw.iterative_scan = relaxed_order` and `plan_cache_mode = force_custom_plan`.
 
@@ -655,3 +658,4 @@ Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lo
 | V25 | Product retirement and the shadow embedding column |
 | V26 | Catalog audits |
 | V27 | Profile picture on user profiles |
+| V28 | Audited marker on products (backfilled), its index, and removal of Jev judge settings |

@@ -8,15 +8,15 @@ part of 'admin_models_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Which models are live, and the embedding model being swapped in.
+/// Changes the live models. The state is true while a change is in flight.
 
 @ProviderFor(AdminModelsController)
 final adminModelsControllerProvider = AdminModelsControllerProvider._();
 
-/// Which models are live, and the embedding model being swapped in.
+/// Changes the live models. The state is true while a change is in flight.
 final class AdminModelsControllerProvider
-    extends $AsyncNotifierProvider<AdminModelsController, AdminModelsState> {
-  /// Which models are live, and the embedding model being swapped in.
+    extends $NotifierProvider<AdminModelsController, bool> {
+  /// Changes the live models. The state is true while a change is in flight.
   AdminModelsControllerProvider._()
     : super(
         from: null,
@@ -34,26 +34,32 @@ final class AdminModelsControllerProvider
   @$internal
   @override
   AdminModelsController create() => AdminModelsController();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
 }
 
 String _$adminModelsControllerHash() =>
-    r'ff12ba937ced46f996cbb25fa884f81096578407';
+    r'f0566a3009dbe805c2a99cebf1b95f1c30f6983d';
 
-/// Which models are live, and the embedding model being swapped in.
+/// Changes the live models. The state is true while a change is in flight.
 
-abstract class _$AdminModelsController
-    extends $AsyncNotifier<AdminModelsState> {
-  FutureOr<AdminModelsState> build();
+abstract class _$AdminModelsController extends $Notifier<bool> {
+  bool build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref =
-        this.ref as $Ref<AsyncValue<AdminModelsState>, AdminModelsState>;
+    final ref = this.ref as $Ref<bool, bool>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<AdminModelsState>, AdminModelsState>,
-              AsyncValue<AdminModelsState>,
+              AnyNotifier<bool, bool>,
+              bool,
               Object?,
               Object?
             >;

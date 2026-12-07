@@ -7,11 +7,13 @@ import 'package:sewlect/core/polling/app_foreground_provider.dart';
 import 'package:sewlect/core/polling/visible_foreground.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_jobs_repository.dart';
+import 'package:sewlect/features/admin/presentation/controllers/admin_failure_toast.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_jobs_controller.dart';
-import 'package:sewlect/features/admin/presentation/controllers/admin_models_controller.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
+import 'package:sewlect/features/admin/presentation/controllers/admin_section_controller.dart';
 import 'package:sewlect/features/admin/presentation/controllers/progress_polling.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_job_state.dart';
 
@@ -72,16 +74,23 @@ class AdminJobController extends _$AdminJobController {
         return;
       }
       _show(job);
-      ref
-        ..invalidate(adminOverviewControllerProvider)
-        ..invalidate(adminJobsControllerProvider)
-        ..invalidate(adminModelsControllerProvider);
+      _tellConsole(job);
     } on AppFailure catch (failure) {
       if (!ref.mounted) {
         return;
       }
       state = AsyncData(current.copyWith(acting: false));
-      toasts.showFailure(failure);
+      toasts.showAdminFailure(failure);
+    }
+  }
+
+  /// The job's section, and the numbers it changes, are read again.
+  void _tellConsole(AdminJob job) {
+    ref.invalidate(adminOverviewControllerProvider);
+    if (AdminSection.of(job.kind) case final section?) {
+      ref
+        ..invalidate(adminSectionControllerProvider(section))
+        ..invalidate(adminJobsControllerProvider(section));
     }
   }
 
@@ -106,10 +115,7 @@ class AdminJobController extends _$AdminJobController {
         final acting = state.value?.acting ?? false;
         state = AsyncData(AdminJobState(job: job, acting: acting));
         if (job.status.settled) {
-          ref
-            ..invalidate(adminOverviewControllerProvider)
-            ..invalidate(adminJobsControllerProvider)
-            ..invalidate(adminModelsControllerProvider);
+          _tellConsole(job);
         }
       },
     );

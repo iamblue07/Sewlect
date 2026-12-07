@@ -17,6 +17,7 @@ class CatalogOverviewResponse {
     required this.missingEmbedding,
     required this.retired,
     required this.audited,
+    required this.auditable,
     required this.openAuditsByVerdict,
     this.additionalProperties = const {},
   });
@@ -75,6 +76,14 @@ class CatalogOverviewResponse {
   @JsonKey(
     required: true,
     disallowNullValue: true,
+    fromJson: CatalogOverviewResponse._read_auditable,
+    toJson: CatalogOverviewResponse._write_auditable,
+  )
+  final int auditable;
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
     fromJson: CatalogOverviewResponse._read_openAuditsByVerdict,
     toJson: CatalogOverviewResponse._write_openAuditsByVerdict,
   )
@@ -87,6 +96,7 @@ class CatalogOverviewResponse {
     "missingEmbedding",
     "retired",
     "audited",
+    "auditable",
     "openAuditsByVerdict",
   };
 
@@ -120,6 +130,10 @@ class CatalogOverviewResponse {
   static int _read_audited(Object? value) => value as int;
 
   static Object? _write_audited(int value) => value;
+
+  static int _read_auditable(Object? value) => value as int;
+
+  static Object? _write_auditable(int value) => value;
 
   static Map<String, int> _read_openAuditsByVerdict(Object? value) =>
       (value as Map<String, Object?>).map(

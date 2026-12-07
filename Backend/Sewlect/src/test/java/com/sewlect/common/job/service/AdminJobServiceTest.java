@@ -1,19 +1,24 @@
 package com.sewlect.common.job.service;
 
+import ch.qos.logback.classic.Level;
 import com.sewlect.common.exception.ConflictException;
 import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.common.exception.ServiceUnavailableException;
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
+import com.sewlect.common.job.dto.AdminJobResponse;
 import com.sewlect.common.job.dto.JobTypeResponse;
 import com.sewlect.common.job.dto.StartJobRequest;
 import com.sewlect.common.job.entity.AdminJob;
 import com.sewlect.common.job.enums.AdminJobStatus;
+import com.sewlect.common.job.enums.JobUnavailableReason;
 import com.sewlect.common.job.repository.AdminJobRepository;
 import com.sewlect.common.job.support.AdminJobJsonCodec;
 import com.sewlect.common.job.support.AdminJobResponseAssembler;
 import com.sewlect.common.job.support.JobHandlerRegistry;
 import com.sewlect.common.job.support.TestJobHandler;
 import com.sewlect.common.logging.support.SecurityEventLogger;
+import com.sewlect.support.LogCapture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +27,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
@@ -45,6 +53,8 @@ class AdminJobServiceTest {
 
     private static final String TYPE = "TEST_JOB";
     private static final String GROUP = "TEST_GROUP";
+    private static final String AI_TYPE = "AI_JOB";
+    private static final String AI_GROUP = "AI_GROUP";
 
     @Mock
     private AdminJobRepository adminJobRepository;
@@ -67,8 +77,11 @@ class AdminJobServiceTest {
 
     @BeforeEach
     void setUp() {
-        JobHandlerRegistry registry = new JobHandlerRegistry(List.of(new TestJobHandler(TYPE, GROUP, context -> {
-        })));
+        JobHandlerRegistry registry = new JobHandlerRegistry(List.of(
+                new TestJobHandler(TYPE, GROUP, context -> {
+                }),
+                new TestJobHandler(AI_TYPE, AI_GROUP, context -> {
+                }).withAvailability(JobAvailability.unavailable(JobUnavailableReason.PROVIDER_NOT_CONFIGURED))));
         service = new AdminJobService(adminJobRepository, persistenceService, runner, registry,
                 new AdminJobResponseAssembler(codec), executor, securityEventLogger);
     }
@@ -77,7 +90,10 @@ class AdminJobServiceTest {
     void listTypes_describesEachHandler() {
         List<JobTypeResponse> types = service.listTypes();
 
-        assertThat(types).containsExactly(new JobTypeResponse(TYPE, "admin.job.test", GROUP, List.of("limit")));
+        assertThat(types).containsExactly(
+                new JobTypeResponse(AI_TYPE, "admin.job.test", AI_GROUP, List.of("limit"), false,
+                        JobUnavailableReason.PROVIDER_NOT_CONFIGURED),
+                new JobTypeResponse(TYPE, "admin.job.test", GROUP, List.of("limit"), true, null));
     }
 
     @Test
@@ -227,11 +243,89 @@ class AdminJobServiceTest {
         verify(persistenceService, never()).requeue(any());
     }
 
+    @Test
+    void start_unavailableType_is503NamingTheReasonAndLogsOneWarning() {
+        try (LogCapture logs = LogCapture.of(AdminJobService.class)) {
+            assertThatThrownBy(() -> service.start(new StartJobRequest(AI_TYPE, null, null, null, null, null), adminId))
+                    .isInstanceOf(ServiceUnavailableException.class)
+                    .hasMessageContaining("PROVIDER_NOT_CONFIGURED")
+                    .hasMessageContaining("DEEPINFRA_API_KEY");
+
+            assertThat(logs.messages(Level.WARN)).singleElement()
+                    .satisfies(message -> assertThat(message).contains(adminId.toString(), AI_TYPE));
+        }
+        verify(persistenceService, never()).createQueued(any(), any(), anyLong(), any());
+        verify(executor, never()).submit(any(Runnable.class));
+    }
+
+    @Test
+    void start_availableTypeNextToAnUnavailableOne_stillStarts() {
+        AdminJob job = job(AdminJobStatus.QUEUED);
+        when(persistenceService.createQueued(any(), any(), anyLong(), eq(adminId))).thenReturn(job);
+        when(persistenceService.get(job.getId())).thenReturn(job);
+
+        service.start(new StartJobRequest(TYPE, null, null, null, null, null), adminId);
+
+        verify(executor).submit(any(Runnable.class));
+    }
+
+    @Test
+    void resume_unavailableType_is503() {
+        AdminJob job = job(AdminJobStatus.FAILED, AI_TYPE, AI_GROUP);
+        when(persistenceService.get(job.getId())).thenReturn(job);
+
+        assertThatThrownBy(() -> service.resume(job.getId(), adminId))
+                .isInstanceOf(ServiceUnavailableException.class);
+        verify(persistenceService, never()).requeue(any());
+    }
+
+    @Test
+    void list_withoutType_listsEveryType() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(adminJobRepository.findAllByOrderByCreatedAtDescIdDesc(pageable))
+                .thenReturn(new PageImpl<>(List.of(job(AdminJobStatus.SUCCEEDED)), pageable, 1));
+
+        assertThat(service.list(null, null, pageable).items()).hasSize(1);
+    }
+
+    @Test
+    void list_singleType_filtersByThatType() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(adminJobRepository.findByTypeInOrderByCreatedAtDescIdDesc(Set.of(TYPE), pageable))
+                .thenReturn(new PageImpl<>(List.of(job(AdminJobStatus.SUCCEEDED)), pageable, 1));
+
+        assertThat(service.list(null, List.of(TYPE), pageable).items()).extracting(AdminJobResponse::type)
+                .containsExactly(TYPE);
+    }
+
+    @Test
+    void list_repeatedTypesWithStatus_filtersByBoth() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(adminJobRepository.findByStatusAndTypeInOrderByCreatedAtDescIdDesc(AdminJobStatus.FAILED,
+                Set.of(TYPE, AI_TYPE), pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        assertThat(service.list(AdminJobStatus.FAILED, List.of(TYPE, AI_TYPE, TYPE), pageable).items()).isEmpty();
+        verify(adminJobRepository).findByStatusAndTypeInOrderByCreatedAtDescIdDesc(AdminJobStatus.FAILED,
+                Set.of(TYPE, AI_TYPE), pageable);
+    }
+
+    @Test
+    void list_unknownType_isAFieldErrorOnType() {
+        assertThatThrownBy(() -> service.list(null, List.of(TYPE, "NOPE"), PageRequest.of(0, 20)))
+                .isInstanceOfSatisfying(FieldValidationException.class,
+                        exception -> assertThat(exception.getFieldErrors()).containsKey("type"));
+    }
+
     private AdminJob job(AdminJobStatus status) {
+        return job(status, TYPE, GROUP);
+    }
+
+    private AdminJob job(AdminJobStatus status, String type, String group) {
         return AdminJob.builder()
                 .id(UUID.randomUUID())
-                .type(TYPE)
-                .conflictGroup(GROUP)
+                .type(type)
+                .conflictGroup(group)
                 .status(status)
                 .parameters(codec.encodeParameters(JobParameters.NONE))
                 .total(100)

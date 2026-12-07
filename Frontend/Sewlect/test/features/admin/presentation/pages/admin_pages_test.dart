@@ -2,14 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
+import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
 import 'package:sewlect/features/admin/domain/models/job_error.dart';
-import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
+import 'package:sewlect/features/admin/presentation/pages/admin_console_page.dart';
 import 'package:sewlect/features/admin/presentation/pages/admin_job_page.dart';
 import 'package:sewlect/features/admin/presentation/pages/admin_jobs_page.dart';
-import 'package:sewlect/features/admin/presentation/pages/admin_models_page.dart';
-import 'package:sewlect/features/admin/presentation/pages/admin_overview_page.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
+import 'package:sewlect/features/admin/presentation/widgets/console_section.dart';
+import 'package:sewlect/features/admin/presentation/widgets/job_card.dart';
+import 'package:sewlect/features/admin/presentation/widgets/job_history_row.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 import '../../../../helpers/app_test_harness.dart';
@@ -22,30 +25,34 @@ void main() {
   late FakeAdminModelsRepository models;
   late List<String> events;
 
+  const reason = 'DeepInfra refused the call (402): no balance.';
   final running = testJob(
     itemsPerMinute: 3,
     estimatedFinishAt: DateTime.utc(2026, 12, 6, 12, 20),
   );
-  final interrupted = testJob(
+  final failed = testJob(
     id: 'job-2',
-    kind: AdminJobKind.reembedAll,
-    status: AdminJobStatus.interrupted,
-    processed: 12000,
-    total: 44000,
-    attempt: 2,
-    parameters: const JobParameters(model: 'embed-v3'),
+    kind: AdminJobKind.catalogAudit,
+    status: AdminJobStatus.failed,
+    errorMessage: reason,
     errors: [
       JobError(
-        message: 'Embedding service timed out',
+        message: 'The judge returned HTTP 422',
         occurredAt: DateTime.utc(2026, 12, 6, 12, 3),
         subjectId: '15970',
       ),
     ],
   );
+  final cleared = testJob(
+    id: 'job-3',
+    kind: AdminJobKind.clearOutfitCache,
+    status: AdminJobStatus.succeeded,
+    processed: 100,
+  );
 
   setUp(() {
     overview = FakeAdminOverviewRepository();
-    jobs = FakeAdminJobsRepository(jobs: [running, interrupted]);
+    jobs = FakeAdminJobsRepository(jobs: [running, failed, cleared]);
     models = FakeAdminModelsRepository();
     events = [];
   });
@@ -77,6 +84,16 @@ void main() {
   Finder inSheet(String text) =>
       find.descendant(of: find.byType(SewlectSheet), matching: find.text(text));
 
+  Finder section(AdminSection section) => find.byWidgetPredicate(
+    (widget) => widget is ConsoleSection && widget.section == section,
+  );
+
+  Finder inSection(AdminSection of, Finder finder) =>
+      find.descendant(of: section(of), matching: finder);
+
+  Finder button(AdminSection of, String label) =>
+      inSection(of, find.widgetWithText(SewlectButton, label));
+
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
@@ -84,93 +101,379 @@ void main() {
     await settleAssets(tester);
   }
 
-  const tall = Size(390, 1500);
+  /// Tall enough for the whole console at once.
+  const tall = Size(390, 3400);
 
-  group('overview', () {
-    Widget page() => AdminOverviewPage(
-      onBack: () => events.add('back'),
-      onOpenJobs: () => events.add('jobs'),
-      onOpenJob: (id) => events.add('job:$id'),
-      onOpenModels: () => events.add('models'),
-      onOpenAudit: () => events.add('audit'),
-    );
+  Widget console() => AdminConsolePage(
+    onBack: () => events.add('back'),
+    onOpenJob: (id) => events.add('job:$id'),
+    onOpenHistory: (section) => events.add('history:${section.wireTypes}'),
+    onOpenAudit: () => events.add('audit'),
+  );
 
-    testWidgets('shows the catalog, the models and the system', (tester) async {
-      await pump(tester, page(), size: tall);
+  group('console', () {
+    testWidgets('has a section per feature, in order', (tester) async {
+      await pump(tester, console(), size: tall);
 
-      expect(find.text(testL10n.adminNoRunningJobs), findsOneWidget);
-      expect(find.text(testL10n.adminCatalogHeading), findsOneWidget);
-      expect(find.text(testL10n.adminModelsHeading), findsOneWidget);
-      expect(find.text(testL10n.adminRedisUp), findsOneWidget);
-      expect(find.text(testL10n.adminDatabaseSize('512')), findsOneWidget);
-      expect(find.text(testL10n.adminReviewFlagged(158)), findsOneWidget);
+      final tops = [
+        for (final value in AdminSection.values)
+          tester.getTopLeft(section(value)).dy,
+      ];
+      expect(tops, [...tops]..sort());
     });
 
-    testWidgets('opens the pages it links to', (tester) async {
-      await pump(tester, page(), size: tall);
+    testWidgets('each section shows only its own jobs', (tester) async {
+      await pump(tester, console(), size: tall);
 
-      await tapVisible(tester, find.text(testL10n.adminReviewFlagged(158)));
-      await tapVisible(tester, find.text(testL10n.adminOpenModels));
-      await tapVisible(tester, find.text(testL10n.adminSeeJobs));
-
-      expect(events, ['audit', 'models', 'jobs']);
+      expect(
+        inSection(AdminSection.embeddings, find.byType(JobCard)),
+        findsOneWidget,
+      );
+      expect(inSection(AdminSection.audit, find.byType(JobCard)), findsNothing);
+      for (final (of, ids) in [
+        // Its one job is running, so the card shows it instead.
+        (AdminSection.embeddings, <String>[]),
+        (AdminSection.audit, ['job-2']),
+        (AdminSection.feed, ['job-3']),
+        (AdminSection.stylist, <String>[]),
+      ]) {
+        final rows = tester.widgetList<JobHistoryRow>(
+          inSection(of, find.byType(JobHistoryRow)),
+        );
+        expect([for (final row in rows) row.job.id], ids, reason: of.name);
+      }
+      expect(jobs.listed, isNot(contains(isEmpty)));
     });
 
-    testWidgets('a quick action opens the start sheet for its type', (
-      tester,
-    ) async {
-      await pump(tester, page(), size: tall);
+    testWidgets('"Show all" opens the section\'s history', (tester) async {
+      await pump(tester, console(), size: tall);
 
       await tapVisible(
         tester,
-        find.text(testL10n.adminActionEmbedMissing('320')),
+        button(AdminSection.audit, testL10n.adminShowAll),
+      );
+
+      expect(events, ['history:CATALOG_AUDIT,AUDIT_BULK_APPLY']);
+    });
+
+    testWidgets('a chip scrolls to its section and is highlighted', (
+      tester,
+    ) async {
+      await pump(tester, console());
+      SewlectChip chip(AdminSection of) => tester.widget<SewlectChip>(
+        find.byKey(ValueKey('section-chip-${of.name}')),
+      );
+      expect(chip(AdminSection.embeddings).selected, isTrue);
+      final before = tester.getTopLeft(section(AdminSection.audit)).dy;
+
+      await tester.tap(find.byKey(const ValueKey('section-chip-audit')));
+      await settleAssets(tester);
+
+      expect(
+        tester.getTopLeft(section(AdminSection.audit)).dy,
+        lessThan(before),
+      );
+      expect(chip(AdminSection.audit).selected, isTrue);
+      expect(chip(AdminSection.embeddings).selected, isFalse);
+    });
+
+    testWidgets('reviewing findings opens the queue', (tester) async {
+      await pump(tester, console(), size: tall);
+
+      await tapVisible(tester, find.text(testL10n.adminReviewFindings(158)));
+
+      expect(events, ['audit']);
+      expect(
+        find.text(testL10n.adminAudited('12,000', '43,000')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an action starts its own type', (tester) async {
+      await pump(tester, console(), size: tall);
+
+      await tapVisible(
+        tester,
+        button(AdminSection.feed, testL10n.adminActionClearCache),
       );
       await tester.tap(find.text(testL10n.adminStartButton));
       await settleAssets(tester);
 
-      expect(jobs.started.single.$1, AdminJobKind.embedMissing);
+      expect(jobs.started.single.$1, AdminJobKind.clearOutfitCache);
       expect(events, ['job:started-1']);
     });
 
-    testWidgets('a running job can be opened and cancelled after asking', (
+    testWidgets('an unavailable job cannot be started and says why', (
       tester,
     ) async {
-      overview.current = testOverview(jobs: [running]);
-      await pump(tester, page(), size: tall);
+      final index = jobs.typeInfos.indexWhere(
+        (type) => type.kind == AdminJobKind.catalogAudit,
+      );
+      jobs.typeInfos[index] = jobs.typeInfos[index].copyWith(
+        available: false,
+        unavailableReason: JobUnavailableReason.providerNotConfigured,
+      );
+      await pump(tester, console(), size: tall);
 
-      expect(find.text(testL10n.adminNoRunningJobs), findsNothing);
+      final start = tester.widget<SewlectButton>(
+        button(AdminSection.audit, testL10n.adminStartAudit),
+      );
+      expect(start.onPressed, isNull);
+      expect(find.text(testL10n.adminUnavailableProvider), findsOneWidget);
+      expect(
+        inSection(
+          AdminSection.audit,
+          find.text(testL10n.adminSectionUnavailable),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a failed job gives its reason and is resumed', (tester) async {
+      await pump(tester, console(), size: tall);
+
+      expect(inSection(AdminSection.audit, find.text(reason)), findsOneWidget);
 
       await tapVisible(
         tester,
-        find.widgetWithText(SewlectButton, testL10n.adminJobCancel),
+        button(AdminSection.audit, testL10n.adminJobResume),
       );
 
-      expect(inSheet(testL10n.adminJobCancelTitle), findsOneWidget);
-      expect(jobs.cancelled, isEmpty);
+      expect(jobs.resumed, ['job-2']);
+    });
 
-      await tester.tap(inSheet(testL10n.adminJobKeep));
-      await settleAssets(tester);
-
-      expect(jobs.cancelled, isEmpty);
+    testWidgets('a running job is cancelled after asking', (tester) async {
+      await pump(tester, console(), size: tall);
 
       await tapVisible(
         tester,
-        find.widgetWithText(SewlectButton, testL10n.adminJobCancel),
+        button(AdminSection.embeddings, testL10n.adminJobCancel),
       );
+      expect(jobs.cancelled, isEmpty);
+
       await tester.tap(inSheet(testL10n.adminJobCancelConfirm));
       await settleAssets(tester);
 
       expect(jobs.cancelled, ['job-1']);
     });
 
-    testWidgets('an interrupted job is resumed from its card', (tester) async {
-      overview.current = testOverview(jobs: [interrupted]);
-      await pump(tester, page(), size: tall);
+    testWidgets('when a job fails, only its section reads again, and the card '
+        'gives the reason', (tester) async {
+      await pump(tester, console(), size: tall);
+      jobs.listed.clear();
+      final stopped = running.copyWith(
+        status: AdminJobStatus.failed,
+        errorMessage: reason,
+      );
+      jobs.jobs[0] = stopped;
 
+      await tester.pump(const Duration(seconds: 2));
+      await settleAssets(tester);
+
+      expect(jobs.listed, [AdminSection.embeddings.kinds]);
       expect(
-        find.widgetWithText(SewlectButton, testL10n.adminJobCancel),
+        inSection(
+          AdminSection.embeddings,
+          find.descendant(
+            of: find.byType(JobCard),
+            matching: find.text(reason),
+          ),
+        ),
         findsOneWidget,
       );
+    });
+
+    /// The labels of the section's filled buttons: the ones written in white.
+    List<String> mainButtons(WidgetTester tester, AdminSection of) {
+      final buttons = inSection(of, find.byType(SewlectButton));
+      return [
+        for (final (index, button)
+            in tester.widgetList<SewlectButton>(buttons).indexed)
+          if (tester
+                  .widget<Text>(
+                    find
+                        .descendant(
+                          of: buttons.at(index),
+                          matching: find.text(button.label),
+                        )
+                        .first,
+                  )
+                  .style
+                  ?.color ==
+              const SewlectColors().white)
+            button.label,
+      ];
+    }
+
+    testWidgets('open findings make reviewing the only main button', (
+      tester,
+    ) async {
+      await pump(tester, console(), size: tall);
+
+      expect(mainButtons(tester, AdminSection.audit), [
+        testL10n.adminReviewFindings(158),
+      ]);
+    });
+
+    testWidgets('with nothing to review, starting an audit is the main one', (
+      tester,
+    ) async {
+      overview.current = testOverview().copyWith(
+        catalog: testOverview().catalog.copyWith(openAudits: const {}),
+      );
+      await pump(tester, console(), size: tall);
+
+      expect(mainButtons(tester, AdminSection.audit), [
+        testL10n.adminStartAudit,
+      ]);
+    });
+
+    testWidgets('a swap that is ready is the only main button', (tester) async {
+      jobs.jobs.clear();
+      overview.current = testOverview().copyWith(
+        models: testModels(shadow: testShadow),
+      );
+      await pump(tester, console(), size: tall);
+
+      expect(mainButtons(tester, AdminSection.embeddings), [
+        testL10n.adminShadowActivate,
+      ]);
+    });
+
+    testWidgets('the judge with one allowed model is read only', (
+      tester,
+    ) async {
+      await pump(tester, console(), size: tall);
+
+      expect(
+        inSection(AdminSection.audit, find.byType(SewlectListRow)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('switching the chat model asks first', (tester) async {
+      await pump(tester, console(), size: tall);
+
+      await tapVisible(
+        tester,
+        inSection(
+          AdminSection.stylist,
+          find.widgetWithText(SewlectChip, 'openai/gpt-oss-20b'),
+        ),
+      );
+      expect(models.selections, isEmpty);
+
+      await tester.tap(inSheet(testL10n.adminModelSwitch));
+      await settleAssets(tester);
+
+      expect(models.selections, [(ModelRole.chat, 'openai/gpt-oss-20b')]);
+      expect(find.text('meta-llama/Llama-Guard-4-12B'), findsOneWidget);
+    });
+
+    testWidgets('a running embedding job holds up the swap', (tester) async {
+      overview.current = testOverview().copyWith(
+        models: testModels(shadow: testShadow),
+      );
+      await pump(tester, console(), size: tall);
+
+      final activate = tester.widget<SewlectButton>(
+        button(AdminSection.embeddings, testL10n.adminShadowActivate),
+      );
+      expect(activate.onPressed, isNull);
+      expect(find.text(testL10n.adminShadowActivateNeedsJob), findsOneWidget);
+    });
+
+    for (final (previous, label) in [
+      (false, testL10n.adminShadowActivate),
+      (true, testL10n.adminShadowRollBack),
+      (false, testL10n.adminShadowDiscard),
+    ]) {
+      testWidgets('"$label" asks first', (tester) async {
+        jobs.jobs.clear();
+        overview.current = testOverview().copyWith(
+          models: testModels(
+            shadow: testShadow.copyWith(previousActive: previous),
+          ),
+        );
+        await pump(tester, console(), size: tall);
+
+        await tapVisible(tester, button(AdminSection.embeddings, label));
+        expect(models.activations + models.rollBacks + models.discards, 0);
+
+        await tester.tap(inSheet(label));
+        await settleAssets(tester);
+
+        expect(models.activations + models.rollBacks + models.discards, 1);
+      });
+    }
+
+    testWidgets('golden: top', tags: goldenTag, (tester) async {
+      await pump(tester, console());
+
+      await expectScreenGolden('admin_console_top');
+    });
+
+    testWidgets('golden: idle sections', tags: goldenTag, (tester) async {
+      jobs.jobs
+        ..clear()
+        ..add(cleared);
+      await pump(tester, console(), size: tall);
+
+      await expectScreenGolden('admin_console_idle');
+    });
+
+    testWidgets('golden: running, shadow and findings', tags: goldenTag, (
+      tester,
+    ) async {
+      overview.current = testOverview().copyWith(
+        models: testModels(
+          shadow: testShadow.copyWith(filled: 31000, complete: false),
+        ),
+      );
+      await pump(tester, console(), size: tall);
+
+      await expectScreenGolden('admin_console_running');
+    });
+
+    testWidgets('golden: audit unavailable', tags: goldenTag, (tester) async {
+      final index = jobs.typeInfos.indexWhere(
+        (type) => type.kind == AdminJobKind.catalogAudit,
+      );
+      jobs.typeInfos[index] = jobs.typeInfos[index].copyWith(
+        available: false,
+        unavailableReason: JobUnavailableReason.providerNotConfigured,
+      );
+      await pump(tester, console(), size: tall);
+
+      await expectScreenGolden('admin_console_audit_unavailable');
+    });
+  });
+
+  group('section history', () {
+    Widget page(AdminSection of) => AdminJobsPage(
+      section: of,
+      onBack: () => events.add('back'),
+      onOpenJob: (id) => events.add('job:$id'),
+    );
+
+    testWidgets("lists only the section's types, under its name", (
+      tester,
+    ) async {
+      await pump(tester, page(AdminSection.audit));
+
+      // The page's title, and the type of the one job in it.
+      expect(
+        find.text(testL10n.sectionName(AdminSection.audit)),
+        findsNWidgets(2),
+      );
+      expect(find.byType(JobHistoryRow), findsOneWidget);
+      expect(jobs.listed, everyElement(AdminSection.audit.kinds));
+    });
+
+    testWidgets('a failed job gives its reason and is resumed', (tester) async {
+      await pump(tester, page(AdminSection.audit));
+
+      expect(find.text(reason), findsOneWidget);
 
       await tapVisible(
         tester,
@@ -180,78 +483,17 @@ void main() {
       expect(jobs.resumed, ['job-2']);
     });
 
-    testWidgets('golden: no running jobs', tags: goldenTag, (tester) async {
-      await pump(tester, page(), size: tall);
-
-      await expectScreenGolden('admin_overview_idle');
-    });
-
-    testWidgets('golden: with running jobs', tags: goldenTag, (tester) async {
-      overview.current = testOverview(jobs: [running, interrupted]);
-      await pump(tester, page(), size: tall);
-
-      await expectScreenGolden('admin_overview_running');
-    });
-  });
-
-  group('jobs', () {
-    Widget page() => AdminJobsPage(
-      onBack: () => events.add('back'),
-      onOpenJob: (id) => events.add('job:$id'),
-    );
-
-    testWidgets('lists what is active apart from the history', (tester) async {
-      jobs.jobs.add(
-        testJob(id: 'job-3', status: AdminJobStatus.succeeded, processed: 100),
-      );
-      await pump(tester, page(), size: tall);
-
-      expect(find.text(testL10n.adminJobsActive), findsOneWidget);
-      expect(find.text(testL10n.adminJobsHistory), findsOneWidget);
-      expect(
-        find.text(testL10n.jobKindLabel(AdminJobKind.embedMissing)),
-        findsNWidgets(2),
-      );
-    });
-
-    testWidgets('a failed job is resumed from the history', (tester) async {
-      jobs.jobs
-        ..clear()
-        ..add(testJob(id: 'job-4', status: AdminJobStatus.failed));
-      await pump(tester, page(), size: tall);
-
-      expect(find.text(testL10n.adminJobCancel), findsNothing);
-
-      await tapVisible(
-        tester,
-        find.widgetWithText(SewlectButton, testL10n.adminJobResume),
-      );
-
-      expect(jobs.resumed, ['job-4']);
-    });
-
     testWidgets('says so when there are none', (tester) async {
       jobs.jobs.clear();
-      await pump(tester, page());
+      await pump(tester, page(AdminSection.feed));
 
       expect(find.text(testL10n.adminJobsEmpty), findsOneWidget);
     });
 
-    testWidgets('a started job is opened', (tester) async {
-      await pump(tester, page());
+    testWidgets('golden: history', tags: goldenTag, (tester) async {
+      await pump(tester, page(AdminSection.audit));
 
-      await tester.tap(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is SewlectIconButton &&
-              widget.semanticLabel == testL10n.adminJobNew,
-        ),
-      );
-      await settleAssets(tester);
-      await tester.tap(find.text(testL10n.adminStartButton));
-      await settleAssets(tester);
-
-      expect(events, ['job:started-1']);
+      await expectScreenGolden('admin_section_history');
     });
   });
 
@@ -276,15 +518,13 @@ void main() {
       expect(jobs.cancelled, ['job-1']);
     });
 
-    testWidgets('an interrupted job can be resumed or cancelled', (
+    testWidgets('a failed job shows the reason, errors and Resume', (
       tester,
     ) async {
-      await pump(tester, page('job-2'));
+      await pump(tester, page('job-2'), size: const Size(390, 1500));
 
-      expect(
-        find.widgetWithText(SewlectButton, testL10n.adminJobCancel),
-        findsOneWidget,
-      );
+      expect(find.text(reason), findsOneWidget);
+      expect(find.text('The judge returned HTTP 422'), findsOneWidget);
 
       await tapVisible(
         tester,
@@ -295,212 +535,22 @@ void main() {
     });
 
     testWidgets('a finished job offers neither', (tester) async {
-      jobs.jobs.add(
-        testJob(id: 'job-3', status: AdminJobStatus.succeeded, processed: 100),
-      );
       await pump(tester, page('job-3'));
 
       expect(find.text(testL10n.adminJobCancel), findsNothing);
       expect(find.text(testL10n.adminJobResume), findsNothing);
     });
 
-    testWidgets('shows the latest errors', (tester) async {
-      await pump(tester, page('job-2'), size: tall);
-
-      expect(find.text('Embedding service timed out'), findsOneWidget);
-    });
-
     testWidgets('golden: running', tags: goldenTag, (tester) async {
-      await pump(tester, page('job-1'), size: tall);
+      await pump(tester, page('job-1'), size: const Size(390, 1500));
 
       await expectScreenGolden('admin_job_running');
     });
 
-    testWidgets('golden: interrupted', tags: goldenTag, (tester) async {
-      await pump(tester, page('job-2'), size: tall);
+    testWidgets('golden: failed', tags: goldenTag, (tester) async {
+      await pump(tester, page('job-2'), size: const Size(390, 1500));
 
-      await expectScreenGolden('admin_job_interrupted');
-    });
-  });
-
-  group('models', () {
-    Widget page() => AdminModelsPage(
-      onBack: () => events.add('back'),
-      onOpenJob: (id) => events.add('job:$id'),
-    );
-
-    testWidgets('switching the chat model asks first', (tester) async {
-      await pump(tester, page(), size: tall);
-
-      await tester.tap(find.widgetWithText(SewlectChip, 'qwen3:8b').first);
-      await settleAssets(tester);
-
-      expect(
-        inSheet(
-          testL10n.adminModelSwitchTitle(
-            testL10n.modelRoleLabel(ModelRole.chat),
-          ),
-        ),
-        findsOneWidget,
-      );
-      expect(models.selections, isEmpty);
-
-      await tester.tap(inSheet(testL10n.adminModelSwitch));
-      await settleAssets(tester);
-
-      expect(models.selections, [(ModelRole.chat, 'qwen3:8b')]);
-    });
-
-    testWidgets('backing out of a switch changes nothing', (tester) async {
-      await pump(tester, page(), size: tall);
-
-      await tester.tap(find.widgetWithText(SewlectChip, 'qwen3:8b').first);
-      await settleAssets(tester);
-      await tester.tap(inSheet(testL10n.adminCancel));
-      await settleAssets(tester);
-
-      expect(models.selections, isEmpty);
-    });
-
-    testWidgets('the guard model is shown but cannot be changed', (
-      tester,
-    ) async {
-      await pump(tester, page(), size: tall);
-
-      expect(find.text('guard-1b'), findsOneWidget);
-      expect(find.text(testL10n.adminModelsServerSet), findsOneWidget);
-    });
-
-    testWidgets('activation needs a complete shadow and a confirmation', (
-      tester,
-    ) async {
-      models.current = testModels(
-        shadow: testShadow.copyWith(complete: false, filled: 100),
-      );
-      await pump(tester, page(), size: tall);
-
-      final disabled = tester.widget<SewlectButton>(
-        find.widgetWithText(SewlectButton, testL10n.adminShadowActivate),
-      );
-      expect(disabled.onPressed, isNull);
-      expect(
-        find.text(testL10n.adminShadowActivateNeedsFill('44,000')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a filled shadow waits for its index', (tester) async {
-      models.current = testModels(
-        shadow: testShadow.copyWith(complete: false, indexReady: false),
-      );
-      await pump(tester, page(), size: tall);
-
-      expect(find.text(testL10n.adminShadowActivateNeedsIndex), findsOneWidget);
-    });
-
-    testWidgets('a running embedding job holds up the swap', (tester) async {
-      models.current = testModels(shadow: testShadow);
-      jobs.jobs
-        ..clear()
-        ..add(running);
-      await pump(tester, page(), size: tall);
-
-      final button = tester.widget<SewlectButton>(
-        find.widgetWithText(SewlectButton, testL10n.adminShadowActivate),
-      );
-      expect(button.onPressed, isNull);
-      expect(find.text(testL10n.adminShadowActivateNeedsJob), findsOneWidget);
-    });
-
-    testWidgets('a roll back that cannot run yet says why', (tester) async {
-      models.current = testModels(
-        shadow: testShadow.copyWith(
-          previousActive: true,
-          complete: false,
-          filled: 100,
-        ),
-      );
-      jobs.jobs.clear();
-      await pump(tester, page(), size: tall);
-
-      final button = tester.widget<SewlectButton>(
-        find.widgetWithText(SewlectButton, testL10n.adminShadowRollBack),
-      );
-      expect(button.onPressed, isNull);
-      expect(
-        find.text(testL10n.adminShadowRollBackNeedsFill('44,000')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a complete shadow is activated after asking', (tester) async {
-      models.current = testModels(shadow: testShadow);
-      jobs.jobs.clear();
-      await pump(tester, page(), size: tall);
-
-      await tapVisible(
-        tester,
-        find.widgetWithText(SewlectButton, testL10n.adminShadowActivate),
-      );
-
-      expect(
-        inSheet(testL10n.adminShadowActivateTitle('embed-v3')),
-        findsOneWidget,
-      );
-      expect(models.activations, 0);
-
-      await tester.tap(inSheet(testL10n.adminShadowActivate));
-      await settleAssets(tester);
-
-      expect(models.activations, 1);
-    });
-
-    testWidgets('rolling back asks first', (tester) async {
-      models.current = testModels(
-        shadow: testShadow.copyWith(previousActive: true),
-      );
-      jobs.jobs.clear();
-      await pump(tester, page(), size: tall);
-
-      await tapVisible(
-        tester,
-        find.widgetWithText(SewlectButton, testL10n.adminShadowRollBack),
-      );
-
-      expect(inSheet(testL10n.adminShadowRollBackTitle), findsOneWidget);
-      expect(models.rollBacks, 0);
-
-      await tester.tap(inSheet(testL10n.adminShadowRollBack));
-      await settleAssets(tester);
-
-      expect(models.rollBacks, 1);
-    });
-
-    testWidgets('discarding the shadow asks first', (tester) async {
-      models.current = testModels(shadow: testShadow);
-      await pump(tester, page(), size: tall);
-
-      await tapVisible(
-        tester,
-        find.widgetWithText(SewlectButton, testL10n.adminShadowDiscard),
-      );
-
-      expect(inSheet(testL10n.adminShadowDiscardTitle), findsOneWidget);
-      expect(models.discards, 0);
-
-      await tester.tap(inSheet(testL10n.adminShadowDiscard));
-      await settleAssets(tester);
-
-      expect(models.discards, 1);
-    });
-
-    testWidgets('golden: with a shadow', tags: goldenTag, (tester) async {
-      models.current = testModels(
-        shadow: testShadow.copyWith(filled: 31000, complete: false),
-      );
-      await pump(tester, page(), size: tall);
-
-      await expectScreenGolden('admin_models_shadow');
+      await expectScreenGolden('admin_job_failed');
     });
   });
 }

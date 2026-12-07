@@ -35,6 +35,7 @@ AdminJob testJob({
   JobParameters parameters = JobParameters.none,
   Map<String, int> summary = const {},
   List<JobError> errors = const [],
+  String? errorMessage,
   double? itemsPerMinute,
   DateTime? estimatedFinishAt,
   bool cancelRequested = false,
@@ -52,6 +53,7 @@ AdminJob testJob({
   recentErrors: errors,
   summary: summary,
   createdAt: _now,
+  errorMessage: errorMessage,
   startedAt: _now,
   finishedAt: status.settled ? _now.add(const Duration(minutes: 5)) : null,
   itemsPerMinute: itemsPerMinute,
@@ -92,7 +94,7 @@ CatalogAudit testAudit({
     basePrice: 29.9,
     currency: 'EUR',
   ),
-  classifierModel: 'gemma3:12b',
+  classifierModel: 'nace-ai/drex-max',
   verdict: verdict,
   reviewStatus: status,
   score: 0.4,
@@ -122,24 +124,24 @@ AdminModels testModels({EmbeddingShadow? shadow}) => AdminModels(
   roles: const [
     ModelChoice(
       role: ModelRole.chat,
-      activeModel: 'gemma3:12b',
+      activeModel: 'openai/gpt-oss-120b',
       selectable: true,
-      allowedModels: ['gemma3:12b', 'qwen3:8b'],
+      allowedModels: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
     ),
     ModelChoice(
       role: ModelRole.classifier,
-      activeModel: 'gemma3:12b',
+      activeModel: 'nace-ai/drex-max',
       selectable: true,
-      allowedModels: ['gemma3:12b', 'qwen3:8b'],
+      allowedModels: ['nace-ai/drex-max'],
     ),
     ModelChoice(
       role: ModelRole.embedding,
-      activeModel: 'embed-v2',
+      activeModel: 'Qwen/Qwen3-Embedding-4B',
       selectable: false,
-      allowedModels: ['embed-v2'],
+      allowedModels: ['Qwen/Qwen3-Embedding-4B', 'Qwen/Qwen3-Embedding-8B'],
     ),
   ],
-  guardModel: 'guard-1b',
+  guardModel: 'meta-llama/Llama-Guard-4-12B',
   shadow:
       shadow ??
       const EmbeddingShadow(
@@ -157,7 +159,7 @@ const EmbeddingShadow testShadow = EmbeddingShadow(
   total: 44000,
   indexReady: true,
   complete: true,
-  model: 'embed-v3',
+  model: 'Qwen/Qwen3-Embedding-8B',
 );
 
 AdminOverview testOverview({List<AdminJob> jobs = const []}) => AdminOverview(
@@ -168,6 +170,7 @@ AdminOverview testOverview({List<AdminJob> jobs = const []}) => AdminOverview(
     missingEmbedding: 320,
     retired: 180,
     audited: 12000,
+    auditable: 43000,
     openAudits: {
       AuditVerdict.fix: 120,
       AuditVerdict.review: 30,
@@ -231,6 +234,11 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
               conflictGroup: 'cache',
               parameters: {},
             ),
+            const JobTypeInfo(
+              kind: AdminJobKind.dropRetiredFeedEntries,
+              conflictGroup: 'feed',
+              parameters: {},
+            ),
           ];
 
   final List<AdminJob> jobs;
@@ -239,6 +247,9 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
   final List<String> cancelled = [];
   final List<String> resumed = [];
   final List<String> reads = [];
+
+  /// The types asked for by each list call.
+  final List<Set<AdminJobKind>> listed = [];
 
   /// What the next calls throw, by operation.
   AppFailure? listFailure;
@@ -254,18 +265,22 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
   @override
   Future<AdminJobPage> list({
     AdminJobStatus? status,
+    Set<AdminJobKind> types = const {},
     int page = 0,
     int size = 20,
   }) async {
     if (listFailure case final failure?) {
       throw failure;
     }
+    listed.add(types);
     final items = [
       for (final job in jobs)
-        if (status == null || job.status == status) job,
+        if ((status == null || job.status == status) &&
+            (types.isEmpty || types.contains(job.kind)))
+          job,
     ];
     return AdminJobPage(
-      items: items,
+      items: items.take(size).toList(),
       page: 0,
       totalPages: 1,
       totalElements: items.length,

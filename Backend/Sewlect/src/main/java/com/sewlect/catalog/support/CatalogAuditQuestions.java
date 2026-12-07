@@ -3,8 +3,8 @@ package com.sewlect.catalog.support;
 import com.sewlect.catalog.domain.AuditedProduct;
 import com.sewlect.catalog.enums.AuditAttribute;
 import com.sewlect.catalog.enums.AuditCheck;
-import com.sewlect.common.ai.domain.JevQuestion;
-import com.sewlect.common.ai.domain.JevRequest;
+import com.sewlect.common.ai.domain.DecisionQuestion;
+import com.sewlect.common.ai.domain.DecisionRequest;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -17,15 +17,15 @@ public class CatalogAuditQuestions {
 
     public static final String PRODUCT_STATE = "product";
 
-    public JevRequest pass1(AuditedProduct product) {
-        Map<String, JevQuestion> questions = new LinkedHashMap<>();
-        questions.put(AuditCheck.SINGLE_ITEM.questionId(), JevQuestion.noul(
+    public DecisionRequest pass1(AuditedProduct product) {
+        Map<String, DecisionQuestion> questions = new LinkedHashMap<>();
+        questions.put(AuditCheck.SINGLE_ITEM.questionId(), DecisionQuestion.noul(
                 "Read product.description. Decide whether it describes exactly one wearable fashion product.",
                 "product.description describes one wearable fashion product: a garment, footwear or an accessory.",
                 "product.description describes several products, a set sold together, something that is not "
                         + "worn, or no product at all."));
         if (product.name() != null) {
-            questions.put(AuditCheck.NAME.questionId(), JevQuestion.noul(
+            questions.put(AuditCheck.NAME.questionId(), DecisionQuestion.noul(
                     "Compare product.name with product.description. Decide whether product.name names the same "
                             + "kind of item that product.description describes.",
                     "product.name names the same kind of item that product.description describes.",
@@ -37,18 +37,18 @@ public class CatalogAuditQuestions {
                 questions.put(check.questionId(), attributeQuestion(attribute));
             }
         }
-        return new JevRequest(state(product), questions);
+        return new DecisionRequest(state(product), questions);
     }
 
-    public JevRequest pass2(AuditedProduct product, Map<AuditAttribute, List<String>> options) {
-        Map<String, JevQuestion> questions = new LinkedHashMap<>();
+    public DecisionRequest pass2(AuditedProduct product, Map<AuditAttribute, List<String>> options) {
+        Map<String, DecisionQuestion> questions = new LinkedHashMap<>();
         options.forEach((attribute, values) -> {
             Map<String, String> criteria = new LinkedHashMap<>();
             values.forEach(value -> criteria.put(value, optionCriterion(attribute, value)));
             questions.put(AuditCheck.of(attribute).questionId(),
-                    JevQuestion.choice(choiceInstructions(attribute), criteria));
+                    DecisionQuestion.choice(choiceInstructions(attribute), criteria));
         });
-        return new JevRequest(descriptionState(product), questions);
+        return new DecisionRequest(descriptionState(product), questions);
     }
 
     private Map<String, Object> descriptionState(AuditedProduct product) {
@@ -71,23 +71,23 @@ public class CatalogAuditQuestions {
         }
     }
 
-    private JevQuestion attributeQuestion(AuditAttribute attribute) {
+    private DecisionQuestion attributeQuestion(AuditAttribute attribute) {
         return switch (attribute) {
-            case GENDER -> JevQuestion.noul(
+            case GENDER -> DecisionQuestion.noul(
                     "Using product.description, decide whether the item described is made for product.gender.",
                     "The item described is made for product.gender.",
                     "The item described is made for a different gender than product.gender.");
-            case ARTICLE_TYPE -> JevQuestion.noul(
+            case ARTICLE_TYPE -> DecisionQuestion.noul(
                     "Using product.description, decide whether the item described is of the article type "
                             + "product.article_type.",
                     "The item described is of the article type product.article_type.",
                     "The item described is a different kind of item than product.article_type.");
-            case BASE_COLOUR -> JevQuestion.noul(
+            case BASE_COLOUR -> DecisionQuestion.noul(
                     "Using product.description, decide whether the main colour of the item described is "
                             + "product.base_colour.",
                     "The main colour of the item described is product.base_colour.",
                     "The main colour of the item described is not product.base_colour.");
-            case USAGE -> JevQuestion.noul(
+            case USAGE -> DecisionQuestion.noul(
                     "Using product.description, decide whether the item described suits the usage "
                             + "product.usage.",
                     "The item described suits the usage product.usage.",

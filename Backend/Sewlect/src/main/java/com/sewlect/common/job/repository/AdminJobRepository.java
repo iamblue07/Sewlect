@@ -27,6 +27,11 @@ public interface AdminJobRepository extends JpaRepository<AdminJob, UUID> {
 
     Page<AdminJob> findByStatusOrderByCreatedAtDescIdDesc(AdminJobStatus status, Pageable pageable);
 
+    Page<AdminJob> findByTypeInOrderByCreatedAtDescIdDesc(Collection<String> types, Pageable pageable);
+
+    Page<AdminJob> findByStatusAndTypeInOrderByCreatedAtDescIdDesc(AdminJobStatus status, Collection<String> types,
+                                                                    Pageable pageable);
+
     @Query("SELECT j.cancelRequested FROM AdminJob j WHERE j.id = :id")
     Optional<Boolean> findCancelRequestedById(@Param("id") UUID id);
 

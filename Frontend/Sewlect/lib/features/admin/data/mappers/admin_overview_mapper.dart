@@ -38,6 +38,7 @@ extension AdminOverviewMapper on api.AdminOverviewResponse {
       missingEmbedding: catalog.missingEmbedding,
       retired: catalog.retired,
       audited: catalog.audited,
+      auditable: catalog.auditable,
       openAudits: {
         for (final entry in catalog.openAuditsByVerdict.entries)
           AuditVerdict.fromWire(entry.key): entry.value,

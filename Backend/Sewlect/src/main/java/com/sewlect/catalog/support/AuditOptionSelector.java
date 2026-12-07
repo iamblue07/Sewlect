@@ -11,15 +11,16 @@ import java.util.stream.Collectors;
 @Component
 public class AuditOptionSelector {
 
-    public static final int MAX_OPTIONS = 255;
-
-    public List<String> select(List<VocabularyEntry> vocabulary, @Nullable String current) {
+    public List<String> select(List<VocabularyEntry> vocabulary, @Nullable String current, int maxOptions) {
+        if (maxOptions < 1) {
+            throw new IllegalArgumentException("maxOptions must be at least 1");
+        }
         List<String> options = vocabulary.stream()
                 .map(VocabularyEntry::value)
-                .limit(MAX_OPTIONS)
+                .limit(maxOptions)
                 .collect(Collectors.toCollection(ArrayList::new));
         if (current != null && !options.contains(current)) {
-            if (options.size() == MAX_OPTIONS) {
+            if (options.size() == maxOptions) {
                 options.removeLast();
             }
             options.add(current);

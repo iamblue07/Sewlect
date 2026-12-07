@@ -1,5 +1,6 @@
 package com.sewlect.common.job.support;
 
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.service.JobContext;
@@ -14,6 +15,7 @@ public class TestJobHandler implements JobHandler {
     private final String type;
     private final String conflictGroup;
     private final Consumer<JobContext> body;
+    private JobAvailability availability = JobAvailability.AVAILABLE;
 
     public TestJobHandler(String type, String conflictGroup, Consumer<JobContext> body) {
         this.type = type;
@@ -46,6 +48,16 @@ public class TestJobHandler implements JobHandler {
         if (parameters.limit() != null && parameters.limit() > 1000) {
             fieldErrors.put(JobParameter.LIMIT.fieldName(), "must be at most 1000");
         }
+    }
+
+    public TestJobHandler withAvailability(JobAvailability availability) {
+        this.availability = availability;
+        return this;
+    }
+
+    @Override
+    public JobAvailability availability() {
+        return availability;
     }
 
     @Override

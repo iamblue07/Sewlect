@@ -16,6 +16,7 @@ import com.sewlect.common.persistence.support.ConnectionPoolRefresher;
 import com.sewlect.common.persistence.util.VectorLiteralFormatter;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.support.AbstractPostgresIntegrationTest;
+import com.sewlect.support.DeepInfraTestProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,8 +45,8 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest(properties = {
         "common.ai.models.chat=openai/gpt-oss-120b",
-        "common.ai.models.classifier=typesafe/jev-1.14.0",
-        "common.ai.models.classifier-default=typesafe/jev-1.14.0",
+        "common.ai.models.classifier=nace-ai/drex-max",
+        "common.ai.models.classifier-default=nace-ai/drex-max",
         "common.ai.models.embedding=Qwen/Qwen3-Embedding-4B,Qwen/Qwen3-Embedding-8B"
 })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -72,9 +72,7 @@ class EmbeddingSwapIntegrationTest extends AbstractPostgresIntegrationTest {
 
         @Bean
         DeepInfraProperties deepInfraProperties() {
-            return new DeepInfraProperties("https://api.deepinfra.test/v1/openai", "key", OLD_MODEL,
-                    "openai/gpt-oss-120b", "meta-llama/Llama-Guard-4-12B", "low", Duration.ofSeconds(60),
-                    Duration.ofSeconds(10), 1);
+            return DeepInfraTestProperties.of("key", OLD_MODEL, "openai/gpt-oss-120b");
         }
     }
 

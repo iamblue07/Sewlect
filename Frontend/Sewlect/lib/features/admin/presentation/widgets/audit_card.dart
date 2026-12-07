@@ -297,6 +297,11 @@ class _SuggestionRow extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
+                    semanticsLabel: edited == null
+                        ? l10n.adminAuditConfidenceLabel(
+                            (suggestion.confidence * 100).round(),
+                          )
+                        : null,
                     edited == null
                         ? l10n.adminAuditConfidence(
                             (suggestion.confidence * 100).round(),

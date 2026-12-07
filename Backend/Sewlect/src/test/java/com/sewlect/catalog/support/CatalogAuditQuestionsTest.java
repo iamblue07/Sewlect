@@ -2,13 +2,17 @@ package com.sewlect.catalog.support;
 
 import com.sewlect.catalog.domain.AuditedProduct;
 import com.sewlect.catalog.enums.AuditAttribute;
-import com.sewlect.common.ai.domain.JevQuestion;
-import com.sewlect.common.ai.domain.JevRequest;
+import com.sewlect.catalog.domain.VocabularyEntry;
+import com.sewlect.common.ai.domain.DecisionModelLimits;
+import com.sewlect.common.ai.domain.DecisionQuestion;
+import com.sewlect.common.ai.domain.DecisionRequest;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,11 +25,11 @@ class CatalogAuditQuestionsTest {
         AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A navy cotton shirt with long sleeves.",
                 "Navy Shirt", "Men", "Shirts", "Navy Blue", "Casual");
 
-        JevRequest request = questions.pass1(product);
+        DecisionRequest request = questions.pass1(product);
 
         assertThat(request.questions()).containsOnlyKeys("single_item", "name", "gender", "article_type",
                 "base_colour", "usage");
-        assertThat(request.questions().values()).extracting(JevQuestion::type).containsOnly(JevQuestion.NOUL);
+        assertThat(request.questions().values()).extracting(DecisionQuestion::type).containsOnly(DecisionQuestion.NOUL);
         assertThat(request.questions().get("article_type").instructions()).contains("product.article_type");
         @SuppressWarnings("unchecked")
         Map<String, Object> state = (Map<String, Object>) request.state().get(CatalogAuditQuestions.PRODUCT_STATE);
@@ -36,11 +40,34 @@ class CatalogAuditQuestionsTest {
     }
 
     @Test
+    void bothPasses_fitTheLimitsOfDrexMaxAndOfAnUnlistedModel() {
+        AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A navy cotton shirt with long sleeves.",
+                "Navy Shirt", "Men", "Shirts", "Navy Blue", "Casual");
+        for (String model : List.of(DecisionModelLimits.DREX_MAX, "example/unlisted-judge")) {
+            DecisionModelLimits limits = DecisionModelLimits.of(model);
+            AuditOptionSelector selector = new AuditOptionSelector();
+            Map<AuditAttribute, List<String>> options = new EnumMap<>(AuditAttribute.class);
+            for (AuditAttribute attribute : AuditAttribute.values()) {
+                options.put(attribute, selector.select(vocabulary(300), product.value(attribute),
+                        limits.maxChoiceOptions()));
+            }
+
+            DecisionRequest pass1 = questions.pass1(product);
+            DecisionRequest pass2 = questions.pass2(product, options);
+
+            assertThat(pass1.questions()).hasSizeLessThanOrEqualTo(limits.maxQuestions());
+            assertThat(pass2.questions()).hasSizeLessThanOrEqualTo(limits.maxQuestions());
+            limits.check(model, pass1);
+            limits.check(model, pass2);
+        }
+    }
+
+    @Test
     void pass1_skipsTheQuestionsOfMissingValues() {
         AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A navy shirt.", null, "Men", "Shirts",
                 null, "Casual");
 
-        JevRequest request = questions.pass1(product);
+        DecisionRequest request = questions.pass1(product);
 
         assertThat(request.questions()).containsOnlyKeys("single_item", "gender", "article_type", "usage");
     }
@@ -50,11 +77,11 @@ class CatalogAuditQuestionsTest {
         AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A navy shirt.", "Navy Shirt", "Men",
                 "Tshirts", "Navy Blue", "Casual");
 
-        JevRequest request = questions.pass2(product, Map.of(AuditAttribute.ARTICLE_TYPE, List.of("Shirts", "Tshirts")));
+        DecisionRequest request = questions.pass2(product, Map.of(AuditAttribute.ARTICLE_TYPE, List.of("Shirts", "Tshirts")));
 
         assertThat(request.questions()).containsOnlyKeys("article_type");
-        JevQuestion choice = request.questions().get("article_type");
-        assertThat(choice.type()).isEqualTo(JevQuestion.CHOICE);
+        DecisionQuestion choice = request.questions().get("article_type");
+        assertThat(choice.type()).isEqualTo(DecisionQuestion.CHOICE);
         assertThat(choice.criteria()).containsOnlyKeys("Shirts", "Tshirts");
     }
     @Test
@@ -67,7 +94,7 @@ class CatalogAuditQuestionsTest {
                 AuditAttribute.BASE_COLOUR, List.of("Navy Blue", "Black"),
                 AuditAttribute.USAGE, List.of("Casual", "Formal"));
 
-        JevRequest request = questions.pass2(product, options);
+        DecisionRequest request = questions.pass2(product, options);
 
         assertThat(request.state()).containsOnlyKeys(CatalogAuditQuestions.PRODUCT_STATE);
         assertThat(request.state().get(CatalogAuditQuestions.PRODUCT_STATE))
@@ -78,5 +105,9 @@ class CatalogAuditQuestionsTest {
                             "product.base_colour", "product.usage");
             assertThat(question.criteria().values()).noneMatch(criterion -> criterion.contains("product."));
         });
+    }
+
+    private List<VocabularyEntry> vocabulary(int size) {
+        return IntStream.range(0, size).mapToObj(i -> new VocabularyEntry("value-" + i, 1000L - i)).toList();
     }
 }

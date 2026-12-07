@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AuditProduct {
 
- String get productId; bool get retired; String? get name; Uri? get imageUrl; String? get description; double? get basePrice; String? get currency; AuditRole? get role; String? get gender; String? get articleType; String? get baseColour; String? get usage;
+ String get productId; bool get retired; String? get name; Uri? get imageUrl; String? get description; double? get basePrice; String? get currency; AuditRole? get role; String? get gender; String? get articleType; String? get baseColour; String? get usage; DateTime? get auditedAt;
 /// Create a copy of AuditProduct
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $AuditProductCopyWith<AuditProduct> get copyWith => _$AuditProductCopyWithImpl<A
 @override
 bool operator ==(Object other) {
   final _this = this as AuditProduct;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuditProduct&&(identical(other.productId, _this.productId) || other.productId == _this.productId)&&(identical(other.retired, _this.retired) || other.retired == _this.retired)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.basePrice, _this.basePrice) || other.basePrice == _this.basePrice)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.gender, _this.gender) || other.gender == _this.gender)&&(identical(other.articleType, _this.articleType) || other.articleType == _this.articleType)&&(identical(other.baseColour, _this.baseColour) || other.baseColour == _this.baseColour)&&(identical(other.usage, _this.usage) || other.usage == _this.usage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuditProduct&&(identical(other.productId, _this.productId) || other.productId == _this.productId)&&(identical(other.retired, _this.retired) || other.retired == _this.retired)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.basePrice, _this.basePrice) || other.basePrice == _this.basePrice)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.gender, _this.gender) || other.gender == _this.gender)&&(identical(other.articleType, _this.articleType) || other.articleType == _this.articleType)&&(identical(other.baseColour, _this.baseColour) || other.baseColour == _this.baseColour)&&(identical(other.usage, _this.usage) || other.usage == _this.usage)&&(identical(other.auditedAt, _this.auditedAt) || other.auditedAt == _this.auditedAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AuditProduct;
-  return Object.hash(runtimeType,_this.productId,_this.retired,_this.name,_this.imageUrl,_this.description,_this.basePrice,_this.currency,_this.role,_this.gender,_this.articleType,_this.baseColour,_this.usage);
+  return Object.hash(runtimeType,_this.productId,_this.retired,_this.name,_this.imageUrl,_this.description,_this.basePrice,_this.currency,_this.role,_this.gender,_this.articleType,_this.baseColour,_this.usage,_this.auditedAt);
 }
 
 @override
 String toString() {
   final _this = this as AuditProduct;
-  return 'AuditProduct(productId: ${_this.productId}, retired: ${_this.retired}, name: ${_this.name}, imageUrl: ${_this.imageUrl}, description: ${_this.description}, basePrice: ${_this.basePrice}, currency: ${_this.currency}, role: ${_this.role}, gender: ${_this.gender}, articleType: ${_this.articleType}, baseColour: ${_this.baseColour}, usage: ${_this.usage})';
+  return 'AuditProduct(productId: ${_this.productId}, retired: ${_this.retired}, name: ${_this.name}, imageUrl: ${_this.imageUrl}, description: ${_this.description}, basePrice: ${_this.basePrice}, currency: ${_this.currency}, role: ${_this.role}, gender: ${_this.gender}, articleType: ${_this.articleType}, baseColour: ${_this.baseColour}, usage: ${_this.usage}, auditedAt: ${_this.auditedAt})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $AuditProductCopyWith<$Res>  {
   factory $AuditProductCopyWith(AuditProduct value, $Res Function(AuditProduct) _then) = _$AuditProductCopyWithImpl;
 @useResult
 $Res call({
- String productId, bool retired, String? name, Uri? imageUrl, String? description, double? basePrice, String? currency, AuditRole? role, String? gender, String? articleType, String? baseColour, String? usage
+ String productId, bool retired, String? name, Uri? imageUrl, String? description, double? basePrice, String? currency, AuditRole? role, String? gender, String? articleType, String? baseColour, String? usage, DateTime? auditedAt
 });
 
 
@@ -68,7 +68,7 @@ class _$AuditProductCopyWithImpl<$Res>
 
 /// Create a copy of AuditProduct
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? productId = null,Object? retired = null,Object? name = freezed,Object? imageUrl = freezed,Object? description = freezed,Object? basePrice = freezed,Object? currency = freezed,Object? role = freezed,Object? gender = freezed,Object? articleType = freezed,Object? baseColour = freezed,Object? usage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? productId = null,Object? retired = null,Object? name = freezed,Object? imageUrl = freezed,Object? description = freezed,Object? basePrice = freezed,Object? currency = freezed,Object? role = freezed,Object? gender = freezed,Object? articleType = freezed,Object? baseColour = freezed,Object? usage = freezed,Object? auditedAt = freezed,}) {
   return _then(AuditProduct(
 productId: null == productId ? _self.productId : productId // ignore: cast_nullable_to_non_nullable
 as String,retired: null == retired ? _self.retired : retired // ignore: cast_nullable_to_non_nullable
@@ -82,7 +82,8 @@ as AuditRole?,gender: freezed == gender ? _self.gender : gender // ignore: cast_
 as String?,articleType: freezed == articleType ? _self.articleType : articleType // ignore: cast_nullable_to_non_nullable
 as String?,baseColour: freezed == baseColour ? _self.baseColour : baseColour // ignore: cast_nullable_to_non_nullable
 as String?,usage: freezed == usage ? _self.usage : usage // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,auditedAt: freezed == auditedAt ? _self.auditedAt : auditedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -167,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String productId,  bool retired,  String? name,  Uri? imageUrl,  String? description,  double? basePrice,  String? currency,  AuditRole? role,  String? gender,  String? articleType,  String? baseColour,  String? usage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String productId,  bool retired,  String? name,  Uri? imageUrl,  String? description,  double? basePrice,  String? currency,  AuditRole? role,  String? gender,  String? articleType,  String? baseColour,  String? usage,  DateTime? auditedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuditProduct() when $default != null:
-return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.description,_that.basePrice,_that.currency,_that.role,_that.gender,_that.articleType,_that.baseColour,_that.usage);case _:
+return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.description,_that.basePrice,_that.currency,_that.role,_that.gender,_that.articleType,_that.baseColour,_that.usage,_that.auditedAt);case _:
   return orElse();
 
 }
@@ -188,10 +189,10 @@ return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.de
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String productId,  bool retired,  String? name,  Uri? imageUrl,  String? description,  double? basePrice,  String? currency,  AuditRole? role,  String? gender,  String? articleType,  String? baseColour,  String? usage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String productId,  bool retired,  String? name,  Uri? imageUrl,  String? description,  double? basePrice,  String? currency,  AuditRole? role,  String? gender,  String? articleType,  String? baseColour,  String? usage,  DateTime? auditedAt)  $default,) {final _that = this;
 switch (_that) {
 case _AuditProduct():
-return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.description,_that.basePrice,_that.currency,_that.role,_that.gender,_that.articleType,_that.baseColour,_that.usage);case _:
+return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.description,_that.basePrice,_that.currency,_that.role,_that.gender,_that.articleType,_that.baseColour,_that.usage,_that.auditedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +209,10 @@ return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.de
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String productId,  bool retired,  String? name,  Uri? imageUrl,  String? description,  double? basePrice,  String? currency,  AuditRole? role,  String? gender,  String? articleType,  String? baseColour,  String? usage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String productId,  bool retired,  String? name,  Uri? imageUrl,  String? description,  double? basePrice,  String? currency,  AuditRole? role,  String? gender,  String? articleType,  String? baseColour,  String? usage,  DateTime? auditedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _AuditProduct() when $default != null:
-return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.description,_that.basePrice,_that.currency,_that.role,_that.gender,_that.articleType,_that.baseColour,_that.usage);case _:
+return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.description,_that.basePrice,_that.currency,_that.role,_that.gender,_that.articleType,_that.baseColour,_that.usage,_that.auditedAt);case _:
   return null;
 
 }
@@ -223,7 +224,7 @@ return $default(_that.productId,_that.retired,_that.name,_that.imageUrl,_that.de
 
 
 class _AuditProduct extends AuditProduct {
-  const _AuditProduct({required this.productId, required this.retired, this.name, this.imageUrl, this.description, this.basePrice, this.currency, this.role, this.gender, this.articleType, this.baseColour, this.usage}): super._();
+  const _AuditProduct({required this.productId, required this.retired, this.name, this.imageUrl, this.description, this.basePrice, this.currency, this.role, this.gender, this.articleType, this.baseColour, this.usage, this.auditedAt}): super._();
   
 
 @override final  String productId;
@@ -238,6 +239,7 @@ class _AuditProduct extends AuditProduct {
 @override final  String? articleType;
 @override final  String? baseColour;
 @override final  String? usage;
+@override final  DateTime? auditedAt;
 
 /// Create a copy of AuditProduct
 /// with the given fields replaced by the non-null parameter values.
@@ -249,18 +251,18 @@ _$AuditProductCopyWith<_AuditProduct> get copyWith => __$AuditProductCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuditProduct&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.retired, retired) || other.retired == retired)&&(identical(other.name, name) || other.name == name)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl)&&(identical(other.description, description) || other.description == description)&&(identical(other.basePrice, basePrice) || other.basePrice == basePrice)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.role, role) || other.role == role)&&(identical(other.gender, gender) || other.gender == gender)&&(identical(other.articleType, articleType) || other.articleType == articleType)&&(identical(other.baseColour, baseColour) || other.baseColour == baseColour)&&(identical(other.usage, usage) || other.usage == usage));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuditProduct&&(identical(other.productId, productId) || other.productId == productId)&&(identical(other.retired, retired) || other.retired == retired)&&(identical(other.name, name) || other.name == name)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl)&&(identical(other.description, description) || other.description == description)&&(identical(other.basePrice, basePrice) || other.basePrice == basePrice)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.role, role) || other.role == role)&&(identical(other.gender, gender) || other.gender == gender)&&(identical(other.articleType, articleType) || other.articleType == articleType)&&(identical(other.baseColour, baseColour) || other.baseColour == baseColour)&&(identical(other.usage, usage) || other.usage == usage)&&(identical(other.auditedAt, auditedAt) || other.auditedAt == auditedAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,productId,retired,name,imageUrl,description,basePrice,currency,role,gender,articleType,baseColour,usage);
+    return Object.hash(runtimeType,productId,retired,name,imageUrl,description,basePrice,currency,role,gender,articleType,baseColour,usage,auditedAt);
 }
 
 @override
 String toString() {
-    return 'AuditProduct(productId: $productId, retired: $retired, name: $name, imageUrl: $imageUrl, description: $description, basePrice: $basePrice, currency: $currency, role: $role, gender: $gender, articleType: $articleType, baseColour: $baseColour, usage: $usage)';
+    return 'AuditProduct(productId: $productId, retired: $retired, name: $name, imageUrl: $imageUrl, description: $description, basePrice: $basePrice, currency: $currency, role: $role, gender: $gender, articleType: $articleType, baseColour: $baseColour, usage: $usage, auditedAt: $auditedAt)';
 }
 
 
@@ -271,7 +273,7 @@ abstract mixin class _$AuditProductCopyWith<$Res> implements $AuditProductCopyWi
   factory _$AuditProductCopyWith(_AuditProduct value, $Res Function(_AuditProduct) _then) = __$AuditProductCopyWithImpl;
 @override @useResult
 $Res call({
- String productId, bool retired, String? name, Uri? imageUrl, String? description, double? basePrice, String? currency, AuditRole? role, String? gender, String? articleType, String? baseColour, String? usage
+ String productId, bool retired, String? name, Uri? imageUrl, String? description, double? basePrice, String? currency, AuditRole? role, String? gender, String? articleType, String? baseColour, String? usage, DateTime? auditedAt
 });
 
 
@@ -288,7 +290,7 @@ class __$AuditProductCopyWithImpl<$Res>
 
 /// Create a copy of AuditProduct
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? productId = null,Object? retired = null,Object? name = freezed,Object? imageUrl = freezed,Object? description = freezed,Object? basePrice = freezed,Object? currency = freezed,Object? role = freezed,Object? gender = freezed,Object? articleType = freezed,Object? baseColour = freezed,Object? usage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? productId = null,Object? retired = null,Object? name = freezed,Object? imageUrl = freezed,Object? description = freezed,Object? basePrice = freezed,Object? currency = freezed,Object? role = freezed,Object? gender = freezed,Object? articleType = freezed,Object? baseColour = freezed,Object? usage = freezed,Object? auditedAt = freezed,}) {
   return _then(_AuditProduct(
 productId: null == productId ? _self.productId : productId // ignore: cast_nullable_to_non_nullable
 as String,retired: null == retired ? _self.retired : retired // ignore: cast_nullable_to_non_nullable
@@ -302,7 +304,8 @@ as AuditRole?,gender: freezed == gender ? _self.gender : gender // ignore: cast_
 as String?,articleType: freezed == articleType ? _self.articleType : articleType // ignore: cast_nullable_to_non_nullable
 as String?,baseColour: freezed == baseColour ? _self.baseColour : baseColour // ignore: cast_nullable_to_non_nullable
 as String?,usage: freezed == usage ? _self.usage : usage // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,auditedAt: freezed == auditedAt ? _self.auditedAt : auditedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

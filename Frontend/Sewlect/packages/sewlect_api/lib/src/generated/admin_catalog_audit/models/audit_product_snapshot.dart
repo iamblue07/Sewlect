@@ -25,6 +25,7 @@ class AuditProductSnapshot {
     this.articleType,
     this.baseColour,
     this.usage,
+    this.auditedAt,
     this.additionalProperties = const {},
   });
 
@@ -71,6 +72,13 @@ class AuditProductSnapshot {
   @JsonKey(includeIfNull: false)
   final String? usage;
 
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: AuditProductSnapshot._read_auditedAt,
+    toJson: AuditProductSnapshot._write_auditedAt,
+  )
+  final DateTime? auditedAt;
+
   static const _knownKeys = <String>{
     "productId",
     "name",
@@ -84,6 +92,7 @@ class AuditProductSnapshot {
     "articleType",
     "baseColour",
     "usage",
+    "auditedAt",
   };
 
   @JsonKey(
@@ -98,6 +107,12 @@ class AuditProductSnapshot {
 
   static Object? _write_garmentRole(AuditProductSnapshotGarmentRole? value) =>
       value?.toJson();
+
+  static DateTime? _read_auditedAt(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_auditedAt(DateTime? value) =>
+      value?.toUtc().toIso8601String();
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

@@ -18,6 +18,7 @@ CatalogOverviewResponse _$CatalogOverviewResponseFromJson(
       'missingEmbedding',
       'retired',
       'audited',
+      'auditable',
       'openAuditsByVerdict',
     ],
     disallowNullValues: const [
@@ -27,6 +28,7 @@ CatalogOverviewResponse _$CatalogOverviewResponseFromJson(
       'missingEmbedding',
       'retired',
       'audited',
+      'auditable',
       'openAuditsByVerdict',
     ],
   );
@@ -39,6 +41,7 @@ CatalogOverviewResponse _$CatalogOverviewResponseFromJson(
     ),
     retired: CatalogOverviewResponse._read_retired(json['retired']),
     audited: CatalogOverviewResponse._read_audited(json['audited']),
+    auditable: CatalogOverviewResponse._read_auditable(json['auditable']),
     openAuditsByVerdict: CatalogOverviewResponse._read_openAuditsByVerdict(
       json['openAuditsByVerdict'],
     ),
@@ -62,6 +65,7 @@ Map<String, dynamic> _$CatalogOverviewResponseToJson(
   ),
   'retired': ?CatalogOverviewResponse._write_retired(instance.retired),
   'audited': ?CatalogOverviewResponse._write_audited(instance.audited),
+  'auditable': ?CatalogOverviewResponse._write_auditable(instance.auditable),
   'openAuditsByVerdict': ?CatalogOverviewResponse._write_openAuditsByVerdict(
     instance.openAuditsByVerdict,
   ),

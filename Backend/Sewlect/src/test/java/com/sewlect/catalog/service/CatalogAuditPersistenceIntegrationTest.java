@@ -75,7 +75,7 @@ class CatalogAuditPersistenceIntegrationTest extends AbstractPostgresIntegration
 
     private UUID jobId;
     private Product product;
-    private final AuditRunSettings settings = new AuditRunSettings("typesafe/jev-1.14.0",
+    private final AuditRunSettings settings = new AuditRunSettings("nace-ai/drex-max",
             Map.of(AuditCheck.SINGLE_ITEM, 0.3), Map.of());
 
     @BeforeEach

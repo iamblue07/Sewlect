@@ -24,6 +24,7 @@ abstract class AuditProduct with _$AuditProduct {
     String? articleType,
     String? baseColour,
     String? usage,
+    DateTime? auditedAt,
   }) = _AuditProduct;
 
   const new _();

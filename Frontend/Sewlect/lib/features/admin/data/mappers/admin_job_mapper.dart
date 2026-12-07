@@ -1,6 +1,7 @@
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
 import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
+import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job_page.dart';
 import 'package:sewlect/features/admin/domain/models/job_error.dart';
@@ -65,6 +66,11 @@ extension JobTypeResponseMapper on api.JobTypeResponse {
     kind: AdminJobKind.fromWire(type),
     conflictGroup: conflictGroup,
     parameters: {for (final wire in parameters) ?JobParameter.fromWire(wire)},
+    available: available,
+    unavailableReason: switch (unavailableReason) {
+      null => null,
+      final reason => JobUnavailableReason.fromWire(reason.toJson()),
+    },
   );
 }
 

@@ -6,56 +6,42 @@ import 'package:sewlect/core/error/app_failure_messages.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/core/polling/polling_visibility.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_jobs_controller.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_jobs_state.dart';
-import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
+import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_scaffold.dart';
-import 'package:sewlect/features/admin/presentation/widgets/job_card.dart';
-import 'package:sewlect/features/admin/presentation/widgets/start_job_sheet.dart';
+import 'package:sewlect/features/admin/presentation/widgets/job_history_row.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
+/// One section's full history.
 class AdminJobsPage extends ConsumerWidget {
-  const new({required this.onBack, required this.onOpenJob, super.key});
+  const new({
+    required this.section,
+    required this.onBack,
+    required this.onOpenJob,
+    super.key,
+  });
 
+  final AdminSection section;
   final VoidCallback onBack;
   final ValueChanged<String> onOpenJob;
-
-  Future<void> _start(BuildContext context) async {
-    final id = await showStartJobSheet(context);
-    if (id != null && context.mounted) {
-      onOpenJob(id);
-    }
-  }
-
-  Future<void> _cancel(
-    BuildContext context,
-    AdminJobsController controller,
-    String jobId,
-  ) async {
-    if (await confirmJobCancel(context)) {
-      await controller.cancelJob(jobId);
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final l10n = context.l10n;
-    final jobs = ref.watch(adminJobsControllerProvider);
-    final controller = ref.read(adminJobsControllerProvider.notifier);
+    final provider = adminJobsControllerProvider(section);
+    final jobs = ref.watch(provider);
+    final controller = ref.read(provider.notifier);
 
     return PollingVisibility(
-      subject: 'jobs',
+      subject: section,
       onVisibility: (visible) => controller.setVisible(visible: visible),
       child: AdminScaffold(
-        title: l10n.adminJobsTitle,
+        title: l10n.sectionName(section),
         onBack: onBack,
-        action: SewlectIconButton.glass(
-          icon: SewlectIconName.plus,
-          semanticLabel: l10n.adminJobNew,
-          onPressed: () => unawaited(_start(context)),
-        ),
         child: switch (jobs) {
           AsyncValue(:final value?) when value.jobs.isEmpty => Center(
             child: Text(l10n.adminJobsEmpty, style: theme.text.bodyMuted),
@@ -70,7 +56,7 @@ class AdminJobsPage extends ConsumerWidget {
               child: FailureErrorState(
                 error: error,
                 retrying: jobs.isLoading,
-                onRetry: () => ref.invalidate(adminJobsControllerProvider),
+                onRetry: () => ref.invalidate(provider),
               ),
             ),
           ),
@@ -93,27 +79,24 @@ class AdminJobsPage extends ConsumerWidget {
     AdminJobsState state,
     AdminJobsController controller,
   ) {
-    final theme = context.sewlect;
     final l10n = context.l10n;
-    Widget heading(String text) => Semantics(
-      header: true,
-      child: Text(text, style: theme.text.titleSmall),
-    );
-    final active = state.active;
-    final history = state.history;
     return [
-      if (active.isNotEmpty) heading(l10n.adminJobsActive),
-      for (final job in active)
-        JobCard(job: job, onOpen: () => onOpenJob(job.id)),
-      if (history.isNotEmpty) heading(l10n.adminJobsHistory),
-      for (final job in history)
-        JobCard(
-          job: job,
-          onOpen: () => onOpenJob(job.id),
-          resuming: controller.isActing(job.id),
-          onResume: () => unawaited(controller.resumeJob(job.id)),
-          onCancel: () => unawaited(_cancel(context, controller, job.id)),
+      SewlectSectionCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, job) in state.jobs.indexed) ...[
+              if (index > 0) const StitchSeam(),
+              JobHistoryRow(
+                job: job,
+                resuming: controller.isActing(job.id),
+                onOpen: () => onOpenJob(job.id),
+                onResume: () => unawaited(controller.resumeJob(job.id)),
+              ),
+            ],
+          ],
         ),
+      ),
       if (state.loadMoreFailure case final failure?)
         SewlectNotice(message: failure.userMessage(l10n)),
       if (state.hasMore)

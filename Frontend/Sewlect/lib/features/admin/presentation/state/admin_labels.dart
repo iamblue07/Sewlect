@@ -2,13 +2,16 @@ import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/error/app_failure_messages.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_review_status.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_role.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
+import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
+import 'package:sewlect/features/admin/presentation/state/section_status.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 
 /// Words for the admin console's enums.
@@ -87,7 +90,45 @@ extension AdminLabels on AppLocalizations {
           inTheWay == null
               ? adminConflict
               : adminConflictNamed(jobKindLabel(inTheWay.kind)),
-        UnavailableFailure() => adminUnavailable,
+        UnavailableFailure(:final message) => message ?? adminUnavailable,
         _ => failure.userMessage(this),
       };
+
+  String sectionName(AdminSection section) => switch (section) {
+    AdminSection.embeddings => adminSectionEmbeddings,
+    AdminSection.audit => adminSectionAudit,
+    AdminSection.feed => adminSectionFeed,
+    AdminSection.stylist => adminSectionStylist,
+  };
+
+  String sectionChip(AdminSection section) => switch (section) {
+    AdminSection.embeddings => adminSectionEmbeddings,
+    AdminSection.audit => adminChipAudit,
+    AdminSection.feed => adminChipFeed,
+    AdminSection.stylist => adminChipStylist,
+  };
+
+  String sectionStatusLabel(SectionStatus status) => switch (status) {
+    SectionRunning(:final progress) => adminSectionRunning(
+      (progress * 100).floor(),
+    ),
+    SectionUnavailable() => adminSectionUnavailable,
+    SectionNeedsAttention() => adminSectionAttention,
+    SectionIdle() => adminSectionIdle,
+  };
+
+  String unavailableReason(JobUnavailableReason? reason) => switch (reason) {
+    JobUnavailableReason.providerNotConfigured => adminUnavailableProvider,
+    JobUnavailableReason.unknown || null => adminUnavailableOther,
+  };
+
+  String jobActionLabel(AdminJobKind kind) => switch (kind) {
+    AdminJobKind.embedMissing => adminStartEmbedMissing,
+    AdminJobKind.reembedAll => adminStartReembedAll,
+    AdminJobKind.catalogAudit => adminStartAudit,
+    AdminJobKind.auditBulkApply => adminStartBulkApply,
+    AdminJobKind.clearOutfitCache => adminActionClearCache,
+    AdminJobKind.dropRetiredFeedEntries => adminActionDropRetired,
+    AdminJobKind.unknown => adminJobUnknown,
+  };
 }

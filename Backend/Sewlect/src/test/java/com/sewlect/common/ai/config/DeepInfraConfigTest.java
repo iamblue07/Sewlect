@@ -1,5 +1,6 @@
 package com.sewlect.common.ai.config;
 
+import com.sewlect.common.ai.properties.DeepInfraProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
@@ -24,7 +25,35 @@ class DeepInfraConfigTest {
                     "deepinfra.reasoning-effort=low",
                     "deepinfra.timeout=45s",
                     "deepinfra.guard-timeout=8s",
-                    "deepinfra.max-retries=2");
+                    "deepinfra.max-retries=2",
+                    "deepinfra.decisions-url=https://api.deepinfra.test/v1/decisions",
+                    "deepinfra.decision-max-retries=2",
+                    "deepinfra.decision-retry-backoff=2s",
+                    "deepinfra.decision-max-retry-after=30s");
+
+    @Test
+    void emptyApiKey_stillStartsWithEveryModelAndTheDecisionClient() {
+        contextRunner.withPropertyValues("deepinfra.api-key=")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasBean("deepInfraEmbeddingModel");
+                    assertThat(context).hasBean("deepInfraChatModel");
+                    assertThat(context).hasBean("deepInfraDecisionRestClient");
+                    assertThat(context.getBean(DeepInfraProperties.class).configured()).isFalse();
+                });
+    }
+
+    @Test
+    void decisionRetriesAboveTwo_failStartup() {
+        contextRunner.withPropertyValues("deepinfra.decision-max-retries=3")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void missingDecisionsUrl_failsStartup() {
+        contextRunner.withPropertyValues("deepinfra.decisions-url=")
+                .run(context -> assertThat(context).hasFailed());
+    }
 
     @Test
     void context_declaresThePrimaryChatModelTheGuardModelAndOneEmbeddingModel() {

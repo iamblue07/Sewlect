@@ -23,7 +23,7 @@ public class AdminOverviewService {
         CatalogStats stats = catalogStatsQueryService.stats();
         CatalogOverviewResponse catalog = new CatalogOverviewResponse(stats.products(), stats.enriched(),
                 stats.embedded(), stats.missingEmbedding(), stats.retired(), stats.audited(),
-                stats.openAuditsByVerdict());
+                stats.auditable(), stats.openAuditsByVerdict());
         HealthResponse health = new HealthResponse(adminHealthProbe.redisUp(),
                 adminHealthProbe.databaseSizeBytes().orElse(null));
         return new AdminOverviewResponse(catalog, adminModelService.get(), adminJobService.findActive(), health);

@@ -2,6 +2,8 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'job_type_response_unavailable_reason.dart';
+
 part 'job_type_response.g.dart';
 
 @JsonSerializable(
@@ -15,6 +17,8 @@ class JobTypeResponse {
     required this.labelKey,
     required this.conflictGroup,
     required this.parameters,
+    required this.available,
+    this.unavailableReason,
     this.additionalProperties = const {},
   });
 
@@ -33,11 +37,23 @@ class JobTypeResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final List<String> parameters;
 
+  @JsonKey(required: true, disallowNullValue: true)
+  final bool available;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: JobTypeResponse._read_unavailableReason,
+    toJson: JobTypeResponse._write_unavailableReason,
+  )
+  final JobTypeResponseUnavailableReason? unavailableReason;
+
   static const _knownKeys = <String>{
     "type",
     "labelKey",
     "conflictGroup",
     "parameters",
+    "available",
+    "unavailableReason",
   };
 
   @JsonKey(
@@ -46,6 +62,14 @@ class JobTypeResponse {
     includeToJson: false,
   )
   final Map<String, Object?> additionalProperties;
+
+  static JobTypeResponseUnavailableReason? _read_unavailableReason(
+    Object? value,
+  ) => value == null ? null : JobTypeResponseUnavailableReason.fromJson(value);
+
+  static Object? _write_unavailableReason(
+    JobTypeResponseUnavailableReason? value,
+  ) => value?.toJson();
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

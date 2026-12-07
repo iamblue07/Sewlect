@@ -54,7 +54,7 @@ final class AdminJobControllerProvider
 }
 
 String _$adminJobControllerHash() =>
-    r'a705ce94d1c7b3d6fd74d05dec7c6c4b8c729afe';
+    r'42825c1421123561b555ee34b5b90be7db04ba5a';
 
 /// One job: its live progress, and cancelling or resuming it.
 

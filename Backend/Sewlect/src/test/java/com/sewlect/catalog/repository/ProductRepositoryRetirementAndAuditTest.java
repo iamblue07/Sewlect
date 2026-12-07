@@ -152,6 +152,46 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
         assertThat(counts.getEmbedded()).isEqualTo(2);
         assertThat(counts.getMissing()).isEqualTo(1);
         assertThat(counts.getRetired()).isEqualTo(1);
+        assertThat(counts.getAuditable()).isEqualTo(2);
+        assertThat(counts.getAudited()).isZero();
+    }
+
+    @Test
+    void countProductStates_auditedCountsOnlyDescribedLiveProductsCarryingTheMarker() {
+        Product audited = persist("Tshirts", GarmentRole.TOP, false);
+        persist("Shirts", GarmentRole.TOP, false);
+        Product auditedThenRetired = persist("Shirts", GarmentRole.TOP, false);
+        flushAndClear();
+        insertAudit(audited, "OPEN", null, null, "2026-12-01 10:00");
+        insertAudit(auditedThenRetired, "RETIRED", null, null, "2026-12-01 10:00");
+        entityManager.createNativeQuery("UPDATE products SET retired_at = now() WHERE id = :id")
+                .setParameter("id", auditedThenRetired.getId())
+                .executeUpdate();
+
+        ProductRepository.ProductCounts counts = productRepository.countProductStates();
+
+        assertThat(counts.getAuditable()).isEqualTo(2);
+        assertThat(counts.getAudited()).isEqualTo(1);
+    }
+
+    @Test
+    void findAuditableAfter_followsTheMarkerNotTheAuditRows() {
+        Product markedWithoutRows = persist("Tshirts", GarmentRole.TOP, false);
+        Product rowsWithoutMarker = persist("Shirts", GarmentRole.TOP, false);
+        flushAndClear();
+        productRepository.markAudited(markedWithoutRows.getId(), LocalDateTime.of(2026, 12, 7, 9, 0));
+        entityManager.createNativeQuery("""
+                        INSERT INTO catalog_audits (id, product_id, classifier_model, thresholds, scores,
+                            suggestions, score, verdict, review_status, created_at)
+                        VALUES (gen_random_uuid(), :productId, 'nace-ai/drex-max', '{}', '{}', '[]', 0.9, 'OK',
+                            'DISMISSED', now())
+                        """)
+                .setParameter("productId", rowsWithoutMarker.getId())
+                .executeUpdate();
+
+        assertThat(productRepository.findAuditableAfter(NO_JOB, 10, false, NO_JOB))
+                .extracting(Product::getId).containsExactly(rowsWithoutMarker.getId());
+        assertThat(productRepository.countAuditable(false, NO_JOB)).isEqualTo(1);
     }
 
     @Test
@@ -211,7 +251,7 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
         entityManager.createNativeQuery("""
                         INSERT INTO catalog_audits (id, job_id, product_id, classifier_model, thresholds, scores,
                             suggestions, score, verdict, review_status, reviewed_by, created_at, updated_at)
-                        VALUES (gen_random_uuid(), :jobId, :productId, 'jev', '{}', '{}', '[]', 0.9, 'OK', :status,
+                        VALUES (gen_random_uuid(), :jobId, :productId, 'nace-ai/drex-max', '{}', '{}', '[]', 0.9, 'OK', :status,
                             :reviewedBy, CAST(:createdAt AS timestamp), now())
                         """)
                 .unwrap(NativeQuery.class)
@@ -219,6 +259,13 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
                 .setParameter("productId", product.getId())
                 .setParameter("status", status)
                 .setParameter("reviewedBy", reviewedBy, UUID.class)
+                .setParameter("createdAt", createdAt)
+                .executeUpdate();
+        entityManager.createNativeQuery("""
+                        UPDATE products SET audited_at = GREATEST(audited_at, CAST(:createdAt AS timestamp))
+                        WHERE id = :productId
+                        """)
+                .setParameter("productId", product.getId())
                 .setParameter("createdAt", createdAt)
                 .executeUpdate();
     }

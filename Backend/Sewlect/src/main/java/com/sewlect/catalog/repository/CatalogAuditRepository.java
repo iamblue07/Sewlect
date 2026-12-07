@@ -49,9 +49,6 @@ public interface CatalogAuditRepository extends JpaRepository<CatalogAudit, UUID
             """)
     List<VerdictCount> countByVerdictForStatus(@Param("status") AuditReviewStatus status);
 
-    @Query("SELECT COUNT(DISTINCT a.product.id) FROM CatalogAudit a")
-    long countAuditedProducts();
-
     @Query("""
             SELECT a.id AS id, a.suggestions AS suggestions FROM CatalogAudit a
             WHERE a.reviewStatus = :status AND a.verdict = :verdict ORDER BY a.id

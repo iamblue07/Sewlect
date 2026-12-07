@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
@@ -58,6 +59,8 @@ class AdminJobPersistenceIntegrationTest extends AbstractPostgresIntegrationTest
     @Autowired
     private EntityManager entityManager;
 
+    private int createdSequence;
+
     @Test
     void secondActiveJobOfTheSameType_isRejectedByThePartialUniqueIndex() {
         persistenceService.createQueued(handler("EMBED_MISSING", "EMBEDDINGS"), JobParameters.NONE, 10, null);
@@ -84,6 +87,28 @@ class AdminJobPersistenceIntegrationTest extends AbstractPostgresIntegrationTest
         AdminJob second = persistenceService.createQueued(handler("EMBED_MISSING", "EMBEDDINGS"), JobParameters.NONE, 10, null);
 
         assertThat(second.getId()).isNotEqualTo(first.getId());
+    }
+
+    @Test
+    void typeFilter_returnsOnlyThoseTypesNewestFirstAndCombinesWithStatus() {
+        AdminJob embedFailed = finished("EMBED_MISSING", AdminJobStatus.FAILED);
+        AdminJob reembedSucceeded = finished("REEMBED_ALL", AdminJobStatus.SUCCEEDED);
+        finished("CATALOG_AUDIT", AdminJobStatus.FAILED);
+        AdminJob reembedFailed = finished("REEMBED_ALL", AdminJobStatus.FAILED);
+        entityManager.clear();
+        PageRequest page = PageRequest.of(0, 20);
+
+        assertThat(adminJobRepository.findByTypeInOrderByCreatedAtDescIdDesc(List.of("REEMBED_ALL"), page))
+                .extracting(AdminJob::getId)
+                .containsExactly(reembedFailed.getId(), reembedSucceeded.getId());
+        assertThat(adminJobRepository.findByTypeInOrderByCreatedAtDescIdDesc(
+                List.of("EMBED_MISSING", "REEMBED_ALL"), page))
+                .extracting(AdminJob::getId)
+                .containsExactly(reembedFailed.getId(), reembedSucceeded.getId(), embedFailed.getId());
+        assertThat(adminJobRepository.findByStatusAndTypeInOrderByCreatedAtDescIdDesc(AdminJobStatus.FAILED,
+                List.of("EMBED_MISSING", "REEMBED_ALL"), page))
+                .extracting(AdminJob::getId)
+                .containsExactly(reembedFailed.getId(), embedFailed.getId());
     }
 
     @Test
@@ -140,6 +165,16 @@ class AdminJobPersistenceIntegrationTest extends AbstractPostgresIntegrationTest
         persistenceService.finish(job.getId(), AdminJobStatus.IN_PROGRESS, AdminJobStatus.SUCCEEDED, null);
 
         assertThat(persistenceService.requeue(job.getId())).isFalse();
+    }
+
+    private AdminJob finished(String type, AdminJobStatus status) {
+        AdminJob job = persistenceService.createQueued(handler(type, type), JobParameters.NONE, 10, null);
+        persistenceService.finish(job.getId(), AdminJobStatus.ACTIVE, status, null);
+        entityManager.createNativeQuery("UPDATE admin_jobs SET created_at = :createdAt WHERE id = :id")
+                .setParameter("createdAt", LocalDateTime.of(2026, 12, 7, 10, 0).plusMinutes(++createdSequence))
+                .setParameter("id", job.getId())
+                .executeUpdate();
+        return job;
     }
 
     private AdminJob runningJob(String type) {

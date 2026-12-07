@@ -9,7 +9,10 @@ import com.sewlect.catalog.service.CatalogEmbeddingService;
 import com.sewlect.common.ai.domain.EmbeddingShadow;
 import com.sewlect.common.ai.enums.AiModelRole;
 import com.sewlect.common.ai.service.AiModelSelection;
+import com.sewlect.common.exception.ProviderAccountException;
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
+import com.sewlect.common.job.enums.JobUnavailableReason;
 import com.sewlect.common.persistence.support.ConnectionPoolRefresher;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -136,5 +140,31 @@ class ReembedAllJobHandlerTest {
         handler.validate(new JobParameters(null, "other/model", null, null, null), errors);
 
         assertThat(errors).containsOnlyKeys("model");
+    }
+
+    @Test
+    void run_providerRefusal_failsTheJobAtOnceAndDoesNotBuildTheIndex() {
+        when(aiModelSelection.embeddingShadow()).thenReturn(Optional.of(new EmbeddingShadow(NEXT, false)));
+        when(embeddingColumnRepository.findMissingAfter(EmbeddingTarget.SHADOW, ProductEmbeddingColumnRepository.FIRST_ID, 100))
+                .thenReturn(List.of(product));
+        when(catalogEmbeddingService.embedDescriptions(List.of(product), NEXT, EmbeddingTarget.SHADOW))
+                .thenThrow(new ProviderAccountException("DeepInfra", 403, "Forbidden"));
+        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null), 10);
+
+        assertThatThrownBy(() -> handler.run(context))
+                .isInstanceOf(ProviderAccountException.class)
+                .hasMessageStartingWith("DeepInfra refused the call (403): Forbidden");
+
+        assertThat(context.processed()).isZero();
+        assertThat(context.failed()).isZero();
+        verify(embeddingColumnRepository, never()).buildShadowIndex();
+    }
+
+    @Test
+    void availability_followsTheEmbeddingProvider() {
+        when(catalogEmbeddingService.providerConfigured()).thenReturn(false);
+
+        assertThat(handler.availability())
+                .isEqualTo(JobAvailability.unavailable(JobUnavailableReason.PROVIDER_NOT_CONFIGURED));
     }
 }

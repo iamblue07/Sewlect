@@ -25,6 +25,7 @@ AuditProductSnapshot _$AuditProductSnapshotFromJson(Map<String, dynamic> json) {
     articleType: json['articleType'] as String?,
     baseColour: json['baseColour'] as String?,
     usage: json['usage'] as String?,
+    auditedAt: AuditProductSnapshot._read_auditedAt(json['auditedAt']),
     additionalProperties:
         AuditProductSnapshot._extras(json, 'additionalProperties') == null
         ? const {}
@@ -49,4 +50,5 @@ Map<String, dynamic> _$AuditProductSnapshotToJson(
   'articleType': ?instance.articleType,
   'baseColour': ?instance.baseColour,
   'usage': ?instance.usage,
+  'auditedAt': ?AuditProductSnapshot._write_auditedAt(instance.auditedAt),
 };

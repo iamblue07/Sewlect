@@ -1903,21 +1903,118 @@
   "@adminConflictOpen": {
     "description": "Opens the job that is in the way."
   },
-  "adminRunningJobs": "Running now",
-  "@adminRunningJobs": {
-    "description": "Overview card title for the jobs in progress."
+  "adminSectionEmbeddings": "Embeddings",
+  "@adminSectionEmbeddings": {
+    "description": "Console section and chip: product embeddings."
   },
-  "adminNoRunningJobs": "Nothing is running.",
-  "@adminNoRunningJobs": {
-    "description": "Overview card text when no job is active."
+  "adminSectionAudit": "Catalog audit",
+  "@adminSectionAudit": {
+    "description": "Console section: the catalog audit."
   },
-  "adminSeeJobs": "All jobs",
-  "@adminSeeJobs": {
-    "description": "Opens the jobs list."
+  "adminSectionFeed": "Feed and outfits",
+  "@adminSectionFeed": {
+    "description": "Console section: feed and outfit upkeep."
   },
-  "adminCatalogHeading": "Catalog",
-  "@adminCatalogHeading": {
-    "description": "Overview card title for the catalog's health."
+  "adminSectionStylist": "Stylist and search",
+  "@adminSectionStylist": {
+    "description": "Console section: the stylist's models."
+  },
+  "adminChipAudit": "Audit",
+  "@adminChipAudit": {
+    "description": "Short chip for the catalog audit section."
+  },
+  "adminChipFeed": "Feed",
+  "@adminChipFeed": {
+    "description": "Short chip for the feed section."
+  },
+  "adminChipStylist": "Stylist",
+  "@adminChipStylist": {
+    "description": "Short chip for the stylist section."
+  },
+  "adminSectionRunning": "Running · {percent}%",
+  "@adminSectionRunning": {
+    "description": "Section state while a job runs.",
+    "placeholders": {
+      "percent": {"type": "int", "example": "41"}
+    }
+  },
+  "adminSectionIdle": "Idle",
+  "@adminSectionIdle": {
+    "description": "Section state when nothing is happening."
+  },
+  "adminSectionAttention": "Needs attention",
+  "@adminSectionAttention": {
+    "description": "Section state when the latest job stopped short."
+  },
+  "adminSectionUnavailable": "Unavailable",
+  "@adminSectionUnavailable": {
+    "description": "Section state when one of its jobs can't run on the server."
+  },
+  "adminSectionHistory": "Recent jobs",
+  "@adminSectionHistory": {
+    "description": "Heading of a section's latest jobs."
+  },
+  "adminShowAll": "Show all",
+  "@adminShowAll": {
+    "description": "Opens a section's full job history."
+  },
+  "adminHealthDatabase": "Database {size} MB",
+  "@adminHealthDatabase": {
+    "description": "Health line: database size, already formatted.",
+    "placeholders": {
+      "size": {"type": "String", "example": "512"}
+    }
+  },
+  "adminHealthRedisUp": "Redis up",
+  "@adminHealthRedisUp": {
+    "description": "Health line: the cache is reachable."
+  },
+  "adminHealthRedisDown": "Redis down",
+  "@adminHealthRedisDown": {
+    "description": "Health line: the cache is not reachable."
+  },
+  "adminAudited": "Audited {audited} of {auditable}",
+  "@adminAudited": {
+    "description": "How much of the catalog has been audited. Numbers are already formatted.",
+    "placeholders": {
+      "audited": {"type": "String", "example": "12,000"},
+      "auditable": {"type": "String", "example": "43,000"}
+    }
+  },
+  "adminAuditedLabel": "Share of products audited",
+  "@adminAuditedLabel": {
+    "description": "Screen reader label of the audited tape."
+  },
+  "adminReviewFindings": "{count, plural, =1{Review 1 finding} other{Review {count} findings}}",
+  "@adminReviewFindings": {
+    "description": "Opens the audit review queue.",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
+  },
+  "adminStartEmbedMissing": "Embed missing",
+  "@adminStartEmbedMissing": {
+    "description": "Embeddings section action."
+  },
+  "adminStartReembedAll": "Re-embed all",
+  "@adminStartReembedAll": {
+    "description": "Embeddings section action."
+  },
+  "adminStartAudit": "Start an audit",
+  "@adminStartAudit": {
+    "description": "Audit section action."
+  },
+  "adminStartBulkApply": "Apply fixes in bulk",
+  "@adminStartBulkApply": {
+    "description": "Audit section action."
+  },
+  "adminUnavailableProvider": "The AI provider's key isn't set on the server",
+  "@adminUnavailableProvider": {
+    "description": "Why a job can't be started."
+  },
+  "adminUnavailableOther": "This job can't run on the server right now",
+  "@adminUnavailableOther": {
+    "description": "Why a job can't be started, when no better reason is known."
   },
   "adminCatalogProducts": "{count} products",
   "@adminCatalogProducts": {
@@ -1944,7 +2041,7 @@
   },
   "adminAuditFlags": "Audit flags",
   "@adminAuditFlags": {
-    "description": "Overview heading for open catalog audits."
+    "description": "Audit section heading for open findings."
   },
   "adminNoFlags": "No open flags.",
   "@adminNoFlags": {
@@ -1974,72 +2071,6 @@
   "@adminVerdictOk": {
     "description": "Audit verdict: nothing to do."
   },
-  "adminReviewFlagged": "{count, plural, =1{Review 1 flagged product} other{Review {count} flagged products}}",
-  "@adminReviewFlagged": {
-    "description": "Opens the audit review queue.",
-    "placeholders": {
-      "count": {"type": "int", "example": "12"}
-    }
-  },
-  "adminModelsHeading": "Models",
-  "@adminModelsHeading": {
-    "description": "Overview card title for the active models."
-  },
-  "adminOpenModels": "Manage models",
-  "@adminOpenModels": {
-    "description": "Opens the models page."
-  },
-  "adminShadowLine": "{model}: {filled} of {total} embedded",
-  "@adminShadowLine": {
-    "description": "Overview line for a new embedding model being filled. Numbers are already formatted.",
-    "placeholders": {
-      "model": {"type": "String", "example": "embed-v3"},
-      "filled": {"type": "String", "example": "1,200"},
-      "total": {"type": "String", "example": "44,000"}
-    }
-  },
-  "adminHealthHeading": "System",
-  "@adminHealthHeading": {
-    "description": "Overview card title for the system's health."
-  },
-  "adminRedis": "Cache",
-  "@adminRedis": {
-    "description": "Row label for the cache service."
-  },
-  "adminRedisUp": "Up",
-  "@adminRedisUp": {
-    "description": "The cache service is reachable."
-  },
-  "adminRedisDown": "Down",
-  "@adminRedisDown": {
-    "description": "The cache service is not reachable."
-  },
-  "adminDatabase": "Database",
-  "@adminDatabase": {
-    "description": "Row label for the database size."
-  },
-  "adminDatabaseSize": "{size} MB",
-  "@adminDatabaseSize": {
-    "description": "The database size in megabytes, already formatted.",
-    "placeholders": {
-      "size": {"type": "String", "example": "512"}
-    }
-  },
-  "adminQuickActions": "Quick actions",
-  "@adminQuickActions": {
-    "description": "Overview card title for one-tap jobs."
-  },
-  "adminActionEmbedMissing": "Embed {count} missing",
-  "@adminActionEmbedMissing": {
-    "description": "Starts a job that embeds the products without an embedding. The count is already formatted.",
-    "placeholders": {
-      "count": {"type": "String", "example": "320"}
-    }
-  },
-  "adminActionAudit": "Audit the catalog",
-  "@adminActionAudit": {
-    "description": "Opens the start sheet for a catalog audit."
-  },
   "adminActionClearCache": "Clear outfit cache",
   "@adminActionClearCache": {
     "description": "Starts the job that clears cached outfits."
@@ -2048,25 +2079,9 @@
   "@adminActionDropRetired": {
     "description": "Starts the job that removes retired products from feeds."
   },
-  "adminJobsTitle": "Jobs",
-  "@adminJobsTitle": {
-    "description": "Title of the jobs list."
-  },
-  "adminJobsActive": "Active",
-  "@adminJobsActive": {
-    "description": "Jobs list heading for jobs in progress."
-  },
-  "adminJobsHistory": "History",
-  "@adminJobsHistory": {
-    "description": "Jobs list heading for finished jobs."
-  },
   "adminJobsEmpty": "No jobs yet.",
   "@adminJobsEmpty": {
     "description": "Jobs list text when there are none."
-  },
-  "adminJobNew": "New job",
-  "@adminJobNew": {
-    "description": "Screen reader label of the button that starts a job."
   },
   "adminJobEmbedMissing": "Embed missing products",
   "@adminJobEmbedMissing": {
@@ -2078,7 +2093,7 @@
   },
   "adminJobCatalogAudit": "Catalog audit",
   "@adminJobCatalogAudit": {
-    "description": "Job type: checks products with the classifier."
+    "description": "Job type: checks products with the judge model."
   },
   "adminJobBulkApply": "Apply audit fixes",
   "@adminJobBulkApply": {
@@ -2260,14 +2275,6 @@
   "@adminJobResuming": {
     "description": "Resume button label while the job is restarting."
   },
-  "adminStartTitle": "Start a job",
-  "@adminStartTitle": {
-    "description": "Title of the sheet that starts a job."
-  },
-  "adminStartType": "What to run",
-  "@adminStartType": {
-    "description": "Label for the job type choice in the start sheet."
-  },
   "adminStartButton": "Start",
   "@adminStartButton": {
     "description": "Starts the chosen job."
@@ -2303,11 +2310,11 @@
   "@adminParamThresholdInvalid": {
     "description": "Error under a threshold field with a bad value."
   },
-  "adminParamReaudit": "Audit again",
+  "adminParamReaudit": "Audit already-audited products again",
   "@adminParamReaudit": {
     "description": "Job parameter: include products that were audited before."
   },
-  "adminParamReauditNote": "Includes products that already have an audit.",
+  "adminParamReauditNote": "Only products with open findings or an automatic OK are redone. Products you applied, retired or dismissed are never redone. Each one costs another call.",
   "@adminParamReauditNote": {
     "description": "Explains the audit again switch."
   },
@@ -2339,17 +2346,13 @@
   "@adminCheckUsage": {
     "description": "Audit check and attribute: usage."
   },
-  "adminModelsTitle": "Models",
-  "@adminModelsTitle": {
-    "description": "Title of the models page."
-  },
   "adminModelChat": "Chat",
   "@adminModelChat": {
     "description": "Model role: the stylist chat."
   },
-  "adminModelClassifier": "Classifier",
+  "adminModelClassifier": "Judge",
   "@adminModelClassifier": {
-    "description": "Model role: the catalog classifier."
+    "description": "Model role: the catalog audit's judge."
   },
   "adminModelEmbedding": "Embedding",
   "@adminModelEmbedding": {
@@ -2478,7 +2481,7 @@
   "@adminShadowDiscardBody": {
     "description": "Explains what discarding does."
   },
-  "adminShadowFillNew": "Embed with a new model",
+  "adminShadowFillNew": "Fill a new model",
   "@adminShadowFillNew": {
     "description": "Opens the start sheet for re-embedding with another model."
   },
@@ -2608,9 +2611,16 @@
   "@adminAuditEdited": {
     "description": "Replaces the confidence when the admin picked another value."
   },
+  "adminAuditConfidenceLabel": "{percent}% is the judge's confidence",
+  "@adminAuditConfidenceLabel": {
+    "description": "Screen reader text for a suggestion's confidence.",
+    "placeholders": {
+      "percent": {"type": "int", "example": "92"}
+    }
+  },
   "adminAuditConfidence": "{percent}% sure",
   "@adminAuditConfidence": {
-    "description": "How sure the classifier is of a suggested value.",
+    "description": "How sure the judge is of a suggested value.",
     "placeholders": {
       "percent": {"type": "int", "example": "92"}
     }

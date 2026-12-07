@@ -8,15 +8,15 @@ part of 'admin_overview_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The admin Overview. It follows the running jobs while the page is visible.
+/// The console's numbers, models and system health.
 
 @ProviderFor(AdminOverviewController)
 final adminOverviewControllerProvider = AdminOverviewControllerProvider._();
 
-/// The admin Overview. It follows the running jobs while the page is visible.
+/// The console's numbers, models and system health.
 final class AdminOverviewControllerProvider
     extends $AsyncNotifierProvider<AdminOverviewController, AdminOverview> {
-  /// The admin Overview. It follows the running jobs while the page is visible.
+  /// The console's numbers, models and system health.
   AdminOverviewControllerProvider._()
     : super(
         from: null,
@@ -37,9 +37,9 @@ final class AdminOverviewControllerProvider
 }
 
 String _$adminOverviewControllerHash() =>
-    r'2ed0db482e3a4db0b804c4a2f7da753eb57ea4c7';
+    r'1de9e3303473da70f91c5eb665c55bd66c76ea95';
 
-/// The admin Overview. It follows the running jobs while the page is visible.
+/// The console's numbers, models and system health.
 
 abstract class _$AdminOverviewController extends $AsyncNotifier<AdminOverview> {
   FutureOr<AdminOverview> build();

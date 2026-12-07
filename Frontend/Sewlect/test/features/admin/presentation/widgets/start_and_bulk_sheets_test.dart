@@ -53,13 +53,6 @@ void main() {
     await settleAssets(tester);
   }
 
-  Future<void> pick(WidgetTester tester, AdminJobKind kind) async {
-    await tester.tap(
-      find.widgetWithText(SewlectChip, testL10n.jobKindLabel(kind)),
-    );
-    await tester.pumpAndSettle();
-  }
-
   Finder inSheet(String text) =>
       find.descendant(of: find.byType(SewlectSheet), matching: find.text(text));
 
@@ -69,39 +62,60 @@ void main() {
   }
 
   group('start sheet', () {
-    Future<void> openStart(WidgetTester tester, {AdminJobKind? kind}) =>
+    Future<void> openStart(WidgetTester tester, {required AdminJobKind kind}) =>
         pumpSheet(tester, (context) => showStartJobSheet(context, kind: kind));
 
-    testWidgets('shows only the parameters of the chosen type', (tester) async {
+    testWidgets("has no type picker, only that type's parameters", (
+      tester,
+    ) async {
       await openStart(tester, kind: AdminJobKind.embedMissing);
 
+      expect(
+        find.widgetWithText(
+          SewlectChip,
+          testL10n.jobKindLabel(AdminJobKind.catalogAudit),
+        ),
+        findsNothing,
+      );
       expect(inSheet(testL10n.adminParamLimit), findsOneWidget);
       expect(inSheet(testL10n.adminParamThresholds), findsNothing);
       expect(inSheet(testL10n.adminParamReaudit), findsNothing);
       expect(inSheet(testL10n.adminParamMinConfidence), findsNothing);
+    });
 
-      await pick(tester, AdminJobKind.catalogAudit);
+    testWidgets('the re-audit warning changes colour when on', (tester) async {
+      await openStart(tester, kind: AdminJobKind.catalogAudit);
+      Color? noteColor() => tester
+          .widget<Text>(inSheet(testL10n.adminParamReauditNote))
+          .style
+          ?.color;
+      final off = noteColor();
 
-      expect(inSheet(testL10n.adminParamLimit), findsOneWidget);
-      expect(inSheet(testL10n.adminParamThresholds), findsOneWidget);
-      expect(inSheet(testL10n.adminParamReaudit), findsOneWidget);
-      expect(inSheet(testL10n.adminParamModel), findsNothing);
+      await tester.ensureVisible(inSheet(testL10n.adminParamReauditNote));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(SewlectChip, testL10n.adminParamReaudit),
+      );
+      await tester.pumpAndSettle();
 
-      await pick(tester, AdminJobKind.reembedAll);
+      expect(noteColor(), isNot(off));
+    });
 
-      expect(inSheet(testL10n.adminParamModel), findsOneWidget);
-      expect(inSheet(testL10n.adminParamThresholds), findsNothing);
+    testWidgets('golden: audit sheet', tags: goldenTag, (tester) async {
+      await openStart(tester, kind: AdminJobKind.catalogAudit);
+      await tester.ensureVisible(inSheet(testL10n.adminParamReauditNote));
+      await tester.pumpAndSettle();
 
-      await pick(tester, AdminJobKind.auditBulkApply);
+      await expectScreenGolden('admin_start_audit_reaudit_off');
 
-      expect(inSheet(testL10n.adminParamMinConfidence), findsOneWidget);
-      expect(inSheet(testL10n.adminParamLimit), findsNothing);
+      await tester.tap(
+        find.widgetWithText(SewlectChip, testL10n.adminParamReaudit),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(inSheet(testL10n.adminParamReauditNote));
+      await tester.pumpAndSettle();
 
-      await pick(tester, AdminJobKind.clearOutfitCache);
-
-      expect(inSheet(testL10n.adminParamLimit), findsNothing);
-      expect(inSheet(testL10n.adminParamMinConfidence), findsNothing);
-      expect(inSheet(testL10n.adminParamThresholds), findsNothing);
+      await expectScreenGolden('admin_start_audit_reaudit_on');
     });
 
     testWidgets('starts the job with only what the type accepts', (
@@ -208,6 +222,17 @@ void main() {
       await start(tester);
 
       expect(inSheet(testL10n.adminConflict), findsOneWidget);
+    });
+
+    testWidgets("a refusal shows the server's message", (tester) async {
+      jobs.startFailure = const AppFailure.unavailable(
+        message: 'Its AI provider is not configured',
+      );
+      await openStart(tester, kind: AdminJobKind.catalogAudit);
+
+      await start(tester);
+
+      expect(inSheet('Its AI provider is not configured'), findsOneWidget);
     });
 
     testWidgets('an unavailable server says to try again soon', (tester) async {

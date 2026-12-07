@@ -30,8 +30,9 @@ public class CatalogAuditPersistenceService {
 
     @Transactional
     public CatalogAudit record(UUID jobId, UUID productId, AuditRunSettings settings, AuditOutcome outcome) {
-        catalogAuditRepository.supersedeOpen(productId, AuditReviewStatus.OPEN, AuditReviewStatus.SUPERSEDED,
-                LocalDateTime.now(clock));
+        LocalDateTime now = LocalDateTime.now(clock);
+        catalogAuditRepository.supersedeOpen(productId, AuditReviewStatus.OPEN, AuditReviewStatus.SUPERSEDED, now);
+        productRepository.markAudited(productId, now);
         CatalogAudit audit = CatalogAudit.builder()
                 .jobId(jobId)
                 .product(productRepository.getReferenceById(productId))

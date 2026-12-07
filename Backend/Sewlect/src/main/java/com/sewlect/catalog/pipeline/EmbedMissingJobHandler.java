@@ -6,6 +6,7 @@ import com.sewlect.catalog.enums.EmbeddingTarget;
 import com.sewlect.catalog.repository.ProductEmbeddingColumnRepository;
 import com.sewlect.catalog.service.CatalogEmbeddingService;
 import com.sewlect.common.ai.service.AiModelSelection;
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.service.JobContext;
@@ -45,6 +46,11 @@ public class EmbedMissingJobHandler implements JobHandler {
     @Override
     public Set<JobParameter> acceptedParameters() {
         return Set.of(JobParameter.LIMIT);
+    }
+
+    @Override
+    public JobAvailability availability() {
+        return JobAvailability.providerConfigured(catalogEmbeddingService.providerConfigured());
     }
 
     @Override

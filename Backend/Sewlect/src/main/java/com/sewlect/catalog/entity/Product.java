@@ -69,6 +69,9 @@ public class Product extends AuditableEntity {
 
     private UUID retiredBy;
 
+    @Column(nullable = true)
+    private LocalDateTime auditedAt;
+
     public boolean isRetired() {
         return retiredAt != null;
     }

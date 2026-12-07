@@ -9,6 +9,7 @@ import com.sewlect.catalog.service.CatalogEmbeddingService;
 import com.sewlect.common.ai.domain.EmbeddingShadow;
 import com.sewlect.common.ai.enums.AiModelRole;
 import com.sewlect.common.ai.service.AiModelSelection;
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.service.JobContext;
@@ -54,6 +55,11 @@ public class ReembedAllJobHandler implements JobHandler {
     @Override
     public Set<JobParameter> acceptedParameters() {
         return Set.of(JobParameter.MODEL);
+    }
+
+    @Override
+    public JobAvailability availability() {
+        return JobAvailability.providerConfigured(catalogEmbeddingService.providerConfigured());
     }
 
     @Override

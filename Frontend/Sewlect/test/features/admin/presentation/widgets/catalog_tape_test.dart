@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sewlect/features/admin/presentation/widgets/catalog_health_card.dart';
+import 'package:sewlect/features/admin/presentation/widgets/catalog_tape.dart';
 
 import '../../../../helpers/app_test_harness.dart';
 import '../../../../helpers/fake_admin.dart';

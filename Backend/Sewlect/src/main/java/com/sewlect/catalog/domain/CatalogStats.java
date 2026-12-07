@@ -11,6 +11,7 @@ public record CatalogStats(
         long missingEmbedding,
         long retired,
         long audited,
+        long auditable,
         Map<AuditVerdict, Long> openAuditsByVerdict
 ) {
 }

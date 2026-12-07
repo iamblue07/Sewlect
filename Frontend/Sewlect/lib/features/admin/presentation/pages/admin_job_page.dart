@@ -134,7 +134,15 @@ class AdminJobPage extends ConsumerWidget {
         ),
       ),
       if (job.errorMessage case final message?)
-        Semantics(liveRegion: true, child: SewlectNotice(message: message)),
+        Semantics(
+          liveRegion: true,
+          child: SewlectSectionCard(
+            child: Text(
+              message,
+              style: theme.text.body.copyWith(color: theme.colors.error),
+            ),
+          ),
+        ),
       if (job.status.canCancel || job.status.canResume)
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

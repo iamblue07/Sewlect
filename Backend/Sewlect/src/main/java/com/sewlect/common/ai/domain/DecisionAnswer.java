@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record JevAnswer(
+public record DecisionAnswer(
         String type,
         @Nullable Double noul,
         @Nullable String choice,

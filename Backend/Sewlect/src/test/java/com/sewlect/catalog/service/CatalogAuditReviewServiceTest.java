@@ -280,7 +280,7 @@ class CatalogAuditReviewServiceTest {
         return CatalogAudit.builder()
                 .id(UUID.randomUUID())
                 .product(product)
-                .classifierModel("typesafe/jev-1.14.0")
+                .classifierModel("nace-ai/drex-max")
                 .thresholds(codec.encodeChecks(Map.of(AuditCheck.SINGLE_ITEM, 0.5)))
                 .scores(codec.encodeChecks(Map.of(AuditCheck.SINGLE_ITEM, 0.9)))
                 .suggestions(codec.encodeSuggestions(suggestions))

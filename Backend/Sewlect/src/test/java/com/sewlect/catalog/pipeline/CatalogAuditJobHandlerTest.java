@@ -12,10 +12,12 @@ import com.sewlect.catalog.service.CatalogAuditPersistenceService;
 import com.sewlect.catalog.service.CatalogAuditService;
 import com.sewlect.catalog.service.CatalogVocabularyQueryService;
 import com.sewlect.common.ai.service.AiModelSelection;
-import com.sewlect.common.ai.service.JevClassifierClient;
-import com.sewlect.common.exception.ServiceUnavailableException;
+import com.sewlect.common.ai.service.DecisionModelClient;
+import com.sewlect.common.exception.ProviderAccountException;
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
+import com.sewlect.common.job.enums.JobUnavailableReason;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +39,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -61,28 +63,28 @@ class CatalogAuditJobHandlerTest {
     private AiModelSelection aiModelSelection;
 
     @Mock
-    private JevClassifierClient jevClassifierClient;
+    private DecisionModelClient decisionModelClient;
 
     private CatalogAuditJobHandler handler;
 
     @BeforeEach
     void setUp() {
         handler = new CatalogAuditJobHandler(productRepository, catalogAuditService, persistenceService,
-                vocabularyQueryService, aiModelSelection, jevClassifierClient, new CatalogAuditProperties(2, 10));
+                vocabularyQueryService, aiModelSelection, decisionModelClient, new CatalogAuditProperties(2, 10));
     }
 
     @Test
     void run_storesEachOutcomeCountsVerdictsAndTokensAndLeavesAFailedProductUnaudited() {
         Product good = product();
         Product bad = product();
-        when(aiModelSelection.classifierModel()).thenReturn("typesafe/jev-1.14.0");
+        when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max");
         when(vocabularyQueryService.allFrequencies()).thenReturn(Map.of());
         when(productRepository.findAuditableAfter(any(), anyInt(), anyBoolean(), any())).thenReturn(List.of(good, bad), List.of());
         when(catalogAuditService.audit(argThat(p -> p != null && p.id().equals(good.getId())), any()))
                 .thenReturn(new AuditOutcome(Map.of(AuditCheck.SINGLE_ITEM, 0.9), List.of(), AuditVerdict.OK,
                         new BigDecimal("0.9000"), 700, 3));
         when(catalogAuditService.audit(argThat(p -> p != null && p.id().equals(bad.getId())), any()))
-                .thenThrow(new IllegalStateException("Jev timed out"));
+                .thenThrow(new IllegalStateException("The judge timed out"));
         RecordingJobContext context = new RecordingJobContext(new JobParameters(null, null, Map.of("NAME", 0.2), null, null), 2);
 
         handler.run(context);
@@ -100,7 +102,7 @@ class CatalogAuditJobHandlerTest {
     @Test
     void run_passesTheRequestedThresholdsAndTheSelectedModel() {
         Product product = product();
-        when(aiModelSelection.classifierModel()).thenReturn("typesafe/jev");
+        when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max");
         when(vocabularyQueryService.allFrequencies()).thenReturn(Map.of());
         when(productRepository.findAuditableAfter(any(), anyInt(), anyBoolean(), any())).thenReturn(List.of(product));
         when(catalogAuditService.audit(any(), any())).thenReturn(new AuditOutcome(Map.of(), List.of(),
@@ -112,7 +114,7 @@ class CatalogAuditJobHandlerTest {
 
         ArgumentCaptor<AuditRunSettings> settings = ArgumentCaptor.forClass(AuditRunSettings.class);
         verify(catalogAuditService).audit(any(AuditedProduct.class), settings.capture());
-        assertThat(settings.getValue().model()).isEqualTo("typesafe/jev");
+        assertThat(settings.getValue().model()).isEqualTo("nace-ai/drex-max");
         assertThat(settings.getValue().threshold(AuditCheck.NAME)).isEqualTo(0.2);
         assertThat(settings.getValue().threshold(AuditCheck.USAGE)).isEqualTo(0.7);
         assertThat(settings.getValue().threshold(AuditCheck.GENDER)).isEqualTo(AuditCheck.DEFAULT_THRESHOLD);
@@ -120,7 +122,7 @@ class CatalogAuditJobHandlerTest {
 
     @Test
     void run_cancelBetweenChunks_stopsBeforeTheNextChunk() {
-        when(aiModelSelection.classifierModel()).thenReturn("typesafe/jev");
+        when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max");
         when(vocabularyQueryService.allFrequencies()).thenReturn(Map.of());
         when(productRepository.findAuditableAfter(any(), anyInt(), anyBoolean(), any())).thenReturn(List.of(product()));
         when(catalogAuditService.audit(any(), any())).thenReturn(new AuditOutcome(Map.of(), List.of(),
@@ -147,11 +149,88 @@ class CatalogAuditJobHandlerTest {
     }
 
     @Test
-    void validate_classifierNotConfigured_is503() {
-        doThrow(new ServiceUnavailableException("not configured")).when(jevClassifierClient).requireConfigured();
+    void availability_judgeNotConfigured_isProviderNotConfigured() {
+        when(decisionModelClient.configured()).thenReturn(false);
 
-        assertThatThrownBy(() -> handler.validate(JobParameters.NONE, new LinkedHashMap<>()))
-                .isInstanceOf(ServiceUnavailableException.class);
+        assertThat(handler.availability())
+                .isEqualTo(JobAvailability.unavailable(JobUnavailableReason.PROVIDER_NOT_CONFIGURED));
+    }
+
+    @Test
+    void availability_judgeConfigured_isAvailable() {
+        when(decisionModelClient.configured()).thenReturn(true);
+
+        assertThat(handler.availability()).isEqualTo(JobAvailability.AVAILABLE);
+    }
+
+    @Test
+    void run_refusalOnTheFirstProductOfAChunk_failsTheJobWithTheProviderMessageAndRecordsNothing() {
+        Product refused = product();
+        Product second = product();
+        Product third = product();
+        stubRun(List.of(refused, second, third));
+        when(catalogAuditService.audit(argThat(p -> p != null && p.id().equals(refused.getId())), any()))
+                .thenThrow(refusal());
+        lenient().when(catalogAuditService.audit(argThat(p -> p != null && !p.id().equals(refused.getId())), any()))
+                .thenReturn(okOutcome());
+        RecordingJobContext context = new RecordingJobContext(JobParameters.NONE, 3);
+
+        assertThatThrownBy(() -> handler.run(context))
+                .isInstanceOf(ProviderAccountException.class)
+                .hasMessage("DeepInfra refused the call (402): Insufficient balance. Fix the account, then resume the job.");
+
+        verify(persistenceService, never()).record(any(), any(), any(), any());
+        assertThat(context.processed()).isZero();
+        assertThat(context.failed()).isZero();
+        assertThat(context.errorSubjects()).isEmpty();
+    }
+
+    @Test
+    void run_refusalMidChunk_savesTheProductsAuditedBeforeItAndNothingAfter() {
+        Product first = product();
+        Product refused = product();
+        Product third = product();
+        stubRun(List.of(first, refused, third));
+        when(catalogAuditService.audit(argThat(p -> p != null && p.id().equals(refused.getId())), any()))
+                .thenThrow(refusal());
+        when(catalogAuditService.audit(argThat(p -> p != null && !p.id().equals(refused.getId())), any()))
+                .thenReturn(okOutcome());
+        RecordingJobContext context = new RecordingJobContext(JobParameters.NONE, 3);
+
+        assertThatThrownBy(() -> handler.run(context)).isInstanceOf(ProviderAccountException.class);
+
+        verify(persistenceService).record(eq(context.jobId()), eq(first.getId()), any(), any());
+        verify(persistenceService, never()).record(any(), eq(refused.getId()), any(), any());
+        verify(persistenceService, never()).record(any(), eq(third.getId()), any(), any());
+        assertThat(context.processed()).isEqualTo(1);
+        assertThat(context.failed()).isZero();
+        assertThat(context.errorSubjects()).isEmpty();
+    }
+
+    @Test
+    void run_resumeAfterARefusal_auditsTheRefusedAndRemainingProducts() {
+        Product first = product();
+        Product refused = product();
+        Product third = product();
+        when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max");
+        when(vocabularyQueryService.allFrequencies()).thenReturn(Map.of());
+        when(productRepository.findAuditableAfter(any(), anyInt(), anyBoolean(), any()))
+                .thenReturn(List.of(first, refused, third), List.of(refused, third), List.of());
+        when(catalogAuditService.audit(argThat(p -> p != null && p.id().equals(refused.getId())), any()))
+                .thenThrow(refusal())
+                .thenReturn(okOutcome());
+        when(catalogAuditService.audit(argThat(p -> p != null && !p.id().equals(refused.getId())), any()))
+                .thenReturn(okOutcome());
+        RecordingJobContext failedAttempt = new RecordingJobContext(JobParameters.NONE, 3);
+        assertThatThrownBy(() -> handler.run(failedAttempt)).isInstanceOf(ProviderAccountException.class);
+
+        RecordingJobContext resumed = new RecordingJobContext(JobParameters.NONE, 3).withProcessed(1);
+        handler.run(resumed);
+
+        verify(persistenceService).record(any(), eq(first.getId()), any(), any());
+        verify(persistenceService).record(any(), eq(refused.getId()), any(), any());
+        verify(persistenceService).record(any(), eq(third.getId()), any(), any());
+        assertThat(resumed.failed()).isZero();
     }
 
     @Test
@@ -170,7 +249,7 @@ class CatalogAuditJobHandlerTest {
     @Test
     void run_reaudit_scopesTheSelectionByTheCurrentJob() {
         Product product = product();
-        when(aiModelSelection.classifierModel()).thenReturn("typesafe/jev");
+        when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max");
         when(vocabularyQueryService.allFrequencies()).thenReturn(Map.of());
         RecordingJobContext context = new RecordingJobContext(new JobParameters(null, null, null, null, true), 1);
         when(productRepository.findAuditableAfter(new UUID(0, 0), 1, true, context.jobId()))
@@ -188,6 +267,20 @@ class CatalogAuditJobHandlerTest {
         when(productRepository.countAuditable(true, new UUID(0, 0))).thenReturn(700L);
 
         assertThat(handler.total(new JobParameters(null, null, null, null, true))).isEqualTo(700);
+    }
+
+    private void stubRun(List<Product> chunk) {
+        when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max");
+        when(vocabularyQueryService.allFrequencies()).thenReturn(Map.of());
+        when(productRepository.findAuditableAfter(any(), anyInt(), anyBoolean(), any())).thenReturn(chunk, List.of());
+    }
+
+    private static ProviderAccountException refusal() {
+        return new ProviderAccountException("DeepInfra", 402, "Insufficient balance");
+    }
+
+    private static AuditOutcome okOutcome() {
+        return new AuditOutcome(Map.of(), List.of(), AuditVerdict.OK, BigDecimal.ONE, 0, 0);
     }
 
     private Product product() {

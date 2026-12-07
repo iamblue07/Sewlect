@@ -9,12 +9,19 @@ part of 'job_type_response.dart';
 JobTypeResponse _$JobTypeResponseFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    requiredKeys: const ['type', 'labelKey', 'conflictGroup', 'parameters'],
+    requiredKeys: const [
+      'type',
+      'labelKey',
+      'conflictGroup',
+      'parameters',
+      'available',
+    ],
     disallowNullValues: const [
       'type',
       'labelKey',
       'conflictGroup',
       'parameters',
+      'available',
     ],
   );
   return JobTypeResponse(
@@ -24,6 +31,10 @@ JobTypeResponse _$JobTypeResponseFromJson(Map<String, dynamic> json) {
     parameters: (json['parameters'] as List<dynamic>)
         .map((e) => e as String)
         .toList(),
+    available: json['available'] as bool,
+    unavailableReason: JobTypeResponse._read_unavailableReason(
+      json['unavailableReason'],
+    ),
     additionalProperties:
         JobTypeResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -39,4 +50,8 @@ Map<String, dynamic> _$JobTypeResponseToJson(JobTypeResponse instance) =>
       'labelKey': instance.labelKey,
       'conflictGroup': instance.conflictGroup,
       'parameters': instance.parameters,
+      'available': instance.available,
+      'unavailableReason': ?JobTypeResponse._write_unavailableReason(
+        instance.unavailableReason,
+      ),
     };

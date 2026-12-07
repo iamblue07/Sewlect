@@ -2,7 +2,8 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, ListParam, ListFormat;
 
 import 'models/admin_job_page_response.dart'
     as models
@@ -36,6 +37,7 @@ class AdminJobsClient {
     CancelToken? cancelToken,
     Options? options,
     models.List1Status? status,
+    List<String>? type,
     int? page,
     int? size,
   }) async {
@@ -51,6 +53,7 @@ class AdminJobsClient {
       options: _options,
       queryParameters: <String, Object?>{
         if (status != null) "status": status.toJson(),
+        if (type != null) "type": ListParam(type, ListFormat.multi),
         if (page != null) "page": page,
         if (size != null) "size": size,
       },

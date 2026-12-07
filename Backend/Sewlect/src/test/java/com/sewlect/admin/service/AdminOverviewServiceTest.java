@@ -45,7 +45,7 @@ class AdminOverviewServiceTest {
                 adminHealthProbe);
         models = new AdminModelsResponse(List.of(), "guard",
                 new EmbeddingShadowResponse(null, false, 0, 100, false, false));
-        when(catalogStatsQueryService.stats()).thenReturn(new CatalogStats(100, 90, 80, 10, 3, 50,
+        when(catalogStatsQueryService.stats()).thenReturn(new CatalogStats(100, 90, 80, 10, 3, 50, 87,
                 Map.of(AuditVerdict.FIX, 7L)));
         when(adminModelService.get()).thenReturn(models);
         when(adminJobService.findActive()).thenReturn(List.of());
@@ -60,6 +60,8 @@ class AdminOverviewServiceTest {
 
         assertThat(response.catalog().products()).isEqualTo(100);
         assertThat(response.catalog().missingEmbedding()).isEqualTo(10);
+        assertThat(response.catalog().audited()).isEqualTo(50);
+        assertThat(response.catalog().auditable()).isEqualTo(87);
         assertThat(response.catalog().openAuditsByVerdict()).containsEntry(AuditVerdict.FIX, 7L);
         assertThat(response.models()).isSameAs(models);
         assertThat(response.jobs()).isEmpty();

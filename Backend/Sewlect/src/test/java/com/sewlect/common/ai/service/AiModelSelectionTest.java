@@ -1,5 +1,7 @@
 package com.sewlect.common.ai.service;
 
+import ch.qos.logback.classic.Level;
+import com.sewlect.common.ai.domain.DecisionModelLimits;
 import com.sewlect.common.ai.domain.EmbeddingShadow;
 import com.sewlect.common.ai.entity.AiModelSetting;
 import com.sewlect.common.ai.enums.AiModelRole;
@@ -7,18 +9,27 @@ import com.sewlect.common.ai.properties.AiModelProperties;
 import com.sewlect.common.ai.properties.DeepInfraProperties;
 import com.sewlect.common.ai.repository.AiModelSettingRepository;
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.support.DeepInfraTestProperties;
+import com.sewlect.support.LogCapture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.core.env.MutablePropertySources;
+import org.springframework.core.env.PropertiesPropertySource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.support.PropertiesLoaderUtils;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,11 +56,9 @@ class AiModelSelectionTest {
 
     @BeforeEach
     void setUp() {
-        DeepInfraProperties deepInfra = new DeepInfraProperties("https://api.deepinfra.test/v1/openai", "key",
-                EMBEDDING_DEFAULT, CHAT_DEFAULT, "meta-llama/Llama-Guard-4-12B", "low",
-                Duration.ofSeconds(60), Duration.ofSeconds(10), 1);
+        DeepInfraProperties deepInfra = DeepInfraTestProperties.of("key", EMBEDDING_DEFAULT, CHAT_DEFAULT);
         AiModelProperties properties = new AiModelProperties(List.of(CHAT_DEFAULT, "openai/gpt-oss-20b"),
-                List.of("typesafe/jev-1.14.0", "typesafe/jev"), "typesafe/jev-1.14.0",
+                List.of("nace-ai/drex-max"), "nace-ai/drex-max",
                 List.of(EMBEDDING_DEFAULT, "Qwen/Qwen3-Embedding-8B"));
         selection = new AiModelSelection(repository, properties, deepInfra, Clock.systemUTC());
         lenient().when(repository.findAll()).thenAnswer(invocation -> List.copyOf(stored));
@@ -66,10 +75,77 @@ class AiModelSelectionTest {
     @Test
     void withoutRows_theConfiguredDefaultsApply() {
         assertThat(selection.chatModel()).isEqualTo(CHAT_DEFAULT);
-        assertThat(selection.classifierModel()).isEqualTo("typesafe/jev-1.14.0");
+        assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max");
         assertThat(selection.embeddingModel()).isEqualTo(EMBEDDING_DEFAULT);
         assertThat(selection.guardModel()).isEqualTo("meta-llama/Llama-Guard-4-12B");
         assertThat(selection.embeddingShadow()).isEmpty();
+    }
+
+    @Test
+    void storedChatOrClassifierOutsideTheAllowList_fallsBackToTheDefaultAndWarnsOncePerModel() {
+        stored.add(setting(AiModelRole.CLASSIFIER, "Cloudflare/clef"));
+        stored.add(setting(AiModelRole.CHAT, "openai/retired-model"));
+
+        try (LogCapture logs = LogCapture.of(AiModelSelection.class)) {
+            assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max");
+            assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max");
+            assertThat(selection.chatModel()).isEqualTo(CHAT_DEFAULT);
+            assertThat(selection.chatModel()).isEqualTo(CHAT_DEFAULT);
+
+            assertThat(logs.messages(Level.WARN)).hasSize(2)
+                    .anySatisfy(message -> assertThat(message)
+                            .contains("CLASSIFIER", "Cloudflare/clef", "using the configured default"))
+                    .anySatisfy(message -> assertThat(message)
+                            .contains("CHAT", "openai/retired-model", "using the configured default"));
+        }
+    }
+
+    @Test
+    void storedEmbeddingOutsideTheAllowList_isKeptAndWarnsOnce() {
+        stored.add(setting(AiModelRole.EMBEDDING, "Qwen/Qwen3-Embedding-0.6B"));
+
+        try (LogCapture logs = LogCapture.of(AiModelSelection.class)) {
+            assertThat(selection.embeddingModel()).isEqualTo("Qwen/Qwen3-Embedding-0.6B");
+            assertThat(selection.embeddingModel()).isEqualTo("Qwen/Qwen3-Embedding-0.6B");
+
+            assertThat(logs.messages(Level.WARN)).singleElement().satisfies(message -> assertThat(message)
+                    .contains("EMBEDDING", "Qwen/Qwen3-Embedding-0.6B", "keeping it, because the live vectors use it"));
+        }
+    }
+
+    @Test
+    void storedEmbeddingInsideTheAllowList_isUsedWithoutWarning() {
+        stored.add(setting(AiModelRole.EMBEDDING, "Qwen/Qwen3-Embedding-8B"));
+
+        try (LogCapture logs = LogCapture.of(AiModelSelection.class)) {
+            assertThat(selection.embeddingModel()).isEqualTo("Qwen/Qwen3-Embedding-8B");
+
+            assertThat(logs.messages(Level.WARN)).isEmpty();
+        }
+    }
+
+    @Test
+    void storedModelInsideTheAllowList_isUsed() {
+        stored.add(setting(AiModelRole.CHAT, "openai/gpt-oss-20b"));
+        stored.add(setting(AiModelRole.CLASSIFIER, "nace-ai/drex-max"));
+
+        assertThat(selection.chatModel()).isEqualTo("openai/gpt-oss-20b");
+        assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max");
+    }
+
+    @Test
+    void applicationProperties_allowOnlyDrexMaxAsTheJudge() throws Exception {
+        Properties file = PropertiesLoaderUtils.loadProperties(new ClassPathResource("application.properties"));
+        MutablePropertySources sources = new MutablePropertySources();
+        sources.addFirst(new PropertiesPropertySource("application", file));
+        Binder binder = new Binder(ConfigurationPropertySources.from(sources),
+                new PropertySourcesPlaceholdersResolver(sources));
+
+        AiModelProperties bound = binder.bind("common.ai.models", AiModelProperties.class).get();
+
+        assertThat(bound.classifier()).containsExactly(DecisionModelLimits.DREX_MAX);
+        assertThat(bound.classifierDefault()).isEqualTo(DecisionModelLimits.DREX_MAX);
+        assertThat(bound.classifier()).doesNotContain("nace-ai/drex-v2.0", "Cloudflare/clef");
     }
 
     @Test
@@ -84,7 +160,7 @@ class AiModelSelectionTest {
 
     @Test
     void select_modelOutsideTheAllowList_is400() {
-        assertThatThrownBy(() -> selection.select(AiModelRole.CLASSIFIER, "typesafe/jev-9", adminId))
+        assertThatThrownBy(() -> selection.select(AiModelRole.CLASSIFIER, "nace-ai/drex-v2.0", adminId))
                 .isInstanceOf(BadRequestException.class);
         verify(repository, never()).save(any());
     }
@@ -127,5 +203,9 @@ class AiModelSelectionTest {
         selection.clearEmbeddingShadow();
 
         assertThat(selection.embeddingShadow()).isEqualTo(Optional.empty());
+    }
+
+    private AiModelSetting setting(AiModelRole role, String model) {
+        return AiModelSetting.builder().role(role).model(model).build();
     }
 }

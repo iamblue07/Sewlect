@@ -37,7 +37,7 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/catalog")
 @AllArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Admin - catalog audit", description = "Review the Jev catalog audit: apply fixes, retire, dismiss and undo; requires the ADMIN role")
+@Tag(name = "Admin - catalog audit", description = "Review the catalog audit: apply fixes, retire, dismiss and undo; requires the ADMIN role")
 public class AdminCatalogAuditController {
 
     private static final int MAX_PAGE_SIZE = 100;

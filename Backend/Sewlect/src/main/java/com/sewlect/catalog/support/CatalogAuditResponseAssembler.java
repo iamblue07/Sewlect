@@ -62,7 +62,8 @@ public class CatalogAuditResponseAssembler {
                 product.getGender(),
                 product.getArticleType(),
                 product.getBaseColour(),
-                product.getUsage());
+                product.getUsage(),
+                UtcInstants.fromUtc(product.getAuditedAt()));
     }
 
     private AuditSuggestionResponse toSuggestion(AuditSuggestion suggestion) {

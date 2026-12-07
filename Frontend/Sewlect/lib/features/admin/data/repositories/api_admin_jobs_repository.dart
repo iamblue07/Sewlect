@@ -28,11 +28,13 @@ final class ApiAdminJobsRepository implements AdminJobsRepository {
   @override
   Future<AdminJobPage> list({
     AdminJobStatus? status,
+    Set<AdminJobKind> types = const {},
     int page = 0,
     int size = 20,
   }) async => (await guardApiCall(
     () => _client.list1(
       status: status == null ? null : List1Status.fromJson(status.wire),
+      type: types.isEmpty ? null : [for (final kind in types) kind.wire],
       page: page,
       size: size,
     ),

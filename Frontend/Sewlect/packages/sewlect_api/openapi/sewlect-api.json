@@ -54,6 +54,10 @@
       "description": "Chat with a fashion stylist that proposes outfit searches and runs them on confirmation"
     },
     {
+      "name": "Admin - catalog audit",
+      "description": "Review the catalog audit: apply fixes, retire, dismiss and undo; requires the ADMIN role"
+    },
+    {
       "name": "Admin - models",
       "description": "Switch the chat and classifier models and swap the embedding model; requires the ADMIN role"
     },
@@ -84,10 +88,6 @@
     {
       "name": "Outfit editing",
       "description": "Browsing alternatives for one garment slot, and swapping, removing or adding a garment; every edit creates a new outfit rather than mutating the existing one"
-    },
-    {
-      "name": "Admin - catalog audit",
-      "description": "Review the Jev catalog audit: apply fixes, retire, dismiss and undo; requires the ADMIN role"
     },
     {
       "name": "Outfits",
@@ -3071,7 +3071,8 @@
         "tags": [
           "Admin - jobs"
         ],
-        "summary": "List jobs, newest first, optionally by status; size is clamped to the configured maximum",
+        "summary": "List jobs, newest first, optionally by status and job type; size is clamped to the configured maximum",
+        "description": "Repeat type to list several types (?type=EMBED_MISSING&type=REEMBED_ALL); 400 for an unknown type.",
         "operationId": "list_1",
         "parameters": [
           {
@@ -3089,6 +3090,18 @@
                 "CANCELLED",
                 "INTERRUPTED"
               ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Job types to include, as listed by /types; repeatable",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {
@@ -3180,7 +3193,7 @@
           "Admin - jobs"
         ],
         "summary": "Start a job; each type accepts only its own parameters",
-        "description": "409 when a job of the same type or conflict group is active; 503 when the job queue is full.",
+        "description": "409 when a job of the same type or conflict group is active; 503 when the job type is unavailable (see /types) or the job queue is full.",
         "operationId": "start_1",
         "requestBody": {
           "content": {
@@ -3194,7 +3207,7 @@
         },
         "responses": {
           "503": {
-            "description": "The job queue is full",
+            "description": "The job type is unavailable, or the job queue is full",
             "content": {
               "application/json": {
                 "schema": {
@@ -3272,7 +3285,7 @@
           "Admin - jobs"
         ],
         "summary": "Re-queue an interrupted or failed job; it continues from where it stopped",
-        "description": "409 when another job of its type or conflict group is active; 503 when the job queue is full.",
+        "description": "409 when another job of its type or conflict group is active; 503 when the job type is unavailable or the job queue is full.",
         "operationId": "resume",
         "parameters": [
           {
@@ -3287,7 +3300,7 @@
         ],
         "responses": {
           "503": {
-            "description": "The job queue is full",
+            "description": "The job type is unavailable, or the job queue is full",
             "content": {
               "application/json": {
                 "schema": {
@@ -5890,7 +5903,8 @@
         "tags": [
           "Admin - jobs"
         ],
-        "summary": "List the job types with their label key, conflict group and accepted parameters",
+        "summary": "List the job types with their label key, conflict group, accepted parameters and availability",
+        "description": "available is false, with an unavailableReason, when a job of that type can't start now.",
         "operationId": "listTypes",
         "responses": {
           "200": {
@@ -7757,6 +7771,13 @@
               "string",
               "null"
             ]
+          },
+          "auditedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
@@ -8854,6 +8875,10 @@
             "type": "integer",
             "format": "int64"
           },
+          "auditable": {
+            "type": "integer",
+            "format": "int64"
+          },
           "openAuditsByVerdict": {
             "type": "object",
             "additionalProperties": {
@@ -8863,6 +8888,7 @@
           }
         },
         "required": [
+          "auditable",
           "audited",
           "embedded",
           "enriched",
@@ -8941,9 +8967,23 @@
             "items": {
               "type": "string"
             }
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "unavailableReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "PROVIDER_NOT_CONFIGURED",
+              null
+            ]
           }
         },
         "required": [
+          "available",
           "conflictGroup",
           "labelKey",
           "parameters",

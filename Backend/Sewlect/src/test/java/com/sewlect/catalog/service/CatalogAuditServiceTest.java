@@ -11,11 +11,11 @@ import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.support.AuditOptionSelector;
 import com.sewlect.catalog.support.AuditVerdictResolver;
 import com.sewlect.catalog.support.CatalogAuditQuestions;
-import com.sewlect.common.ai.domain.JevAnswer;
-import com.sewlect.common.ai.domain.JevRequest;
-import com.sewlect.common.ai.domain.JevResult;
-import com.sewlect.common.ai.domain.JevUsage;
-import com.sewlect.common.ai.service.JevClassifierClient;
+import com.sewlect.common.ai.domain.DecisionAnswer;
+import com.sewlect.common.ai.domain.DecisionRequest;
+import com.sewlect.common.ai.domain.DecisionResult;
+import com.sewlect.common.ai.domain.DecisionUsage;
+import com.sewlect.common.ai.service.DecisionModelClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,10 +40,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CatalogAuditServiceTest {
 
-    private static final String MODEL = "typesafe/jev-1.14.0";
+    private static final String MODEL = "nace-ai/drex-max";
 
     @Mock
-    private JevClassifierClient jevClassifierClient;
+    private DecisionModelClient decisionModelClient;
 
     private CatalogAuditService service;
     private AuditRunSettings settings;
@@ -52,7 +52,7 @@ class CatalogAuditServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CatalogAuditService(jevClassifierClient, new CatalogAuditQuestions(), new AuditOptionSelector(),
+        service = new CatalogAuditService(decisionModelClient, new CatalogAuditQuestions(), new AuditOptionSelector(),
                 new AuditVerdictResolver());
         settings = new AuditRunSettings(MODEL, Map.of(AuditCheck.ARTICLE_TYPE, 0.6), Map.of(
                 AuditAttribute.GENDER, List.of(new VocabularyEntry("Men", 10), new VocabularyEntry("Women", 9)),
@@ -63,7 +63,7 @@ class CatalogAuditServiceTest {
 
     @Test
     void everyCheckPasses_onlyPassOneIsAskedAndTheVerdictIsOk() {
-        when(jevClassifierClient.classify(eq(MODEL), any())).thenReturn(pass1(Map.of()));
+        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(pass1(Map.of()));
 
         AuditOutcome outcome = service.audit(product, settings);
 
@@ -71,20 +71,20 @@ class CatalogAuditServiceTest {
         assertThat(outcome.suggestions()).isEmpty();
         assertThat(outcome.scores()).hasSize(6);
         assertThat(outcome.inputTokens()).isEqualTo(900);
-        verify(jevClassifierClient, times(1)).classify(eq(MODEL), any());
+        verify(decisionModelClient, times(1)).decide(eq(MODEL), any());
     }
 
     @Test
     void lowArticleType_asksPassTwoForThatAttributeOnlyAndStoresTheChoice() {
-        when(jevClassifierClient.classify(eq(MODEL), any()))
+        when(decisionModelClient.decide(eq(MODEL), any()))
                 .thenReturn(pass1(Map.of("article_type", 0.55)))
-                .thenReturn(new JevResult("jev-1.14.0", Map.of("article_type", choice("Tshirts", 0.92,
-                        Map.of("Tshirts", 0.92, "Shirts", 0.08))), new JevUsage(400, 0)));
+                .thenReturn(new DecisionResult("nace-ai/drex-max", Map.of("article_type", choice("Tshirts", 0.92,
+                        Map.of("Tshirts", 0.92, "Shirts", 0.08))), new DecisionUsage(400, 0)));
 
         AuditOutcome outcome = service.audit(product, settings);
 
-        ArgumentCaptor<JevRequest> requests = ArgumentCaptor.forClass(JevRequest.class);
-        verify(jevClassifierClient, times(2)).classify(eq(MODEL), requests.capture());
+        ArgumentCaptor<DecisionRequest> requests = ArgumentCaptor.forClass(DecisionRequest.class);
+        verify(decisionModelClient, times(2)).decide(eq(MODEL), requests.capture());
         assertThat(requests.getAllValues().get(1).questions()).containsOnlyKeys("article_type");
         assertThat(outcome.verdict()).isEqualTo(AuditVerdict.FIX);
         AuditSuggestion suggestion = outcome.suggestions().getFirst();
@@ -100,17 +100,17 @@ class CatalogAuditServiceTest {
 
     @Test
     void lowNameOnly_hasNoPassTwoAndIsReview() {
-        when(jevClassifierClient.classify(eq(MODEL), any())).thenReturn(pass1(Map.of("name", 0.1)));
+        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(pass1(Map.of("name", 0.1)));
 
         AuditOutcome outcome = service.audit(product, settings);
 
         assertThat(outcome.verdict()).isEqualTo(AuditVerdict.REVIEW);
-        verify(jevClassifierClient, times(1)).classify(eq(MODEL), any());
+        verify(decisionModelClient, times(1)).decide(eq(MODEL), any());
     }
 
     @Test
     void lowSingleItem_isRetire() {
-        when(jevClassifierClient.classify(eq(MODEL), any())).thenReturn(pass1(Map.of("single_item", 0.05)));
+        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(pass1(Map.of("single_item", 0.05)));
 
         AuditOutcome outcome = service.audit(product, settings);
 
@@ -119,10 +119,10 @@ class CatalogAuditServiceTest {
 
     @Test
     void passTwoKeepsTheCurrentValue_isReview() {
-        when(jevClassifierClient.classify(eq(MODEL), any()))
+        when(decisionModelClient.decide(eq(MODEL), any()))
                 .thenReturn(pass1(Map.of("usage", 0.2)))
-                .thenReturn(new JevResult("jev-1.14.0", Map.of("usage", choice("Casual", 0.7,
-                        Map.of("Casual", 0.7, "Formal", 0.3))), JevUsage.NONE));
+                .thenReturn(new DecisionResult("nace-ai/drex-max", Map.of("usage", choice("Casual", 0.7,
+                        Map.of("Casual", 0.7, "Formal", 0.3))), DecisionUsage.NONE));
 
         AuditOutcome outcome = service.audit(product, settings);
 
@@ -132,32 +132,32 @@ class CatalogAuditServiceTest {
 
     @Test
     void missingPassOneAnswer_failsTheProduct() {
-        Map<String, JevAnswer> answers = new HashMap<>(pass1(Map.of()).answers());
+        Map<String, DecisionAnswer> answers = new HashMap<>(pass1(Map.of()).answers());
         answers.remove("gender");
-        when(jevClassifierClient.classify(eq(MODEL), any())).thenReturn(new JevResult("jev", answers, null));
+        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(new DecisionResult("nace-ai/drex-max", answers, null));
 
         assertThatThrownBy(() -> service.audit(product, settings)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void passTwoChoiceOutsideTheOptions_failsTheProduct() {
-        when(jevClassifierClient.classify(eq(MODEL), any()))
+        when(decisionModelClient.decide(eq(MODEL), any()))
                 .thenReturn(pass1(Map.of("gender", 0.1)))
-                .thenReturn(new JevResult("jev", Map.of("gender", choice("Girls", 0.9, Map.of())), null));
+                .thenReturn(new DecisionResult("nace-ai/drex-max", Map.of("gender", choice("Girls", 0.9, Map.of())), null));
 
         assertThatThrownBy(() -> service.audit(product, settings)).isInstanceOf(IllegalStateException.class);
     }
 
-    private JevResult pass1(Map<String, Double> overrides) {
-        Map<String, JevAnswer> answers = new LinkedHashMap<>();
+    private DecisionResult pass1(Map<String, Double> overrides) {
+        Map<String, DecisionAnswer> answers = new LinkedHashMap<>();
         for (AuditCheck check : AuditCheck.values()) {
             double probability = overrides.getOrDefault(check.questionId(), 0.95);
-            answers.put(check.questionId(), new JevAnswer("noul", probability, null, null, null));
+            answers.put(check.questionId(), new DecisionAnswer("noul", probability, null, null, null));
         }
-        return new JevResult("jev-1.14.0", answers, new JevUsage(900, 0));
+        return new DecisionResult("nace-ai/drex-max", answers, new DecisionUsage(900, 0));
     }
 
-    private JevAnswer choice(String value, double confidence, Map<String, Double> probabilities) {
-        return new JevAnswer("choice", null, value, confidence, probabilities);
+    private DecisionAnswer choice(String value, double confidence, Map<String, Double> probabilities) {
+        return new DecisionAnswer("choice", null, value, confidence, probabilities);
     }
 }

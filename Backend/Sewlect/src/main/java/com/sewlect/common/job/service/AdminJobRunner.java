@@ -1,5 +1,6 @@
 package com.sewlect.common.job.service;
 
+import com.sewlect.common.exception.ProviderAccountException;
 import com.sewlect.common.job.entity.AdminJob;
 import com.sewlect.common.job.enums.AdminJobStatus;
 import com.sewlect.common.job.properties.AdminJobProperties;
@@ -51,7 +52,7 @@ public class AdminJobRunner {
         try {
             handler.run(context);
         } catch (RuntimeException e) {
-            log.error("Admin job {} ({}) failed", jobId, job.getType(), e);
+            logFailure(job, e);
             flush(context);
             persistenceService.finish(jobId, AdminJobStatus.IN_PROGRESS, AdminJobStatus.FAILED,
                     StringUtils.truncate(String.valueOf(e.getMessage()), MAX_ERROR_MESSAGE_LENGTH));
@@ -68,6 +69,15 @@ public class AdminJobRunner {
         persistenceService.finish(jobId, AdminJobStatus.IN_PROGRESS, target, null);
         log.info("Admin job {} ({}) {}: {} processed, {} failed in this attempt",
                 jobId, job.getType(), target, context.processed(), context.failed());
+    }
+
+    private void logFailure(AdminJob job, RuntimeException e) {
+        if (e instanceof ProviderAccountException refusal) {
+            log.warn("Admin job {} ({}) stopped: provider={} status={} reason={}", job.getId(), job.getType(),
+                    refusal.getProvider(), refusal.getStatusCode(), refusal.getReason());
+            return;
+        }
+        log.error("Admin job {} ({}) failed", job.getId(), job.getType(), e);
     }
 
     private void flush(PersistentJobContext context) {

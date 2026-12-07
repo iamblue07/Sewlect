@@ -583,12 +583,14 @@ Response `200`: one screen's worth of state.
 
 ```json
 {
-  "catalog": { "products": 44424, "enriched": 44410, "embedded": 44410, "missingEmbedding": 0, "retired": 12, "audited": 500, "openAuditsByVerdict": { "RETIRE": 4, "FIX": 61, "REVIEW": 23 } },
+  "catalog": { "products": 44424, "enriched": 44410, "embedded": 44410, "missingEmbedding": 0, "retired": 12, "audited": 500, "auditable": 44398, "openAuditsByVerdict": { "RETIRE": 4, "FIX": 61, "REVIEW": 23 } },
   "models": { "...": "as GET /admin/models" },
   "jobs": [ { "...": "active jobs, as GET /admin/jobs/{id}" } ],
   "health": { "redisUp": true, "databaseSizeBytes": 812345344 }
 }
 ```
+
+`auditable` counts described products that aren't retired; `audited` counts those of them with an audited marker, so the app can show "audited X of Y".
 
 ### Jobs
 
@@ -598,25 +600,27 @@ Long operations run as background jobs. Only one job of each type runs at a time
 |---|---|---|
 | `EMBED_MISSING` | Embeds every described product that has no vector | `limit` |
 | `REEMBED_ALL` | Re-embeds every product. With the active model it rewrites the live vectors; with another model from the allow-list it fills the shadow column and builds its index, ready to [activate](#models) | `limit`, `model` |
-| `CATALOG_AUDIT` | Checks products' attributes against their descriptions with the Jev classifier (see [Catalog audit](#catalog-audit)) | `limit`, `thresholds`, `reaudit` |
+| `CATALOG_AUDIT` | Checks products' attributes against their descriptions with the judge, a decision model on DeepInfra (see [Catalog audit](#catalog-audit)) | `limit`, `thresholds`, `reaudit` |
 | `AUDIT_BULK_APPLY` | Applies every open `FIX` audit whose suggestions all reach `minConfidence` | `minConfidence` (0–1) |
 | `CLEAR_OUTFIT_CACHE` | Empties the cached outfit views | none |
 | `DROP_RETIRED_FEED_ENTRIES` | Removes unseen feed entries that hold a retired product | none |
 
 #### `GET /admin/jobs/types`
-Response `200`: `[{ "type": "CATALOG_AUDIT", "labelKey": "admin.job.catalogAudit", "conflictGroup": "CATALOG_AUDIT", "parameters": ["limit", "reaudit", "thresholds"] }, ...]`
+Response `200`: `[{ "type": "CATALOG_AUDIT", "labelKey": "admin.job.catalogAudit", "conflictGroup": "CATALOG_AUDIT", "parameters": ["limit", "reaudit", "thresholds"], "available": true, "unavailableReason": null }, ...]`
+
+`available` is `false`, with `unavailableReason` `PROVIDER_NOT_CONFIGURED`, when the job's AI provider has no key (`DEEPINFRA_API_KEY`): the audit and the two embedding jobs. Starting or resuming such a job is then `503`.
 
 #### `POST /admin/jobs`
 Request: `{ "type": "CATALOG_AUDIT", "limit": 500, "thresholds": { "GENDER": 0.4 }, "reaudit": false }`. Send only the parameters the type accepts; any other is `400`. `thresholds` keys are the check names (`SINGLE_ITEM`, `NAME`, `GENDER`, `ARTICLE_TYPE`, `BASE_COLOUR`, `USAGE`), the same keys an audit's `scores` and `thresholds` use, each 0–1; any other key is `400`.
 
-Response `201`: the job. `409` when a conflicting job is active, `503` when the job queue is full or the job needs a service that isn't configured (the audit needs the Cloudflare credentials).
+Response `201`: the job. `409` when a conflicting job is active, `503` when the job queue is full or the job type is unavailable (see `GET /admin/jobs/types`).
 
 ```json
 {
   "id": "...", "type": "CATALOG_AUDIT", "conflictGroup": "CATALOG_AUDIT", "status": "RUNNING",
   "parameters": { "limit": 500 }, "total": 500, "processed": 120, "failed": 1, "attempt": 1,
   "startedBy": "...", "cancelRequested": false,
-  "recentErrors": [ { "subjectId": "...", "message": "Jev returned HTTP 500", "occurredAt": "2026-12-06T10:16:40Z" } ],
+  "recentErrors": [ { "subjectId": "...", "message": "The judge returned HTTP 500: Internal Server Error", "occurredAt": "2026-12-06T10:16:40Z" } ],
   "summary": { "FIX": 14, "REVIEW": 6, "OK": 99, "RETIRE": 1, "inputTokens": 98012, "outputTokens": 1210 },
   "errorMessage": null,
   "createdAt": "2026-12-06T10:15:00Z", "startedAt": "2026-12-06T10:15:01Z", "lastProgressAt": "2026-12-06T10:17:12Z", "finishedAt": null,
@@ -626,8 +630,10 @@ Response `201`: the job. `409` when a conflicting job is active, `503` when the 
 
 `status` is `QUEUED`, `RUNNING`, `CANCELLING`, `SUCCEEDED`, `FAILED`, `CANCELLED` or `INTERRUPTED`. A job is `INTERRUPTED` when the app restarts while it runs, or when it makes no progress for 5 minutes. `itemsPerMinute` and `estimatedFinishAt` cover the current attempt and are `null` until there is progress.
 
-#### `GET /admin/jobs?status=&page=0&size=20`
-Response `200`: `{ "items": [job, ...], "page": 0, "size": 20, "totalElements": 31, "totalPages": 2 }`, newest first.
+When the AI provider refuses the account (`401`, `402` or `403`, for example an exhausted balance or spending limit), an audit or embedding job stops at once as `FAILED`. Its `errorMessage` reads `DeepInfra refused the call (402): {the provider's reason}. Fix the account, then resume the job.` Work already done is kept, and resuming continues from there.
+
+#### `GET /admin/jobs?status=&type=&page=0&size=20`
+Response `200`: `{ "items": [job, ...], "page": 0, "size": 20, "totalElements": 31, "totalPages": 2 }`, newest first. `type` filters by job type and can be repeated (`?type=EMBED_MISSING&type=REEMBED_ALL`); an unknown type is `400`.
 
 #### `GET /admin/jobs/{id}`
 Response `200`: the job. Poll it to follow progress.
@@ -647,7 +653,7 @@ Response `200`:
 {
   "roles": [
     { "role": "CHAT", "activeModel": "openai/gpt-oss-120b", "selectable": true, "allowedModels": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] },
-    { "role": "CLASSIFIER", "activeModel": "typesafe/jev-1.14.0", "selectable": true, "allowedModels": ["typesafe/jev-1.14.0", "typesafe/jev"] },
+    { "role": "CLASSIFIER", "activeModel": "nace-ai/drex-max", "selectable": true, "allowedModels": ["nace-ai/drex-max"] },
     { "role": "EMBEDDING", "activeModel": "Qwen/Qwen3-Embedding-4B", "selectable": false, "allowedModels": ["Qwen/Qwen3-Embedding-4B", "Qwen/Qwen3-Embedding-8B"] }
   ],
   "guardModel": "meta-llama/Llama-Guard-4-12B",
@@ -655,10 +661,10 @@ Response `200`:
 }
 ```
 
-`shadow.model` is `null` when there is no shadow.
+`shadow.model` is `null` when there is no shadow. If a stored chat or judge model is no longer on its allow-list, the default is used instead; the embedding model is always kept, because the live vectors use it.
 
 #### `PUT /admin/models/{role}`
-Request: `{ "model": "typesafe/jev" }`. Only `CHAT` and `CLASSIFIER` can be set here, and only to a model in their allow-list (`400` otherwise). Takes effect at once. Response `200`: the models.
+Request: `{ "model": "openai/gpt-oss-20b" }`. Only `CHAT` and `CLASSIFIER` can be set here, and only to a model in their allow-list (`400` otherwise). Takes effect at once. Response `200`: the models.
 
 #### `POST /admin/models/embedding/activate`
 Makes the filled shadow model live, keeping the previous model's vectors as the shadow. `409` while the shadow is incomplete, its index isn't built, or an embedding job is running. Response `200`: the models.
@@ -671,13 +677,13 @@ Clears the shadow vectors, index and model. Response `200`: the models.
 
 ### Catalog audit
 
-The `CATALOG_AUDIT` job asks the Jev classifier two things about each product, using the description written by the vision model:
+The `CATALOG_AUDIT` job asks the judge, the decision model `nace-ai/drex-max` on DeepInfra, two things about each product, using the description written by the vision model:
 1. **Scores:** the probability that each current value is right: `single_item` (the description is one wearable product), `name`, `gender`, `article_type`, `base_colour` and `usage`.
-2. **Suggestions:** for each attribute that scores below its threshold (default 0.5) or is missing, Jev picks a value from that attribute's existing values in the catalog, reading only the description.
+2. **Suggestions:** for each attribute that scores below its threshold (default 0.5) or is missing, the judge picks a value from that attribute's existing values in the catalog, reading only the description.
 
 The **verdict** is `RETIRE` when `single_item` is low, else `FIX` when a suggestion differs from the current value, else `REVIEW` when any check is low, else `OK` (stored as already dismissed). The **score** is the lowest probability; the queue shows the worst first.
 
-By default the job covers products that have never been audited. With `"reaudit": true` it also redoes products whose latest audit is still open or was an automatic `OK`; anything an admin applied, retired or dismissed is never redone.
+Saving a product's audit sets its audited marker (`auditedAt` on the product snapshot). By default the job covers products without that marker. With `"reaudit": true` it also redoes products whose latest audit is still open or was an automatic `OK`; anything an admin applied, retired or dismissed is never redone.
 
 #### `GET /admin/catalog/audits?status=OPEN&verdict=&role=&page=0&size=20`
 Response `200`: `{ "items": [audit, ...], "page": 0, "size": 20, "totalElements": 88, "totalPages": 5 }`. `status` defaults to `OPEN`; `role` filters by garment role.
@@ -685,8 +691,8 @@ Response `200`: `{ "items": [audit, ...], "page": 0, "size": 20, "totalElements"
 ```json
 {
   "auditId": "...", "jobId": "...",
-  "product": { "productId": "...", "name": "Puma Men Black Shoes", "imageUrl": "https://...", "description": "...", "basePrice": 60.0, "currency": "EUR", "garmentRole": "FOOTWEAR", "retired": false, "gender": "Men", "articleType": "Casual Shoes", "baseColour": "White", "usage": "Casual" },
-  "classifierModel": "typesafe/jev-1.14.0",
+  "product": { "productId": "...", "name": "Puma Men Black Shoes", "imageUrl": "https://...", "description": "...", "basePrice": 60.0, "currency": "EUR", "garmentRole": "FOOTWEAR", "retired": false, "gender": "Men", "articleType": "Casual Shoes", "baseColour": "White", "usage": "Casual", "auditedAt": "2026-12-06T10:15:30Z" },
+  "classifierModel": "nace-ai/drex-max",
   "verdict": "FIX", "reviewStatus": "OPEN", "score": 0.0412,
   "scores": { "SINGLE_ITEM": 0.98, "NAME": 0.91, "GENDER": 0.88, "ARTICLE_TYPE": 0.93, "BASE_COLOUR": 0.0412, "USAGE": 0.77 },
   "thresholds": { "SINGLE_ITEM": 0.5, "NAME": 0.5, "GENDER": 0.5, "ARTICLE_TYPE": 0.5, "BASE_COLOUR": 0.5, "USAGE": 0.5 },

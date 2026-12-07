@@ -7,4 +7,8 @@ public interface EmbeddingService {
     List<float[]> embed(List<String> texts, String model);
 
     int chunkSize();
+
+    default boolean configured() {
+        return true;
+    }
 }

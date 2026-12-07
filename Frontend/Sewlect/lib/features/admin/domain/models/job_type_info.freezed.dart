@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$JobTypeInfo {
 
- AdminJobKind get kind; String get conflictGroup; Set<JobParameter> get parameters;
+ AdminJobKind get kind; String get conflictGroup; Set<JobParameter> get parameters; bool get available; JobUnavailableReason? get unavailableReason;
 /// Create a copy of JobTypeInfo
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $JobTypeInfoCopyWith<JobTypeInfo> get copyWith => _$JobTypeInfoCopyWithImpl<JobT
 @override
 bool operator ==(Object other) {
   final _this = this as JobTypeInfo;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is JobTypeInfo&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.conflictGroup, _this.conflictGroup) || other.conflictGroup == _this.conflictGroup)&&const DeepCollectionEquality().equals(other.parameters, _this.parameters));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is JobTypeInfo&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.conflictGroup, _this.conflictGroup) || other.conflictGroup == _this.conflictGroup)&&const DeepCollectionEquality().equals(other.parameters, _this.parameters)&&(identical(other.available, _this.available) || other.available == _this.available)&&(identical(other.unavailableReason, _this.unavailableReason) || other.unavailableReason == _this.unavailableReason));
 }
 
 
 @override
 int get hashCode {
   final _this = this as JobTypeInfo;
-  return Object.hash(runtimeType,_this.kind,_this.conflictGroup,const DeepCollectionEquality().hash(_this.parameters));
+  return Object.hash(runtimeType,_this.kind,_this.conflictGroup,const DeepCollectionEquality().hash(_this.parameters),_this.available,_this.unavailableReason);
 }
 
 @override
 String toString() {
   final _this = this as JobTypeInfo;
-  return 'JobTypeInfo(kind: ${_this.kind}, conflictGroup: ${_this.conflictGroup}, parameters: ${_this.parameters})';
+  return 'JobTypeInfo(kind: ${_this.kind}, conflictGroup: ${_this.conflictGroup}, parameters: ${_this.parameters}, available: ${_this.available}, unavailableReason: ${_this.unavailableReason})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $JobTypeInfoCopyWith<$Res>  {
   factory $JobTypeInfoCopyWith(JobTypeInfo value, $Res Function(JobTypeInfo) _then) = _$JobTypeInfoCopyWithImpl;
 @useResult
 $Res call({
- AdminJobKind kind, String conflictGroup, Set<JobParameter> parameters
+ AdminJobKind kind, String conflictGroup, Set<JobParameter> parameters, bool available, JobUnavailableReason? unavailableReason
 });
 
 
@@ -68,12 +68,14 @@ class _$JobTypeInfoCopyWithImpl<$Res>
 
 /// Create a copy of JobTypeInfo
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? conflictGroup = null,Object? parameters = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? conflictGroup = null,Object? parameters = null,Object? available = null,Object? unavailableReason = freezed,}) {
   return _then(JobTypeInfo(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as AdminJobKind,conflictGroup: null == conflictGroup ? _self.conflictGroup : conflictGroup // ignore: cast_nullable_to_non_nullable
 as String,parameters: null == parameters ? _self.parameters : parameters // ignore: cast_nullable_to_non_nullable
-as Set<JobParameter>,
+as Set<JobParameter>,available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
+as bool,unavailableReason: freezed == unavailableReason ? _self.unavailableReason : unavailableReason // ignore: cast_nullable_to_non_nullable
+as JobUnavailableReason?,
   ));
 }
 
@@ -158,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AdminJobKind kind,  String conflictGroup,  Set<JobParameter> parameters)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AdminJobKind kind,  String conflictGroup,  Set<JobParameter> parameters,  bool available,  JobUnavailableReason? unavailableReason)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _JobTypeInfo() when $default != null:
-return $default(_that.kind,_that.conflictGroup,_that.parameters);case _:
+return $default(_that.kind,_that.conflictGroup,_that.parameters,_that.available,_that.unavailableReason);case _:
   return orElse();
 
 }
@@ -179,10 +181,10 @@ return $default(_that.kind,_that.conflictGroup,_that.parameters);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AdminJobKind kind,  String conflictGroup,  Set<JobParameter> parameters)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AdminJobKind kind,  String conflictGroup,  Set<JobParameter> parameters,  bool available,  JobUnavailableReason? unavailableReason)  $default,) {final _that = this;
 switch (_that) {
 case _JobTypeInfo():
-return $default(_that.kind,_that.conflictGroup,_that.parameters);case _:
+return $default(_that.kind,_that.conflictGroup,_that.parameters,_that.available,_that.unavailableReason);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +201,10 @@ return $default(_that.kind,_that.conflictGroup,_that.parameters);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AdminJobKind kind,  String conflictGroup,  Set<JobParameter> parameters)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AdminJobKind kind,  String conflictGroup,  Set<JobParameter> parameters,  bool available,  JobUnavailableReason? unavailableReason)?  $default,) {final _that = this;
 switch (_that) {
 case _JobTypeInfo() when $default != null:
-return $default(_that.kind,_that.conflictGroup,_that.parameters);case _:
+return $default(_that.kind,_that.conflictGroup,_that.parameters,_that.available,_that.unavailableReason);case _:
   return null;
 
 }
@@ -214,7 +216,7 @@ return $default(_that.kind,_that.conflictGroup,_that.parameters);case _:
 
 
 class _JobTypeInfo implements JobTypeInfo {
-  const _JobTypeInfo({required this.kind, required this.conflictGroup, required  Set<JobParameter> parameters}): _parameters = parameters;
+  const _JobTypeInfo({required this.kind, required this.conflictGroup, required  Set<JobParameter> parameters, this.available = true, this.unavailableReason}): _parameters = parameters;
   
 
 @override final  AdminJobKind kind;
@@ -226,6 +228,8 @@ class _JobTypeInfo implements JobTypeInfo {
   return EqualUnmodifiableSetView(_parameters);
 }
 
+@override@JsonKey() final  bool available;
+@override final  JobUnavailableReason? unavailableReason;
 
 /// Create a copy of JobTypeInfo
 /// with the given fields replaced by the non-null parameter values.
@@ -237,18 +241,18 @@ _$JobTypeInfoCopyWith<_JobTypeInfo> get copyWith => __$JobTypeInfoCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JobTypeInfo&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.conflictGroup, conflictGroup) || other.conflictGroup == conflictGroup)&&const DeepCollectionEquality().equals(other.parameters, _parameters));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JobTypeInfo&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.conflictGroup, conflictGroup) || other.conflictGroup == conflictGroup)&&const DeepCollectionEquality().equals(other.parameters, _parameters)&&(identical(other.available, available) || other.available == available)&&(identical(other.unavailableReason, unavailableReason) || other.unavailableReason == unavailableReason));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,kind,conflictGroup,const DeepCollectionEquality().hash(_parameters));
+    return Object.hash(runtimeType,kind,conflictGroup,const DeepCollectionEquality().hash(_parameters),available,unavailableReason);
 }
 
 @override
 String toString() {
-    return 'JobTypeInfo(kind: $kind, conflictGroup: $conflictGroup, parameters: $parameters)';
+    return 'JobTypeInfo(kind: $kind, conflictGroup: $conflictGroup, parameters: $parameters, available: $available, unavailableReason: $unavailableReason)';
 }
 
 
@@ -259,7 +263,7 @@ abstract mixin class _$JobTypeInfoCopyWith<$Res> implements $JobTypeInfoCopyWith
   factory _$JobTypeInfoCopyWith(_JobTypeInfo value, $Res Function(_JobTypeInfo) _then) = __$JobTypeInfoCopyWithImpl;
 @override @useResult
 $Res call({
- AdminJobKind kind, String conflictGroup, Set<JobParameter> parameters
+ AdminJobKind kind, String conflictGroup, Set<JobParameter> parameters, bool available, JobUnavailableReason? unavailableReason
 });
 
 
@@ -276,12 +280,14 @@ class __$JobTypeInfoCopyWithImpl<$Res>
 
 /// Create a copy of JobTypeInfo
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? conflictGroup = null,Object? parameters = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? conflictGroup = null,Object? parameters = null,Object? available = null,Object? unavailableReason = freezed,}) {
   return _then(_JobTypeInfo(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as AdminJobKind,conflictGroup: null == conflictGroup ? _self.conflictGroup : conflictGroup // ignore: cast_nullable_to_non_nullable
 as String,parameters: null == parameters ? _self._parameters : parameters // ignore: cast_nullable_to_non_nullable
-as Set<JobParameter>,
+as Set<JobParameter>,available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
+as bool,unavailableReason: freezed == unavailableReason ? _self.unavailableReason : unavailableReason // ignore: cast_nullable_to_non_nullable
+as JobUnavailableReason?,
   ));
 }
 

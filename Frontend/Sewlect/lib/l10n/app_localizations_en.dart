@@ -1523,16 +1523,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminConflictOpen => 'Open it';
 
   @override
-  String get adminRunningJobs => 'Running now';
+  String get adminSectionEmbeddings => 'Embeddings';
 
   @override
-  String get adminNoRunningJobs => 'Nothing is running.';
+  String get adminSectionAudit => 'Catalog audit';
 
   @override
-  String get adminSeeJobs => 'All jobs';
+  String get adminSectionFeed => 'Feed and outfits';
 
   @override
-  String get adminCatalogHeading => 'Catalog';
+  String get adminSectionStylist => 'Stylist and search';
+
+  @override
+  String get adminChipAudit => 'Audit';
+
+  @override
+  String get adminChipFeed => 'Feed';
+
+  @override
+  String get adminChipStylist => 'Stylist';
+
+  @override
+  String adminSectionRunning(int percent) {
+    return 'Running · $percent%';
+  }
+
+  @override
+  String get adminSectionIdle => 'Idle';
+
+  @override
+  String get adminSectionAttention => 'Needs attention';
+
+  @override
+  String get adminSectionUnavailable => 'Unavailable';
+
+  @override
+  String get adminSectionHistory => 'Recent jobs';
+
+  @override
+  String get adminShowAll => 'Show all';
+
+  @override
+  String adminHealthDatabase(String size) {
+    return 'Database $size MB';
+  }
+
+  @override
+  String get adminHealthRedisUp => 'Redis up';
+
+  @override
+  String get adminHealthRedisDown => 'Redis down';
+
+  @override
+  String adminAudited(String audited, String auditable) {
+    return 'Audited $audited of $auditable';
+  }
+
+  @override
+  String get adminAuditedLabel => 'Share of products audited';
+
+  @override
+  String adminReviewFindings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Review $count findings',
+      one: 'Review 1 finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminStartEmbedMissing => 'Embed missing';
+
+  @override
+  String get adminStartReembedAll => 'Re-embed all';
+
+  @override
+  String get adminStartAudit => 'Start an audit';
+
+  @override
+  String get adminStartBulkApply => 'Apply fixes in bulk';
+
+  @override
+  String get adminUnavailableProvider =>
+      'The AI provider\'s key isn\'t set on the server';
+
+  @override
+  String get adminUnavailableOther =>
+      'This job can\'t run on the server right now';
 
   @override
   String adminCatalogProducts(String count) {
@@ -1576,78 +1655,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminVerdictOk => 'Fine';
 
   @override
-  String adminReviewFlagged(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Review $count flagged products',
-      one: 'Review 1 flagged product',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get adminModelsHeading => 'Models';
-
-  @override
-  String get adminOpenModels => 'Manage models';
-
-  @override
-  String adminShadowLine(String model, String filled, String total) {
-    return '$model: $filled of $total embedded';
-  }
-
-  @override
-  String get adminHealthHeading => 'System';
-
-  @override
-  String get adminRedis => 'Cache';
-
-  @override
-  String get adminRedisUp => 'Up';
-
-  @override
-  String get adminRedisDown => 'Down';
-
-  @override
-  String get adminDatabase => 'Database';
-
-  @override
-  String adminDatabaseSize(String size) {
-    return '$size MB';
-  }
-
-  @override
-  String get adminQuickActions => 'Quick actions';
-
-  @override
-  String adminActionEmbedMissing(String count) {
-    return 'Embed $count missing';
-  }
-
-  @override
-  String get adminActionAudit => 'Audit the catalog';
-
-  @override
   String get adminActionClearCache => 'Clear outfit cache';
 
   @override
   String get adminActionDropRetired => 'Drop retired feed entries';
 
   @override
-  String get adminJobsTitle => 'Jobs';
-
-  @override
-  String get adminJobsActive => 'Active';
-
-  @override
-  String get adminJobsHistory => 'History';
-
-  @override
   String get adminJobsEmpty => 'No jobs yet.';
-
-  @override
-  String get adminJobNew => 'New job';
 
   @override
   String get adminJobEmbedMissing => 'Embed missing products';
@@ -1792,12 +1806,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminJobResuming => 'Resuming…';
 
   @override
-  String get adminStartTitle => 'Start a job';
-
-  @override
-  String get adminStartType => 'What to run';
-
-  @override
   String get adminStartButton => 'Start';
 
   @override
@@ -1825,11 +1833,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminParamThresholdInvalid => 'Enter a number from 0 to 1.';
 
   @override
-  String get adminParamReaudit => 'Audit again';
+  String get adminParamReaudit => 'Audit already-audited products again';
 
   @override
   String get adminParamReauditNote =>
-      'Includes products that already have an audit.';
+      'Only products with open findings or an automatic OK are redone. Products you applied, retired or dismissed are never redone. Each one costs another call.';
 
   @override
   String get adminParamMinConfidence => 'Minimum confidence';
@@ -1853,13 +1861,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminCheckUsage => 'Usage';
 
   @override
-  String get adminModelsTitle => 'Models';
-
-  @override
   String get adminModelChat => 'Chat';
 
   @override
-  String get adminModelClassifier => 'Classifier';
+  String get adminModelClassifier => 'Judge';
 
   @override
   String get adminModelEmbedding => 'Embedding';
@@ -1964,7 +1969,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'What has been embedded so far is deleted.';
 
   @override
-  String get adminShadowFillNew => 'Embed with a new model';
+  String get adminShadowFillNew => 'Fill a new model';
 
   @override
   String get adminAuditTitle => 'Catalog audit';
@@ -2073,6 +2078,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminAuditEdited => 'Edited by you';
+
+  @override
+  String adminAuditConfidenceLabel(int percent) {
+    return '$percent% is the judge\'s confidence';
+  }
 
   @override
   String adminAuditConfidence(int percent) {

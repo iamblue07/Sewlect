@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AuditVerdictResolverTest {
 
     private final AuditVerdictResolver resolver = new AuditVerdictResolver();
-    private final AuditRunSettings settings = new AuditRunSettings("typesafe/jev-1.14.0",
+    private final AuditRunSettings settings = new AuditRunSettings("nace-ai/drex-max",
             Map.of(AuditCheck.NAME, 0.3), Map.of());
 
     @Test

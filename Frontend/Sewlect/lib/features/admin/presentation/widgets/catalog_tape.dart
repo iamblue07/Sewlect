@@ -1,18 +1,15 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
-import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/models/admin_overview.dart';
-import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
-/// The catalog on one measuring tape: embedded, missing and retired, then the
-/// open audit flags and the way into reviewing them.
-class CatalogHealthCard extends StatelessWidget {
-  const new({required this.catalog, required this.onReview, super.key});
+/// The catalog's embeddings: how many products, the tape, and its three
+/// figures.
+class CatalogNumbers extends StatelessWidget {
+  const new({required this.catalog, super.key});
 
   final CatalogHealth catalog;
-  final VoidCallback onReview;
 
   @override
   Widget build(BuildContext context) {
@@ -20,73 +17,42 @@ class CatalogHealthCard extends StatelessWidget {
     final spacing = theme.spacing;
     final l10n = context.l10n;
     final format = NumberFormat.decimalPattern(l10n.localeName);
-    final flagged = catalog.flagged;
 
-    return SewlectSectionCard(
-      title: l10n.adminCatalogHeading,
-      subtitle: l10n.adminCatalogProducts(format.format(catalog.products)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            label: l10n.adminCatalogTapeLabel,
-            child: ExcludeSemantics(child: CatalogTape(catalog: catalog)),
-          ),
-          SizedBox(height: spacing.s12),
-          Wrap(
-            spacing: spacing.s16,
-            runSpacing: spacing.s8,
-            children: [
-              _Count(
-                color: theme.colors.azure,
-                label: l10n.adminTapeEmbedded,
-                value: format.format(catalog.embedded),
-              ),
-              _Count(
-                color: theme.colors.deepBlue,
-                label: l10n.adminTapeMissing,
-                value: format.format(catalog.missingEmbedding),
-              ),
-              _Count(
-                color: theme.colors.muted,
-                label: l10n.adminTapeRetired,
-                value: format.format(catalog.retired),
-              ),
-            ],
-          ),
-          SizedBox(height: spacing.s16),
-          Text(l10n.adminAuditFlags, style: theme.text.labelStrongMuted),
-          SizedBox(height: spacing.s8),
-          if (flagged == 0)
-            Text(l10n.adminNoFlags, style: theme.text.bodyMuted)
-          else
-            Wrap(
-              spacing: spacing.s8,
-              runSpacing: spacing.s8,
-              children: [
-                for (final verdict in [
-                  AuditVerdict.retire,
-                  AuditVerdict.fix,
-                  AuditVerdict.review,
-                ])
-                  SewlectChip.display(
-                    label: l10n.adminVerdictCount(
-                      l10n.verdictLabel(verdict),
-                      catalog.openOf(verdict),
-                    ),
-                  ),
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.adminCatalogProducts(format.format(catalog.products)),
+          style: theme.text.labelMuted,
+        ),
+        SizedBox(height: spacing.s8),
+        Semantics(
+          label: l10n.adminCatalogTapeLabel,
+          child: ExcludeSemantics(child: CatalogTape(catalog: catalog)),
+        ),
+        SizedBox(height: spacing.s12),
+        Wrap(
+          spacing: spacing.s16,
+          runSpacing: spacing.s8,
+          children: [
+            _Count(
+              color: theme.colors.azure,
+              label: l10n.adminTapeEmbedded,
+              value: format.format(catalog.embedded),
             ),
-          if (flagged > 0) ...[
-            SizedBox(height: spacing.s12),
-            SewlectButton.primary(
-              label: l10n.adminReviewFlagged(flagged),
-              expand: true,
-              onPressed: onReview,
+            _Count(
+              color: theme.colors.deepBlue,
+              label: l10n.adminTapeMissing,
+              value: format.format(catalog.missingEmbedding),
+            ),
+            _Count(
+              color: theme.colors.muted,
+              label: l10n.adminTapeRetired,
+              value: format.format(catalog.retired),
             ),
           ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

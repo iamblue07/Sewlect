@@ -8,45 +8,96 @@ part of 'admin_jobs_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The list of jobs, newest first. Running ones keep their progress fresh while
-/// the page is visible.
+/// One section's full history, newest first. Running jobs keep their progress
+/// fresh while the page is visible.
 
 @ProviderFor(AdminJobsController)
-final adminJobsControllerProvider = AdminJobsControllerProvider._();
+final adminJobsControllerProvider = AdminJobsControllerFamily._();
 
-/// The list of jobs, newest first. Running ones keep their progress fresh while
-/// the page is visible.
+/// One section's full history, newest first. Running jobs keep their progress
+/// fresh while the page is visible.
 final class AdminJobsControllerProvider
     extends $AsyncNotifierProvider<AdminJobsController, AdminJobsState> {
-  /// The list of jobs, newest first. Running ones keep their progress fresh while
-  /// the page is visible.
-  AdminJobsControllerProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: noAutomaticRetry,
-        name: r'adminJobsControllerProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  /// One section's full history, newest first. Running jobs keep their progress
+  /// fresh while the page is visible.
+  AdminJobsControllerProvider._({
+    required AdminJobsControllerFamily super.from,
+    required AdminSection super.argument,
+  }) : super(
+         retry: noAutomaticRetry,
+         name: r'adminJobsControllerProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$adminJobsControllerHash();
 
+  @override
+  String toString() {
+    return r'adminJobsControllerProvider'
+        ''
+        '($argument)';
+  }
+
   @$internal
   @override
   AdminJobsController create() => AdminJobsController();
+
+  @override
+  bool operator ==(Object other) {
+    return other is AdminJobsControllerProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
 }
 
 String _$adminJobsControllerHash() =>
-    r'67c023d292265db4eac5e713e1fcd2f3407d1bdc';
+    r'd3128a1d3b0e46f63180b41adcb3472f1e5ce97f';
 
-/// The list of jobs, newest first. Running ones keep their progress fresh while
-/// the page is visible.
+/// One section's full history, newest first. Running jobs keep their progress
+/// fresh while the page is visible.
+
+final class AdminJobsControllerFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          AdminJobsController,
+          AsyncValue<AdminJobsState>,
+          AdminJobsState,
+          FutureOr<AdminJobsState>,
+          AdminSection
+        > {
+  AdminJobsControllerFamily._()
+    : super(
+        retry: noAutomaticRetry,
+        name: r'adminJobsControllerProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// One section's full history, newest first. Running jobs keep their progress
+  /// fresh while the page is visible.
+
+  AdminJobsControllerProvider call(AdminSection section) =>
+      AdminJobsControllerProvider._(argument: section, from: this);
+
+  @override
+  String toString() => r'adminJobsControllerProvider';
+}
+
+/// One section's full history, newest first. Running jobs keep their progress
+/// fresh while the page is visible.
 
 abstract class _$AdminJobsController extends $AsyncNotifier<AdminJobsState> {
-  FutureOr<AdminJobsState> build();
+  late final _$args = ref.$arg as AdminSection;
+  AdminSection get section => _$args;
+
+  FutureOr<AdminJobsState> build(AdminSection section);
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -59,6 +110,6 @@ abstract class _$AdminJobsController extends $AsyncNotifier<AdminJobsState> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, build);
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

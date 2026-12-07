@@ -8,6 +8,7 @@ import com.sewlect.catalog.properties.CatalogEmbeddingProperties;
 import com.sewlect.catalog.repository.ProductEmbeddingColumnRepository;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.common.ai.service.AiModelSelection;
+import com.sewlect.common.exception.ProviderAccountException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -19,9 +20,11 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -126,6 +129,45 @@ class CatalogEmbeddingServiceTest {
         assertThat(result.failures()).containsOnlyKeys(bad.id());
         assertThat(result.failures().get(bad.id())).isEqualTo("too long");
         verify(embeddingColumnRepository).write(EmbeddingTarget.LIVE, Map.of(good.id(), goodVector));
+    }
+
+    @Test
+    void embedDescriptions_providerRefusesTheBatch_rethrowsWithoutTheItemByItemFallback() {
+        CatalogEmbeddingService service = serviceWithProperties(false, 0);
+        ProductDescription first = new ProductDescription(UUID.randomUUID(), "a red dress");
+        ProductDescription second = new ProductDescription(UUID.randomUUID(), "white sneakers");
+        ProviderAccountException refusal = new ProviderAccountException("DeepInfra", 402, "Insufficient balance");
+        when(embeddingService.embed(List.of("a red dress", "white sneakers"), MODEL)).thenThrow(refusal);
+
+        assertThatThrownBy(() -> service.embedDescriptions(List.of(first, second), MODEL, EmbeddingTarget.LIVE))
+                .isSameAs(refusal);
+
+        verify(embeddingService, times(1)).embed(any(), any());
+        verify(embeddingColumnRepository, never()).write(any(), any());
+    }
+
+    @Test
+    void embedDescriptions_providerRefusesDuringTheFallback_stopsAtOnce() {
+        CatalogEmbeddingService service = serviceWithProperties(false, 0);
+        ProductDescription first = new ProductDescription(UUID.randomUUID(), "a red dress");
+        ProductDescription second = new ProductDescription(UUID.randomUUID(), "white sneakers");
+        when(embeddingService.embed(List.of("a red dress", "white sneakers"), MODEL))
+                .thenThrow(new IllegalStateException("batch rejected"));
+        when(embeddingService.embed(List.of("a red dress"), MODEL))
+                .thenThrow(new ProviderAccountException("DeepInfra", 401, "Invalid API key"));
+
+        assertThatThrownBy(() -> service.embedDescriptions(List.of(first, second), MODEL, EmbeddingTarget.LIVE))
+                .isInstanceOf(ProviderAccountException.class);
+
+        verify(embeddingService, never()).embed(List.of("white sneakers"), MODEL);
+    }
+
+    @Test
+    void providerConfigured_followsTheEmbeddingService() {
+        CatalogEmbeddingService service = serviceWithProperties(false, 0);
+        when(embeddingService.configured()).thenReturn(false);
+
+        assertThat(service.providerConfigured()).isFalse();
     }
 
     @Test

@@ -48,7 +48,7 @@ class AdminModelServiceTest {
         service = new AdminModelService(aiModelSelection, embeddingSwapService, securityEventLogger);
         adminId = UUID.randomUUID();
         lenient().when(aiModelSelection.chatModel()).thenReturn("openai/gpt-oss-120b");
-        lenient().when(aiModelSelection.classifierModel()).thenReturn("typesafe/jev-1.14.0");
+        lenient().when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max");
         lenient().when(aiModelSelection.embeddingModel()).thenReturn("Qwen/Qwen3-Embedding-4B");
         lenient().when(aiModelSelection.guardModel()).thenReturn("meta-llama/Llama-Guard-4-12B");
         lenient().when(aiModelSelection.allowedModels(any())).thenReturn(List.of("a", "b"));
@@ -64,7 +64,7 @@ class AdminModelServiceTest {
                 .extracting(ModelRoleResponse::role, ModelRoleResponse::activeModel, ModelRoleResponse::selectable)
                 .containsExactly(
                         tuple(AiModelRole.CHAT, "openai/gpt-oss-120b", true),
-                        tuple(AiModelRole.CLASSIFIER, "typesafe/jev-1.14.0", true),
+                        tuple(AiModelRole.CLASSIFIER, "nace-ai/drex-max", true),
                         tuple(AiModelRole.EMBEDDING, "Qwen/Qwen3-Embedding-4B", false));
         assertThat(response.guardModel()).isEqualTo("meta-llama/Llama-Guard-4-12B");
         assertThat(response.shadow().model()).isEqualTo("Qwen/Qwen3-Embedding-8B");

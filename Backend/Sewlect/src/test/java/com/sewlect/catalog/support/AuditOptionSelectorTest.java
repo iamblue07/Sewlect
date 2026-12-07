@@ -1,48 +1,73 @@
 package com.sewlect.catalog.support;
 
 import com.sewlect.catalog.domain.VocabularyEntry;
+import com.sewlect.common.ai.domain.DecisionModelLimits;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AuditOptionSelectorTest {
+
+    private static final int DREX_MAX_OPTIONS = DecisionModelLimits.of(DecisionModelLimits.DREX_MAX).maxChoiceOptions();
+    private static final int DEFAULT_OPTIONS = DecisionModelLimits.DEFAULT.maxChoiceOptions();
 
     private final AuditOptionSelector selector = new AuditOptionSelector();
 
     @Test
     void smallVocabulary_offersEveryValue() {
-        List<String> options = selector.select(vocabulary(4), "value-2");
+        List<String> options = selector.select(vocabulary(4), "value-2", DREX_MAX_OPTIONS);
 
         assertThat(options).containsExactly("value-0", "value-1", "value-2", "value-3");
     }
 
     @Test
-    void moreThan255Values_offersThe254MostFrequentPlusTheCurrentValue() {
-        List<String> options = selector.select(vocabulary(300), "value-280");
+    void moreValuesThanTheLimit_offersTheMostFrequentPlusTheCurrentValue() {
+        List<String> options = selector.select(vocabulary(300), "value-280", DREX_MAX_OPTIONS);
 
-        assertThat(options).hasSize(AuditOptionSelector.MAX_OPTIONS);
+        assertThat(options).hasSize(255);
         assertThat(options.subList(0, 254)).containsExactlyElementsOf(
                 IntStream.range(0, 254).mapToObj(i -> "value-" + i).toList());
         assertThat(options.getLast()).isEqualTo("value-280");
     }
 
     @Test
-    void moreThan255Values_currentAmongTheMostFrequent_offersThe255MostFrequent() {
-        List<String> options = selector.select(vocabulary(300), "value-3");
+    void moreValuesThanTheLimit_currentAmongTheMostFrequent_offersTheMostFrequent() {
+        List<String> options = selector.select(vocabulary(300), "value-3", DREX_MAX_OPTIONS);
 
-        assertThat(options).hasSize(AuditOptionSelector.MAX_OPTIONS);
+        assertThat(options).hasSize(255);
         assertThat(options.getLast()).isEqualTo("value-254");
     }
 
     @Test
     void unknownCurrentValue_offersTheMostFrequentValuesOnly() {
-        List<String> options = selector.select(vocabulary(300), null);
+        List<String> options = selector.select(vocabulary(300), null, DREX_MAX_OPTIONS);
 
-        assertThat(options).hasSize(AuditOptionSelector.MAX_OPTIONS);
+        assertThat(options).hasSize(255);
         assertThat(options).doesNotContainNull();
+    }
+
+    @Test
+    void drexMax_142ArticleTypes_offersEveryArticleType() {
+        List<String> options = selector.select(vocabulary(142), "value-141", DREX_MAX_OPTIONS);
+
+        assertThat(options).hasSize(142).endsWith("value-141");
+    }
+
+    @Test
+    void unlistedModel_142ArticleTypes_areCutToTheDefaultLimitKeepingTheCurrentValue() {
+        List<String> options = selector.select(vocabulary(142), "value-141", DEFAULT_OPTIONS);
+
+        assertThat(options).hasSize(52).endsWith("value-141");
+    }
+
+    @Test
+    void aLimitBelowOne_isRejected() {
+        assertThatThrownBy(() -> selector.select(vocabulary(3), null, 0))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private List<VocabularyEntry> vocabulary(int size) {

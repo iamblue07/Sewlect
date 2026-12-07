@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -22,11 +23,17 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     String NEAREST_TO_REFERENCE = "ORDER BY CAST(p.text_embedding AS " + HALFVEC_TYPE + ")"
             + " <=> CAST(:reference AS " + HALFVEC_TYPE + ") LIMIT :limit";
 
-    String AUDITABLE_SCOPE = """
+    String AUDIT_PENDING_SCOPE = """
             WHERE p.description IS NOT NULL
               AND p.retired_at IS NULL
-              AND (NOT EXISTS (SELECT 1 FROM catalog_audits a WHERE a.product_id = p.id)
-                   OR (:reaudit = true AND EXISTS (
+              AND p.audited_at IS NULL
+            """;
+
+    String REAUDIT_SCOPE = """
+            WHERE p.description IS NOT NULL
+              AND p.retired_at IS NULL
+              AND (p.audited_at IS NULL
+                   OR EXISTS (
                        SELECT 1 FROM (
                            SELECT a.review_status, a.reviewed_by, a.job_id FROM catalog_audits a
                            WHERE a.product_id = p.id
@@ -34,7 +41,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                            LIMIT 1) latest
                        WHERE (latest.review_status = 'OPEN'
                               OR (latest.review_status = 'DISMISSED' AND latest.reviewed_by IS NULL))
-                         AND latest.job_id IS DISTINCT FROM :jobId)))
+                         AND latest.job_id IS DISTINCT FROM :jobId))
             """;
 
     @Query("SELECT p.externalId FROM Product p")
@@ -130,7 +137,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                    count(*) FILTER (WHERE description IS NOT NULL) AS enriched,
                    count(*) FILTER (WHERE text_embedding IS NOT NULL) AS embedded,
                    count(*) FILTER (WHERE description IS NOT NULL AND text_embedding IS NULL) AS missing,
-                   count(*) FILTER (WHERE retired_at IS NOT NULL) AS retired
+                   count(*) FILTER (WHERE retired_at IS NOT NULL) AS retired,
+                   count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL) AS auditable,
+                   count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
+                                    AND audited_at IS NOT NULL) AS audited
             FROM products
             """, nativeQuery = true)
     ProductCounts countProductStates();
@@ -138,13 +148,32 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("SELECT p.id FROM Product p WHERE p.retiredAt IS NOT NULL")
     List<UUID> findRetiredIds();
 
-    @Query(value = "SELECT p.* FROM products p " + AUDITABLE_SCOPE + " AND p.id > :after ORDER BY p.id LIMIT :limit",
+    @Query(value = "SELECT p.* FROM products p " + AUDIT_PENDING_SCOPE + " AND p.id > :after ORDER BY p.id LIMIT :limit",
             nativeQuery = true)
-    List<Product> findAuditableAfter(@Param("after") UUID after, @Param("limit") int limit,
-                                     @Param("reaudit") boolean reaudit, @Param("jobId") UUID jobId);
+    List<Product> findAuditPendingAfter(@Param("after") UUID after, @Param("limit") int limit);
 
-    @Query(value = "SELECT count(*) FROM products p " + AUDITABLE_SCOPE, nativeQuery = true)
-    long countAuditable(@Param("reaudit") boolean reaudit, @Param("jobId") UUID jobId);
+    @Query(value = "SELECT count(*) FROM products p " + AUDIT_PENDING_SCOPE, nativeQuery = true)
+    long countAuditPending();
+
+    @Query(value = "SELECT p.* FROM products p " + REAUDIT_SCOPE + " AND p.id > :after ORDER BY p.id LIMIT :limit",
+            nativeQuery = true)
+    List<Product> findReauditableAfter(@Param("after") UUID after, @Param("limit") int limit,
+                                       @Param("jobId") UUID jobId);
+
+    @Query(value = "SELECT count(*) FROM products p " + REAUDIT_SCOPE, nativeQuery = true)
+    long countReauditable(@Param("jobId") UUID jobId);
+
+    default List<Product> findAuditableAfter(UUID after, int limit, boolean reaudit, UUID jobId) {
+        return reaudit ? findReauditableAfter(after, limit, jobId) : findAuditPendingAfter(after, limit);
+    }
+
+    default long countAuditable(boolean reaudit, UUID jobId) {
+        return reaudit ? countReauditable(jobId) : countAuditPending();
+    }
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Product p SET p.auditedAt = :auditedAt WHERE p.id = :id")
+    int markAudited(@Param("id") UUID id, @Param("auditedAt") LocalDateTime auditedAt);
 
     @Query("""
             SELECT p.gender AS term, COUNT(p) AS frequency FROM Product p
@@ -197,6 +226,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
         long getMissing();
 
         long getRetired();
+
+        long getAuditable();
+
+        long getAudited();
     }
 
     interface ValueFrequency {

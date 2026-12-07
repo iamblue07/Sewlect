@@ -197,25 +197,35 @@ class AdminRoute extends GoRouteData with $AdminRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final router = GoRouter.of(context);
-    return AdminOverviewPage(
+    return AdminConsolePage(
       onBack: () =>
           _adminBack(router, fallback: const SettingsRoute().location),
-      onOpenJobs: () => unawaited(const AdminJobsRoute().push(context)),
       onOpenJob: (id) => unawaited(AdminJobRoute(id).push(context)),
-      onOpenModels: () => unawaited(const AdminModelsRoute().push(context)),
+      onOpenHistory: (section) =>
+          unawaited(AdminJobsRoute(types: section.wireTypes).push(context)),
       onOpenAudit: () => unawaited(const AdminAuditRoute().push(context)),
     );
   }
 }
 
+/// The full history of one section, named by its job types.
 @TypedGoRoute<AdminJobsRoute>(path: '/admin/jobs')
 class AdminJobsRoute extends GoRouteData with $AdminJobsRoute {
-  const new();
+  const new({this.types});
+
+  final String? types;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      AdminSection.fromWireTypes(types) == null
+      ? const AdminRoute().location
+      : null;
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final router = GoRouter.of(context);
     return AdminJobsPage(
+      section: AdminSection.fromWireTypes(types)!,
       onBack: () => _adminBack(router, fallback: const AdminRoute().location),
       onOpenJob: (id) => unawaited(AdminJobRoute(id).push(context)),
     );
@@ -234,24 +244,19 @@ class AdminJobRoute extends GoRouteData with $AdminJobRoute {
     return AdminJobPage(
       key: ValueKey(id),
       jobId: id,
-      onBack: () =>
-          _adminBack(router, fallback: const AdminJobsRoute().location),
+      onBack: () => _adminBack(router, fallback: const AdminRoute().location),
     );
   }
 }
 
+/// The models moved into the console's sections; old links land there.
 @TypedGoRoute<AdminModelsRoute>(path: '/admin/models')
 class AdminModelsRoute extends GoRouteData with $AdminModelsRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) {
-    final router = GoRouter.of(context);
-    return AdminModelsPage(
-      onBack: () => _adminBack(router, fallback: const AdminRoute().location),
-      onOpenJob: (id) => unawaited(AdminJobRoute(id).push(context)),
-    );
-  }
+  String redirect(BuildContext context, GoRouterState state) =>
+      const AdminRoute().location;
 }
 
 @TypedGoRoute<AdminAuditRoute>(path: '/admin/audit')

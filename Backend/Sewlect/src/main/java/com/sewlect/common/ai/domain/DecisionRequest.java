@@ -2,8 +2,8 @@ package com.sewlect.common.ai.domain;
 
 import java.util.Map;
 
-public record JevRequest(
+public record DecisionRequest(
         Map<String, Object> state,
-        Map<String, JevQuestion> questions
+        Map<String, DecisionQuestion> questions
 ) {
 }

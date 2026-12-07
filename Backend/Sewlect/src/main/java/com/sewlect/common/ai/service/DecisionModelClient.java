@@ -1,10 +1,13 @@
 package com.sewlect.common.ai.service;
 
-import com.sewlect.common.ai.config.CloudflareAiConfig;
-import com.sewlect.common.ai.domain.JevRequest;
-import com.sewlect.common.ai.domain.JevResult;
-import com.sewlect.common.ai.properties.CloudflareAiProperties;
+import com.sewlect.common.ai.config.DeepInfraConfig;
+import com.sewlect.common.ai.domain.DecisionModelLimits;
+import com.sewlect.common.ai.domain.DecisionRequest;
+import com.sewlect.common.ai.domain.DecisionResult;
+import com.sewlect.common.ai.properties.DeepInfraProperties;
+import com.sewlect.common.ai.util.ProviderErrorReasons;
 import com.sewlect.common.exception.ExternalServiceException;
+import com.sewlect.common.exception.ProviderAccountException;
 import com.sewlect.common.exception.ServiceUnavailableException;
 import com.sewlect.common.logging.enums.ExternalCallOutcome;
 import com.sewlect.common.logging.support.ExternalCallLogger;
@@ -22,43 +25,46 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
 @Slf4j
 @Service
-public class JevClassifierClient {
+public class DecisionModelClient {
 
-    private static final String OPERATION = "jev";
-    private static final String RUN_PATH = "/accounts/{accountId}/ai/run";
-    private static final Set<Integer> RETRYABLE_STATUSES = Set.of(429, 529);
-    private static final String NOT_CONFIGURED_MESSAGE =
-            "The classifier is not configured: set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_API_TOKEN";
+    private static final String OPERATION = "decision";
+    private static final Set<Integer> RETRYABLE_STATUSES = Set.of(429, 502, 503, 504);
+    private static final String NOT_CONFIGURED_MESSAGE = "The judge is not configured: set DEEPINFRA_API_KEY";
 
-    private final RestClient cloudflareAiRestClient;
-    private final CloudflareAiProperties properties;
+    private final RestClient deepInfraDecisionRestClient;
+    private final DeepInfraProperties properties;
     private final ExternalCallLogger externalCallLogger;
     private final JsonMapper jsonMapper;
 
-    public JevClassifierClient(@Qualifier("cloudflareAiRestClient") RestClient cloudflareAiRestClient,
-                               CloudflareAiProperties properties,
+    public DecisionModelClient(@Qualifier("deepInfraDecisionRestClient") RestClient deepInfraDecisionRestClient,
+                               DeepInfraProperties properties,
                                ExternalCallLogger externalCallLogger,
                                JsonMapper jsonMapper) {
-        this.cloudflareAiRestClient = cloudflareAiRestClient;
+        this.deepInfraDecisionRestClient = deepInfraDecisionRestClient;
         this.properties = properties;
         this.externalCallLogger = externalCallLogger;
         this.jsonMapper = jsonMapper;
     }
 
-    public void requireConfigured() {
-        if (!properties.configured()) {
-            throw new ServiceUnavailableException(NOT_CONFIGURED_MESSAGE);
-        }
+    public boolean configured() {
+        return properties.configured();
     }
 
-    public JevResult classify(String model, JevRequest request) {
-        requireConfigured();
-        Map<String, Object> body = Map.of("model", model, "input", request);
+    public DecisionResult decide(String model, DecisionRequest request) {
+        if (!configured()) {
+            throw new ServiceUnavailableException(NOT_CONFIGURED_MESSAGE);
+        }
+        DecisionModelLimits.of(model).check(model, request);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", model);
+        body.put("state", request.state());
+        body.put("questions", request.questions());
         for (int attempt = 0; ; attempt++) {
             long startedAt = System.nanoTime();
             RawResponse response;
@@ -66,32 +72,41 @@ public class JevClassifierClient {
                 response = send(body);
             } catch (RestClientException e) {
                 logCall(startedAt, ExternalCallOutcome.PERMANENT_FAILURE);
-                throw new ExternalServiceException("Jev call failed: " + e.getMessage());
+                throw new ExternalServiceException("The judge call failed: " + e.getMessage());
             }
 
-            if (response.status() >= 200 && response.status() < 300) {
-                JevResult result = parse(response.body());
+            int status = response.status();
+            if (status >= 200 && status < 300) {
+                DecisionResult result = parse(response.body());
                 logCall(startedAt, result != null ? ExternalCallOutcome.SUCCESS : ExternalCallOutcome.PERMANENT_FAILURE);
                 if (result == null) {
-                    throw new ExternalServiceException("Jev returned a response without answers");
+                    throw new ExternalServiceException("The judge returned a response without answers");
                 }
                 return result;
             }
 
-            if (RETRYABLE_STATUSES.contains(response.status()) && attempt < properties.maxRetries()) {
+            if (ProviderAccountException.isAccountStatus(status)) {
+                logCall(startedAt, ExternalCallOutcome.PERMANENT_FAILURE);
+                throw new ProviderAccountException(DeepInfraConfig.DISPLAY_NAME, status,
+                        ProviderErrorReasons.fromBody(jsonMapper, response.body(), status));
+            }
+            if (RETRYABLE_STATUSES.contains(status) && attempt < properties.decisionMaxRetries()) {
                 logCall(startedAt, ExternalCallOutcome.RETRYABLE_FAILURE);
                 pause(retryDelay(response.retryAfter(), attempt));
                 continue;
             }
             logCall(startedAt, ExternalCallOutcome.PERMANENT_FAILURE);
-            throw new ExternalServiceException("Jev returned HTTP " + response.status());
+            throw new ExternalServiceException("The judge returned HTTP " + status + ": "
+                    + ProviderErrorReasons.fromBody(jsonMapper, response.body(), status));
         }
     }
 
     private RawResponse send(Map<String, Object> body) {
-        return cloudflareAiRestClient.post()
-                .uri(RUN_PATH, properties.accountId())
+        return deepInfraDecisionRestClient.post()
+                .uri(properties.decisionsUrl())
+                .headers(headers -> headers.setBearerAuth(properties.apiKey()))
                 .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
                 .body(body)
                 .exchange((request, response) -> new RawResponse(
                         response.getStatusCode().value(),
@@ -99,33 +114,30 @@ public class JevClassifierClient {
                         new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8)));
     }
 
-    private @Nullable JevResult parse(String body) {
+    private @Nullable DecisionResult parse(String body) {
         try {
             JsonNode root = jsonMapper.readTree(body);
-            if (root.has("success") && !root.get("success").asBoolean()) {
+            if (root == null || !root.has("answers") || !root.get("answers").isObject()) {
                 return null;
             }
-            JsonNode payload = root.has("answers") ? root : root.get("result");
-            if (payload == null || !payload.has("answers")) {
-                return null;
-            }
-            return jsonMapper.treeToValue(payload, JevResult.class);
+            return jsonMapper.treeToValue(root, DecisionResult.class);
         } catch (JacksonException e) {
-            log.warn("Jev returned an unparseable response: {}", e.getOriginalMessage());
+            log.warn("The judge returned an unparseable response: {}", e.getOriginalMessage());
             return null;
         }
     }
 
     private Duration retryDelay(@Nullable String retryAfter, int attempt) {
-        Duration delay = properties.retryBackoff().multipliedBy(1L << attempt);
+        Duration delay = properties.decisionRetryBackoff().multipliedBy(1L << attempt);
         if (retryAfter != null) {
             try {
                 delay = Duration.ofSeconds(Long.parseLong(retryAfter.strip()));
             } catch (NumberFormatException e) {
-                log.debug("Ignoring a non-numeric Retry-After header: {}", retryAfter);
+                log.debug("Ignoring a non-numeric Retry-After header");
             }
         }
-        return delay.compareTo(properties.maxRetryAfter()) > 0 ? properties.maxRetryAfter() : delay;
+        Duration ceiling = properties.decisionMaxRetryAfter();
+        return delay.compareTo(ceiling) > 0 ? ceiling : delay;
     }
 
     private void pause(Duration delay) {
@@ -136,12 +148,12 @@ public class JevClassifierClient {
             Thread.sleep(delay);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ExternalServiceException("Interrupted while waiting to retry Jev");
+            throw new ExternalServiceException("Interrupted while waiting to retry the judge");
         }
     }
 
     private void logCall(long startedAt, ExternalCallOutcome outcome) {
-        externalCallLogger.logCall(CloudflareAiConfig.PROVIDER, OPERATION,
+        externalCallLogger.logCall(DeepInfraConfig.PROVIDER, OPERATION,
                 ExternalCallLogger.elapsedMillisSince(startedAt), outcome);
     }
 

@@ -7,21 +7,21 @@ import java.util.Map;
 import java.util.Optional;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record JevResult(
+public record DecisionResult(
         @Nullable String model,
-        Map<String, JevAnswer> answers,
-        @Nullable JevUsage usage
+        Map<String, DecisionAnswer> answers,
+        @Nullable DecisionUsage usage
 ) {
 
     public Optional<Double> noul(String questionId) {
-        return Optional.ofNullable(answers.get(questionId)).map(JevAnswer::noul);
+        return Optional.ofNullable(answers.get(questionId)).map(DecisionAnswer::noul);
     }
 
-    public Optional<JevAnswer> answer(String questionId) {
+    public Optional<DecisionAnswer> answer(String questionId) {
         return Optional.ofNullable(answers.get(questionId));
     }
 
-    public JevUsage usageOrNone() {
-        return usage != null ? usage : JevUsage.NONE;
+    public DecisionUsage usageOrNone() {
+        return usage != null ? usage : DecisionUsage.NONE;
     }
 }

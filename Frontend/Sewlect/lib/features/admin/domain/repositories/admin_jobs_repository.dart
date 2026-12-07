@@ -8,8 +8,10 @@ import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
 abstract interface class AdminJobsRepository {
   Future<List<JobTypeInfo>> types();
 
+  /// Newest first. An empty [types] means every type.
   Future<AdminJobPage> list({
     AdminJobStatus? status,
+    Set<AdminJobKind> types = const {},
     int page = 0,
     int size = 20,
   });

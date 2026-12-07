@@ -14,7 +14,7 @@ import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_audit_lookups.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_job_starter.dart';
-import 'package:sewlect/features/admin/presentation/controllers/admin_models_controller.dart';
+import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -23,18 +23,19 @@ import 'package:sewlect_ui/sewlect_ui.dart';
 /// started, or the one that is in the way.
 Future<String?> showStartJobSheet(
   BuildContext context, {
-  AdminJobKind? kind,
+  required AdminJobKind kind,
   String? model,
 }) => showSewlectSheet<String>(
   context: context,
   useRootNavigator: true,
-  builder: (_) => StartJobSheet(initialKind: kind, initialModel: model),
+  builder: (_) => StartJobSheet(kind: kind, initialModel: model),
 );
 
+/// Starts one type of job, with the parameters that type accepts.
 class StartJobSheet extends ConsumerStatefulWidget {
-  const new({this.initialKind, this.initialModel, super.key});
+  const new({required this.kind, this.initialModel, super.key});
 
-  final AdminJobKind? initialKind;
+  final AdminJobKind kind;
   final String? initialModel;
 
   @override
@@ -46,7 +47,6 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
   static const _minConfidenceFloor = 70;
   static const _minConfidenceStops = 30;
 
-  late AdminJobKind? _kind = widget.initialKind;
   late String? _model = widget.initialModel;
   final TextEditingController _limit = TextEditingController();
   final Map<AuditCheck, TextEditingController> _thresholds = {
@@ -130,7 +130,7 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
     final heading = Semantics(
       header: true,
       child: Text(
-        l10n.adminStartTitle,
+        l10n.jobKindLabel(widget.kind),
         style: theme.text.titleSmall,
         textAlign: TextAlign.center,
       ),
@@ -175,13 +175,24 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final l10n = context.l10n;
-    final selected = types.firstWhere(
-      (type) => type.kind == _kind,
-      orElse: () => types.first,
-    );
+    final selected = types
+        .where((type) => type.kind == widget.kind)
+        .firstOrNull;
+    if (selected == null) {
+      return SewlectSheet(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            SizedBox(height: spacing.s12),
+            SewlectNotice(message: l10n.adminUnavailableOther),
+          ],
+        ),
+      );
+    }
     final accepts = selected.parameters;
     final embedding = ref
-        .watch(adminModelsControllerProvider)
+        .watch(adminOverviewControllerProvider)
         .value
         ?.models
         .roleOf(ModelRole.embedding);
@@ -211,24 +222,6 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           heading,
-          SizedBox(height: spacing.s12),
-          Text(l10n.adminStartType, style: theme.text.labelStrongMuted),
-          SizedBox(height: spacing.s8),
-          Wrap(
-            spacing: spacing.s8,
-            runSpacing: spacing.s8,
-            children: [
-              for (final type in types)
-                SewlectChip.selectable(
-                  label: l10n.jobKindLabel(type.kind),
-                  selected: type.kind == selected.kind,
-                  onChanged: (_) => setState(() {
-                    _kind = type.kind;
-                    _outcome = null;
-                  }),
-                ),
-            ],
-          ),
           if (accepts.contains(JobParameter.limit)) ...[
             SizedBox(height: spacing.s16),
             SewlectTextField(
@@ -290,7 +283,12 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
               onChanged: (value) => setState(() => _reaudit = value),
             ),
             SizedBox(height: spacing.s8),
-            Text(l10n.adminParamReauditNote, style: theme.text.labelMuted),
+            Text(
+              l10n.adminParamReauditNote,
+              style: _reaudit
+                  ? theme.text.label.copyWith(color: theme.colors.error)
+                  : theme.text.labelMuted,
+            ),
           ],
           if (accepts.contains(JobParameter.minConfidence)) ...[
             SizedBox(height: spacing.s16),

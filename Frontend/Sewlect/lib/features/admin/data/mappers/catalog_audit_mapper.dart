@@ -50,6 +50,7 @@ extension AuditProductMapper on api.AuditProductSnapshot {
     articleType: articleType,
     baseColour: baseColour,
     usage: usage,
+    auditedAt: auditedAt?.toUtc(),
   );
 }
 

@@ -14,6 +14,7 @@ abstract class CatalogHealth with _$CatalogHealth {
     required int missingEmbedding,
     required int retired,
     required int audited,
+    required int auditable,
     required Map<AuditVerdict, int> openAudits,
   }) = _CatalogHealth;
 

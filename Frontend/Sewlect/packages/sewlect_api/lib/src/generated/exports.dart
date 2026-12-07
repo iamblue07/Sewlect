@@ -35,6 +35,7 @@ export 'admin_jobs/models/admin_job_response_status.dart';
 export 'admin_jobs/models/job_item_error.dart';
 export 'admin_jobs/models/job_parameters.dart';
 export 'admin_jobs/models/job_type_response.dart';
+export 'admin_jobs/models/job_type_response_unavailable_reason.dart';
 export 'admin_jobs/models/list1_status.dart';
 export 'admin_jobs/models/start_job_request.dart';
 export 'admin_models/admin_models_client.dart';

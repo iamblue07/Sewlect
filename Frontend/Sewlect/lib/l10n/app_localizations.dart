@@ -2674,29 +2674,155 @@ abstract class AppLocalizations {
   /// **'Open it'**
   String get adminConflictOpen;
 
-  /// Overview card title for the jobs in progress.
+  /// Console section and chip: product embeddings.
   ///
   /// In en, this message translates to:
-  /// **'Running now'**
-  String get adminRunningJobs;
+  /// **'Embeddings'**
+  String get adminSectionEmbeddings;
 
-  /// Overview card text when no job is active.
+  /// Console section: the catalog audit.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is running.'**
-  String get adminNoRunningJobs;
+  /// **'Catalog audit'**
+  String get adminSectionAudit;
 
-  /// Opens the jobs list.
+  /// Console section: feed and outfit upkeep.
   ///
   /// In en, this message translates to:
-  /// **'All jobs'**
-  String get adminSeeJobs;
+  /// **'Feed and outfits'**
+  String get adminSectionFeed;
 
-  /// Overview card title for the catalog's health.
+  /// Console section: the stylist's models.
   ///
   /// In en, this message translates to:
-  /// **'Catalog'**
-  String get adminCatalogHeading;
+  /// **'Stylist and search'**
+  String get adminSectionStylist;
+
+  /// Short chip for the catalog audit section.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit'**
+  String get adminChipAudit;
+
+  /// Short chip for the feed section.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed'**
+  String get adminChipFeed;
+
+  /// Short chip for the stylist section.
+  ///
+  /// In en, this message translates to:
+  /// **'Stylist'**
+  String get adminChipStylist;
+
+  /// Section state while a job runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Running · {percent}%'**
+  String adminSectionRunning(int percent);
+
+  /// Section state when nothing is happening.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle'**
+  String get adminSectionIdle;
+
+  /// Section state when the latest job stopped short.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get adminSectionAttention;
+
+  /// Section state when one of its jobs can't run on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get adminSectionUnavailable;
+
+  /// Heading of a section's latest jobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent jobs'**
+  String get adminSectionHistory;
+
+  /// Opens a section's full job history.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get adminShowAll;
+
+  /// Health line: database size, already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Database {size} MB'**
+  String adminHealthDatabase(String size);
+
+  /// Health line: the cache is reachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Redis up'**
+  String get adminHealthRedisUp;
+
+  /// Health line: the cache is not reachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Redis down'**
+  String get adminHealthRedisDown;
+
+  /// How much of the catalog has been audited. Numbers are already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Audited {audited} of {auditable}'**
+  String adminAudited(String audited, String auditable);
+
+  /// Screen reader label of the audited tape.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of products audited'**
+  String get adminAuditedLabel;
+
+  /// Opens the audit review queue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Review 1 finding} other{Review {count} findings}}'**
+  String adminReviewFindings(int count);
+
+  /// Embeddings section action.
+  ///
+  /// In en, this message translates to:
+  /// **'Embed missing'**
+  String get adminStartEmbedMissing;
+
+  /// Embeddings section action.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-embed all'**
+  String get adminStartReembedAll;
+
+  /// Audit section action.
+  ///
+  /// In en, this message translates to:
+  /// **'Start an audit'**
+  String get adminStartAudit;
+
+  /// Audit section action.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply fixes in bulk'**
+  String get adminStartBulkApply;
+
+  /// Why a job can't be started.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI provider\'s key isn\'t set on the server'**
+  String get adminUnavailableProvider;
+
+  /// Why a job can't be started, when no better reason is known.
+  ///
+  /// In en, this message translates to:
+  /// **'This job can\'t run on the server right now'**
+  String get adminUnavailableOther;
 
   /// How many products the catalog holds. The count is already formatted.
   ///
@@ -2728,7 +2854,7 @@ abstract class AppLocalizations {
   /// **'Retired'**
   String get adminTapeRetired;
 
-  /// Overview heading for open catalog audits.
+  /// Audit section heading for open findings.
   ///
   /// In en, this message translates to:
   /// **'Audit flags'**
@@ -2770,84 +2896,6 @@ abstract class AppLocalizations {
   /// **'Fine'**
   String get adminVerdictOk;
 
-  /// Opens the audit review queue.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Review 1 flagged product} other{Review {count} flagged products}}'**
-  String adminReviewFlagged(int count);
-
-  /// Overview card title for the active models.
-  ///
-  /// In en, this message translates to:
-  /// **'Models'**
-  String get adminModelsHeading;
-
-  /// Opens the models page.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage models'**
-  String get adminOpenModels;
-
-  /// Overview line for a new embedding model being filled. Numbers are already formatted.
-  ///
-  /// In en, this message translates to:
-  /// **'{model}: {filled} of {total} embedded'**
-  String adminShadowLine(String model, String filled, String total);
-
-  /// Overview card title for the system's health.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get adminHealthHeading;
-
-  /// Row label for the cache service.
-  ///
-  /// In en, this message translates to:
-  /// **'Cache'**
-  String get adminRedis;
-
-  /// The cache service is reachable.
-  ///
-  /// In en, this message translates to:
-  /// **'Up'**
-  String get adminRedisUp;
-
-  /// The cache service is not reachable.
-  ///
-  /// In en, this message translates to:
-  /// **'Down'**
-  String get adminRedisDown;
-
-  /// Row label for the database size.
-  ///
-  /// In en, this message translates to:
-  /// **'Database'**
-  String get adminDatabase;
-
-  /// The database size in megabytes, already formatted.
-  ///
-  /// In en, this message translates to:
-  /// **'{size} MB'**
-  String adminDatabaseSize(String size);
-
-  /// Overview card title for one-tap jobs.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick actions'**
-  String get adminQuickActions;
-
-  /// Starts a job that embeds the products without an embedding. The count is already formatted.
-  ///
-  /// In en, this message translates to:
-  /// **'Embed {count} missing'**
-  String adminActionEmbedMissing(String count);
-
-  /// Opens the start sheet for a catalog audit.
-  ///
-  /// In en, this message translates to:
-  /// **'Audit the catalog'**
-  String get adminActionAudit;
-
   /// Starts the job that clears cached outfits.
   ///
   /// In en, this message translates to:
@@ -2860,35 +2908,11 @@ abstract class AppLocalizations {
   /// **'Drop retired feed entries'**
   String get adminActionDropRetired;
 
-  /// Title of the jobs list.
-  ///
-  /// In en, this message translates to:
-  /// **'Jobs'**
-  String get adminJobsTitle;
-
-  /// Jobs list heading for jobs in progress.
-  ///
-  /// In en, this message translates to:
-  /// **'Active'**
-  String get adminJobsActive;
-
-  /// Jobs list heading for finished jobs.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get adminJobsHistory;
-
   /// Jobs list text when there are none.
   ///
   /// In en, this message translates to:
   /// **'No jobs yet.'**
   String get adminJobsEmpty;
-
-  /// Screen reader label of the button that starts a job.
-  ///
-  /// In en, this message translates to:
-  /// **'New job'**
-  String get adminJobNew;
 
   /// Job type: embeds products that have no embedding.
   ///
@@ -2902,7 +2926,7 @@ abstract class AppLocalizations {
   /// **'Re-embed everything'**
   String get adminJobReembedAll;
 
-  /// Job type: checks products with the classifier.
+  /// Job type: checks products with the judge model.
   ///
   /// In en, this message translates to:
   /// **'Catalog audit'**
@@ -3136,18 +3160,6 @@ abstract class AppLocalizations {
   /// **'Resuming…'**
   String get adminJobResuming;
 
-  /// Title of the sheet that starts a job.
-  ///
-  /// In en, this message translates to:
-  /// **'Start a job'**
-  String get adminStartTitle;
-
-  /// Label for the job type choice in the start sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'What to run'**
-  String get adminStartType;
-
   /// Starts the chosen job.
   ///
   /// In en, this message translates to:
@@ -3199,13 +3211,13 @@ abstract class AppLocalizations {
   /// Job parameter: include products that were audited before.
   ///
   /// In en, this message translates to:
-  /// **'Audit again'**
+  /// **'Audit already-audited products again'**
   String get adminParamReaudit;
 
   /// Explains the audit again switch.
   ///
   /// In en, this message translates to:
-  /// **'Includes products that already have an audit.'**
+  /// **'Only products with open findings or an automatic OK are redone. Products you applied, retired or dismissed are never redone. Each one costs another call.'**
   String get adminParamReauditNote;
 
   /// Job parameter: how sure a fix must be to be applied.
@@ -3250,22 +3262,16 @@ abstract class AppLocalizations {
   /// **'Usage'**
   String get adminCheckUsage;
 
-  /// Title of the models page.
-  ///
-  /// In en, this message translates to:
-  /// **'Models'**
-  String get adminModelsTitle;
-
   /// Model role: the stylist chat.
   ///
   /// In en, this message translates to:
   /// **'Chat'**
   String get adminModelChat;
 
-  /// Model role: the catalog classifier.
+  /// Model role: the catalog audit's judge.
   ///
   /// In en, this message translates to:
-  /// **'Classifier'**
+  /// **'Judge'**
   String get adminModelClassifier;
 
   /// Model role: the embedding model.
@@ -3433,7 +3439,7 @@ abstract class AppLocalizations {
   /// Opens the start sheet for re-embedding with another model.
   ///
   /// In en, this message translates to:
-  /// **'Embed with a new model'**
+  /// **'Fill a new model'**
   String get adminShadowFillNew;
 
   /// Title of the audit review page.
@@ -3610,7 +3616,13 @@ abstract class AppLocalizations {
   /// **'Edited by you'**
   String get adminAuditEdited;
 
-  /// How sure the classifier is of a suggested value.
+  /// Screen reader text for a suggestion's confidence.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% is the judge\'s confidence'**
+  String adminAuditConfidenceLabel(int percent);
+
+  /// How sure the judge is of a suggested value.
   ///
   /// In en, this message translates to:
   /// **'{percent}% sure'**

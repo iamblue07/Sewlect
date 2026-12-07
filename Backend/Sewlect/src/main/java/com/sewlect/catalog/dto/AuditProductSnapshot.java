@@ -4,6 +4,7 @@ import com.sewlect.common.taxonomy.enums.GarmentRole;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 public record AuditProductSnapshot(
@@ -18,6 +19,7 @@ public record AuditProductSnapshot(
         @Nullable String gender,
         @Nullable String articleType,
         @Nullable String baseColour,
-        @Nullable String usage
+        @Nullable String usage,
+        @Nullable Instant auditedAt
 ) {
 }

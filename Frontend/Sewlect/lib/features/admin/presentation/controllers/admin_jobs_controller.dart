@@ -7,16 +7,19 @@ import 'package:sewlect/core/polling/app_foreground_provider.dart';
 import 'package:sewlect/core/polling/visible_foreground.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job_page.dart';
+import 'package:sewlect/features/admin/presentation/controllers/admin_failure_toast.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
+import 'package:sewlect/features/admin/presentation/controllers/admin_section_controller.dart';
 import 'package:sewlect/features/admin/presentation/controllers/progress_polling.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_jobs_state.dart';
 
 part 'admin_jobs_controller.g.dart';
 
-/// The list of jobs, newest first. Running ones keep their progress fresh while
-/// the page is visible.
+/// One section's full history, newest first. Running jobs keep their progress
+/// fresh while the page is visible.
 @Riverpod(retry: noAutomaticRetry)
 class AdminJobsController extends _$AdminJobsController {
   late VisibleForeground _gate;
@@ -24,7 +27,7 @@ class AdminJobsController extends _$AdminJobsController {
   final Set<String> _acting = {};
 
   @override
-  Future<AdminJobsState> build() async {
+  Future<AdminJobsState> build(AdminSection section) async {
     final gate = VisibleForeground(ref.watch(appForegroundProvider));
     _gate = gate;
     _polling = null;
@@ -33,7 +36,7 @@ class AdminJobsController extends _$AdminJobsController {
       _polling?.stop();
       gate.dispose();
     });
-    final page = await ref.read(adminJobsRepositoryProvider).list();
+    final page = await _page(0);
     final loaded = AdminJobsState(
       jobs: page.items,
       page: page.page,
@@ -42,6 +45,10 @@ class AdminJobsController extends _$AdminJobsController {
     _follow(loaded);
     return loaded;
   }
+
+  Future<AdminJobPage> _page(int page) => ref
+      .read(adminJobsRepositoryProvider)
+      .list(types: section.kinds, page: page);
 
   void setVisible({required bool visible}) {
     if (_gate.visible != visible) {
@@ -56,15 +63,8 @@ class AdminJobsController extends _$AdminJobsController {
 
   bool isActing(String jobId) => _acting.contains(jobId);
 
-  Future<void> cancelJob(String jobId) =>
-      _actOn(jobId, () => ref.read(adminJobsRepositoryProvider).cancel(jobId));
-
-  Future<void> resumeJob(String jobId) =>
-      _actOn(jobId, () => ref.read(adminJobsRepositoryProvider).resume(jobId));
-
-  /// Cancels or resumes from the list, and shows the job as the server now
-  /// has it.
-  Future<void> _actOn(String jobId, Future<AdminJob> Function() call) async {
+  /// Resumes from the list, and shows the job as the server now has it.
+  Future<void> resumeJob(String jobId) async {
     if (!_acting.add(jobId)) {
       return;
     }
@@ -72,9 +72,9 @@ class AdminJobsController extends _$AdminJobsController {
     final toasts = ref.read(toastControllerProvider.notifier);
     AdminJob? changed;
     try {
-      changed = await call();
+      changed = await ref.read(adminJobsRepositoryProvider).resume(jobId);
     } on AppFailure catch (failure) {
-      toasts.showFailure(failure);
+      toasts.showAdminFailure(failure);
     } finally {
       _acting.remove(jobId);
     }
@@ -94,7 +94,9 @@ class AdminJobsController extends _$AdminJobsController {
     );
     state = AsyncData(updated);
     _follow(updated);
-    ref.invalidate(adminOverviewControllerProvider);
+    ref
+      ..invalidate(adminOverviewControllerProvider)
+      ..invalidate(adminSectionControllerProvider(section));
   }
 
   Future<void> loadMore() async {
@@ -106,9 +108,7 @@ class AdminJobsController extends _$AdminJobsController {
       current.copyWith(loadingMore: true, loadMoreFailure: null),
     );
     try {
-      final next = await ref
-          .read(adminJobsRepositoryProvider)
-          .list(page: current.page + 1);
+      final next = await _page(current.page + 1);
       if (!ref.mounted) {
         return;
       }
@@ -141,7 +141,7 @@ class AdminJobsController extends _$AdminJobsController {
   void _follow(AdminJobsState loaded) {
     final polling = _polling ??= ProgressPolling<AdminJobPage>(
       foreground: _gate,
-      fetch: () => ref.read(adminJobsRepositoryProvider).list(),
+      fetch: () => _page(0),
       isFinished: (page) => !page.items.any((job) => job.status.active),
       fingerprint: (page) => page.items
           .where((job) => job.status.active)

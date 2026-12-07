@@ -321,10 +321,15 @@ RouteBase get $adminJobsRoute => GoRouteData.$route(
 
 mixin $AdminJobsRoute on GoRouteData {
   static AdminJobsRoute _fromState(GoRouterState state) =>
-      const AdminJobsRoute();
+      AdminJobsRoute(types: state.uri.queryParameters['types']);
+
+  AdminJobsRoute get _self => this as AdminJobsRoute;
 
   @override
-  String get location => GoRouteData.$location('/admin/jobs');
+  String get location => GoRouteData.$location(
+    '/admin/jobs',
+    queryParams: {if (_self.types != null) 'types': _self.types},
+  );
 
   @override
   void go(BuildContext context) => context.go(location);

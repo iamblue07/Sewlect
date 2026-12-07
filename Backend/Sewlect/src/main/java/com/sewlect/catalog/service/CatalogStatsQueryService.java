@@ -34,7 +34,8 @@ public class CatalogStatsQueryService {
                 counts.getEmbedded(),
                 counts.getMissing(),
                 counts.getRetired(),
-                catalogAuditRepository.countAuditedProducts(),
+                counts.getAudited(),
+                counts.getAuditable(),
                 openByVerdict);
     }
 }

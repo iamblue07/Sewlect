@@ -8,6 +8,7 @@ import com.sewlect.catalog.properties.CatalogEmbeddingProperties;
 import com.sewlect.catalog.repository.ProductEmbeddingColumnRepository;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.common.ai.service.AiModelSelection;
+import com.sewlect.common.exception.ProviderAccountException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Limit;
@@ -56,10 +57,16 @@ public class CatalogEmbeddingService {
         return embeddingService.chunkSize();
     }
 
+    public boolean providerConfigured() {
+        return embeddingService.configured();
+    }
+
     public EmbeddingChunkResult embedDescriptions(List<ProductDescription> chunk, String model, EmbeddingTarget target) {
         try {
             embeddingColumnRepository.write(target, embed(chunk, model));
             return new EmbeddingChunkResult(chunk.size(), Map.of());
+        } catch (ProviderAccountException e) {
+            throw e;
         } catch (RuntimeException e) {
             log.warn("Chunk of {} failed as a batch, retrying item by item: {}", chunk.size(), e.getMessage());
             return embedItemByItem(chunk, model, target);
@@ -73,6 +80,8 @@ public class CatalogEmbeddingService {
             try {
                 embeddingColumnRepository.write(target, embed(List.of(product), model));
                 succeeded++;
+            } catch (ProviderAccountException e) {
+                throw e;
             } catch (RuntimeException e) {
                 log.error("Failed to embed product {}: {}", product.id(), e.getMessage());
                 failures.put(product.id(), String.valueOf(e.getMessage()));

@@ -8,6 +8,7 @@ import com.sewlect.common.ai.properties.DeepInfraProperties;
 import com.sewlect.common.ai.repository.AiModelSettingRepository;
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.ConflictException;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
+@Slf4j
 @Service
 @EnableConfigurationProperties(AiModelProperties.class)
 public class AiModelSelection {
@@ -37,6 +40,7 @@ public class AiModelSelection {
     private final Clock clock;
 
     private volatile @Nullable Map<AiModelRole, AiModelSetting> settings;
+    private final Set<String> reportedDisallowed = ConcurrentHashMap.newKeySet();
 
     public AiModelSelection(AiModelSettingRepository repository, AiModelProperties properties,
                             DeepInfraProperties deepInfraProperties, Clock clock) {
@@ -55,7 +59,7 @@ public class AiModelSelection {
     }
 
     public String embeddingModel() {
-        return selected(AiModelRole.EMBEDDING).orElse(deepInfraProperties.embeddingModel());
+        return storedEmbedding().orElse(deepInfraProperties.embeddingModel());
     }
 
     public String guardModel() {
@@ -155,7 +159,34 @@ public class AiModelSelection {
     }
 
     private Optional<String> selected(AiModelRole role) {
+        return stored(role).filter(model -> allowedOrReported(role, model));
+    }
+
+    private Optional<String> storedEmbedding() {
+        Optional<String> model = stored(AiModelRole.EMBEDDING);
+        model.ifPresent(this::reportKeptEmbedding);
+        return model;
+    }
+
+    private void reportKeptEmbedding(String model) {
+        if (!isAllowed(AiModelRole.EMBEDDING, model) && reportedDisallowed.add(AiModelRole.EMBEDDING + ":" + model)) {
+            log.warn("The stored {} model {} is not in the allow-list; keeping it, because the live vectors use it",
+                    AiModelRole.EMBEDDING, model);
+        }
+    }
+
+    private Optional<String> stored(AiModelRole role) {
         return Optional.ofNullable(snapshot().get(role)).map(AiModelSetting::getModel);
+    }
+
+    private boolean allowedOrReported(AiModelRole role, String model) {
+        if (isAllowed(role, model)) {
+            return true;
+        }
+        if (reportedDisallowed.add(role + ":" + model)) {
+            log.warn("The stored {} model {} is not in the allow-list; using the configured default instead", role, model);
+        }
+        return false;
     }
 
     private Map<AiModelRole, AiModelSetting> snapshot() {
