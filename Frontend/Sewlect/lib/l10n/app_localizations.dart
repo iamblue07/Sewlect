@@ -3160,6 +3160,66 @@ abstract class AppLocalizations {
   /// **'Resuming…'**
   String get adminJobResuming;
 
+  /// Title of the confirmation before a job starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {job}?'**
+  String adminJobStartTitle(String job);
+
+  /// Confirms starting a job.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, start'**
+  String get adminJobStartConfirm;
+
+  /// What embedding the missing products does.
+  ///
+  /// In en, this message translates to:
+  /// **'Embeds the products that have no embedding yet. This costs money.'**
+  String get adminJobStartEmbedMissingBody;
+
+  /// What re-embedding does.
+  ///
+  /// In en, this message translates to:
+  /// **'Embeds the catalog with {model}. This costs money.'**
+  String adminJobStartReembedBody(String model);
+
+  /// What a catalog audit does.
+  ///
+  /// In en, this message translates to:
+  /// **'The judge checks the products. This costs money.'**
+  String get adminJobStartAuditBody;
+
+  /// What clearing the outfit cache does.
+  ///
+  /// In en, this message translates to:
+  /// **'The cached outfits are removed for everyone.'**
+  String get adminJobStartClearCacheBody;
+
+  /// What dropping retired feed entries does.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired products are removed from everyone\'s feed.'**
+  String get adminJobStartDropRetiredBody;
+
+  /// Title of the confirmation before a job resumes.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume {job}?'**
+  String adminJobResumeTitle(String job);
+
+  /// What resuming a job does.
+  ///
+  /// In en, this message translates to:
+  /// **'It carries on from where it stopped.'**
+  String get adminJobResumeBody;
+
+  /// Confirms resuming a job.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, resume'**
+  String get adminJobResumeConfirm;
+
   /// Starts the chosen job.
   ///
   /// In en, this message translates to:
@@ -3508,29 +3568,29 @@ abstract class AppLocalizations {
   /// **'Looks fine'**
   String get adminAuditSwipeDismiss;
 
-  /// Title of the confirmation before retiring a product.
-  ///
-  /// In en, this message translates to:
-  /// **'Retire this product?'**
-  String get adminAuditRetireTitle;
-
-  /// Explains what retiring a product does.
-  ///
-  /// In en, this message translates to:
-  /// **'It leaves the catalog. Outfits that already have it keep it, shown as no longer available.'**
-  String get adminAuditRetireBody;
-
-  /// Confirms retiring a product.
-  ///
-  /// In en, this message translates to:
-  /// **'Retire'**
-  String get adminAuditRetireConfirm;
-
   /// Title of an audited product with no name.
   ///
   /// In en, this message translates to:
   /// **'Unnamed product'**
   String get adminAuditUnnamed;
+
+  /// Button that shows the audit queue's filters.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Filters} other{Filters ({count} on)}}'**
+  String adminAuditShowFilters(int count);
+
+  /// Button that hides the audit queue's filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide filters'**
+  String get adminAuditHideFilters;
+
+  /// Drop-down holding the checks that passed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 check is fine} other{{count} checks are fine}}'**
+  String adminAuditFineChecks(int count);
 
   /// Heading above an audit's check scores.
   ///

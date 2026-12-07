@@ -32,6 +32,16 @@ class AdminJobPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _resume(
+    BuildContext context,
+    AdminJobController controller,
+    AdminJob job,
+  ) async {
+    if (await confirmJobResume(context, job.kind)) {
+      await controller.resume();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -154,7 +164,9 @@ class AdminJobPage extends ConsumerWidget {
                 busy: acting,
                 busyLabel: l10n.adminJobResuming,
                 expand: true,
-                onPressed: acting ? null : () => unawaited(controller.resume()),
+                onPressed: acting
+                    ? null
+                    : () => unawaited(_resume(context, controller, job)),
               ),
             if (job.status.canResume && job.status.canCancel)
               SizedBox(height: spacing.s8),

@@ -56,9 +56,18 @@ void main() {
   Finder inSheet(String text) =>
       find.descendant(of: find.byType(SewlectSheet), matching: find.text(text));
 
+  Future<void> confirm(WidgetTester tester) async {
+    await tester.tap(find.text(testL10n.adminJobStartConfirm));
+    await settleAssets(tester);
+  }
+
+  /// Presses Start and says yes to the pop-up, if one opens.
   Future<void> start(WidgetTester tester) async {
     await tester.tap(find.text(testL10n.adminStartButton));
     await settleAssets(tester);
+    if (find.text(testL10n.adminJobStartConfirm).evaluate().isNotEmpty) {
+      await confirm(tester);
+    }
   }
 
   group('start sheet', () {
@@ -116,6 +125,48 @@ void main() {
       await tester.pumpAndSettle();
 
       await expectScreenGolden('admin_start_audit_reaudit_on');
+    });
+
+    testWidgets('picking an embedding model starts nothing', (tester) async {
+      await openStart(tester, kind: AdminJobKind.reembedAll);
+
+      // The other model, the live one again, and once more the same one.
+      for (final model in [
+        'Qwen/Qwen3-Embedding-8B',
+        'Qwen/Qwen3-Embedding-4B',
+        'Qwen/Qwen3-Embedding-4B',
+      ]) {
+        await tester.tap(find.widgetWithText(SewlectChip, model));
+        await settleAssets(tester);
+      }
+
+      expect(jobs.started, isEmpty);
+      expect(find.text(testL10n.adminJobStartConfirm), findsNothing);
+    });
+
+    testWidgets('Start asks first, and cancelling starts nothing', (
+      tester,
+    ) async {
+      await openStart(tester, kind: AdminJobKind.reembedAll);
+      await tester.tap(
+        find.widgetWithText(SewlectChip, 'Qwen/Qwen3-Embedding-8B'),
+      );
+      await settleAssets(tester);
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+
+      expect(
+        find.text(testL10n.adminJobStartReembedBody('Qwen/Qwen3-Embedding-8B')),
+        findsOneWidget,
+      );
+      expect(jobs.started, isEmpty);
+
+      // The pop-up's Cancel is on top of the sheet's.
+      await tester.tap(find.text(testL10n.adminCancel).last);
+      await settleAssets(tester);
+
+      expect(jobs.started, isEmpty);
+      expect(find.text(testL10n.adminStartButton), findsOneWidget);
     });
 
     testWidgets('starts the job with only what the type accepts', (
@@ -263,6 +314,8 @@ void main() {
 
       await tester.tap(find.text(testL10n.adminBulkApply(40)));
       await settleAssets(tester);
+      expect(jobs.started, isEmpty);
+      await confirm(tester);
 
       expect(jobs.started, [
         (AdminJobKind.auditBulkApply, const JobParameters(minConfidence: 0.9)),
@@ -307,6 +360,7 @@ void main() {
 
       await tester.tap(find.text(testL10n.adminBulkApply(40)));
       await settleAssets(tester);
+      await confirm(tester);
 
       expect(
         inSheet(

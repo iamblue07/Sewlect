@@ -1806,6 +1806,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminJobResuming => 'Resuming…';
 
   @override
+  String adminJobStartTitle(String job) {
+    return 'Start $job?';
+  }
+
+  @override
+  String get adminJobStartConfirm => 'Yes, start';
+
+  @override
+  String get adminJobStartEmbedMissingBody =>
+      'Embeds the products that have no embedding yet. This costs money.';
+
+  @override
+  String adminJobStartReembedBody(String model) {
+    return 'Embeds the catalog with $model. This costs money.';
+  }
+
+  @override
+  String get adminJobStartAuditBody =>
+      'The judge checks the products. This costs money.';
+
+  @override
+  String get adminJobStartClearCacheBody =>
+      'The cached outfits are removed for everyone.';
+
+  @override
+  String get adminJobStartDropRetiredBody =>
+      'Retired products are removed from everyone\'s feed.';
+
+  @override
+  String adminJobResumeTitle(String job) {
+    return 'Resume $job?';
+  }
+
+  @override
+  String get adminJobResumeBody => 'It carries on from where it stopped.';
+
+  @override
+  String get adminJobResumeConfirm => 'Yes, resume';
+
+  @override
   String get adminStartButton => 'Start';
 
   @override
@@ -2014,17 +2054,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminAuditSwipeDismiss => 'Looks fine';
 
   @override
-  String get adminAuditRetireTitle => 'Retire this product?';
-
-  @override
-  String get adminAuditRetireBody =>
-      'It leaves the catalog. Outfits that already have it keep it, shown as no longer available.';
-
-  @override
-  String get adminAuditRetireConfirm => 'Retire';
-
-  @override
   String get adminAuditUnnamed => 'Unnamed product';
+
+  @override
+  String adminAuditShowFilters(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Filters ($count on)',
+      zero: 'Filters',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminAuditHideFilters => 'Hide filters';
+
+  @override
+  String adminAuditFineChecks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count checks are fine',
+      one: '1 check is fine',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get adminAuditChecks => 'Checks';

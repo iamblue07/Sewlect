@@ -69,6 +69,13 @@ void main() {
   Finder filterChip(String label) =>
       find.widgetWithText(SewlectChip, label).first;
 
+  Future<void> openFilters(WidgetTester tester) async {
+    await tester.tap(
+      find.widgetWithText(SewlectButton, testL10n.adminAuditShowFilters(0)),
+    );
+    await settleAssets(tester);
+  }
+
   Finder card(String name) =>
       find.descendant(of: find.byType(AuditCard), matching: find.text(name));
 
@@ -188,6 +195,7 @@ void main() {
   group('a retire card', () {
     Future<void> toRetireCard(WidgetTester tester) async {
       await pump(tester);
+      await openFilters(tester);
       await tester.tap(filterChip(testL10n.verdictLabel(AuditVerdict.retire)));
       await settleAssets(tester);
     }
@@ -207,7 +215,7 @@ void main() {
       expect(card('Gift box'), findsOneWidget);
     });
 
-    testWidgets('is retired only after a confirmation', (tester) async {
+    testWidgets('is retired at once, with no pop-up', (tester) async {
       await toRetireCard(tester);
 
       await tapVisible(
@@ -215,23 +223,7 @@ void main() {
         find.widgetWithText(SewlectButton, testL10n.adminAuditRetire),
       );
 
-      expect(text(testL10n.adminAuditRetireTitle), findsOneWidget);
-      expect(text(testL10n.adminAuditRetireBody), findsOneWidget);
-      expect(audits.retired, isEmpty);
-
-      await tester.tap(text(testL10n.adminCancel));
-      await settleAssets(tester);
-
-      expect(audits.retired, isEmpty);
-
-      await tapVisible(
-        tester,
-        find.widgetWithText(SewlectButton, testL10n.adminAuditRetire),
-      );
-      // The same word is on the card behind the sheet.
-      await tester.tap(text(testL10n.adminAuditRetireConfirm).last);
-      await settleAssets(tester);
-
+      expect(find.byType(SewlectSheet), findsNothing);
       expect(audits.retired, ['audit-3']);
     });
   });
@@ -239,15 +231,39 @@ void main() {
   testWidgets('the verdict filter narrows the queue', (tester) async {
     await pump(tester);
 
+    await openFilters(tester);
     await tester.tap(filterChip(testL10n.verdictLabel(AuditVerdict.fix)));
     await settleAssets(tester);
 
     expect(text(testL10n.adminAuditCount(2)), findsOneWidget);
   });
 
+  testWidgets('filters start hidden and, hidden again, say they are on', (
+    tester,
+  ) async {
+    await pump(tester);
+    final fix = testL10n.verdictLabel(AuditVerdict.fix);
+    expect(find.text(testL10n.adminAuditAllVerdicts), findsNothing);
+
+    await openFilters(tester);
+    await tester.tap(filterChip(fix));
+    await settleAssets(tester);
+    await tester.tap(
+      find.widgetWithText(SewlectButton, testL10n.adminAuditHideFilters),
+    );
+    await settleAssets(tester);
+
+    expect(find.text(testL10n.adminAuditAllVerdicts), findsNothing);
+    expect(
+      find.widgetWithText(SewlectButton, testL10n.adminAuditShowFilters(1)),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the role filter narrows the queue', (tester) async {
     await pump(tester);
 
+    await openFilters(tester);
     await tester.tap(filterChip(testL10n.roleLabel(AuditRole.bottom)));
     await settleAssets(tester);
 
@@ -304,6 +320,8 @@ void main() {
     await tester.tap(find.bySemanticsLabel(testL10n.adminBulkAction));
     await settleAssets(tester);
     await tester.tap(text(testL10n.adminBulkApply(40)));
+    await settleAssets(tester);
+    await tester.tap(find.text(testL10n.adminJobStartConfirm));
     await settleAssets(tester);
 
     expect(audits.previews, [0.9]);

@@ -4,8 +4,10 @@ import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
+import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/audit_queue_state.dart';
 import 'package:sewlect/features/admin/presentation/widgets/audit_card.dart';
+import 'package:sewlect/features/admin/presentation/widgets/score_gauge.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 import '../../../../helpers/app_test_harness.dart';
@@ -86,6 +88,31 @@ void main() {
       );
       expect(find.text(testL10n.adminAuditApply(2)), findsOne);
       expect(find.text(testL10n.adminAuditConfidence(90)), findsOne);
+    });
+
+    testWidgets('shows failing checks, and the fine ones on request', (
+      tester,
+    ) async {
+      await pumpCard(tester, testAudit());
+      List<String> gauges() => [
+        for (final gauge in tester.widgetList<ScoreGauge>(
+          find.byType(ScoreGauge),
+        ))
+          gauge.label,
+      ];
+      final failing = [
+        testL10n.checkLabel(AuditCheck.gender),
+        testL10n.checkLabel(AuditCheck.baseColour),
+      ];
+      expect(gauges(), unorderedEquals(failing));
+
+      await tester.tap(find.text(testL10n.adminAuditFineChecks(1)));
+      await settleAssets(tester);
+
+      expect(gauges(), [
+        ...gauges().take(2),
+        testL10n.checkLabel(AuditCheck.singleItem),
+      ]);
     });
 
     testWidgets('a switched off change leaves the count and the tick', (

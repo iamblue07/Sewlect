@@ -43,12 +43,14 @@ class AuditCard extends ConsumerStatefulWidget {
 
 class _AuditCardState extends ConsumerState<AuditCard> {
   bool _expanded = false;
+  bool _fineChecksOpen = false;
 
   @override
   void didUpdateWidget(AuditCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.audit.auditId != widget.audit.auditId) {
       _expanded = false;
+      _fineChecksOpen = false;
     }
   }
 
@@ -127,17 +129,7 @@ class _AuditCardState extends ConsumerState<AuditCard> {
           SizedBox(height: spacing.s12),
           Text(l10n.adminAuditChecks, style: theme.text.labelStrongMuted),
           SizedBox(height: spacing.s8),
-          for (final check in AuditCheck.values)
-            if (audit.scores[check] case final score?)
-              Padding(
-                padding: EdgeInsets.only(bottom: spacing.s4),
-                child: ScoreGauge(
-                  label: l10n.checkLabel(check),
-                  value: score,
-                  threshold: audit.thresholds[check] ?? 0.5,
-                  valueLabel: _percent(l10n, score),
-                ),
-              ),
+          ..._checks(l10n),
           SizedBox(height: spacing.s8),
           ..._reason(l10n, theme.text.labelMuted),
           for (final suggestion in audit.changes) ...[
@@ -155,6 +147,66 @@ class _AuditCardState extends ConsumerState<AuditCard> {
         ],
       ),
     );
+  }
+
+  /// The checks under their threshold, then the rest behind a drop-down.
+  List<Widget> _checks(AppLocalizations l10n) {
+    final theme = context.sewlect;
+    final spacing = theme.spacing;
+    final audit = widget.audit;
+    final failed = <Widget>[];
+    final fine = <Widget>[];
+    for (final check in AuditCheck.values) {
+      if (audit.scores[check] case final score?) {
+        final threshold = audit.thresholds[check] ?? 0.5;
+        (score < threshold ? failed : fine).add(
+          Padding(
+            padding: EdgeInsets.only(bottom: spacing.s4),
+            child: ScoreGauge(
+              label: l10n.checkLabel(check),
+              value: score,
+              threshold: threshold,
+              valueLabel: _percent(l10n, score),
+            ),
+          ),
+        );
+      }
+    }
+    return [
+      ...failed,
+      if (fine.isNotEmpty)
+        Semantics(
+          button: true,
+          expanded: _fineChecksOpen,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _fineChecksOpen = !_fineChecksOpen),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: spacing.s12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.adminAuditFineChecks(fine.length),
+                      style: theme.text.labelMuted,
+                    ),
+                  ),
+                  // The chevron points right as drawn.
+                  RotatedBox(
+                    quarterTurns: _fineChecksOpen ? 3 : 1,
+                    child: SewlectIcon(
+                      SewlectIconName.chev,
+                      size: spacing.s16,
+                      color: theme.colors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      if (_fineChecksOpen) ...fine,
+    ];
   }
 
   List<Widget> _reason(AppLocalizations l10n, TextStyle style) {

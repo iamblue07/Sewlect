@@ -10,6 +10,7 @@ import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_jobs_controller.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_jobs_state.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
+import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_scaffold.dart';
 import 'package:sewlect/features/admin/presentation/widgets/job_history_row.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -91,7 +92,11 @@ class AdminJobsPage extends ConsumerWidget {
                 job: job,
                 resuming: controller.isActing(job.id),
                 onOpen: () => onOpenJob(job.id),
-                onResume: () => unawaited(controller.resumeJob(job.id)),
+                onResume: () => unawaited(() async {
+                  if (await confirmJobResume(context, job.kind)) {
+                    await controller.resumeJob(job.id);
+                  }
+                }()),
               ),
             ],
           ],

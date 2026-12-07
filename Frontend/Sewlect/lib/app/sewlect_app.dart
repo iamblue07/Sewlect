@@ -41,9 +41,14 @@ class SewlectApp extends ConsumerWidget {
       theme: buildSewlectThemeData(),
       scrollBehavior: const SewlectScrollBehavior(),
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) => LightField(
-        child: BackdropGroup(
-          child: ToastHost(child: child ?? const SizedBox.shrink()),
+      // Toasts and photo flights are drawn outside any page. Without a
+      // Material above them, Flutter underlines their text in yellow.
+      builder: (context, child) => Material(
+        type: MaterialType.transparency,
+        child: LightField(
+          child: BackdropGroup(
+            child: ToastHost(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     );

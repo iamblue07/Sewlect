@@ -120,6 +120,22 @@ void main() {
     );
   });
 
+  testWidgets('a toast asked for at the top sits under the status bar', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 40);
+    addTearDown(tester.view.reset);
+    await pumpHost(tester);
+    await show(tester, () => toasts().show((_) => 'Applied', atTop: true));
+
+    final context = tester.element(find.byType(ToastHost));
+
+    expect(
+      tester.getTopLeft(find.byType(SewlectToast)).dy,
+      closeTo(MediaQuery.paddingOf(context).top + toastSpec.screenGap, 0.001),
+    );
+  });
+
   testWidgets('errors stay longer than info toasts', (tester) async {
     await pumpHost(tester);
     await show(tester, () => toasts().showFailure(const AppFailure.network()));

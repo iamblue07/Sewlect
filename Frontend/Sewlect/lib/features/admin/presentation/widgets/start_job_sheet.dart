@@ -17,6 +17,7 @@ import 'package:sewlect/features/admin/presentation/controllers/admin_job_starte
 import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
+import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 /// Opens the start sheet. Returns the id of the job to look at: the one just
@@ -106,6 +107,14 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
           : null,
       reaudit: accepts.contains(JobParameter.reaudit) && _reaudit ? true : null,
     );
+    final confirmed = await confirmJobStart(
+      context,
+      widget.kind,
+      body: _consequence(parameters),
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
     final outcome = await ref
         .read(adminJobStarterProvider.notifier)
         .start(type, parameters);
@@ -117,6 +126,28 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
       return;
     }
     setState(() => _outcome = outcome);
+  }
+
+  /// What the job will do, for the confirmation.
+  String? _consequence(JobParameters parameters) {
+    final l10n = context.l10n;
+    final model =
+        parameters.model ??
+        ref
+            .read(adminOverviewControllerProvider)
+            .value
+            ?.models
+            .roleOf(ModelRole.embedding)
+            ?.activeModel;
+    return switch (widget.kind) {
+      AdminJobKind.embedMissing => l10n.adminJobStartEmbedMissingBody,
+      AdminJobKind.reembedAll when model != null =>
+        l10n.adminJobStartReembedBody(model),
+      AdminJobKind.catalogAudit => l10n.adminJobStartAuditBody,
+      AdminJobKind.clearOutfitCache => l10n.adminJobStartClearCacheBody,
+      AdminJobKind.dropRetiredFeedEntries => l10n.adminJobStartDropRetiredBody,
+      _ => null,
+    };
   }
 
   @override

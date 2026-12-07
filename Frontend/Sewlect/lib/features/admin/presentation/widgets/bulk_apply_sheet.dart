@@ -11,6 +11,7 @@ import 'package:sewlect/features/admin/presentation/controllers/admin_audit_look
 import 'package:sewlect/features/admin/presentation/controllers/admin_job_starter.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
+import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 /// Opens the bulk apply sheet. Returns the id of the job it started.
@@ -51,6 +52,17 @@ class _BulkApplySheetState extends ConsumerState<BulkApplySheet> {
     final type = types.where((t) => t.kind == AdminJobKind.auditBulkApply);
     if (type.isEmpty) {
       setState(() => _failure = l10n.adminUnavailable);
+      return;
+    }
+    final preview = ref.read(adminBulkPreviewProvider(_hundredths)).value;
+    final confirmed = await confirmJobStart(
+      context,
+      AdminJobKind.auditBulkApply,
+      body: preview == null
+          ? null
+          : l10n.adminBulkCounts(preview.audits, preview.changes),
+    );
+    if (!confirmed || !mounted) {
       return;
     }
     final outcome = await ref

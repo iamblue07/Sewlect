@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ToastRequest {
 
- int get id; LocalizedText get message; ToastTone get tone; String? get correlationId; ToastAction? get action;
+ int get id; LocalizedText get message; ToastTone get tone; String? get correlationId; ToastAction? get action;/// Shown at the top of the screen, clear of the buttons at the bottom.
+ bool get atTop;
 /// Create a copy of ToastRequest
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $ToastRequestCopyWith<ToastRequest> get copyWith => _$ToastRequestCopyWithImpl<T
 @override
 bool operator ==(Object other) {
   final _this = this as ToastRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ToastRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.tone, _this.tone) || other.tone == _this.tone)&&(identical(other.correlationId, _this.correlationId) || other.correlationId == _this.correlationId)&&(identical(other.action, _this.action) || other.action == _this.action));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ToastRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.tone, _this.tone) || other.tone == _this.tone)&&(identical(other.correlationId, _this.correlationId) || other.correlationId == _this.correlationId)&&(identical(other.action, _this.action) || other.action == _this.action)&&(identical(other.atTop, _this.atTop) || other.atTop == _this.atTop));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ToastRequest;
-  return Object.hash(runtimeType,_this.id,_this.message,_this.tone,_this.correlationId,_this.action);
+  return Object.hash(runtimeType,_this.id,_this.message,_this.tone,_this.correlationId,_this.action,_this.atTop);
 }
 
 @override
 String toString() {
   final _this = this as ToastRequest;
-  return 'ToastRequest(id: ${_this.id}, message: ${_this.message}, tone: ${_this.tone}, correlationId: ${_this.correlationId}, action: ${_this.action})';
+  return 'ToastRequest(id: ${_this.id}, message: ${_this.message}, tone: ${_this.tone}, correlationId: ${_this.correlationId}, action: ${_this.action}, atTop: ${_this.atTop})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $ToastRequestCopyWith<$Res>  {
   factory $ToastRequestCopyWith(ToastRequest value, $Res Function(ToastRequest) _then) = _$ToastRequestCopyWithImpl;
 @useResult
 $Res call({
- int id, LocalizedText message, ToastTone tone, String? correlationId, ToastAction? action
+ int id, LocalizedText message, ToastTone tone, String? correlationId, ToastAction? action, bool atTop
 });
 
 
@@ -68,14 +69,15 @@ class _$ToastRequestCopyWithImpl<$Res>
 
 /// Create a copy of ToastRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? message = null,Object? tone = null,Object? correlationId = freezed,Object? action = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? message = null,Object? tone = null,Object? correlationId = freezed,Object? action = freezed,Object? atTop = null,}) {
   return _then(ToastRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as LocalizedText,tone: null == tone ? _self.tone : tone // ignore: cast_nullable_to_non_nullable
 as ToastTone,correlationId: freezed == correlationId ? _self.correlationId : correlationId // ignore: cast_nullable_to_non_nullable
 as String?,action: freezed == action ? _self.action : action // ignore: cast_nullable_to_non_nullable
-as ToastAction?,
+as ToastAction?,atTop: null == atTop ? _self.atTop : atTop // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -160,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  LocalizedText message,  ToastTone tone,  String? correlationId,  ToastAction? action)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  LocalizedText message,  ToastTone tone,  String? correlationId,  ToastAction? action,  bool atTop)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ToastRequest() when $default != null:
-return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.action);case _:
+return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.action,_that.atTop);case _:
   return orElse();
 
 }
@@ -181,10 +183,10 @@ return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.acti
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  LocalizedText message,  ToastTone tone,  String? correlationId,  ToastAction? action)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  LocalizedText message,  ToastTone tone,  String? correlationId,  ToastAction? action,  bool atTop)  $default,) {final _that = this;
 switch (_that) {
 case _ToastRequest():
-return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.action);case _:
+return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.action,_that.atTop);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +203,10 @@ return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.acti
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  LocalizedText message,  ToastTone tone,  String? correlationId,  ToastAction? action)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  LocalizedText message,  ToastTone tone,  String? correlationId,  ToastAction? action,  bool atTop)?  $default,) {final _that = this;
 switch (_that) {
 case _ToastRequest() when $default != null:
-return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.action);case _:
+return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.action,_that.atTop);case _:
   return null;
 
 }
@@ -216,7 +218,7 @@ return $default(_that.id,_that.message,_that.tone,_that.correlationId,_that.acti
 
 
 class _ToastRequest implements ToastRequest {
-  const _ToastRequest({required this.id, required this.message, required this.tone, this.correlationId, this.action});
+  const _ToastRequest({required this.id, required this.message, required this.tone, this.correlationId, this.action, this.atTop = false});
   
 
 @override final  int id;
@@ -224,6 +226,8 @@ class _ToastRequest implements ToastRequest {
 @override final  ToastTone tone;
 @override final  String? correlationId;
 @override final  ToastAction? action;
+/// Shown at the top of the screen, clear of the buttons at the bottom.
+@override@JsonKey() final  bool atTop;
 
 /// Create a copy of ToastRequest
 /// with the given fields replaced by the non-null parameter values.
@@ -235,18 +239,18 @@ _$ToastRequestCopyWith<_ToastRequest> get copyWith => __$ToastRequestCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ToastRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.message, message) || other.message == message)&&(identical(other.tone, tone) || other.tone == tone)&&(identical(other.correlationId, correlationId) || other.correlationId == correlationId)&&(identical(other.action, action) || other.action == action));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ToastRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.message, message) || other.message == message)&&(identical(other.tone, tone) || other.tone == tone)&&(identical(other.correlationId, correlationId) || other.correlationId == correlationId)&&(identical(other.action, action) || other.action == action)&&(identical(other.atTop, atTop) || other.atTop == atTop));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,message,tone,correlationId,action);
+    return Object.hash(runtimeType,id,message,tone,correlationId,action,atTop);
 }
 
 @override
 String toString() {
-    return 'ToastRequest(id: $id, message: $message, tone: $tone, correlationId: $correlationId, action: $action)';
+    return 'ToastRequest(id: $id, message: $message, tone: $tone, correlationId: $correlationId, action: $action, atTop: $atTop)';
 }
 
 
@@ -257,7 +261,7 @@ abstract mixin class _$ToastRequestCopyWith<$Res> implements $ToastRequestCopyWi
   factory _$ToastRequestCopyWith(_ToastRequest value, $Res Function(_ToastRequest) _then) = __$ToastRequestCopyWithImpl;
 @override @useResult
 $Res call({
- int id, LocalizedText message, ToastTone tone, String? correlationId, ToastAction? action
+ int id, LocalizedText message, ToastTone tone, String? correlationId, ToastAction? action, bool atTop
 });
 
 
@@ -274,14 +278,15 @@ class __$ToastRequestCopyWithImpl<$Res>
 
 /// Create a copy of ToastRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? message = null,Object? tone = null,Object? correlationId = freezed,Object? action = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? message = null,Object? tone = null,Object? correlationId = freezed,Object? action = freezed,Object? atTop = null,}) {
   return _then(_ToastRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as LocalizedText,tone: null == tone ? _self.tone : tone // ignore: cast_nullable_to_non_nullable
 as ToastTone,correlationId: freezed == correlationId ? _self.correlationId : correlationId // ignore: cast_nullable_to_non_nullable
 as String?,action: freezed == action ? _self.action : action // ignore: cast_nullable_to_non_nullable
-as ToastAction?,
+as ToastAction?,atTop: null == atTop ? _self.atTop : atTop // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

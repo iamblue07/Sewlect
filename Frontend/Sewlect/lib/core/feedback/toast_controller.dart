@@ -20,6 +20,7 @@ class ToastController extends _$ToastController {
     ToastTone tone = ToastTone.info,
     String? correlationId,
     ToastAction? action,
+    bool atTop = false,
   }) {
     state = [
       ...state,
@@ -29,6 +30,7 @@ class ToastController extends _$ToastController {
         tone: tone,
         correlationId: correlationId,
         action: action,
+        atTop: atTop,
       ),
     ];
   }

@@ -68,6 +68,16 @@ class ConsoleSection extends ConsumerWidget {
     }
   }
 
+  Future<void> _resume(
+    BuildContext context,
+    AdminSectionController controller,
+    AdminJob job,
+  ) async {
+    if (await confirmJobResume(context, job.kind)) {
+      await controller.resumeJob(job.id);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = context.sewlect;
@@ -265,7 +275,7 @@ class ConsoleSection extends ConsumerWidget {
             resuming: state.acting.contains(job.id) && job.status.canResume,
             onOpen: () => onOpenJob(job.id),
             onCancel: () => unawaited(_cancel(context, controller, job.id)),
-            onResume: () => unawaited(controller.resumeJob(job.id)),
+            onResume: () => unawaited(_resume(context, controller, job)),
           ),
         ],
       ],
@@ -309,8 +319,9 @@ class ConsoleSection extends ConsumerWidget {
                   job: job,
                   resuming: value.acting.contains(job.id),
                   onOpen: () => onOpenJob(job.id),
-                  onResume: () =>
-                      unawaited(ref.read(provider.notifier).resumeJob(job.id)),
+                  onResume: () => unawaited(
+                    _resume(context, ref.read(provider.notifier), job),
+                  ),
                 ),
             SewlectButton.text(
               label: l10n.adminShowAll,

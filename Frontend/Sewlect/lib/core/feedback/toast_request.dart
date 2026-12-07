@@ -13,5 +13,8 @@ abstract class ToastRequest with _$ToastRequest {
     required ToastTone tone,
     String? correlationId,
     ToastAction? action,
+
+    /// Shown at the top of the screen, clear of the buttons at the bottom.
+    @Default(false) bool atTop,
   }) = _ToastRequest;
 }

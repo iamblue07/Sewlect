@@ -262,6 +262,8 @@ class AdminAuditController extends _$AdminAuditController {
       ref.invalidate(adminOverviewControllerProvider);
       toasts.show(
         message,
+        // The review buttons are at the bottom.
+        atTop: true,
         action: undo == null
             ? null
             : ToastAction(

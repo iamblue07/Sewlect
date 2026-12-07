@@ -41,7 +41,7 @@ final class ToastControllerProvider
   }
 }
 
-String _$toastControllerHash() => r'7d413e5171ddfd72ba41f40adccd3316c77447d8';
+String _$toastControllerHash() => r'a2b4a9069d6bdda8bffc0230d7564cdb3b98584d';
 
 abstract class _$ToastController extends $Notifier<List<ToastRequest>> {
   List<ToastRequest> build();

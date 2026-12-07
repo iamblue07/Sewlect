@@ -172,6 +172,13 @@ void main() {
 
       expect(location(), '/sign-in');
       expect(find.text(testL10n.sessionExpiredToast), findsOneWidget);
+      // No yellow "missing style" underline on text outside a page.
+      expect(
+        DefaultTextStyle.of(
+          tester.element(find.text(testL10n.sessionExpiredToast)),
+        ).style.decoration,
+        isNot(TextDecoration.underline),
+      );
 
       await tester.pump(toastSpec.infoDisplay + settle);
       await tester.pumpAndSettle();

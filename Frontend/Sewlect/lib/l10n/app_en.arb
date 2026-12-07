@@ -2275,6 +2275,61 @@
   "@adminJobResuming": {
     "description": "Resume button label while the job is restarting."
   },
+  "adminJobStartTitle": "Start {job}?",
+  "@adminJobStartTitle": {
+    "description": "Title of the confirmation before a job starts.",
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobStartConfirm": "Yes, start",
+  "@adminJobStartConfirm": {
+    "description": "Confirms starting a job."
+  },
+  "adminJobStartEmbedMissingBody": "Embeds the products that have no embedding yet. This costs money.",
+  "@adminJobStartEmbedMissingBody": {
+    "description": "What embedding the missing products does."
+  },
+  "adminJobStartReembedBody": "Embeds the catalog with {model}. This costs money.",
+  "@adminJobStartReembedBody": {
+    "description": "What re-embedding does.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobStartAuditBody": "The judge checks the products. This costs money.",
+  "@adminJobStartAuditBody": {
+    "description": "What a catalog audit does."
+  },
+  "adminJobStartClearCacheBody": "The cached outfits are removed for everyone.",
+  "@adminJobStartClearCacheBody": {
+    "description": "What clearing the outfit cache does."
+  },
+  "adminJobStartDropRetiredBody": "Retired products are removed from everyone's feed.",
+  "@adminJobStartDropRetiredBody": {
+    "description": "What dropping retired feed entries does."
+  },
+  "adminJobResumeTitle": "Resume {job}?",
+  "@adminJobResumeTitle": {
+    "description": "Title of the confirmation before a job resumes.",
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobResumeBody": "It carries on from where it stopped.",
+  "@adminJobResumeBody": {
+    "description": "What resuming a job does."
+  },
+  "adminJobResumeConfirm": "Yes, resume",
+  "@adminJobResumeConfirm": {
+    "description": "Confirms resuming a job."
+  },
   "adminStartButton": "Start",
   "@adminStartButton": {
     "description": "Starts the chosen job."
@@ -2532,21 +2587,31 @@
   "@adminAuditSwipeDismiss": {
     "description": "Shown behind an audit card swiped left."
   },
-  "adminAuditRetireTitle": "Retire this product?",
-  "@adminAuditRetireTitle": {
-    "description": "Title of the confirmation before retiring a product."
-  },
-  "adminAuditRetireBody": "It leaves the catalog. Outfits that already have it keep it, shown as no longer available.",
-  "@adminAuditRetireBody": {
-    "description": "Explains what retiring a product does."
-  },
-  "adminAuditRetireConfirm": "Retire",
-  "@adminAuditRetireConfirm": {
-    "description": "Confirms retiring a product."
-  },
   "adminAuditUnnamed": "Unnamed product",
   "@adminAuditUnnamed": {
     "description": "Title of an audited product with no name."
+  },
+  "adminAuditShowFilters": "{count, plural, =0{Filters} other{Filters ({count} on)}}",
+  "@adminAuditShowFilters": {
+    "description": "Button that shows the audit queue's filters.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminAuditHideFilters": "Hide filters",
+  "@adminAuditHideFilters": {
+    "description": "Button that hides the audit queue's filters."
+  },
+  "adminAuditFineChecks": "{count, plural, =1{1 check is fine} other{{count} checks are fine}}",
+  "@adminAuditFineChecks": {
+    "description": "Drop-down holding the checks that passed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "adminAuditChecks": "Checks",
   "@adminAuditChecks": {

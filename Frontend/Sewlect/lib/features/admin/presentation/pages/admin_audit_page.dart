@@ -12,7 +12,6 @@ import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_audit_controller.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/audit_queue_state.dart';
-import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_scaffold.dart';
 import 'package:sewlect/features/admin/presentation/widgets/audit_card.dart';
 import 'package:sewlect/features/admin/presentation/widgets/bulk_apply_sheet.dart';
@@ -96,13 +95,22 @@ class AdminAuditPage extends ConsumerWidget {
   }
 }
 
-class _Body extends ConsumerWidget {
+class _Body extends ConsumerStatefulWidget {
   const new({required this.state});
 
   final AuditQueueState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends ConsumerState<_Body> {
+  /// The filters stay out of the way until asked for.
+  bool _filtersOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final l10n = context.l10n;
@@ -149,20 +157,34 @@ class _Body extends ConsumerWidget {
     }
 
     final current = state.items.isEmpty ? null : state.items.first;
+    final filtersOn = [state.verdict, state.role].nonNulls.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Filters(state: state),
         Padding(
           padding: EdgeInsets.symmetric(
             horizontal: spacing.screenGutter,
             vertical: spacing.s4,
           ),
-          child: Text(
-            l10n.adminAuditCount(state.total),
-            style: theme.text.labelStrongMuted,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.adminAuditCount(state.total),
+                  style: theme.text.labelStrongMuted,
+                ),
+              ),
+              SewlectButton.text(
+                label: _filtersOpen
+                    ? l10n.adminAuditHideFilters
+                    : l10n.adminAuditShowFilters(filtersOn),
+                size: SewlectButtonSize.compact,
+                onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+              ),
+            ],
           ),
         ),
+        if (_filtersOpen) _Filters(state: state),
         Expanded(
           child: current == null
               ? Center(
@@ -256,23 +278,6 @@ class _Card extends ConsumerWidget {
     }
   }
 
-  Future<void> _retire(
-    BuildContext context,
-    AdminAuditController controller,
-  ) async {
-    final l10n = context.l10n;
-    final confirmed = await confirmAdminAction(
-      context,
-      title: l10n.adminAuditRetireTitle,
-      body: l10n.adminAuditRetireBody,
-      confirmLabel: l10n.adminAuditRetireConfirm,
-      danger: true,
-    );
-    if (confirmed) {
-      await controller.retire(audit);
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = context.sewlect;
@@ -298,7 +303,7 @@ class _Card extends ConsumerWidget {
           controller.toggleChange(audit.auditId, suggestion.attribute),
       onEdit: (suggestion) => unawaited(_edit(context, controller, suggestion)),
       onApply: () => unawaited(controller.apply(audit)),
-      onRetire: () => unawaited(_retire(context, controller)),
+      onRetire: () => unawaited(controller.retire(audit)),
       onDismiss: () => unawaited(controller.dismiss(audit)),
     );
 

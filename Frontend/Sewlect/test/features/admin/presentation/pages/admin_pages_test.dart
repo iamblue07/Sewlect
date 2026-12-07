@@ -101,6 +101,13 @@ void main() {
     await settleAssets(tester);
   }
 
+  /// Nothing resumes until the pop-up is answered.
+  Future<void> confirmResume(WidgetTester tester) async {
+    expect(jobs.resumed, isEmpty);
+    await tester.tap(find.text(testL10n.adminJobResumeConfirm));
+    await settleAssets(tester);
+  }
+
   /// Tall enough for the whole console at once.
   const tall = Size(390, 3400);
 
@@ -198,6 +205,9 @@ void main() {
       );
       await tester.tap(find.text(testL10n.adminStartButton));
       await settleAssets(tester);
+      expect(jobs.started, isEmpty);
+      await tester.tap(find.text(testL10n.adminJobStartConfirm));
+      await settleAssets(tester);
 
       expect(jobs.started.single.$1, AdminJobKind.clearOutfitCache);
       expect(events, ['job:started-1']);
@@ -238,6 +248,7 @@ void main() {
         tester,
         button(AdminSection.audit, testL10n.adminJobResume),
       );
+      await confirmResume(tester);
 
       expect(jobs.resumed, ['job-2']);
     });
@@ -479,6 +490,7 @@ void main() {
         tester,
         find.widgetWithText(SewlectButton, testL10n.adminJobResume),
       );
+      await confirmResume(tester);
 
       expect(jobs.resumed, ['job-2']);
     });
@@ -530,6 +542,7 @@ void main() {
         tester,
         find.widgetWithText(SewlectButton, testL10n.adminJobResume),
       );
+      await confirmResume(tester);
 
       expect(jobs.resumed, ['job-2']);
     });

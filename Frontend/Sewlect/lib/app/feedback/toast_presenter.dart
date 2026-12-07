@@ -148,7 +148,11 @@ class _ToastPresenterState extends State<ToastPresenter>
             ? toast
             : SlideTransition(
                 position: Tween(
-                  begin: Offset(0, spec.enterOffset),
+                  // In from the edge it sits at.
+                  begin: Offset(
+                    0,
+                    request.atTop ? -spec.enterOffset : spec.enterOffset,
+                  ),
                   end: Offset.zero,
                 ).animate(_curved),
                 child: toast,

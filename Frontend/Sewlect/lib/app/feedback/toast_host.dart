@@ -23,10 +23,14 @@ class ToastHost extends ConsumerWidget {
           Positioned(
             left: theme.spacing.screenGutter,
             right: theme.spacing.screenGutter,
-            bottom:
-                MediaQuery.paddingOf(context).bottom +
-                (navBarVisible ? GlassNavBar.footprintOf(context) : 0) +
-                theme.toast.screenGap,
+            top: current.atTop
+                ? MediaQuery.paddingOf(context).top + theme.toast.screenGap
+                : null,
+            bottom: current.atTop
+                ? null
+                : MediaQuery.paddingOf(context).bottom +
+                      (navBarVisible ? GlassNavBar.footprintOf(context) : 0) +
+                      theme.toast.screenGap,
             child: ToastPresenter(
               key: ValueKey(current.id),
               request: current,
