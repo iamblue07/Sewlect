@@ -3,6 +3,7 @@ enum AdminJobKind {
   reembedAll('REEMBED_ALL', usesAi: true),
   catalogAudit('CATALOG_AUDIT', usesAi: true),
   auditBulkApply('AUDIT_BULK_APPLY'),
+  auditBulkRetire('AUDIT_BULK_RETIRE'),
   clearOutfitCache('CLEAR_OUTFIT_CACHE'),
   dropRetiredFeedEntries('DROP_RETIRED_FEED_ENTRIES'),
   unknown('');

@@ -2377,9 +2377,9 @@
   "@adminParamMinConfidence": {
     "description": "Job parameter: how sure a fix must be to be applied."
   },
-  "adminCheckSingleItem": "One item",
+  "adminCheckSingleItem": "Outfit item",
   "@adminCheckSingleItem": {
-    "description": "Audit check: the picture shows a single item."
+    "description": "Audit check: one item worn as part of an outfit."
   },
   "adminCheckName": "Name",
   "@adminCheckName": {
@@ -2625,7 +2625,7 @@
   "@adminAuditDescriptionLess": {
     "description": "Collapses an audited product's description."
   },
-  "adminAuditRetireWhy": "This isn't a single piece of clothing, so it should leave the catalog.",
+  "adminAuditRetireWhy": "This isn't something worn as part of an outfit, or it's more than one item.",
   "@adminAuditRetireWhy": {
     "description": "Why a retire verdict was given."
   },
@@ -2633,7 +2633,7 @@
   "@adminAuditReviewName": {
     "description": "Why a review verdict was given for the name check."
   },
-  "adminAuditReviewNoFix": "No confident fix. Take a look.",
+  "adminAuditReviewNoFix": "No confident fix. Check the flagged values below.",
   "@adminAuditReviewNoFix": {
     "description": "A review verdict without suggested changes."
   },
@@ -2690,9 +2690,88 @@
       "percent": {"type": "int", "example": "92"}
     }
   },
-  "adminAuditEdit": "Edit",
+  "adminAuditEdit": "Change",
   "@adminAuditEdit": {
-    "description": "Picks another value for a suggested change."
+    "description": "Picks another value for a flagged attribute."
+  },
+  "adminAuditKeeps": "The judge keeps it, {percent}% sure",
+  "@adminAuditKeeps": {
+    "description": "The judge chose the current value.",
+    "placeholders": {
+      "percent": {"type": "int", "example": "61"}
+    }
+  },
+  "adminAuditNoSuggestion": "The judge didn't suggest a value",
+  "@adminAuditNoSuggestion": {
+    "description": "A flagged attribute the judge gave no value for."
+  },
+  "adminAuditQuickPick": "{value} {percent}%",
+  "@adminAuditQuickPick": {
+    "description": "One of the judge's other values, with its probability.",
+    "placeholders": {
+      "value": {"type": "String", "example": "Navy Blue"},
+      "percent": {"type": "int", "example": "30"}
+    }
+  },
+  "adminAuditByHand": "By hand",
+  "@adminAuditByHand": {
+    "description": "Marks an applied change the admin picked."
+  },
+  "adminAuditedScope": "Only products that can appear in outfits.",
+  "@adminAuditedScope": {
+    "description": "Under the audited count."
+  },
+  "adminJobBulkRetire": "Retire in bulk",
+  "@adminJobBulkRetire": {
+    "description": "The bulk retire job, its button and its sheet's title."
+  },
+  "adminBulkRetireBody": "Retires every open finding whose outfit-item score is at or below this value. Each product can be restored from Reviewed.",
+  "@adminBulkRetireBody": {
+    "description": "What a bulk retire does."
+  },
+  "adminParamMaxScore": "Maximum score",
+  "@adminParamMaxScore": {
+    "description": "The highest outfit-item score a bulk retire takes."
+  },
+  "adminAtMostPercent": "≤ {percent}%",
+  "@adminAtMostPercent": {
+    "description": "A maximum score.",
+    "placeholders": {
+      "percent": {"type": "int", "example": "20"}
+    }
+  },
+  "adminBulkRetireCount": "{count, plural, =1{1 product} other{{count} products}}",
+  "@adminBulkRetireCount": {
+    "description": "How many products a bulk retire would take.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "adminBulkRetireButton": "{count, plural, =1{Retire 1 product} other{Retire {count} products}}",
+  "@adminBulkRetireButton": {
+    "description": "Starts a bulk retire.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "adminBulkRetireNone": "Nothing at or below this score.",
+  "@adminBulkRetireNone": {
+    "description": "No finding scores that low."
+  },
+  "adminBulkRetireConfirmBody": "{count, plural, =1{1 product will be retired. It can be restored from Reviewed.} other{{count} products will be retired. Each can be restored from Reviewed.}}",
+  "@adminBulkRetireConfirmBody": {
+    "description": "What confirming a bulk retire does.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "adminBulkRetireSummary": "{retired} retired · {skipped} skipped",
+  "@adminBulkRetireSummary": {
+    "description": "What a bulk retire job did.",
+    "placeholders": {
+      "retired": {"type": "int"},
+      "skipped": {"type": "int"}
+    }
   },
   "adminAuditCategoryFollows": "The outfit role follows this change.",
   "@adminAuditCategoryFollows": {

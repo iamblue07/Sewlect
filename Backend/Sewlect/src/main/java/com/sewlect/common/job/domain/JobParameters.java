@@ -12,10 +12,11 @@ public record JobParameters(
         @Nullable String model,
         @Nullable Map<String, Double> thresholds,
         @Nullable Double minConfidence,
-        @Nullable Boolean reaudit
+        @Nullable Boolean reaudit,
+        @Nullable Double maxScore
 ) {
 
-    public static final JobParameters NONE = new JobParameters(null, null, null, null, null);
+    public static final JobParameters NONE = new JobParameters(null, null, null, null, null, null);
 
     public Set<JobParameter> present() {
         Set<JobParameter> present = EnumSet.noneOf(JobParameter.class);
@@ -33,6 +34,9 @@ public record JobParameters(
         }
         if (reaudit != null) {
             present.add(JobParameter.REAUDIT);
+        }
+        if (maxScore != null) {
+            present.add(JobParameter.MAX_SCORE);
         }
         return present;
     }

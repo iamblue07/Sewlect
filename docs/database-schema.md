@@ -375,7 +375,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `external_id` | text | Dataset id |
 | `gender` | text | *nullable*; `Men`, `Women`, `Boys`, `Girls` or `Unisex` |
 | `master_category`, `sub_category`, `article_type` | text | *nullable*; from the dataset |
-| `garment_role` | text | *nullable*; `TOP`, `BOTTOM`, `FULL_BODY`, `FOOTWEAR`, `OUTERWEAR` or `ACCESSORY`, derived from `article_type` |
+| `garment_role` | text | *nullable*; `TOP`, `BOTTOM`, `FULL_BODY`, `FOOTWEAR`, `OUTERWEAR` or `ACCESSORY`, derived from `article_type` (watches are accessories since V29). Without a role a product never appears in outfits and isn't audited |
 | `base_colour`, `season`, `usage`, `product_display_name`, `image_url` | text | *nullable*; from the dataset. `image_url` is stored as the dataset has it (`http://`) and upgraded to `https://` when read |
 | `year` | integer | *nullable* |
 | `fit`, `silhouette`, `pattern`, `material_guess`, `formality`, `occasion`, `primary_color`, `secondary_color`, `layering_role`, `description` | text | *nullable*; from enrichment |
@@ -564,7 +564,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `score` | numeric(6,4) | The lowest pass-1 probability; the review queue sorts by it |
 | `verdict` | text | `RETIRE`, `FIX`, `REVIEW` or `OK` |
 | `review_status` | text | `OPEN`, `APPLIED`, `RETIRED`, `DISMISSED` or `SUPERSEDED`. `OK` rows are stored `DISMISSED` with no reviewer; a new audit of the product supersedes its older open row |
-| `applied_changes` | jsonb | *nullable*; the fields changed by apply, with their values before, so the change can be reverted |
+| `applied_changes` | jsonb | *nullable*; the fields changed by apply, with their values before (so the change can be reverted) and their source, `SUGGESTED` or `MANUAL` (absent before V29's release) |
 | `reviewed_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
 | `reviewed_at` | timestamp | *nullable* |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
@@ -599,7 +599,7 @@ Besides primary keys and the unique constraints above:
 | `idx_catalog_audits_review_status_score` | `catalog_audits (review_status, score, id)` | The review queue |
 | `idx_catalog_audits_product_id` | `catalog_audits (product_id)` | A product's audits |
 | `idx_catalog_audits_job_id` | `catalog_audits (job_id)` | A job's audits |
-| `idx_products_audit_pending` | `products (id) WHERE audited_at IS NULL AND retired_at IS NULL AND description IS NOT NULL` | Products still to audit |
+| `idx_products_audit_pending` | `products (id) WHERE audited_at IS NULL AND retired_at IS NULL AND description IS NOT NULL AND garment_role IS NOT NULL` | Products still to audit |
 
 Every database connection sets `hnsw.ef_search = 100`, `hnsw.iterative_scan = relaxed_order` and `plan_cache_mode = force_custom_plan`.
 
@@ -659,3 +659,4 @@ Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lo
 | V26 | Catalog audits |
 | V27 | Profile picture on user profiles |
 | V28 | Audited marker on products (backfilled), its index, and removal of Jev judge settings |
+| V29 | Watches become accessories; the pending-audit index requires a garment role |

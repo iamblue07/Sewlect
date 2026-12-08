@@ -99,11 +99,11 @@ class AdminJobServiceTest {
     @Test
     void start_queuesTheJobWithItsTotalDispatchesItAndLogsTheEvent() {
         AdminJob job = job(AdminJobStatus.QUEUED);
-        when(persistenceService.createQueued(any(), eq(new JobParameters(40, null, null, null, null)), eq(40L), eq(adminId)))
+        when(persistenceService.createQueued(any(), eq(new JobParameters(40, null, null, null, null, null)), eq(40L), eq(adminId)))
                 .thenReturn(job);
         when(persistenceService.get(job.getId())).thenReturn(job);
 
-        var response = service.start(new StartJobRequest(TYPE, 40, null, null, null, null), adminId);
+        var response = service.start(new StartJobRequest(TYPE, 40, null, null, null, null, null), adminId);
 
         assertThat(response.id()).isEqualTo(job.getId());
         assertThat(response.status()).isEqualTo(AdminJobStatus.QUEUED);
@@ -113,22 +113,30 @@ class AdminJobServiceTest {
 
     @Test
     void start_unknownType_isAFieldError() {
-        assertThatThrownBy(() -> service.start(new StartJobRequest("NOPE", null, null, null, null, null), adminId))
+        assertThatThrownBy(() -> service.start(new StartJobRequest("NOPE", null, null, null, null, null, null), adminId))
                 .isInstanceOfSatisfying(FieldValidationException.class,
                         e -> assertThat(e.getFieldErrors()).containsKey("type"));
     }
 
     @Test
     void start_reauditOnAnotherJobType_isAFieldError() {
-        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, true), adminId))
+        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, true, null), adminId))
                 .isInstanceOfSatisfying(FieldValidationException.class,
                         e -> assertThat(e.getFieldErrors()).containsOnlyKeys("reaudit"));
         verify(persistenceService, never()).createQueued(any(), any(), anyLong(), any());
     }
 
     @Test
+    void start_maxScoreOnAJobThatDoesNotAcceptIt_isAFieldError() {
+        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, null, 0.2), adminId))
+                .isInstanceOfSatisfying(FieldValidationException.class,
+                        e -> assertThat(e.getFieldErrors()).containsOnlyKeys("maxScore"));
+        verify(persistenceService, never()).createQueued(any(), any(), anyLong(), any());
+    }
+
+    @Test
     void start_parameterTheHandlerDoesNotAccept_isAFieldError() {
-        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, "some-model", null, 0.5, null), adminId))
+        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, "some-model", null, 0.5, null, null), adminId))
                 .isInstanceOfSatisfying(FieldValidationException.class,
                         e -> assertThat(e.getFieldErrors()).containsOnlyKeys("model", "minConfidence"));
         verify(persistenceService, never()).createQueued(any(), any(), anyLong(), any());
@@ -136,7 +144,7 @@ class AdminJobServiceTest {
 
     @Test
     void start_handlerValidationFailure_isAFieldError() {
-        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, 5000, null, null, null, null), adminId))
+        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, 5000, null, null, null, null, null), adminId))
                 .isInstanceOfSatisfying(FieldValidationException.class,
                         e -> assertThat(e.getFieldErrors()).containsEntry("limit", "must be at most 1000"));
     }
@@ -148,7 +156,7 @@ class AdminJobServiceTest {
         when(adminJobRepository.findFirstByConflictGroupAndStatusIn(GROUP, AdminJobStatus.ACTIVE))
                 .thenReturn(Optional.of(active));
 
-        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, null), adminId))
+        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, null, null), adminId))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining(active.getId().toString())
                 .hasMessageContaining("running");
@@ -160,7 +168,7 @@ class AdminJobServiceTest {
         when(persistenceService.createQueued(any(), any(), anyLong(), any()))
                 .thenThrow(new DataIntegrityViolationException("uq_admin_jobs_active_conflict_group"));
 
-        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, null), adminId))
+        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, null, null), adminId))
                 .isInstanceOf(ConflictException.class);
     }
 
@@ -170,7 +178,7 @@ class AdminJobServiceTest {
         when(persistenceService.createQueued(any(), any(), anyLong(), any())).thenReturn(job);
         when(executor.submit(any(Runnable.class))).thenThrow(new TaskRejectedException("full"));
 
-        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, null), adminId))
+        assertThatThrownBy(() -> service.start(new StartJobRequest(TYPE, null, null, null, null, null, null), adminId))
                 .isInstanceOf(ServiceUnavailableException.class);
         verify(persistenceService).finish(eq(job.getId()), eq(AdminJobStatus.ACTIVE), eq(AdminJobStatus.FAILED), any());
         verify(securityEventLogger, never()).adminJobStarted(any(), any(), any());
@@ -246,7 +254,7 @@ class AdminJobServiceTest {
     @Test
     void start_unavailableType_is503NamingTheReasonAndLogsOneWarning() {
         try (LogCapture logs = LogCapture.of(AdminJobService.class)) {
-            assertThatThrownBy(() -> service.start(new StartJobRequest(AI_TYPE, null, null, null, null, null), adminId))
+            assertThatThrownBy(() -> service.start(new StartJobRequest(AI_TYPE, null, null, null, null, null, null), adminId))
                     .isInstanceOf(ServiceUnavailableException.class)
                     .hasMessageContaining("PROVIDER_NOT_CONFIGURED")
                     .hasMessageContaining("DEEPINFRA_API_KEY");
@@ -264,7 +272,7 @@ class AdminJobServiceTest {
         when(persistenceService.createQueued(any(), any(), anyLong(), eq(adminId))).thenReturn(job);
         when(persistenceService.get(job.getId())).thenReturn(job);
 
-        service.start(new StartJobRequest(TYPE, null, null, null, null, null), adminId);
+        service.start(new StartJobRequest(TYPE, null, null, null, null, null, null), adminId);
 
         verify(executor).submit(any(Runnable.class));
     }

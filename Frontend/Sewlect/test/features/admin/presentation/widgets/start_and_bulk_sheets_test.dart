@@ -7,6 +7,7 @@ import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/widgets/bulk_apply_sheet.dart';
+import 'package:sewlect/features/admin/presentation/widgets/bulk_retire_sheet.dart';
 import 'package:sewlect/features/admin/presentation/widgets/start_job_sheet.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -294,6 +295,76 @@ void main() {
 
       expect(inSheet(testL10n.adminUnavailable), findsOneWidget);
       expect(jobs.started, isEmpty);
+    });
+  });
+
+  group('bulk retire sheet', () {
+    Future<void> openRetire(WidgetTester tester) =>
+        pumpSheet(tester, showBulkRetireSheet);
+
+    SewlectButton retireButton(WidgetTester tester, int count) =>
+        tester.widget<SewlectButton>(
+          find.widgetWithText(
+            SewlectButton,
+            testL10n.adminBulkRetireButton(count),
+          ),
+        );
+
+    testWidgets('previews at 20% and follows the slider once it rests', (
+      tester,
+    ) async {
+      audits.retireCount = (score) => (score * 100).round();
+      await openRetire(tester);
+      expect(audits.retirePreviews, [0.2]);
+      expect(inSheet(testL10n.adminBulkRetireCount(20)), findsOneWidget);
+
+      tester.widget<SewlectTapeSlider>(find.byType(SewlectTapeSlider))
+        ..onChanged(6)
+        ..onChanged(7);
+      await tester.pump();
+      expect(audits.retirePreviews, [0.2]);
+      expect(retireButton(tester, 20).onPressed, isNull);
+
+      await tester.pump(BulkRetireSheet.debounce);
+      await settleAssets(tester);
+
+      expect(audits.retirePreviews, [0.2, 0.35]);
+      expect(inSheet(testL10n.adminBulkRetireCount(35)), findsOneWidget);
+    });
+
+    testWidgets('cannot retire when nothing scores that low', (tester) async {
+      audits.retireCount = (_) => 0;
+      await openRetire(tester);
+
+      expect(inSheet(testL10n.adminBulkRetireNone), findsOneWidget);
+      expect(retireButton(tester, 0).onPressed, isNull);
+    });
+
+    testWidgets('asks first, then sends the maximum score', (tester) async {
+      await openRetire(tester);
+
+      await tester.tap(find.text(testL10n.adminBulkRetireButton(8)));
+      await settleAssets(tester);
+      expect(jobs.started, isEmpty);
+      await confirm(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.auditBulkRetire, const JobParameters(maxScore: 0.2)),
+      ]);
+      expect(opened, 'started-1');
+    });
+
+    testWidgets('golden: with a count', tags: goldenTag, (tester) async {
+      await openRetire(tester);
+
+      await expectScreenGolden('admin_bulk_retire_sheet');
+    });
+
+    testWidgets('golden: with none', tags: goldenTag, (tester) async {
+      audits.retireCount = (_) => 0;
+      await openRetire(tester);
+
+      await expectScreenGolden('admin_bulk_retire_sheet_none');
     });
   });
 

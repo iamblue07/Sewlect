@@ -3,7 +3,11 @@ import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 /// The features the console is split into, in the order they are scrolled.
 enum AdminSection {
   embeddings({AdminJobKind.embedMissing, AdminJobKind.reembedAll}),
-  audit({AdminJobKind.catalogAudit, AdminJobKind.auditBulkApply}),
+  audit({
+    AdminJobKind.catalogAudit,
+    AdminJobKind.auditBulkApply,
+    AdminJobKind.auditBulkRetire,
+  }),
   feed({AdminJobKind.clearOutfitCache, AdminJobKind.dropRetiredFeedEntries}),
   stylist({});
 

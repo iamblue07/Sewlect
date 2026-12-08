@@ -111,11 +111,55 @@ void main() {
     await tapVisible(tester, text(testL10n.adminAuditUsingChange).first);
     await tapVisible(tester, text(testL10n.adminAuditUsingChange).last);
 
-    final apply = tester.widget<SewlectButton>(
-      find.widgetWithText(SewlectButton, testL10n.adminAuditApply(0)),
-    );
-    expect(apply.onPressed, isNull);
+    expect(find.textContaining('Apply'), findsNothing);
     expect(audits.applied, isEmpty);
+  });
+
+  testWidgets('a value changed by hand on a review card is applied', (
+    tester,
+  ) async {
+    audits.open
+      ..clear()
+      ..add(testAudit(verdict: AuditVerdict.review, suggestions: const []));
+    await pump(tester);
+    expect(find.textContaining('Apply'), findsNothing);
+
+    await tapVisible(tester, text(testL10n.adminAuditEdit).last);
+    await tester.tap(text('Navy Blue'));
+    await settleAssets(tester);
+
+    expect(
+      text(testL10n.adminAuditChange('Blue', 'Navy Blue')),
+      findsOneWidget,
+    );
+    await tapVisible(tester, text(testL10n.adminAuditApply(1)));
+
+    expect(audits.applied.single.$2, {AuditAttribute.baseColour: 'Navy Blue'});
+  });
+
+  testWidgets('picking the current value takes the change back', (
+    tester,
+  ) async {
+    audits.open
+      ..clear()
+      ..add(testAudit(verdict: AuditVerdict.review, suggestions: const []));
+    await pump(tester);
+    await tapVisible(tester, text(testL10n.adminAuditEdit).last);
+    await tester.tap(text('Navy Blue'));
+    await settleAssets(tester);
+
+    // The card's current colour is "Blue".
+    await tapVisible(tester, text(testL10n.adminAuditEdit).last);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SewlectSheet),
+        matching: find.text('Blue'),
+      ),
+    );
+    await settleAssets(tester);
+
+    expect(find.textContaining('Apply'), findsNothing);
+    expect(text(testL10n.adminAuditEdited), findsNothing);
   });
 
   testWidgets('an edited value is the one sent', (tester) async {
@@ -287,7 +331,12 @@ void main() {
         name: 'Red scarf',
         status: AuditReviewStatus.applied,
         appliedChanges: const [
-          AuditChange(field: 'GENDER', before: 'Men', after: 'Women'),
+          AuditChange(
+            field: 'GENDER',
+            before: 'Men',
+            after: 'Women',
+            byHand: true,
+          ),
         ],
       ),
       testAudit(
@@ -304,6 +353,7 @@ void main() {
     expect(text('Red scarf'), findsOneWidget);
     expect(text('Old hat'), findsOneWidget);
     expect(text(testL10n.adminAuditChange('Men', 'Women')), findsOneWidget);
+    expect(text(testL10n.adminAuditByHand), findsOneWidget);
 
     await tapVisible(tester, text(testL10n.adminAuditRevert));
 

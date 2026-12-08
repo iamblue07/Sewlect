@@ -3,7 +3,8 @@ enum JobParameter {
   model('model'),
   thresholds('thresholds'),
   reaudit('reaudit'),
-  minConfidence('minConfidence');
+  minConfidence('minConfidence'),
+  maxScore('maxScore');
 
   new(this.wire);
 

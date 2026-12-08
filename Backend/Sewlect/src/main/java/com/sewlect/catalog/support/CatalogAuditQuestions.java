@@ -20,10 +20,13 @@ public class CatalogAuditQuestions {
     public DecisionRequest pass1(AuditedProduct product) {
         Map<String, DecisionQuestion> questions = new LinkedHashMap<>();
         questions.put(AuditCheck.SINGLE_ITEM.questionId(), DecisionQuestion.noul(
-                "Read product.description. Decide whether it describes exactly one wearable fashion product.",
-                "product.description describes one wearable fashion product: a garment, footwear or an accessory.",
-                "product.description describes several products, a set sold together, something that is not "
-                        + "worn, or no product at all."));
+                "Read product.description. Decide whether it describes exactly one fashion product that is worn "
+                        + "visibly as part of an outfit.",
+                "product.description describes one garment, pair of footwear or fashion accessory that is worn "
+                        + "visibly as part of an outfit.",
+                "product.description describes underwear, lingerie, nightwear or loungewear, makeup or cosmetics, "
+                        + "a fragrance, a personal care or grooming product, something that is not worn, several "
+                        + "products or a set sold together, or no product at all."));
         if (product.name() != null) {
             questions.put(AuditCheck.NAME.questionId(), DecisionQuestion.noul(
                     "Compare product.name with product.description. Decide whether product.name names the same "

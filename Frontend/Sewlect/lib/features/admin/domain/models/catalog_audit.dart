@@ -58,8 +58,12 @@ abstract class AuditSuggestion with _$AuditSuggestion {
 
 @freezed
 abstract class AuditChange with _$AuditChange {
-  const factory({required String field, String? before, String? after}) =
-      _AuditChange;
+  const factory({
+    required String field,
+    String? before,
+    String? after,
+    @Default(false) bool byHand,
+  }) = _AuditChange;
 }
 
 @freezed
@@ -95,6 +99,35 @@ abstract class CatalogAudit with _$CatalogAudit {
 
   bool get nameDoesNotMatch => lowChecks.contains(AuditCheck.name);
 
+  /// The attributes a card has a row for: those under their threshold and
+  /// those the judge looked at again.
+  List<AuditAttribute> get flaggedAttributes => [
+    for (final attribute in AuditAttribute.values)
+      if (lowChecks.contains(attribute.check) ||
+          suggestionFor(attribute) != null)
+        attribute,
+  ];
+
+  AuditSuggestion? suggestionFor(AuditAttribute attribute) {
+    for (final suggestion in suggestions) {
+      if (suggestion.attribute == attribute) {
+        return suggestion;
+      }
+    }
+    return null;
+  }
+
+  String? currentValueOf(AuditAttribute attribute) =>
+      suggestionFor(attribute)?.current ?? product.valueOf(attribute);
+
+  /// The judge's value, when it differs from the current one.
+  String? proposedFor(AuditAttribute attribute) {
+    final suggestion = suggestionFor(attribute);
+    return suggestion != null && suggestion.differsFromCurrent
+        ? suggestion.suggested
+        : null;
+  }
+
   /// Only the suggestions that would change something.
   List<AuditSuggestion> get changes => [
     for (final suggestion in suggestions)
@@ -120,6 +153,12 @@ abstract class AuditPage with _$AuditPage {
 abstract class VocabularyValue with _$VocabularyValue {
   const factory({required String value, required int frequency}) =
       _VocabularyValue;
+}
+
+@freezed
+abstract class BulkRetirePreview with _$BulkRetirePreview {
+  const factory({required double maxScore, required int audits}) =
+      _BulkRetirePreview;
 }
 
 @freezed

@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 public class RecordingJobContext implements JobContext {
 
     private final UUID jobId = UUID.randomUUID();
-    private final UUID startedBy = UUID.randomUUID();
+    private UUID startedBy = UUID.randomUUID();
     private final JobParameters parameters;
     private final long total;
     private final List<String> errorSubjects = new ArrayList<>();
@@ -39,6 +39,11 @@ public class RecordingJobContext implements JobContext {
 
     public RecordingJobContext withProcessed(long alreadyProcessed) {
         this.processed = alreadyProcessed;
+        return this;
+    }
+
+    public RecordingJobContext withStartedBy(UUID admin) {
+        this.startedBy = admin;
         return this;
     }
 

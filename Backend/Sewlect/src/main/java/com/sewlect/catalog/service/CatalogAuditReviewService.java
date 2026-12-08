@@ -3,6 +3,7 @@ package com.sewlect.catalog.service;
 import com.sewlect.catalog.domain.AuditSuggestion;
 import com.sewlect.catalog.domain.FieldChange;
 import com.sewlect.catalog.dto.BulkApplyPreviewResponse;
+import com.sewlect.catalog.dto.BulkRetirePreviewResponse;
 import com.sewlect.catalog.dto.CatalogAuditPageResponse;
 import com.sewlect.catalog.dto.CatalogAuditResponse;
 import com.sewlect.catalog.dto.VocabularyResponse;
@@ -10,6 +11,7 @@ import com.sewlect.catalog.dto.VocabularyValueResponse;
 import com.sewlect.catalog.entity.CatalogAudit;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.enums.AuditAttribute;
+import com.sewlect.catalog.enums.AuditCheck;
 import com.sewlect.catalog.enums.AuditReviewStatus;
 import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.repository.CatalogAuditRepository;
@@ -19,6 +21,7 @@ import com.sewlect.catalog.support.ProductChangeNotifier;
 import com.sewlect.common.exception.ConflictException;
 import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.common.exception.ResourceNotFoundException;
+import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import lombok.AllArgsConstructor;
@@ -145,9 +148,7 @@ public class CatalogAuditReviewService {
 
     @Transactional(readOnly = true)
     public BulkApplyPreviewResponse bulkPreview(double minConfidence) {
-        if (minConfidence < 0 || minConfidence > 1) {
-            throw new FieldValidationException(Map.of("minConfidence", "must be between 0 and 1"));
-        }
+        requireUnitInterval(JobParameter.MIN_CONFIDENCE.fieldName(), minConfidence);
         long audits = 0;
         long changes = 0;
         for (CatalogAuditRepository.AuditSuggestions row : openFixes()) {
@@ -184,6 +185,38 @@ public class CatalogAuditReviewService {
         return true;
     }
 
+    @Transactional(readOnly = true)
+    public BulkRetirePreviewResponse bulkRetirePreview(double maxScore) {
+        requireUnitInterval(JobParameter.MAX_SCORE.fieldName(), maxScore);
+        return new BulkRetirePreviewResponse(maxScore, findBulkRetireCandidates(maxScore).size());
+    }
+
+    @Transactional(readOnly = true)
+    public List<UUID> findBulkRetireCandidates(double maxScore) {
+        return catalogAuditRepository.findScoresOldestFirst(AuditReviewStatus.OPEN, AuditVerdict.RETIRE).stream()
+                .filter(row -> singleItemAtOrBelow(row.getScores(), maxScore))
+                .map(CatalogAuditRepository.AuditScores::getId)
+                .toList();
+    }
+
+    @Transactional
+    public boolean retireIfStillCandidate(UUID auditId, double maxScore, @Nullable UUID adminId) {
+        CatalogAudit audit = lock(auditId);
+        if (audit.getReviewStatus() != AuditReviewStatus.OPEN || audit.getVerdict() != AuditVerdict.RETIRE
+                || !singleItemAtOrBelow(audit.getScores(), maxScore)) {
+            return false;
+        }
+        productRetirementService.retire(audit.getProduct().getId(), adminId);
+        review(audit, AuditReviewStatus.RETIRED, adminId);
+        return true;
+    }
+
+    public static void requireUnitInterval(String field, double value) {
+        if (value < 0 || value > 1) {
+            throw new FieldValidationException(Map.of(field, "must be between 0 and 1"));
+        }
+    }
+
     public static Map<AuditAttribute, String> qualifyingChanges(List<AuditSuggestion> suggestions, double minConfidence) {
         List<AuditSuggestion> differing = suggestions.stream().filter(AuditSuggestion::differsFromCurrent).toList();
         if (differing.isEmpty() || differing.stream().anyMatch(suggestion -> suggestion.confidence() < minConfidence)) {
@@ -198,9 +231,21 @@ public class CatalogAuditReviewService {
         return catalogAuditRepository.findSuggestions(AuditReviewStatus.OPEN, AuditVerdict.FIX);
     }
 
+    private boolean singleItemAtOrBelow(String scores, double maxScore) {
+        Double singleItem = codec.decodeChecks(scores).get(AuditCheck.SINGLE_ITEM);
+        return singleItem != null && singleItem <= maxScore;
+    }
+
+    private Map<AuditAttribute, String> suggestedValues(CatalogAudit audit) {
+        Map<AuditAttribute, String> suggested = new EnumMap<>(AuditAttribute.class);
+        codec.decodeSuggestions(audit.getSuggestions())
+                .forEach(suggestion -> suggested.put(suggestion.attribute(), suggestion.suggested()));
+        return suggested;
+    }
+
     private void applyChanges(CatalogAudit audit, Map<AuditAttribute, String> changes, @Nullable UUID adminId) {
         Product product = audit.getProduct();
-        List<FieldChange> applied = productAttributeEditor.apply(product, changes);
+        List<FieldChange> applied = productAttributeEditor.apply(product, changes, suggestedValues(audit));
         notifyChanged(product, applied);
         audit.setAppliedChanges(codec.encodeChanges(applied));
         review(audit, AuditReviewStatus.APPLIED, adminId);

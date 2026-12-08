@@ -11,6 +11,7 @@ abstract class JobParameters with _$JobParameters {
     Map<String, double>? thresholds,
     double? minConfidence,
     bool? reaudit,
+    double? maxScore,
   }) = _JobParameters;
 
   const new _();

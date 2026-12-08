@@ -12,6 +12,11 @@ Future<List<VocabularyValue>> adminVocabulary(
   AuditAttribute attribute,
 ) => ref.watch(adminAuditRepositoryProvider).vocabulary(attribute);
 
+/// How many open Retire findings score at most [percent].
+@riverpod
+Future<BulkRetirePreview> adminBulkRetirePreview(Ref ref, int percent) =>
+    ref.watch(adminAuditRepositoryProvider).bulkRetirePreview(percent / 100);
+
 /// How many audits and changes a bulk apply at this confidence would take.
 /// [hundredths] is the confidence in hundredths so equal choices share one
 /// request.

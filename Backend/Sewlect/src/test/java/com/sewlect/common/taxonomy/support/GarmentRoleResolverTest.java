@@ -43,6 +43,12 @@ class GarmentRoleResolverTest {
     }
 
     @Test
+    void resolve_watches_areAccessories() {
+        assertThat(resolver.resolve("Watches")).contains(GarmentRole.ACCESSORY);
+        assertThat(resolver.articleTypesByRole().get(GarmentRole.ACCESSORY)).contains("Watches");
+    }
+
+    @Test
     void resolve_unmappedArticleType_returnsEmpty() {
         // "Socks" is explicitly one of the ~64 unmapped types, not accidentally omitted
         assertThat(resolver.resolve("Socks")).isEmpty();

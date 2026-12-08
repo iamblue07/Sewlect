@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
+import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
 import 'package:sewlect/features/admin/domain/models/job_error.dart';
@@ -160,7 +161,52 @@ void main() {
         button(AdminSection.audit, testL10n.adminShowAll),
       );
 
-      expect(events, ['history:CATALOG_AUDIT,AUDIT_BULK_APPLY']);
+      expect(events, [
+        'history:CATALOG_AUDIT,AUDIT_BULK_APPLY,AUDIT_BULK_RETIRE',
+      ]);
+    });
+
+    testWidgets('"Retire in bulk" shows only with Retire findings', (
+      tester,
+    ) async {
+      await pump(tester, console(), size: tall);
+      expect(
+        button(AdminSection.audit, testL10n.adminJobBulkRetire),
+        findsOneWidget,
+      );
+      expect(find.text(testL10n.adminAuditedScope), findsOneWidget);
+    });
+
+    testWidgets('without Retire findings there is no bulk retire', (
+      tester,
+    ) async {
+      overview.current = testOverview().copyWith(
+        catalog: testOverview().catalog.copyWith(
+          openAudits: const {AuditVerdict.fix: 2},
+        ),
+      );
+      await pump(tester, console(), size: tall);
+
+      expect(
+        button(AdminSection.audit, testL10n.adminJobBulkRetire),
+        findsNothing,
+      );
+    });
+
+    testWidgets('an unavailable bulk retire is greyed out', (tester) async {
+      final index = jobs.typeInfos.indexWhere(
+        (type) => type.kind == AdminJobKind.auditBulkRetire,
+      );
+      jobs.typeInfos[index] = jobs.typeInfos[index].copyWith(
+        available: false,
+        unavailableReason: JobUnavailableReason.unknown,
+      );
+      await pump(tester, console(), size: tall);
+
+      final retire = tester.widget<SewlectButton>(
+        button(AdminSection.audit, testL10n.adminJobBulkRetire),
+      );
+      expect(retire.onPressed, isNull);
     });
 
     testWidgets('a chip scrolls to its section and is highlighted', (
@@ -512,6 +558,20 @@ void main() {
   group('one job', () {
     Widget page(String id) =>
         AdminJobPage(jobId: id, onBack: () => events.add('back'));
+
+    testWidgets('a bulk retire sums up what it did', (tester) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'retire-1',
+          kind: AdminJobKind.auditBulkRetire,
+          status: AdminJobStatus.succeeded,
+          summary: const {'retired': 6, 'skipped': 2},
+        ),
+      );
+      await pump(tester, page('retire-1'));
+
+      expect(find.text(testL10n.adminBulkRetireSummary(6, 2)), findsOneWidget);
+    });
 
     testWidgets('cancelling asks first', (tester) async {
       await pump(tester, page('job-1'));

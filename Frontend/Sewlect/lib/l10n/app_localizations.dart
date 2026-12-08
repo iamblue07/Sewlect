@@ -3286,10 +3286,10 @@ abstract class AppLocalizations {
   /// **'Minimum confidence'**
   String get adminParamMinConfidence;
 
-  /// Audit check: the picture shows a single item.
+  /// Audit check: one item worn as part of an outfit.
   ///
   /// In en, this message translates to:
-  /// **'One item'**
+  /// **'Outfit item'**
   String get adminCheckSingleItem;
 
   /// Audit check: the name matches the picture.
@@ -3613,7 +3613,7 @@ abstract class AppLocalizations {
   /// Why a retire verdict was given.
   ///
   /// In en, this message translates to:
-  /// **'This isn\'t a single piece of clothing, so it should leave the catalog.'**
+  /// **'This isn\'t something worn as part of an outfit, or it\'s more than one item.'**
   String get adminAuditRetireWhy;
 
   /// Why a review verdict was given for the name check.
@@ -3625,7 +3625,7 @@ abstract class AppLocalizations {
   /// A review verdict without suggested changes.
   ///
   /// In en, this message translates to:
-  /// **'No confident fix. Take a look.'**
+  /// **'No confident fix. Check the flagged values below.'**
   String get adminAuditReviewNoFix;
 
   /// Applies the audit's enabled changes.
@@ -3688,11 +3688,95 @@ abstract class AppLocalizations {
   /// **'{percent}% sure'**
   String adminAuditConfidence(int percent);
 
-  /// Picks another value for a suggested change.
+  /// Picks another value for a flagged attribute.
   ///
   /// In en, this message translates to:
-  /// **'Edit'**
+  /// **'Change'**
   String get adminAuditEdit;
+
+  /// The judge chose the current value.
+  ///
+  /// In en, this message translates to:
+  /// **'The judge keeps it, {percent}% sure'**
+  String adminAuditKeeps(int percent);
+
+  /// A flagged attribute the judge gave no value for.
+  ///
+  /// In en, this message translates to:
+  /// **'The judge didn\'t suggest a value'**
+  String get adminAuditNoSuggestion;
+
+  /// One of the judge's other values, with its probability.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {percent}%'**
+  String adminAuditQuickPick(String value, int percent);
+
+  /// Marks an applied change the admin picked.
+  ///
+  /// In en, this message translates to:
+  /// **'By hand'**
+  String get adminAuditByHand;
+
+  /// Under the audited count.
+  ///
+  /// In en, this message translates to:
+  /// **'Only products that can appear in outfits.'**
+  String get adminAuditedScope;
+
+  /// The bulk retire job, its button and its sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire in bulk'**
+  String get adminJobBulkRetire;
+
+  /// What a bulk retire does.
+  ///
+  /// In en, this message translates to:
+  /// **'Retires every open finding whose outfit-item score is at or below this value. Each product can be restored from Reviewed.'**
+  String get adminBulkRetireBody;
+
+  /// The highest outfit-item score a bulk retire takes.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum score'**
+  String get adminParamMaxScore;
+
+  /// A maximum score.
+  ///
+  /// In en, this message translates to:
+  /// **'≤ {percent}%'**
+  String adminAtMostPercent(int percent);
+
+  /// How many products a bulk retire would take.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product} other{{count} products}}'**
+  String adminBulkRetireCount(int count);
+
+  /// Starts a bulk retire.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Retire 1 product} other{Retire {count} products}}'**
+  String adminBulkRetireButton(int count);
+
+  /// No finding scores that low.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing at or below this score.'**
+  String get adminBulkRetireNone;
+
+  /// What confirming a bulk retire does.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product will be retired. It can be restored from Reviewed.} other{{count} products will be retired. Each can be restored from Reviewed.}}'**
+  String adminBulkRetireConfirmBody(int count);
+
+  /// What a bulk retire job did.
+  ///
+  /// In en, this message translates to:
+  /// **'{retired} retired · {skipped} skipped'**
+  String adminBulkRetireSummary(int retired, int skipped);
 
   /// Notes that changing the article type moves the product to another role.
   ///

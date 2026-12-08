@@ -6,6 +6,7 @@ import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/audit_queue_state.dart';
+import 'package:sewlect/features/admin/presentation/widgets/attribute_row.dart';
 import 'package:sewlect/features/admin/presentation/widgets/audit_card.dart';
 import 'package:sewlect/features/admin/presentation/widgets/score_gauge.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -41,8 +42,10 @@ void main() {
               audit: audit,
               draft: draft,
               acting: acting,
-              onToggle: (s) => events.add('toggle:${s.attribute.name}'),
-              onEdit: (s) => events.add('edit:${s.attribute.name}'),
+              onToggle: (a) => events.add('toggle:${a.name}'),
+              onPick: (a, value) => events.add('pick:${a.name}:$value'),
+              onClear: (a) => events.add('clear:${a.name}'),
+              onChange: (a) => events.add('edit:${a.name}'),
               onApply: () => events.add('apply'),
               onRetire: () => events.add('retire'),
               onDismiss: () => events.add('dismiss'),
@@ -76,6 +79,120 @@ void main() {
         scores: const {AuditCheck.singleItem: 0.1},
         thresholds: const {AuditCheck.singleItem: 0.5},
       );
+
+  /// A review card whose colour is low: the judge keeps "Blue".
+  final keptColour =
+      testAudit(
+        id: 'audit-4',
+        verdict: AuditVerdict.review,
+        suggestions: const [
+          AuditSuggestion(
+            attribute: AuditAttribute.baseColour,
+            current: 'Blue',
+            suggested: 'Blue',
+            confidence: 0.4,
+            differsFromCurrent: false,
+            top: [
+              RankedOption(value: 'Blue', probability: 0.4),
+              RankedOption(value: 'Navy Blue', probability: 0.3),
+              RankedOption(value: 'Black', probability: 0.12),
+              RankedOption(value: 'Teal', probability: 0.08),
+              RankedOption(value: 'Grey', probability: 0.05),
+            ],
+          ),
+        ],
+      ).copyWith(
+        scores: const {AuditCheck.singleItem: 0.9, AuditCheck.baseColour: 0.4},
+      );
+
+  group('a flagged value', () {
+    testWidgets('shows the current value and that the judge keeps it', (
+      tester,
+    ) async {
+      await pumpCard(tester, keptColour);
+
+      expect(find.text('Blue'), findsOne);
+      expect(find.text(testL10n.adminAuditKeeps(40)), findsOne);
+      expect(find.text(testL10n.adminAuditUsingChange), findsNothing);
+      expect(find.textContaining('Apply'), findsNothing);
+    });
+
+    testWidgets('offers the next three values as quick picks', (tester) async {
+      await pumpCard(tester, keptColour);
+
+      expect(
+        [
+          for (final chip in tester.widgetList<SewlectChip>(
+            find.descendant(
+              of: find.byType(AttributeRow),
+              matching: find.byType(SewlectChip),
+            ),
+          ))
+            chip.label,
+        ],
+        [
+          testL10n.adminAuditQuickPick('Navy Blue', 30),
+          testL10n.adminAuditQuickPick('Black', 12),
+          testL10n.adminAuditQuickPick('Teal', 8),
+        ],
+      );
+
+      await tester.tap(
+        find.text(testL10n.adminAuditQuickPick('Navy Blue', 30)),
+      );
+
+      expect(events, ['pick:baseColour:Navy Blue']);
+    });
+
+    testWidgets('a picked value is pending, and tapping it again clears it', (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        keptColour,
+        draft: const AuditDraft(
+          edits: {AuditAttribute.baseColour: 'Navy Blue'},
+        ),
+      );
+
+      expect(
+        find.text(testL10n.adminAuditChange('Blue', 'Navy Blue')),
+        findsOne,
+      );
+      expect(find.text(testL10n.adminAuditEdited), findsOne);
+      expect(find.text(testL10n.adminAuditApply(1)), findsOne);
+
+      await tester.tap(
+        find.text(testL10n.adminAuditQuickPick('Navy Blue', 30)),
+      );
+
+      expect(events, ['clear:baseColour']);
+    });
+
+    testWidgets('a low value with no second look says so', (tester) async {
+      await pumpCard(tester, testAudit(suggestions: const []));
+
+      expect(find.text(testL10n.adminAuditNoSuggestion), findsNWidgets(2));
+    });
+
+    testWidgets('golden: kept colour', tags: goldenTag, (tester) async {
+      await pumpCard(tester, keptColour);
+
+      await expectScreenGolden('admin_audit_card_review_colour');
+    });
+
+    testWidgets('golden: changed by hand', tags: goldenTag, (tester) async {
+      await pumpCard(
+        tester,
+        keptColour,
+        draft: const AuditDraft(
+          edits: {AuditAttribute.baseColour: 'Navy Blue'},
+        ),
+      );
+
+      await expectScreenGolden('admin_audit_card_review_manual');
+    });
+  });
 
   group('a fix card', () {
     testWidgets('shows each change as before and after', (tester) async {

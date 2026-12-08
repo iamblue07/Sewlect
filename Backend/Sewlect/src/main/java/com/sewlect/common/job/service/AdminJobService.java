@@ -78,7 +78,7 @@ public class AdminJobService {
         requireAvailable(handler, adminId);
         JobParameters parameters = new JobParameters(
                 request.limit(), request.model(), request.thresholds(), request.minConfidence(),
-                request.reaudit());
+                request.reaudit(), request.maxScore());
         validate(handler, parameters);
         requireNoActiveJob(handler.conflictGroup());
 

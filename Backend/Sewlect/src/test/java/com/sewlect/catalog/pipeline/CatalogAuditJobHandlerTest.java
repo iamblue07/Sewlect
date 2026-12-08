@@ -85,7 +85,7 @@ class CatalogAuditJobHandlerTest {
                         new BigDecimal("0.9000"), 700, 3));
         when(catalogAuditService.audit(argThat(p -> p != null && p.id().equals(bad.getId())), any()))
                 .thenThrow(new IllegalStateException("The judge timed out"));
-        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, null, Map.of("NAME", 0.2), null, null), 2);
+        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, null, Map.of("NAME", 0.2), null, null, null), 2);
 
         handler.run(context);
 
@@ -108,7 +108,7 @@ class CatalogAuditJobHandlerTest {
         when(catalogAuditService.audit(any(), any())).thenReturn(new AuditOutcome(Map.of(), List.of(),
                 AuditVerdict.OK, BigDecimal.ONE, 0, 0));
         RecordingJobContext context = new RecordingJobContext(
-                new JobParameters(1, null, Map.of("NAME", 0.2, "USAGE", 0.7), null, null), 1);
+                new JobParameters(1, null, Map.of("NAME", 0.2, "USAGE", 0.7), null, null, null), 1);
 
         handler.run(context);
 
@@ -143,7 +143,7 @@ class CatalogAuditJobHandlerTest {
         thresholds.put("BASE_COLOUR", 0.4);
         Map<String, String> errors = new LinkedHashMap<>();
 
-        handler.validate(new JobParameters(null, null, thresholds, null, null), errors);
+        handler.validate(new JobParameters(null, null, thresholds, null, null, null), errors);
 
         assertThat(errors).containsOnlyKeys("thresholds.colour", "thresholds.gender", "thresholds.USAGE");
     }
@@ -237,7 +237,7 @@ class CatalogAuditJobHandlerTest {
     void total_isTheUnauditedCountCappedByTheLimit() {
         when(productRepository.countAuditable(false, new UUID(0, 0))).thenReturn(44_000L);
 
-        assertThat(handler.total(new JobParameters(500, null, null, null, null))).isEqualTo(500);
+        assertThat(handler.total(new JobParameters(500, null, null, null, null, null))).isEqualTo(500);
         assertThat(handler.total(JobParameters.NONE)).isEqualTo(44_000);
     }
 
@@ -251,7 +251,7 @@ class CatalogAuditJobHandlerTest {
         Product product = product();
         when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max");
         when(vocabularyQueryService.allFrequencies()).thenReturn(Map.of());
-        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, null, null, null, true), 1);
+        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, null, null, null, true, null), 1);
         when(productRepository.findAuditableAfter(new UUID(0, 0), 1, true, context.jobId()))
                 .thenReturn(List.of(product));
         when(catalogAuditService.audit(any(), any())).thenReturn(new AuditOutcome(Map.of(), List.of(),
@@ -266,7 +266,7 @@ class CatalogAuditJobHandlerTest {
     void total_withReaudit_countsTheWiderScope() {
         when(productRepository.countAuditable(true, new UUID(0, 0))).thenReturn(700L);
 
-        assertThat(handler.total(new JobParameters(null, null, null, null, true))).isEqualTo(700);
+        assertThat(handler.total(new JobParameters(null, null, null, null, true, null))).isEqualTo(700);
     }
 
     private void stubRun(List<Product> chunk) {

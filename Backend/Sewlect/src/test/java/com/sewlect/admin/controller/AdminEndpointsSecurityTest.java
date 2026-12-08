@@ -96,6 +96,7 @@ class AdminEndpointsSecurityTest {
                 Arguments.of(HttpMethod.POST, "/api/v1/admin/catalog/audits/" + ID + "/dismiss", null),
                 Arguments.of(HttpMethod.POST, "/api/v1/admin/catalog/audits/" + ID + "/reopen", null),
                 Arguments.of(HttpMethod.GET, "/api/v1/admin/catalog/audits/bulk-preview?minConfidence=0.9", null),
+                Arguments.of(HttpMethod.GET, "/api/v1/admin/catalog/audits/bulk-retire-preview?maxScore=0.2", null),
                 Arguments.of(HttpMethod.POST, "/api/v1/admin/catalog/products/" + ID + "/restore", null));
     }
 

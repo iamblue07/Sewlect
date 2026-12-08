@@ -19,6 +19,7 @@ import 'package:sewlect/features/admin/presentation/state/admin_section_state.da
 import 'package:sewlect/features/admin/presentation/state/section_status.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
 import 'package:sewlect/features/admin/presentation/widgets/bulk_apply_sheet.dart';
+import 'package:sewlect/features/admin/presentation/widgets/bulk_retire_sheet.dart';
 import 'package:sewlect/features/admin/presentation/widgets/catalog_tape.dart';
 import 'package:sewlect/features/admin/presentation/widgets/job_card.dart';
 import 'package:sewlect/features/admin/presentation/widgets/job_history_row.dart';
@@ -50,9 +51,11 @@ class ConsoleSection extends ConsumerWidget {
     AdminJobKind kind, {
     String? model,
   }) async {
-    final id = kind == AdminJobKind.auditBulkApply
-        ? await showBulkApplySheet(context)
-        : await showStartJobSheet(context, kind: kind, model: model);
+    final id = await switch (kind) {
+      AdminJobKind.auditBulkApply => showBulkApplySheet(context),
+      AdminJobKind.auditBulkRetire => showBulkRetireSheet(context),
+      _ => showStartJobSheet(context, kind: kind, model: model),
+    };
     if (id != null && context.mounted) {
       onOpenJob(id);
     }
@@ -214,10 +217,18 @@ class ConsoleSection extends ConsumerWidget {
     final spacing = theme.spacing;
     final l10n = context.l10n;
 
+    // Nothing to retire in bulk without a Retire finding.
+    final kinds = [
+      for (final kind in section.kinds)
+        if (kind != AdminJobKind.auditBulkRetire ||
+            overview.catalog.openOf(AuditVerdict.retire) > 0)
+          kind,
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (index, kind) in section.kinds.indexed) ...[
+        for (final (index, kind) in kinds.indexed) ...[
           if (index > 0) SizedBox(height: spacing.s8),
           Builder(
             builder: (context) {
@@ -440,6 +451,12 @@ class _AuditNumbers extends StatelessWidget {
             format.format(catalog.auditable),
           ),
           semanticLabel: l10n.adminAuditedLabel,
+        ),
+        SizedBox(height: spacing.s4),
+        Text(
+          l10n.adminAuditedScope,
+          style: theme.text.labelMuted,
+          textAlign: TextAlign.center,
         ),
         SizedBox(height: spacing.s12),
         Text(l10n.adminAuditFlags, style: theme.text.labelStrongMuted),

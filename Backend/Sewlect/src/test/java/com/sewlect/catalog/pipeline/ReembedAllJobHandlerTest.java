@@ -93,7 +93,7 @@ class ReembedAllJobHandlerTest {
         when(embeddingColumnRepository.findMissingAfter(EmbeddingTarget.SHADOW, product.id(), 100)).thenReturn(List.of());
         when(catalogEmbeddingService.embedDescriptions(List.of(product), NEXT, EmbeddingTarget.SHADOW))
                 .thenReturn(new EmbeddingChunkResult(1, Map.of()));
-        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null), 1);
+        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null, null), 1);
 
         handler.run(context);
 
@@ -109,7 +109,7 @@ class ReembedAllJobHandlerTest {
     void run_resumedShadowFill_keepsTheVectorsAlreadyWritten() {
         when(aiModelSelection.embeddingShadow()).thenReturn(Optional.of(new EmbeddingShadow(NEXT, false)));
         when(embeddingColumnRepository.findMissingAfter(eq(EmbeddingTarget.SHADOW), any(), eq(100))).thenReturn(List.of());
-        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null), 10);
+        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null, null), 10);
 
         handler.run(context);
 
@@ -124,7 +124,7 @@ class ReembedAllJobHandlerTest {
                 .thenReturn(List.of(product));
         when(catalogEmbeddingService.embedDescriptions(List.of(product), NEXT, EmbeddingTarget.SHADOW))
                 .thenReturn(new EmbeddingChunkResult(1, Map.of()));
-        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null), 10)
+        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null, null), 10)
                 .cancelAfterReports(1);
 
         handler.run(context);
@@ -137,7 +137,7 @@ class ReembedAllJobHandlerTest {
         when(aiModelSelection.isAllowed(AiModelRole.EMBEDDING, "other/model")).thenReturn(false);
         Map<String, String> errors = new LinkedHashMap<>();
 
-        handler.validate(new JobParameters(null, "other/model", null, null, null), errors);
+        handler.validate(new JobParameters(null, "other/model", null, null, null, null), errors);
 
         assertThat(errors).containsOnlyKeys("model");
     }
@@ -149,7 +149,7 @@ class ReembedAllJobHandlerTest {
                 .thenReturn(List.of(product));
         when(catalogEmbeddingService.embedDescriptions(List.of(product), NEXT, EmbeddingTarget.SHADOW))
                 .thenThrow(new ProviderAccountException("DeepInfra", 403, "Forbidden"));
-        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null), 10);
+        RecordingJobContext context = new RecordingJobContext(new JobParameters(null, NEXT, null, null, null, null), 10);
 
         assertThatThrownBy(() -> handler.run(context))
                 .isInstanceOf(ProviderAccountException.class)

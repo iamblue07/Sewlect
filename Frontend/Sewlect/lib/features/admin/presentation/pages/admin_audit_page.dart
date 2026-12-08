@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/app_failure_messages.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_review_status.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_role.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
@@ -262,19 +263,18 @@ class _Card extends ConsumerWidget {
   final AuditQueueState state;
   final CatalogAudit audit;
 
-  Future<void> _edit(
+  Future<void> _change(
     BuildContext context,
     AdminAuditController controller,
-    AuditSuggestion suggestion,
+    AuditAttribute attribute,
   ) async {
-    final draft = state.draftOf(audit.auditId);
     final value = await showVocabularySheet(
       context,
-      attribute: suggestion.attribute,
-      selected: draft.edits[suggestion.attribute] ?? suggestion.suggested,
+      attribute: attribute,
+      selected: audit.currentValueOf(attribute),
     );
     if (value != null) {
-      controller.editChange(audit.auditId, suggestion.attribute, value);
+      controller.chooseValue(audit, attribute, value);
     }
   }
 
@@ -299,9 +299,13 @@ class _Card extends ConsumerWidget {
       audit: audit,
       draft: state.draftOf(audit.auditId),
       acting: state.isActing(audit.auditId),
-      onToggle: (suggestion) =>
-          controller.toggleChange(audit.auditId, suggestion.attribute),
-      onEdit: (suggestion) => unawaited(_edit(context, controller, suggestion)),
+      onToggle: (attribute) =>
+          controller.toggleChange(audit.auditId, attribute),
+      onPick: (attribute, value) =>
+          controller.chooseValue(audit, attribute, value),
+      onClear: (attribute) => controller.clearValue(audit.auditId, attribute),
+      onChange: (attribute) =>
+          unawaited(_change(context, controller, attribute)),
       onApply: () => unawaited(controller.apply(audit)),
       onRetire: () => unawaited(controller.retire(audit)),
       onDismiss: () => unawaited(controller.dismiss(audit)),

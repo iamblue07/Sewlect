@@ -24,6 +24,7 @@ extension CatalogAuditMapper on api.CatalogAuditResponse {
           field: change.field.toJson(),
           before: change.before,
           after: change.after,
+          byHand: change.source?.toJson() == 'MANUAL',
         ),
     ],
     reviewedAt: reviewedAt?.toUtc(),
@@ -92,6 +93,11 @@ extension VocabularyMapper on api.VocabularyResponse {
     for (final entry in values)
       VocabularyValue(value: entry.value, frequency: entry.frequency),
   ];
+}
+
+extension BulkRetirePreviewMapper on api.BulkRetirePreviewResponse {
+  BulkRetirePreview toDomain() =>
+      BulkRetirePreview(maxScore: maxScore.toDouble(), audits: audits);
 }
 
 extension BulkPreviewMapper on api.BulkApplyPreviewResponse {

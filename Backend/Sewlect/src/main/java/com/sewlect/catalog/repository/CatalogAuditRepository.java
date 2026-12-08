@@ -56,6 +56,13 @@ public interface CatalogAuditRepository extends JpaRepository<CatalogAudit, UUID
     List<AuditSuggestions> findSuggestions(@Param("status") AuditReviewStatus status,
                                            @Param("verdict") AuditVerdict verdict);
 
+    @Query("""
+            SELECT a.id AS id, a.scores AS scores FROM CatalogAudit a
+            WHERE a.reviewStatus = :status AND a.verdict = :verdict ORDER BY a.createdAt, a.id
+            """)
+    List<AuditScores> findScoresOldestFirst(@Param("status") AuditReviewStatus status,
+                                            @Param("verdict") AuditVerdict verdict);
+
     interface VerdictCount {
         AuditVerdict getVerdict();
 
@@ -66,5 +73,11 @@ public interface CatalogAuditRepository extends JpaRepository<CatalogAudit, UUID
         UUID getId();
 
         String getSuggestions();
+    }
+
+    interface AuditScores {
+        UUID getId();
+
+        String getScores();
     }
 }

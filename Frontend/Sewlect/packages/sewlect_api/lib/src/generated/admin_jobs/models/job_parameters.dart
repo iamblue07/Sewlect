@@ -16,6 +16,7 @@ class JobParameters {
     this.thresholds,
     this.minConfidence,
     this.reaudit,
+    this.maxScore,
     this.additionalProperties = const {},
   });
 
@@ -41,12 +42,16 @@ class JobParameters {
   @JsonKey(includeIfNull: false)
   final bool? reaudit;
 
+  @JsonKey(includeIfNull: false)
+  final num? maxScore;
+
   static const _knownKeys = <String>{
     "limit",
     "model",
     "thresholds",
     "minConfidence",
     "reaudit",
+    "maxScore",
   };
 
   @JsonKey(

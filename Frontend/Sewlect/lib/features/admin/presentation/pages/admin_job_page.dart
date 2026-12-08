@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/core/polling/polling_visibility.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
@@ -132,6 +133,17 @@ class AdminJobPage extends ConsumerWidget {
                 style: theme.text.tapeValue,
                 textAlign: TextAlign.center,
               ),
+            if (job.kind == AdminJobKind.auditBulkRetire) ...[
+              SizedBox(height: spacing.s8),
+              Text(
+                l10n.adminBulkRetireSummary(
+                  job.summary['retired'] ?? 0,
+                  job.summary['skipped'] ?? 0,
+                ),
+                style: theme.text.labelStrong,
+                textAlign: TextAlign.center,
+              ),
+            ],
             if (JobCaptions.pace(l10n, job) case final pace?) ...[
               SizedBox(height: spacing.s8),
               Text(
@@ -223,6 +235,12 @@ class AdminJobPage extends ConsumerWidget {
               SewlectListRow(
                 label: l10n.adminParamMinConfidence,
                 value: l10n.adminPercent((confidence * 100).round()),
+                trailing: SewlectListRowTrailing.none,
+              ),
+            if (job.parameters.maxScore case final score?)
+              SewlectListRow(
+                label: l10n.adminParamMaxScore,
+                value: l10n.adminAtMostPercent((score * 100).round()),
                 trailing: SewlectListRowTrailing.none,
               ),
             for (final verdict in [

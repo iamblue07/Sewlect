@@ -49,6 +49,7 @@ extension JobParametersMapper on api.JobParameters {
     ),
     minConfidence: minConfidence?.toDouble(),
     reaudit: reaudit,
+    maxScore: maxScore?.toDouble(),
   );
 }
 
@@ -82,5 +83,6 @@ extension StartJobMapper on JobParameters {
     thresholds: thresholds,
     minConfidence: minConfidence,
     reaudit: reaudit,
+    maxScore: maxScore,
   );
 }

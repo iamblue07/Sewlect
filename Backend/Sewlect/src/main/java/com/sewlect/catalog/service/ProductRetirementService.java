@@ -7,6 +7,7 @@ import com.sewlect.catalog.support.ProductChangeNotifier;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import lombok.AllArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +27,7 @@ public class ProductRetirementService {
     private final Clock clock;
 
     @Transactional
-    public void retire(UUID productId, UUID adminId) {
+    public void retire(UUID productId, @Nullable UUID adminId) {
         Product product = load(productId);
         if (product.isRetired()) {
             return;

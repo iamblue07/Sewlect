@@ -17,6 +17,7 @@ class StartJobRequest {
     this.thresholds,
     this.minConfidence,
     this.reaudit,
+    this.maxScore,
     this.additionalProperties = const {},
   });
 
@@ -46,6 +47,9 @@ class StartJobRequest {
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final bool? reaudit;
 
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final num? maxScore;
+
   static const _knownKeys = <String>{
     "type",
     "limit",
@@ -53,6 +57,7 @@ class StartJobRequest {
     "thresholds",
     "minConfidence",
     "reaudit",
+    "maxScore",
   };
 
   @JsonKey(

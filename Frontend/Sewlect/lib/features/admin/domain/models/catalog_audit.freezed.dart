@@ -870,7 +870,7 @@ as double?,
 /// @nodoc
 mixin _$AuditChange {
 
- String get field; String? get before; String? get after;
+ String get field; String? get before; String? get after; bool get byHand;
 /// Create a copy of AuditChange
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -882,20 +882,20 @@ $AuditChangeCopyWith<AuditChange> get copyWith => _$AuditChangeCopyWithImpl<Audi
 @override
 bool operator ==(Object other) {
   final _this = this as AuditChange;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuditChange&&(identical(other.field, _this.field) || other.field == _this.field)&&(identical(other.before, _this.before) || other.before == _this.before)&&(identical(other.after, _this.after) || other.after == _this.after));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuditChange&&(identical(other.field, _this.field) || other.field == _this.field)&&(identical(other.before, _this.before) || other.before == _this.before)&&(identical(other.after, _this.after) || other.after == _this.after)&&(identical(other.byHand, _this.byHand) || other.byHand == _this.byHand));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AuditChange;
-  return Object.hash(runtimeType,_this.field,_this.before,_this.after);
+  return Object.hash(runtimeType,_this.field,_this.before,_this.after,_this.byHand);
 }
 
 @override
 String toString() {
   final _this = this as AuditChange;
-  return 'AuditChange(field: ${_this.field}, before: ${_this.before}, after: ${_this.after})';
+  return 'AuditChange(field: ${_this.field}, before: ${_this.before}, after: ${_this.after}, byHand: ${_this.byHand})';
 }
 
 
@@ -906,7 +906,7 @@ abstract mixin class $AuditChangeCopyWith<$Res>  {
   factory $AuditChangeCopyWith(AuditChange value, $Res Function(AuditChange) _then) = _$AuditChangeCopyWithImpl;
 @useResult
 $Res call({
- String field, String? before, String? after
+ String field, String? before, String? after, bool byHand
 });
 
 
@@ -923,12 +923,13 @@ class _$AuditChangeCopyWithImpl<$Res>
 
 /// Create a copy of AuditChange
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? field = null,Object? before = freezed,Object? after = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? field = null,Object? before = freezed,Object? after = freezed,Object? byHand = null,}) {
   return _then(AuditChange(
 field: null == field ? _self.field : field // ignore: cast_nullable_to_non_nullable
 as String,before: freezed == before ? _self.before : before // ignore: cast_nullable_to_non_nullable
 as String?,after: freezed == after ? _self.after : after // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,byHand: null == byHand ? _self.byHand : byHand // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -1013,10 +1014,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String field,  String? before,  String? after)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String field,  String? before,  String? after,  bool byHand)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuditChange() when $default != null:
-return $default(_that.field,_that.before,_that.after);case _:
+return $default(_that.field,_that.before,_that.after,_that.byHand);case _:
   return orElse();
 
 }
@@ -1034,10 +1035,10 @@ return $default(_that.field,_that.before,_that.after);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String field,  String? before,  String? after)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String field,  String? before,  String? after,  bool byHand)  $default,) {final _that = this;
 switch (_that) {
 case _AuditChange():
-return $default(_that.field,_that.before,_that.after);case _:
+return $default(_that.field,_that.before,_that.after,_that.byHand);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1054,10 +1055,10 @@ return $default(_that.field,_that.before,_that.after);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String field,  String? before,  String? after)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String field,  String? before,  String? after,  bool byHand)?  $default,) {final _that = this;
 switch (_that) {
 case _AuditChange() when $default != null:
-return $default(_that.field,_that.before,_that.after);case _:
+return $default(_that.field,_that.before,_that.after,_that.byHand);case _:
   return null;
 
 }
@@ -1069,12 +1070,13 @@ return $default(_that.field,_that.before,_that.after);case _:
 
 
 class _AuditChange implements AuditChange {
-  const _AuditChange({required this.field, this.before, this.after});
+  const _AuditChange({required this.field, this.before, this.after, this.byHand = false});
   
 
 @override final  String field;
 @override final  String? before;
 @override final  String? after;
+@override@JsonKey() final  bool byHand;
 
 /// Create a copy of AuditChange
 /// with the given fields replaced by the non-null parameter values.
@@ -1086,18 +1088,18 @@ _$AuditChangeCopyWith<_AuditChange> get copyWith => __$AuditChangeCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuditChange&&(identical(other.field, field) || other.field == field)&&(identical(other.before, before) || other.before == before)&&(identical(other.after, after) || other.after == after));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuditChange&&(identical(other.field, field) || other.field == field)&&(identical(other.before, before) || other.before == before)&&(identical(other.after, after) || other.after == after)&&(identical(other.byHand, byHand) || other.byHand == byHand));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,field,before,after);
+    return Object.hash(runtimeType,field,before,after,byHand);
 }
 
 @override
 String toString() {
-    return 'AuditChange(field: $field, before: $before, after: $after)';
+    return 'AuditChange(field: $field, before: $before, after: $after, byHand: $byHand)';
 }
 
 
@@ -1108,7 +1110,7 @@ abstract mixin class _$AuditChangeCopyWith<$Res> implements $AuditChangeCopyWith
   factory _$AuditChangeCopyWith(_AuditChange value, $Res Function(_AuditChange) _then) = __$AuditChangeCopyWithImpl;
 @override @useResult
 $Res call({
- String field, String? before, String? after
+ String field, String? before, String? after, bool byHand
 });
 
 
@@ -1125,12 +1127,13 @@ class __$AuditChangeCopyWithImpl<$Res>
 
 /// Create a copy of AuditChange
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? field = null,Object? before = freezed,Object? after = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? field = null,Object? before = freezed,Object? after = freezed,Object? byHand = null,}) {
   return _then(_AuditChange(
 field: null == field ? _self.field : field // ignore: cast_nullable_to_non_nullable
 as String,before: freezed == before ? _self.before : before // ignore: cast_nullable_to_non_nullable
 as String?,after: freezed == after ? _self.after : after // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,byHand: null == byHand ? _self.byHand : byHand // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -2018,6 +2021,273 @@ class __$VocabularyValueCopyWithImpl<$Res>
   return _then(_VocabularyValue(
 value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as String,frequency: null == frequency ? _self.frequency : frequency // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$BulkRetirePreview {
+
+ double get maxScore; int get audits;
+/// Create a copy of BulkRetirePreview
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BulkRetirePreviewCopyWith<BulkRetirePreview> get copyWith => _$BulkRetirePreviewCopyWithImpl<BulkRetirePreview>(this as BulkRetirePreview, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as BulkRetirePreview;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BulkRetirePreview&&(identical(other.maxScore, _this.maxScore) || other.maxScore == _this.maxScore)&&(identical(other.audits, _this.audits) || other.audits == _this.audits));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as BulkRetirePreview;
+  return Object.hash(runtimeType,_this.maxScore,_this.audits);
+}
+
+@override
+String toString() {
+  final _this = this as BulkRetirePreview;
+  return 'BulkRetirePreview(maxScore: ${_this.maxScore}, audits: ${_this.audits})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BulkRetirePreviewCopyWith<$Res>  {
+  factory $BulkRetirePreviewCopyWith(BulkRetirePreview value, $Res Function(BulkRetirePreview) _then) = _$BulkRetirePreviewCopyWithImpl;
+@useResult
+$Res call({
+ double maxScore, int audits
+});
+
+
+
+
+}
+/// @nodoc
+class _$BulkRetirePreviewCopyWithImpl<$Res>
+    implements $BulkRetirePreviewCopyWith<$Res> {
+  _$BulkRetirePreviewCopyWithImpl(this._self, this._then);
+
+  final BulkRetirePreview _self;
+  final $Res Function(BulkRetirePreview) _then;
+
+/// Create a copy of BulkRetirePreview
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? maxScore = null,Object? audits = null,}) {
+  return _then(BulkRetirePreview(
+maxScore: null == maxScore ? _self.maxScore : maxScore // ignore: cast_nullable_to_non_nullable
+as double,audits: null == audits ? _self.audits : audits // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [BulkRetirePreview].
+extension BulkRetirePreviewPatterns on BulkRetirePreview {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _BulkRetirePreview value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _BulkRetirePreview() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _BulkRetirePreview value)  $default,){
+final _that = this;
+switch (_that) {
+case _BulkRetirePreview():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _BulkRetirePreview value)?  $default,){
+final _that = this;
+switch (_that) {
+case _BulkRetirePreview() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double maxScore,  int audits)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _BulkRetirePreview() when $default != null:
+return $default(_that.maxScore,_that.audits);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double maxScore,  int audits)  $default,) {final _that = this;
+switch (_that) {
+case _BulkRetirePreview():
+return $default(_that.maxScore,_that.audits);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double maxScore,  int audits)?  $default,) {final _that = this;
+switch (_that) {
+case _BulkRetirePreview() when $default != null:
+return $default(_that.maxScore,_that.audits);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _BulkRetirePreview implements BulkRetirePreview {
+  const _BulkRetirePreview({required this.maxScore, required this.audits});
+  
+
+@override final  double maxScore;
+@override final  int audits;
+
+/// Create a copy of BulkRetirePreview
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$BulkRetirePreviewCopyWith<_BulkRetirePreview> get copyWith => __$BulkRetirePreviewCopyWithImpl<_BulkRetirePreview>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BulkRetirePreview&&(identical(other.maxScore, maxScore) || other.maxScore == maxScore)&&(identical(other.audits, audits) || other.audits == audits));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,maxScore,audits);
+}
+
+@override
+String toString() {
+    return 'BulkRetirePreview(maxScore: $maxScore, audits: $audits)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$BulkRetirePreviewCopyWith<$Res> implements $BulkRetirePreviewCopyWith<$Res> {
+  factory _$BulkRetirePreviewCopyWith(_BulkRetirePreview value, $Res Function(_BulkRetirePreview) _then) = __$BulkRetirePreviewCopyWithImpl;
+@override @useResult
+$Res call({
+ double maxScore, int audits
+});
+
+
+
+
+}
+/// @nodoc
+class __$BulkRetirePreviewCopyWithImpl<$Res>
+    implements _$BulkRetirePreviewCopyWith<$Res> {
+  __$BulkRetirePreviewCopyWithImpl(this._self, this._then);
+
+  final _BulkRetirePreview _self;
+  final $Res Function(_BulkRetirePreview) _then;
+
+/// Create a copy of BulkRetirePreview
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? maxScore = null,Object? audits = null,}) {
+  return _then(_BulkRetirePreview(
+maxScore: null == maxScore ? _self.maxScore : maxScore // ignore: cast_nullable_to_non_nullable
+as double,audits: null == audits ? _self.audits : audits // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

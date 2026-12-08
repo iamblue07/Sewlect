@@ -49,12 +49,23 @@ class ReviewedAuditTile extends StatelessWidget {
             for (final change in audit.appliedChanges)
               Padding(
                 padding: EdgeInsets.only(top: spacing.s4),
-                child: Text(
-                  l10n.adminAuditChange(
-                    change.before ?? l10n.adminAuditNotSet,
-                    change.after ?? l10n.adminAuditNotSet,
-                  ),
-                  style: theme.text.labelMuted,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.adminAuditChange(
+                          change.before ?? l10n.adminAuditNotSet,
+                          change.after ?? l10n.adminAuditNotSet,
+                        ),
+                        style: theme.text.labelMuted,
+                      ),
+                    ),
+                    if (change.byHand)
+                      Text(
+                        l10n.adminAuditByHand,
+                        style: theme.text.labelStrongMuted,
+                      ),
+                  ],
                 ),
               ),
           SizedBox(height: spacing.s8),

@@ -2,6 +2,7 @@ package com.sewlect.catalog.controller;
 
 import com.sewlect.catalog.dto.ApplyAuditRequest;
 import com.sewlect.catalog.dto.BulkApplyPreviewResponse;
+import com.sewlect.catalog.dto.BulkRetirePreviewResponse;
 import com.sewlect.catalog.dto.CatalogAuditPageResponse;
 import com.sewlect.catalog.dto.CatalogAuditResponse;
 import com.sewlect.catalog.dto.VocabularyResponse;
@@ -14,6 +15,7 @@ import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import com.sewlect.common.persistence.util.PageRequests;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -76,7 +78,9 @@ public class AdminCatalogAuditController {
 
     @Operation(summary = "Apply the accepted changes to the product",
             description = "Each value must already exist in the attribute's column. An article-type change also sets the "
-                    + "categories and the garment role. 409 unless the audit is OPEN.")
+                    + "categories and the garment role. Any open audit can be applied, whatever its verdict, and any "
+                    + "of the four attributes can be changed. Each recorded change is SUGGESTED when its value is the "
+                    + "judge's choice for that attribute, MANUAL otherwise. 409 unless the audit is OPEN.")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "The audit, now APPLIED, with the before-values")
     @PostMapping("/audits/{id}/apply")
@@ -124,6 +128,17 @@ public class AdminCatalogAuditController {
     public ResponseEntity<BulkApplyPreviewResponse> bulkPreview(
             @RequestParam double minConfidence) {
         return ResponseEntity.ok(reviewService.bulkPreview(minConfidence));
+    }
+
+    @Operation(summary = "How many open RETIRE audits a bulk retire would retire: those whose single_item score "
+            + "is at or below maxScore")
+    @StandardApiErrors
+    @ApiResponse(responseCode = "200", description = "The bulk-retire preview")
+    @GetMapping("/audits/bulk-retire-preview")
+    public ResponseEntity<BulkRetirePreviewResponse> bulkRetirePreview(
+            @Parameter(description = "The highest single_item score to retire, between 0 and 1 inclusive")
+            @RequestParam double maxScore) {
+        return ResponseEntity.ok(reviewService.bulkRetirePreview(maxScore));
     }
 
     @Operation(summary = "Restore a retired product so it can be picked again")

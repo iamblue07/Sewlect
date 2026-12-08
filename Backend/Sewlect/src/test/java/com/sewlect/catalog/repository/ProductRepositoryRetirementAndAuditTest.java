@@ -152,7 +152,7 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
         assertThat(counts.getEmbedded()).isEqualTo(2);
         assertThat(counts.getMissing()).isEqualTo(1);
         assertThat(counts.getRetired()).isEqualTo(1);
-        assertThat(counts.getAuditable()).isEqualTo(2);
+        assertThat(counts.getAuditable()).isEqualTo(1);
         assertThat(counts.getAudited()).isZero();
     }
 
@@ -195,6 +195,56 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
     }
 
     @Test
+    void auditScope_aProductWithoutARoleIsInNeitherScopeNorTheCounts() {
+        Product withRole = persist("Shirts", GarmentRole.TOP, false);
+        Product withoutRole = persist("Bra", null, false);
+        flushAndClear();
+
+        assertThat(productRepository.findAuditableAfter(NO_JOB, 10, false, NO_JOB))
+                .extracting(Product::getId).containsExactly(withRole.getId());
+        assertThat(productRepository.findAuditableAfter(NO_JOB, 10, true, NO_JOB))
+                .extracting(Product::getId).containsExactly(withRole.getId());
+        assertThat(productRepository.countAuditable(false, NO_JOB)).isEqualTo(1);
+        assertThat(productRepository.countAuditable(true, NO_JOB)).isEqualTo(1);
+        assertThat(productRepository.countProductStates().getAuditable()).isEqualTo(1);
+
+        insertAudit(withRole, "OPEN", null, null, "2026-12-07 10:00");
+        insertAudit(withoutRole, "OPEN", null, null, "2026-12-07 10:00");
+
+        assertThat(productRepository.countAuditable(false, NO_JOB)).isZero();
+        assertThat(productRepository.countProductStates().getAudited()).isEqualTo(1);
+        assertThat(productRepository.countProductStates().getAuditable()).isEqualTo(1);
+    }
+
+    @Test
+    void reaudit_ignoresRoleLessProductsWhoseLatestFindingIsAnAutomaticOk() {
+        Product withRole = persist("Shirts", GarmentRole.TOP, false);
+        Product withoutRole = persist("Nightdress", null, false);
+        flushAndClear();
+        insertAudit(withRole, "DISMISSED", null, null, "2026-12-07 10:00");
+        insertAudit(withoutRole, "DISMISSED", null, null, "2026-12-07 10:00");
+
+        assertThat(productRepository.findAuditableAfter(NO_JOB, 10, true, NO_JOB))
+                .extracting(Product::getId).containsExactly(withRole.getId());
+        assertThat(productRepository.countAuditable(true, NO_JOB)).isEqualTo(1);
+    }
+
+    @Test
+    void auditPendingScope_canUseThePartialIndexWithTheRoleInItsPredicate() {
+        persist("Shirts", GarmentRole.TOP, false);
+        flushAndClear();
+        entityManager.createNativeQuery("SET LOCAL enable_seqscan = off").executeUpdate();
+
+        @SuppressWarnings("unchecked")
+        List<String> plan = entityManager.createNativeQuery("EXPLAIN SELECT p.* FROM products p "
+                        + ProductRepository.AUDIT_PENDING_SCOPE
+                        + " AND p.id > '00000000-0000-0000-0000-000000000000' ORDER BY p.id LIMIT 100")
+                .getResultList();
+
+        assertThat(String.join("\n", plan)).contains("idx_products_audit_pending");
+    }
+
+    @Test
     void frequencies_countRetiredProductsAndSortMostFrequentFirst() {
         persist("Shirts", GarmentRole.TOP, false);
         persist("Shirts", GarmentRole.TOP, true);
@@ -222,7 +272,7 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
         });
     }
 
-    private Product persist(String articleType, GarmentRole role, boolean retired) {
+    private Product persist(String articleType, @Nullable GarmentRole role, boolean retired) {
         return productRepository.save(Product.builder()
                 .externalId(UUID.randomUUID().toString())
                 .articleType(articleType)

@@ -98,6 +98,94 @@ final class AdminVocabularyFamily extends $Family
   String toString() => r'adminVocabularyProvider';
 }
 
+/// How many open Retire findings score at most [percent].
+
+@ProviderFor(adminBulkRetirePreview)
+final adminBulkRetirePreviewProvider = AdminBulkRetirePreviewFamily._();
+
+/// How many open Retire findings score at most [percent].
+
+final class AdminBulkRetirePreviewProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<BulkRetirePreview>,
+          BulkRetirePreview,
+          FutureOr<BulkRetirePreview>
+        >
+    with
+        $FutureModifier<BulkRetirePreview>,
+        $FutureProvider<BulkRetirePreview> {
+  /// How many open Retire findings score at most [percent].
+  AdminBulkRetirePreviewProvider._({
+    required AdminBulkRetirePreviewFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'adminBulkRetirePreviewProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminBulkRetirePreviewHash();
+
+  @override
+  String toString() {
+    return r'adminBulkRetirePreviewProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<BulkRetirePreview> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<BulkRetirePreview> create(Ref ref) {
+    final argument = this.argument as int;
+    return adminBulkRetirePreview(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is AdminBulkRetirePreviewProvider &&
+        other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$adminBulkRetirePreviewHash() =>
+    r'ae130ef7fe54848cfcfcba6d94828fb5c0fede6f';
+
+/// How many open Retire findings score at most [percent].
+
+final class AdminBulkRetirePreviewFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<BulkRetirePreview>, int> {
+  AdminBulkRetirePreviewFamily._()
+    : super(
+        retry: null,
+        name: r'adminBulkRetirePreviewProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// How many open Retire findings score at most [percent].
+
+  AdminBulkRetirePreviewProvider call(int percent) =>
+      AdminBulkRetirePreviewProvider._(argument: percent, from: this);
+
+  @override
+  String toString() => r'adminBulkRetirePreviewProvider';
+}
+
 /// How many audits and changes a bulk apply at this confidence would take.
 /// [hundredths] is the confidence in hundredths so equal choices share one
 /// request.

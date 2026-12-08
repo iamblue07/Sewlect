@@ -12,6 +12,7 @@ import com.sewlect.catalog.support.AuditOptionSelector;
 import com.sewlect.catalog.support.AuditVerdictResolver;
 import com.sewlect.catalog.support.CatalogAuditQuestions;
 import com.sewlect.common.ai.domain.DecisionAnswer;
+import com.sewlect.common.ai.domain.DecisionQuestion;
 import com.sewlect.common.ai.domain.DecisionRequest;
 import com.sewlect.common.ai.domain.DecisionResult;
 import com.sewlect.common.ai.domain.DecisionUsage;
@@ -96,6 +97,20 @@ class CatalogAuditServiceTest {
         assertThat(suggestion.top()).extracting(option -> option.value()).containsExactly("Tshirts", "Shirts");
         assertThat(outcome.inputTokens()).isEqualTo(1300);
         assertThat(outcome.score()).isEqualByComparingTo("0.5500");
+    }
+
+    @Test
+    void passOne_sendsTheOutfitItemWordingForSingleItem() {
+        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(pass1(Map.of()));
+
+        service.audit(product, settings);
+
+        ArgumentCaptor<DecisionRequest> request = ArgumentCaptor.forClass(DecisionRequest.class);
+        verify(decisionModelClient).decide(eq(MODEL), request.capture());
+        DecisionQuestion singleItem = request.getValue().questions().get("single_item");
+        assertThat(singleItem.instructions()).contains("worn visibly as part of an outfit");
+        assertThat(singleItem.criteria().get("false")).contains("underwear", "lingerie", "nightwear", "cosmetics",
+                "a fragrance", "a personal care or grooming product");
     }
 
     @Test

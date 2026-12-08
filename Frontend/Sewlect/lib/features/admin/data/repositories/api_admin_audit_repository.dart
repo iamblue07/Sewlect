@@ -70,6 +70,11 @@ final class ApiAdminAuditRepository implements AdminAuditRepository {
       (await guardApiCall(() => _client.reopen(id: auditId))).toDomain();
 
   @override
+  Future<BulkRetirePreview> bulkRetirePreview(double maxScore) async =>
+      (await guardApiCall(() => _client.bulkRetirePreview(maxScore: maxScore)))
+          .toDomain();
+
+  @override
   Future<BulkPreview> bulkPreview(double minConfidence) async =>
       (await guardApiCall(
         () => _client.bulkPreview(minConfidence: minConfidence),

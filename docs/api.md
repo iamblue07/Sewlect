@@ -590,7 +590,7 @@ Response `200`: one screen's worth of state.
 }
 ```
 
-`auditable` counts described products that aren't retired; `audited` counts those of them with an audited marker, so the app can show "audited X of Y".
+`auditable` counts described products that aren't retired and have a garment role (only those can appear in outfits); `audited` counts those of them with an audited marker, so the app can show "audited X of Y".
 
 ### Jobs
 
@@ -602,6 +602,7 @@ Long operations run as background jobs. Only one job of each type runs at a time
 | `REEMBED_ALL` | Re-embeds every product. With the active model it rewrites the live vectors; with another model from the allow-list it fills the shadow column and builds its index, ready to [activate](#models) | `limit`, `model` |
 | `CATALOG_AUDIT` | Checks products' attributes against their descriptions with the judge, a decision model on DeepInfra (see [Catalog audit](#catalog-audit)) | `limit`, `thresholds`, `reaudit` |
 | `AUDIT_BULK_APPLY` | Applies every open `FIX` audit whose suggestions all reach `minConfidence` | `minConfidence` (0–1) |
+| `AUDIT_BULK_RETIRE` | Retires the product of every open `RETIRE` audit whose `single_item` score is at or below `maxScore`, oldest first; summary `retired` and `skipped` | `maxScore` (0–1) |
 | `CLEAR_OUTFIT_CACHE` | Empties the cached outfit views | none |
 | `DROP_RETIRED_FEED_ENTRIES` | Removes unseen feed entries that hold a retired product | none |
 
@@ -678,12 +679,12 @@ Clears the shadow vectors, index and model. Response `200`: the models.
 ### Catalog audit
 
 The `CATALOG_AUDIT` job asks the judge, the decision model `nace-ai/drex-max` on DeepInfra, two things about each product, using the description written by the vision model:
-1. **Scores:** the probability that each current value is right: `single_item` (the description is one wearable product), `name`, `gender`, `article_type`, `base_colour` and `usage`.
+1. **Scores:** the probability that each current value is right: `single_item` (the description is one garment, footwear or accessory worn as part of an outfit: underwear, nightwear, cosmetics, fragrance, unworn items and sets fail it), `name`, `gender`, `article_type`, `base_colour` and `usage`.
 2. **Suggestions:** for each attribute that scores below its threshold (default 0.5) or is missing, the judge picks a value from that attribute's existing values in the catalog, reading only the description.
 
 The **verdict** is `RETIRE` when `single_item` is low, else `FIX` when a suggestion differs from the current value, else `REVIEW` when any check is low, else `OK` (stored as already dismissed). The **score** is the lowest probability; the queue shows the worst first.
 
-Saving a product's audit sets its audited marker (`auditedAt` on the product snapshot). By default the job covers products without that marker. With `"reaudit": true` it also redoes products whose latest audit is still open or was an automatic `OK`; anything an admin applied, retired or dismissed is never redone.
+Saving a product's audit sets its audited marker (`auditedAt` on the product snapshot). The job covers only described, live products with a garment role; products without a role never appear in outfits, so they aren't audited. By default it covers those without the marker. With `"reaudit": true` it also redoes products whose latest audit is still open or was an automatic `OK`; anything an admin applied, retired or dismissed is never redone.
 
 #### `GET /admin/catalog/audits?status=OPEN&verdict=&role=&page=0&size=20`
 Response `200`: `{ "items": [audit, ...], "page": 0, "size": 20, "totalElements": 88, "totalPages": 5 }`. `status` defaults to `OPEN`; `role` filters by garment role.
@@ -709,7 +710,7 @@ Response `200`: one audit.
 `attribute` is `GENDER`, `ARTICLE_TYPE`, `BASE_COLOUR` or `USAGE`. Response `200`: `{ "attribute": "BASE_COLOUR", "values": [ { "value": "Black", "frequency": 9732 }, ... ] }`, most frequent first.
 
 #### `POST /admin/catalog/audits/{id}/apply`
-Request: `{ "changes": { "BASE_COLOUR": "Black" } }`. Each value must already exist for that attribute (`400` otherwise). Changing the article type also updates the categories and the garment role. Response `200`: the audit, `APPLIED`, with `appliedChanges` listing each field's value before and after. `409` unless the audit is `OPEN`.
+Request: `{ "changes": { "BASE_COLOUR": "Black" } }`. Each value must already exist for that attribute (`400` otherwise). Changing the article type also updates the categories and the garment role. Any open audit can be applied, whatever its verdict, and any attribute can be changed, suggested or not. Response `200`: the audit, `APPLIED`, with `appliedChanges` listing each field's value before and after and its `source`: `SUGGESTED` when the value is the judge's choice for that attribute, `MANUAL` otherwise (`null` for changes applied before 2026-12-07). Example entry: `{ "field": "BASE_COLOUR", "before": "Blue", "after": "Navy Blue", "source": "MANUAL" }`. `409` unless the audit is `OPEN`.
 
 #### `POST /admin/catalog/audits/{id}/revert`
 Restores the values from before apply. Response `200`: the audit, `OPEN` again. `409` unless it is `APPLIED`.
@@ -725,6 +726,9 @@ Undoes retire or dismiss; a retired product is restored. Response `200`: the aud
 
 #### `GET /admin/catalog/audits/bulk-preview?minConfidence=0.9`
 Response `200`: `{ "minConfidence": 0.9, "audits": 42, "changes": 47 }`: what an `AUDIT_BULK_APPLY` job at that confidence would apply. `minConfidence` outside 0–1 is `400`.
+
+#### `GET /admin/catalog/audits/bulk-retire-preview?maxScore=0.2`
+Response `200`: `{ "maxScore": 0.2, "audits": 8 }`: how many open `RETIRE` audits an `AUDIT_BULK_RETIRE` job at that score would retire now. `maxScore` outside 0–1 is `400`.
 
 #### `POST /admin/catalog/products/{id}/restore`
 Makes a retired product available again. Response `204`.

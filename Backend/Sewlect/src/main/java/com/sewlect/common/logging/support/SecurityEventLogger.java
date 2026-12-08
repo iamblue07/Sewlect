@@ -1,5 +1,6 @@
 package com.sewlect.common.logging.support;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -97,7 +98,7 @@ public class SecurityEventLogger {
         log.info("event=embedding_shadow_discarded adminId={}", adminId);
     }
 
-    public void productRetired(UUID adminId, UUID productId) {
+    public void productRetired(@Nullable UUID adminId, UUID productId) {
         log.info("event=product_retired adminId={} productId={}", adminId, productId);
     }
 

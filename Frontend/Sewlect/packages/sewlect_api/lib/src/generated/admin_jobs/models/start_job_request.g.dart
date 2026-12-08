@@ -17,6 +17,7 @@ StartJobRequest _$StartJobRequestFromJson(Map<String, dynamic> json) {
       'thresholds',
       'minConfidence',
       'reaudit',
+      'maxScore',
     ],
   );
   return StartJobRequest(
@@ -28,6 +29,7 @@ StartJobRequest _$StartJobRequestFromJson(Map<String, dynamic> json) {
     ),
     minConfidence: json['minConfidence'] as num?,
     reaudit: json['reaudit'] as bool?,
+    maxScore: json['maxScore'] as num?,
     additionalProperties:
         StartJobRequest._extras(json, 'additionalProperties') == null
         ? const {}
@@ -45,4 +47,5 @@ Map<String, dynamic> _$StartJobRequestToJson(StartJobRequest instance) =>
       'thresholds': ?instance.thresholds,
       'minConfidence': ?instance.minConfidence,
       'reaudit': ?instance.reaudit,
+      'maxScore': ?instance.maxScore,
     };

@@ -5,7 +5,8 @@ public enum JobParameter {
     MODEL("model"),
     THRESHOLDS("thresholds"),
     MIN_CONFIDENCE("minConfidence"),
-    REAUDIT("reaudit");
+    REAUDIT("reaudit"),
+    MAX_SCORE("maxScore");
 
     private final String fieldName;
 

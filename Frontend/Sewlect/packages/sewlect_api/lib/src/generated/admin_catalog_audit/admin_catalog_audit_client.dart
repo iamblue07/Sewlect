@@ -8,6 +8,9 @@ import 'models/apply_audit_request.dart' as models show ApplyAuditRequest;
 import 'models/bulk_apply_preview_response.dart'
     as models
     show BulkApplyPreviewResponse;
+import 'models/bulk_retire_preview_response.dart'
+    as models
+    show BulkRetirePreviewResponse;
 import 'models/catalog_audit_page_response.dart'
     as models
     show CatalogAuditPageResponse;
@@ -397,6 +400,44 @@ class AdminCatalogAuditClient {
       cancelToken: cancelToken,
     );
     return models.CatalogAuditResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<models.BulkRetirePreviewResponse> bulkRetirePreview({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:8080", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required num maxScore,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/catalog/audits/bulk-retire-preview",
+      options: _options,
+      queryParameters: <String, Object?>{"maxScore": maxScore},
+      cancelToken: cancelToken,
+    );
+    return models.BulkRetirePreviewResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

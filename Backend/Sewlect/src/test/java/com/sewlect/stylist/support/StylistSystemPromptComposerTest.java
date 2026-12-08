@@ -1,6 +1,7 @@
 package com.sewlect.stylist.support;
 
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.common.taxonomy.support.GarmentRoleResolver;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.stylist.domain.StylistPromptContext;
 import com.sewlect.stylist.properties.StylistGuardrailProperties;
@@ -48,6 +49,17 @@ class StylistSystemPromptComposerTest {
         assertThat(prompt).contains("- TOP: Shirts, Tshirts");
         assertThat(prompt).contains("- FOOTWEAR: Casual Shoes, Formal Shoes");
         assertThat(prompt).contains("Occasions in the catalog: casual, wedding, work");
+    }
+
+    @Test
+    void compose_withTheRealRoleMapping_listsWatchesAmongTheAccessories() {
+        StylistPromptContext context = new StylistPromptContext(Sex.MALE, null, List.of(),
+                new GarmentRoleResolver().articleTypesByRole(), List.of("casual"));
+
+        String prompt = compose(context, false);
+
+        assertThat(prompt.lines().filter(line -> line.startsWith("- ACCESSORY: ")).findFirst())
+                .hasValueSatisfying(line -> assertThat(line).contains("Wallets, Watches, Wristbands"));
     }
 
     @Test

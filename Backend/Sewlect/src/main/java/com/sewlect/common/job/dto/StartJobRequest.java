@@ -12,6 +12,7 @@ public record StartJobRequest(
         @Nullable String model,
         @Nullable Map<String, Double> thresholds,
         @Nullable Double minConfidence,
-        @Nullable Boolean reaudit
+        @Nullable Boolean reaudit,
+        @Nullable Double maxScore
 ) {
 }

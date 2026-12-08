@@ -197,15 +197,17 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 
 - **One at a time:** one active job (`QUEUED`, `RUNNING` or `CANCELLING`) per type, and the two embedding jobs never run together. A conflicting start or resume is `409`.
 - **Queue:** 2 jobs run at once and 4 can wait; beyond that, starting is `503`.
-- **Parameters:** each type accepts only its own (see [api.md](api.md#jobs)); any other is `400`. `limit` must be positive; `thresholds` and `minConfidence` must be between 0 and 1.
+- **Parameters:** each type accepts only its own (see [api.md](api.md#jobs)); any other is `400`. `limit` must be positive; `thresholds`, `minConfidence` and `maxScore` must be between 0 and 1.
 - **Stalls and restarts:** a running job with no progress for 5 minutes, and every running or queued job when the app restarts, becomes `INTERRUPTED`. Only `INTERRUPTED` and `FAILED` jobs can be resumed; they continue where they stopped.
 - **Errors:** a job keeps its last 20 item errors.
 - **Models:** the chat and judge models can only be set to a model on their allow-list (`400` otherwise); a stored one that leaves the list falls back to the default, while the embedding model is always kept. The embedding model changes only by filling a shadow and activating it, which is `409` while the shadow is incomplete, its index isn't built, or an embedding job is running. Rollback has the same conditions.
 - **Availability:** the audit and the two embedding jobs need `DEEPINFRA_API_KEY`; without it they are listed as unavailable, and starting or resuming them is `503`.
 - **Audit:** the judge is `nace-ai/drex-max` on DeepInfra, at most 16 questions per call and 255 options per question. A product whose judge call fails is counted as failed and stays unaudited, so resuming retries it. Judge calls are retried twice on `429`, `502`, `503` and `504`, honouring `Retry-After` up to 30 s.
 - **Account refusals:** a `401`, `402` or `403` from DeepInfra (a bad key, an exhausted balance or spending limit) stops an audit or embedding job at once as `FAILED`, with DeepInfra's reason. Work already done is kept; resume after fixing the account.
+- **Audit scope:** only described, live products with a garment role; the rest never appear in outfits.
 - **Audited marker:** a product is audited once; saving its audit sets the marker, and later audits skip it unless re-auditing.
-- **Review actions:** apply, retire and dismiss need an `OPEN` audit; revert needs `APPLIED`; reopen needs `RETIRED` or `DISMISSED`. Otherwise `409`. Applied values must already exist for that attribute in the catalog (`400`).
+- **Review actions:** apply, retire and dismiss need an `OPEN` audit; revert needs `APPLIED`; reopen needs `RETIRED` or `DISMISSED`. Otherwise `409`. Applied values must already exist for that attribute in the catalog (`400`); any attribute of any open audit can be changed, and a value other than the judge's is recorded as manual.
+- **Bulk retire:** retires only audits that are still `OPEN`, still `RETIRE` and at or below `maxScore` when their turn comes; the rest are skipped. Each product can be restored by reopening its audit.
 - **Re-auditing** never redoes a product whose latest audit an admin applied, retired or dismissed.
 
 ## Security

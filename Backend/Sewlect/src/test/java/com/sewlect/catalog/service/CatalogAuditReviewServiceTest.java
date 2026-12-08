@@ -4,6 +4,7 @@ import com.sewlect.catalog.enums.ProductChangeKind;
 import com.sewlect.catalog.domain.AuditSuggestion;
 import com.sewlect.catalog.domain.FieldChange;
 import com.sewlect.catalog.dto.BulkApplyPreviewResponse;
+import com.sewlect.catalog.dto.BulkRetirePreviewResponse;
 import com.sewlect.catalog.dto.CatalogAuditResponse;
 import com.sewlect.catalog.entity.CatalogAudit;
 import com.sewlect.catalog.entity.Product;
@@ -12,6 +13,7 @@ import com.sewlect.catalog.enums.AuditCheck;
 import com.sewlect.catalog.enums.AuditReviewStatus;
 import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.enums.CatalogField;
+import com.sewlect.catalog.enums.FieldChangeSource;
 import com.sewlect.catalog.repository.CatalogAuditRepository;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.support.CatalogAuditJsonCodec;
@@ -43,6 +45,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -101,9 +104,9 @@ class CatalogAuditReviewServiceTest {
         assertThat(product.getGarmentRole()).isEqualTo(GarmentRole.BOTTOM);
         assertThat(response.reviewStatus()).isEqualTo(AuditReviewStatus.APPLIED);
         assertThat(codec.decodeChanges(audit.getAppliedChanges())).containsExactly(
-                new FieldChange(CatalogField.ARTICLE_TYPE, "Shirts", "Jeans"),
-                new FieldChange(CatalogField.SUB_CATEGORY, "Topwear", "Bottomwear"),
-                new FieldChange(CatalogField.GARMENT_ROLE, "TOP", "BOTTOM"));
+                new FieldChange(CatalogField.ARTICLE_TYPE, "Shirts", "Jeans", FieldChangeSource.MANUAL),
+                new FieldChange(CatalogField.SUB_CATEGORY, "Topwear", "Bottomwear", FieldChangeSource.MANUAL),
+                new FieldChange(CatalogField.GARMENT_ROLE, "TOP", "BOTTOM", FieldChangeSource.MANUAL));
         verify(productChangeNotifier).notifyAfterCommit(Set.of(product.getId()), ProductChangeKind.ROLE_CHANGED);
         verify(securityEventLogger).catalogAuditApplied(adminId, audit.getId(), product.getId());
     }
@@ -143,13 +146,13 @@ class CatalogAuditReviewServiceTest {
     }
 
     @Test
-    void revert_restoresTheBeforeValuesAndReopens() {
+    void revert_restoresTheBeforeValuesWhateverTheSourceAndReopens() {
         CatalogAudit audit = audit(AuditReviewStatus.APPLIED, AuditVerdict.FIX, List.of());
         product.setArticleType("Jeans");
         product.setGarmentRole(GarmentRole.BOTTOM);
         audit.setAppliedChanges(codec.encodeChanges(List.of(
-                new FieldChange(CatalogField.ARTICLE_TYPE, "Shirts", "Jeans"),
-                new FieldChange(CatalogField.GARMENT_ROLE, "TOP", "BOTTOM"))));
+                new FieldChange(CatalogField.ARTICLE_TYPE, "Shirts", "Jeans", FieldChangeSource.SUGGESTED),
+                new FieldChange(CatalogField.GARMENT_ROLE, "TOP", "BOTTOM", FieldChangeSource.MANUAL))));
         stubLock(audit);
 
         CatalogAuditResponse response = service.revert(audit.getId(), adminId);
@@ -260,6 +263,158 @@ class CatalogAuditReviewServiceTest {
         verify(productChangeNotifier, never()).notifyAfterCommit(any(), any());
     }
 
+    @Test
+    void apply_theJudgesChoiceIsSuggestedAndAnyOtherValueIsManual() {
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of(
+                suggestion(AuditAttribute.BASE_COLOUR, "Navy Blue", "Blue", 0.9),
+                suggestion(AuditAttribute.USAGE, "Casual", "Sports", 0.8)));
+        stubLock(audit);
+        when(vocabularyQueryService.contains(any(AuditAttribute.class), any())).thenReturn(true);
+
+        CatalogAuditResponse response = service.apply(audit.getId(),
+                Map.of(AuditAttribute.BASE_COLOUR, "Blue", AuditAttribute.USAGE, "Formal"), adminId);
+
+        assertThat(response.appliedChanges())
+                .extracting(change -> change.field(), change -> change.source())
+                .containsExactly(
+                        tuple(CatalogField.BASE_COLOUR, FieldChangeSource.SUGGESTED),
+                        tuple(CatalogField.USAGE, FieldChangeSource.MANUAL));
+    }
+
+    @Test
+    void apply_reviewFindingAcceptsAManualColour() {
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.REVIEW, List.of());
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.BASE_COLOUR, "Black")).thenReturn(true);
+
+        CatalogAuditResponse response = service.apply(audit.getId(), Map.of(AuditAttribute.BASE_COLOUR, "Black"),
+                adminId);
+
+        assertThat(product.getBaseColour()).isEqualTo("Black");
+        assertThat(response.reviewStatus()).isEqualTo(AuditReviewStatus.APPLIED);
+        assertThat(codec.decodeChanges(audit.getAppliedChanges())).containsExactly(
+                new FieldChange(CatalogField.BASE_COLOUR, "Navy Blue", "Black", FieldChangeSource.MANUAL));
+    }
+
+    @Test
+    void apply_fixFindingAcceptsAManualChangeToAnAttributeWithoutASuggestion() {
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX,
+                List.of(suggestion(AuditAttribute.BASE_COLOUR, "Navy Blue", "Blue", 0.9)));
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.GENDER, "Unisex")).thenReturn(true);
+
+        service.apply(audit.getId(), Map.of(AuditAttribute.GENDER, "Unisex"), adminId);
+
+        assertThat(product.getGender()).isEqualTo("Unisex");
+        assertThat(product.getBaseColour()).isEqualTo("Navy Blue");
+        assertThat(codec.decodeChanges(audit.getAppliedChanges())).containsExactly(
+                new FieldChange(CatalogField.GENDER, "Men", "Unisex", FieldChangeSource.MANUAL));
+    }
+
+    @Test
+    void applySuggested_recordsEveryChangeAsSuggested() {
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of(
+                suggestion(AuditAttribute.BASE_COLOUR, "Navy Blue", "Blue", 0.95),
+                suggestion(AuditAttribute.USAGE, "Casual", "Sports", 0.95)));
+        stubLock(audit);
+
+        service.applySuggested(audit.getId(), 0.9, adminId);
+
+        assertThat(codec.decodeChanges(audit.getAppliedChanges()))
+                .extracting(FieldChange::source)
+                .containsOnly(FieldChangeSource.SUGGESTED);
+    }
+
+    @Test
+    void appliedChangesWrittenBeforeSourcesExisted_readWithANullSource() {
+        CatalogAudit audit = audit(AuditReviewStatus.APPLIED, AuditVerdict.FIX, List.of());
+        audit.setAppliedChanges("[{\"field\":\"BASE_COLOUR\",\"before\":\"Navy Blue\",\"after\":\"Blue\"}]");
+        when(catalogAuditRepository.findWithProductById(audit.getId())).thenReturn(Optional.of(audit));
+
+        CatalogAuditResponse response = service.get(audit.getId());
+
+        assertThat(response.appliedChanges()).singleElement().satisfies(change -> {
+            assertThat(change.field()).isEqualTo(CatalogField.BASE_COLOUR);
+            assertThat(change.after()).isEqualTo("Blue");
+            assertThat(change.source()).isNull();
+        });
+    }
+
+    @Test
+    void revert_ofARowWithoutSources_restoresTheBeforeValues() {
+        CatalogAudit audit = audit(AuditReviewStatus.APPLIED, AuditVerdict.FIX, List.of());
+        product.setBaseColour("Blue");
+        audit.setAppliedChanges("[{\"field\":\"BASE_COLOUR\",\"before\":\"Navy Blue\",\"after\":\"Blue\"}]");
+        stubLock(audit);
+
+        service.revert(audit.getId(), adminId);
+
+        assertThat(product.getBaseColour()).isEqualTo("Navy Blue");
+        assertThat(audit.getReviewStatus()).isEqualTo(AuditReviewStatus.OPEN);
+    }
+
+    @Test
+    void bulkRetireCandidates_areOpenRetiresWithASingleItemScoreAtOrBelowTheMaximum() {
+        CatalogAuditRepository.AuditScores below = scoresRow(Map.of(AuditCheck.SINGLE_ITEM, 0.05));
+        CatalogAuditRepository.AuditScores equal = scoresRow(Map.of(AuditCheck.SINGLE_ITEM, 0.2,
+                AuditCheck.NAME, 0.01));
+        CatalogAuditRepository.AuditScores above = scoresRow(Map.of(AuditCheck.SINGLE_ITEM, 0.21));
+        CatalogAuditRepository.AuditScores withoutSingleItem = scoresRow(Map.of(AuditCheck.NAME, 0.01));
+        when(catalogAuditRepository.findScoresOldestFirst(AuditReviewStatus.OPEN, AuditVerdict.RETIRE))
+                .thenReturn(List.of(below, equal, above, withoutSingleItem));
+
+        assertThat(service.findBulkRetireCandidates(0.2)).containsExactly(below.getId(), equal.getId());
+        assertThat(service.bulkRetirePreview(0.2)).isEqualTo(new BulkRetirePreviewResponse(0.2, 2));
+    }
+
+    @Test
+    void bulkRetirePreview_maxScoreOutOfRange_isAFieldError() {
+        assertThatThrownBy(() -> service.bulkRetirePreview(-0.01))
+                .isInstanceOfSatisfying(FieldValidationException.class,
+                        e -> assertThat(e.getFieldErrors()).containsOnlyKeys("maxScore"));
+        assertThatThrownBy(() -> service.bulkRetirePreview(1.01)).isInstanceOf(FieldValidationException.class);
+    }
+
+    @Test
+    void retireIfStillCandidate_retiresTheProductAndClosesTheFinding() {
+        CatalogAudit audit = auditWithScores(AuditReviewStatus.OPEN, AuditVerdict.RETIRE,
+                Map.of(AuditCheck.SINGLE_ITEM, 0.1));
+        stubLock(audit);
+
+        assertThat(service.retireIfStillCandidate(audit.getId(), 0.2, adminId)).isTrue();
+
+        verify(productRetirementService).retire(product.getId(), adminId);
+        assertThat(audit.getReviewStatus()).isEqualTo(AuditReviewStatus.RETIRED);
+        assertThat(audit.getReviewedBy()).isEqualTo(adminId);
+    }
+
+    @Test
+    void retireIfStillCandidate_findingClosedByHandMeanwhile_isSkipped() {
+        CatalogAudit audit = auditWithScores(AuditReviewStatus.DISMISSED, AuditVerdict.RETIRE,
+                Map.of(AuditCheck.SINGLE_ITEM, 0.1));
+        stubLock(audit);
+
+        assertThat(service.retireIfStillCandidate(audit.getId(), 0.2, adminId)).isFalse();
+
+        verify(productRetirementService, never()).retire(any(), any());
+        assertThat(audit.getReviewStatus()).isEqualTo(AuditReviewStatus.DISMISSED);
+    }
+
+    @Test
+    void retireIfStillCandidate_scoreAboveTheMaximumOrNotARetire_isSkipped() {
+        CatalogAudit above = auditWithScores(AuditReviewStatus.OPEN, AuditVerdict.RETIRE,
+                Map.of(AuditCheck.SINGLE_ITEM, 0.3));
+        CatalogAudit review = auditWithScores(AuditReviewStatus.OPEN, AuditVerdict.REVIEW,
+                Map.of(AuditCheck.SINGLE_ITEM, 0.1));
+        stubLock(above);
+        stubLock(review);
+
+        assertThat(service.retireIfStillCandidate(above.getId(), 0.2, adminId)).isFalse();
+        assertThat(service.retireIfStillCandidate(review.getId(), 0.2, adminId)).isFalse();
+
+        verify(productRetirementService, never()).retire(any(), any());
+    }
+
     private void stubLock(CatalogAudit audit) {
         when(catalogAuditRepository.findForUpdate(audit.getId())).thenReturn(Optional.of(audit));
     }
@@ -289,6 +444,28 @@ class CatalogAuditReviewServiceTest {
                 .reviewStatus(status)
                 .createdAt(LocalDateTime.of(2026, 12, 6, 10, 0))
                 .build();
+    }
+
+    private CatalogAudit auditWithScores(AuditReviewStatus status, AuditVerdict verdict, Map<AuditCheck, Double> scores) {
+        CatalogAudit audit = audit(status, verdict, List.of());
+        audit.setScores(codec.encodeChecks(scores));
+        return audit;
+    }
+
+    private CatalogAuditRepository.AuditScores scoresRow(Map<AuditCheck, Double> scores) {
+        UUID id = UUID.randomUUID();
+        String json = codec.encodeChecks(scores);
+        return new CatalogAuditRepository.AuditScores() {
+            @Override
+            public UUID getId() {
+                return id;
+            }
+
+            @Override
+            public String getScores() {
+                return json;
+            }
+        };
     }
 
     private AuditSuggestion suggestion(AuditAttribute attribute, String current, String suggested, double confidence) {

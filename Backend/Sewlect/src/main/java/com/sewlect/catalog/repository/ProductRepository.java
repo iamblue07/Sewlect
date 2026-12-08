@@ -26,12 +26,14 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     String AUDIT_PENDING_SCOPE = """
             WHERE p.description IS NOT NULL
               AND p.retired_at IS NULL
+              AND p.garment_role IS NOT NULL
               AND p.audited_at IS NULL
             """;
 
     String REAUDIT_SCOPE = """
             WHERE p.description IS NOT NULL
               AND p.retired_at IS NULL
+              AND p.garment_role IS NOT NULL
               AND (p.audited_at IS NULL
                    OR EXISTS (
                        SELECT 1 FROM (
@@ -138,9 +140,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                    count(*) FILTER (WHERE text_embedding IS NOT NULL) AS embedded,
                    count(*) FILTER (WHERE description IS NOT NULL AND text_embedding IS NULL) AS missing,
                    count(*) FILTER (WHERE retired_at IS NOT NULL) AS retired,
-                   count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL) AS auditable,
                    count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
-                                    AND audited_at IS NOT NULL) AS audited
+                                    AND garment_role IS NOT NULL) AS auditable,
+                   count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
+                                    AND garment_role IS NOT NULL AND audited_at IS NOT NULL) AS audited
             FROM products
             """, nativeQuery = true)
     ProductCounts countProductStates();

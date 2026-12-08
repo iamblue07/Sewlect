@@ -109,6 +109,6 @@ class AuditBulkApplyJobHandlerTest {
     }
 
     private static JobParameters parameters(double minConfidence) {
-        return new JobParameters(null, null, null, minConfidence, null);
+        return new JobParameters(null, null, null, minConfidence, null, null);
     }
 }

@@ -53,7 +53,7 @@ class EmbedMissingJobHandlerTest {
         when(embeddingColumnRepository.countMissing(EmbeddingTarget.LIVE)).thenReturn(300L);
 
         assertThat(handler.total(JobParameters.NONE)).isEqualTo(300);
-        assertThat(handler.total(new JobParameters(50, null, null, null, null))).isEqualTo(50);
+        assertThat(handler.total(new JobParameters(50, null, null, null, null, null))).isEqualTo(50);
     }
 
     @Test

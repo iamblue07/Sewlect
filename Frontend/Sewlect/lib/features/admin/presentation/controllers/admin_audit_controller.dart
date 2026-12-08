@@ -173,7 +173,29 @@ class AdminAuditController extends _$AdminAuditController {
     _setDraft(current, auditId, draft.copyWith(off: off));
   }
 
-  void editChange(String auditId, AuditAttribute attribute, String value) {
+  /// Takes a value for an attribute. The current value clears the change, and
+  /// the judge's own value is its suggestion rather than an edit.
+  void chooseValue(CatalogAudit audit, AuditAttribute attribute, String value) {
+    final current = state.value;
+    if (current == null) {
+      return;
+    }
+    final draft = current.draftOf(audit.auditId);
+    final edits = {...draft.edits}..remove(attribute);
+    final off = {...draft.off}..remove(attribute);
+    final proposed = audit.proposedFor(attribute);
+    if (value == audit.currentValueOf(attribute)) {
+      if (proposed != null) {
+        off.add(attribute);
+      }
+    } else if (value != proposed) {
+      edits[attribute] = value;
+    }
+    _setDraft(current, audit.auditId, draft.copyWith(edits: edits, off: off));
+  }
+
+  /// Drops a picked value, going back to what the judge proposed, if anything.
+  void clearValue(String auditId, AuditAttribute attribute) {
     final current = state.value;
     if (current == null) {
       return;
@@ -182,10 +204,7 @@ class AdminAuditController extends _$AdminAuditController {
     _setDraft(
       current,
       auditId,
-      draft.copyWith(
-        edits: {...draft.edits, attribute: value},
-        off: {...draft.off}..remove(attribute),
-      ),
+      draft.copyWith(edits: {...draft.edits}..remove(attribute)),
     );
   }
 

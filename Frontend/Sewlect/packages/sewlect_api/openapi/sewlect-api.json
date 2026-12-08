@@ -3863,7 +3863,7 @@
           "Admin - catalog audit"
         ],
         "summary": "Apply the accepted changes to the product",
-        "description": "Each value must already exist in the attribute's column. An article-type change also sets the categories and the garment role. 409 unless the audit is OPEN.",
+        "description": "Each value must already exist in the attribute's column. An article-type change also sets the categories and the garment role. Any open audit can be applied, whatever its verdict, and any of the four attributes can be changed. Each recorded change is SUGGESTED when its value is the judge's choice for that attribute, MANUAL otherwise. 409 unless the audit is OPEN.",
         "operationId": "apply",
         "parameters": [
           {
@@ -6280,6 +6280,89 @@
         }
       }
     },
+    "/api/v1/admin/catalog/audits/bulk-retire-preview": {
+      "get": {
+        "tags": [
+          "Admin - catalog audit"
+        ],
+        "summary": "How many open RETIRE audits a bulk retire would retire: those whose single_item score is at or below maxScore",
+        "operationId": "bulkRetirePreview",
+        "parameters": [
+          {
+            "name": "maxScore",
+            "in": "query",
+            "description": "The highest single_item score to retire, between 0 and 1 inclusive",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bulk-retire preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkRetirePreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/catalog/audits/bulk-preview": {
       "get": {
         "tags": [
@@ -7495,6 +7578,10 @@
           },
           "reaudit": {
             "type": "boolean"
+          },
+          "maxScore": {
+            "type": "number",
+            "format": "double"
           }
         },
         "required": [
@@ -7690,6 +7777,13 @@
               "boolean",
               "null"
             ]
+          },
+          "maxScore": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           }
         }
       },
@@ -7954,6 +8048,17 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SUGGESTED",
+              "MANUAL",
+              null
             ]
           }
         },
@@ -9062,6 +9167,23 @@
           "size",
           "totalElements",
           "totalPages"
+        ]
+      },
+      "BulkRetirePreviewResponse": {
+        "type": "object",
+        "properties": {
+          "maxScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "audits": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "audits",
+          "maxScore"
         ]
       },
       "BulkApplyPreviewResponse": {

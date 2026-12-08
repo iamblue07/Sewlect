@@ -230,6 +230,11 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
               parameters: {JobParameter.minConfidence},
             ),
             const JobTypeInfo(
+              kind: AdminJobKind.auditBulkRetire,
+              conflictGroup: 'audit',
+              parameters: {JobParameter.maxScore},
+            ),
+            const JobTypeInfo(
               kind: AdminJobKind.clearOutfitCache,
               conflictGroup: 'cache',
               parameters: {},
@@ -401,6 +406,10 @@ final class FakeAdminAuditRepository implements AdminAuditRepository {
   final List<String> reopened = [];
   final List<double> previews = [];
   AppFailure? failure;
+  final List<double> retirePreviews = [];
+
+  /// How many findings score at most the asked value.
+  int Function(double maxScore) retireCount = (_) => 8;
   BulkPreview preview = const BulkPreview(
     minConfidence: 0.9,
     audits: 40,
@@ -467,6 +476,7 @@ final class FakeAdminAuditRepository implements AdminAuditRepository {
         VocabularyValue(value: 'Navy Blue', frequency: 900),
         VocabularyValue(value: 'Black', frequency: 800),
         VocabularyValue(value: 'Women', frequency: 700),
+        VocabularyValue(value: 'Blue', frequency: 600),
       ];
 
   @override
@@ -505,6 +515,13 @@ final class FakeAdminAuditRepository implements AdminAuditRepository {
     _check();
     reopened.add(auditId);
     return _reopen(auditId);
+  }
+
+  @override
+  Future<BulkRetirePreview> bulkRetirePreview(double maxScore) async {
+    _check();
+    retirePreviews.add(maxScore);
+    return BulkRetirePreview(maxScore: maxScore, audits: retireCount(maxScore));
   }
 
   @override

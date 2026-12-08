@@ -3,6 +3,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import 'field_change_response_field.dart';
+import 'field_change_response_source.dart';
 
 part 'field_change_response.g.dart';
 
@@ -16,6 +17,7 @@ class FieldChangeResponse {
     required this.field,
     this.before,
     this.after,
+    this.source,
     this.additionalProperties = const {},
   });
 
@@ -36,7 +38,14 @@ class FieldChangeResponse {
   @JsonKey(includeIfNull: false)
   final String? after;
 
-  static const _knownKeys = <String>{"field", "before", "after"};
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: FieldChangeResponse._read_source,
+    toJson: FieldChangeResponse._write_source,
+  )
+  final FieldChangeResponseSource? source;
+
+  static const _knownKeys = <String>{"field", "before", "after", "source"};
 
   @JsonKey(
     readValue: FieldChangeResponse._extras,
@@ -49,6 +58,12 @@ class FieldChangeResponse {
       FieldChangeResponseField.fromJson(value);
 
   static Object? _write_field(FieldChangeResponseField value) => value.toJson();
+
+  static FieldChangeResponseSource? _read_source(Object? value) =>
+      value == null ? null : FieldChangeResponseSource.fromJson(value);
+
+  static Object? _write_source(FieldChangeResponseSource? value) =>
+      value?.toJson();
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

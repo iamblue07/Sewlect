@@ -3,25 +3,29 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/images/product_image_factory.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_role.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/audit_queue_state.dart';
+import 'package:sewlect/features/admin/presentation/widgets/attribute_row.dart';
 import 'package:sewlect/features/admin/presentation/widgets/score_gauge.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 /// An audit as an alteration ticket: the product, how sure the checks are, and
-/// for each suggested change what it is now and what it should be.
+/// for each flagged attribute what it is now and what it could be.
 class AuditCard extends ConsumerStatefulWidget {
   const new({
     required this.audit,
     required this.draft,
     required this.acting,
     required this.onToggle,
-    required this.onEdit,
+    required this.onPick,
+    required this.onClear,
+    required this.onChange,
     required this.onApply,
     required this.onRetire,
     required this.onDismiss,
@@ -31,8 +35,10 @@ class AuditCard extends ConsumerStatefulWidget {
   final CatalogAudit audit;
   final AuditDraft draft;
   final bool acting;
-  final ValueChanged<AuditSuggestion> onToggle;
-  final ValueChanged<AuditSuggestion> onEdit;
+  final ValueChanged<AuditAttribute> onToggle;
+  final void Function(AuditAttribute attribute, String value) onPick;
+  final ValueChanged<AuditAttribute> onClear;
+  final ValueChanged<AuditAttribute> onChange;
   final VoidCallback onApply;
   final VoidCallback onRetire;
   final VoidCallback onDismiss;
@@ -132,14 +138,17 @@ class _AuditCardState extends ConsumerState<AuditCard> {
           ..._checks(l10n),
           SizedBox(height: spacing.s8),
           ..._reason(l10n, theme.text.labelMuted),
-          for (final suggestion in audit.changes) ...[
+          for (final attribute in audit.flaggedAttributes) ...[
             SizedBox(height: spacing.s8),
-            _SuggestionRow(
-              suggestion: suggestion,
-              enabled: widget.draft.isOn(suggestion.attribute),
-              edited: widget.draft.edits[suggestion.attribute],
-              onToggle: () => widget.onToggle(suggestion),
-              onEdit: () => widget.onEdit(suggestion),
+            AttributeRow(
+              key: ValueKey('attribute-${attribute.name}'),
+              audit: audit,
+              attribute: attribute,
+              draft: widget.draft,
+              onToggle: () => widget.onToggle(attribute),
+              onPick: (value) => widget.onPick(attribute, value),
+              onClear: () => widget.onClear(attribute),
+              onChange: () => widget.onChange(attribute),
             ),
           ],
           SizedBox(height: spacing.s16),
@@ -225,8 +234,7 @@ class _AuditCardState extends ConsumerState<AuditCard> {
     final spacing = context.sewlect.spacing;
     final audit = widget.audit;
     final busy = widget.acting;
-    final canApply =
-        audit.verdict == AuditVerdict.fix && audit.changes.isNotEmpty;
+    final canApply = enabledChanges > 0;
     return [
       if (canApply) ...[
         SewlectButton.primary(
@@ -235,14 +243,14 @@ class _AuditCardState extends ConsumerState<AuditCard> {
           busy: busy,
           busyLabel: l10n.adminWorking,
           expand: true,
-          onPressed: busy || enabledChanges == 0 ? null : widget.onApply,
+          onPressed: busy ? null : widget.onApply,
         ),
         SizedBox(height: spacing.s8),
       ],
       Row(
         children: [
           Expanded(
-            child: audit.verdict == AuditVerdict.retire
+            child: audit.verdict == AuditVerdict.retire && !canApply
                 ? SewlectButton.primary(
                     label: l10n.adminAuditRetire,
                     hapticAction: SewlectHapticAction.retire,
@@ -281,102 +289,4 @@ class _AuditCardState extends ConsumerState<AuditCard> {
 
   static String _percent(AppLocalizations l10n, double value) =>
       l10n.adminPercent((value * 100).round());
-}
-
-class _SuggestionRow extends StatelessWidget {
-  const new({
-    required this.suggestion,
-    required this.enabled,
-    required this.edited,
-    required this.onToggle,
-    required this.onEdit,
-  });
-
-  final AuditSuggestion suggestion;
-  final bool enabled;
-  final String? edited;
-  final VoidCallback onToggle;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.sewlect;
-    final spacing = theme.spacing;
-    final l10n = context.l10n;
-    final target = edited ?? suggestion.suggested;
-    final attribute = l10n.attributeLabel(suggestion.attribute);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: enabled ? theme.colors.azure : theme.colors.seam,
-        ),
-        borderRadius: BorderRadius.circular(theme.radii.smallTile),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(spacing.s12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(attribute, style: theme.text.labelStrongMuted),
-                ),
-                SewlectChip.toggle(
-                  label: enabled
-                      ? l10n.adminAuditUsingChange
-                      : l10n.adminAuditUseChange,
-                  selected: enabled,
-                  onChanged: (_) => onToggle(),
-                ),
-              ],
-            ),
-            SizedBox(height: spacing.s4),
-            Text(
-              l10n.adminAuditChange(
-                suggestion.current ?? l10n.adminAuditNotSet,
-                target,
-              ),
-              style: enabled
-                  ? theme.text.bodyLarge
-                  : theme.text.bodyLargeMuted.copyWith(
-                      decoration: TextDecoration.lineThrough,
-                    ),
-            ),
-            SizedBox(height: spacing.s4),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    semanticsLabel: edited == null
-                        ? l10n.adminAuditConfidenceLabel(
-                            (suggestion.confidence * 100).round(),
-                          )
-                        : null,
-                    edited == null
-                        ? l10n.adminAuditConfidence(
-                            (suggestion.confidence * 100).round(),
-                          )
-                        : l10n.adminAuditEdited,
-                    style: theme.text.labelMuted,
-                  ),
-                ),
-                SewlectButton.text(
-                  label: l10n.adminAuditEdit,
-                  size: SewlectButtonSize.compact,
-                  onPressed: onEdit,
-                ),
-              ],
-            ),
-            if (suggestion.attribute.movesCategory)
-              Text(
-                l10n.adminAuditCategoryFollows,
-                style: theme.text.labelMuted,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }

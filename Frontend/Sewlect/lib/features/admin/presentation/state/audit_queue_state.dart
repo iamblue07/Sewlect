@@ -8,7 +8,7 @@ import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 part 'audit_queue_state.freezed.dart';
 
 /// What the admin has done to a card before deciding: which suggested changes
-/// are switched off, and which values were edited.
+/// are switched off, and which values were picked instead.
 @freezed
 abstract class AuditDraft with _$AuditDraft {
   const factory({
@@ -20,13 +20,12 @@ abstract class AuditDraft with _$AuditDraft {
 
   bool isOn(AuditAttribute attribute) => !off.contains(attribute);
 
-  /// What an apply would send: only the enabled changes, edited or as
-  /// suggested.
+  /// What an apply would send: the picked values, and the judge's changes
+  /// that are still on.
   Map<AuditAttribute, String> changesFor(CatalogAudit audit) => {
-    for (final suggestion in audit.changes)
-      if (isOn(suggestion.attribute))
-        suggestion.attribute:
-            edits[suggestion.attribute] ?? suggestion.suggested,
+    for (final attribute in AuditAttribute.values)
+      if (isOn(attribute))
+        attribute: ?(edits[attribute] ?? audit.proposedFor(attribute)),
   };
 }
 

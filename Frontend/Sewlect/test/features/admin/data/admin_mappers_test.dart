@@ -340,6 +340,45 @@ void main() {
       expect(page.totalElements, 25);
     });
 
+    test('applied changes say which were picked by hand', () {
+      final audit = api.CatalogAuditResponse.fromJson({
+        ...auditJson(),
+        'appliedChanges': [
+          {'field': 'GENDER', 'source': 'MANUAL'},
+          {'field': 'BASE_COLOUR', 'source': 'SUGGESTED'},
+          {'field': 'USAGE', 'source': null},
+        ],
+      }).toDomain();
+
+      expect(
+        [for (final change in audit.appliedChanges) change.byHand],
+        [true, false, false],
+      );
+    });
+
+    test('a bulk retire job and its start request keep the maximum score', () {
+      final job = api.AdminJobResponse.fromJson(
+        jobJson(type: 'AUDIT_BULK_RETIRE', parameters: {'maxScore': 0.2}),
+      ).toDomain();
+      final request = const JobParameters(maxScore: 0.2)
+          .toRequest(AdminJobKind.auditBulkRetire);
+
+      expect(job.kind, AdminJobKind.auditBulkRetire);
+      expect(job.parameters.maxScore, 0.2);
+      expect(request.type, 'AUDIT_BULK_RETIRE');
+      expect(request.maxScore, 0.2);
+    });
+
+    test('the bulk retire preview maps its count', () {
+      final preview = api.BulkRetirePreviewResponse.fromJson({
+        'maxScore': 0.2,
+        'audits': 8,
+      }).toDomain();
+
+      expect(preview.maxScore, 0.2);
+      expect(preview.audits, 8);
+    });
+
     test('the bulk preview maps its counts', () {
       final preview = api.BulkApplyPreviewResponse.fromJson({
         'minConfidence': 0.9,

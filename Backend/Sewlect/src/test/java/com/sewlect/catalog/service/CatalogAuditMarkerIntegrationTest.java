@@ -16,6 +16,7 @@ import com.sewlect.common.job.enums.AdminJobStatus;
 import com.sewlect.common.job.repository.AdminJobRepository;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
+import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.common.taxonomy.support.GarmentRoleResolver;
 import com.sewlect.support.AbstractPostgresIntegrationTest;
 import jakarta.persistence.EntityManager;
@@ -102,7 +103,8 @@ class CatalogAuditMarkerIntegrationTest extends AbstractPostgresIntegrationTest 
                 .build()).getId();
         adminId = insertAdmin();
         product = productRepository.saveAndFlush(Product.builder().externalId(UUID.randomUUID().toString())
-                .articleType("Shirts").baseColour("Navy Blue").description("A navy shirt").build());
+                .articleType("Shirts").garmentRole(GarmentRole.TOP).baseColour("Navy Blue").description("A navy shirt")
+                .build());
         when(vocabularyQueryService.contains(any(AuditAttribute.class), anyString())).thenReturn(true);
     }
 

@@ -31,4 +31,6 @@ abstract interface class AdminAuditRepository {
   Future<CatalogAudit> reopen(String auditId);
 
   Future<BulkPreview> bulkPreview(double minConfidence);
+
+  Future<BulkRetirePreview> bulkRetirePreview(double maxScore);
 }

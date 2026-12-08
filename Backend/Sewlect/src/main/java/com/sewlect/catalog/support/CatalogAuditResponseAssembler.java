@@ -31,7 +31,8 @@ public class CatalogAuditResponseAssembler {
         List<FieldChangeResponse> changes = audit.getAppliedChanges() == null
                 ? List.of()
                 : codec.decodeChanges(audit.getAppliedChanges()).stream()
-                .map(change -> new FieldChangeResponse(change.field(), change.before(), change.after()))
+                .map(change -> new FieldChangeResponse(change.field(), change.before(), change.after(),
+                        change.source()))
                 .toList();
         return new CatalogAuditResponse(
                 audit.getId(),

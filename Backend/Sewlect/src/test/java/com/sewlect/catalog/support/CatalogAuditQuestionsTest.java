@@ -40,6 +40,23 @@ class CatalogAuditQuestionsTest {
     }
 
     @Test
+    void pass1_singleItemAsksForOneItemWornVisiblyAsPartOfAnOutfit() {
+        AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A lace camisole with thin straps.",
+                "Lace Top", "Women", "Tops", "Black", "Casual");
+
+        DecisionQuestion singleItem = questions.pass1(product).questions().get("single_item");
+
+        assertThat(singleItem.type()).isEqualTo(DecisionQuestion.NOUL);
+        assertThat(singleItem.instructions()).isEqualTo("Read product.description. Decide whether it describes "
+                + "exactly one fashion product that is worn visibly as part of an outfit.");
+        assertThat(singleItem.criteria()).containsEntry("true", "product.description describes one garment, pair of "
+                + "footwear or fashion accessory that is worn visibly as part of an outfit.");
+        assertThat(singleItem.criteria()).containsEntry("false", "product.description describes underwear, "
+                + "lingerie, nightwear or loungewear, makeup or cosmetics, a fragrance, a personal care or grooming "
+                + "product, something that is not worn, several products or a set sold together, or no product at all.");
+    }
+
+    @Test
     void bothPasses_fitTheLimitsOfDrexMaxAndOfAnUnlistedModel() {
         AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A navy cotton shirt with long sleeves.",
                 "Navy Shirt", "Men", "Shirts", "Navy Blue", "Casual");

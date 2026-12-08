@@ -1883,7 +1883,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminParamMinConfidence => 'Minimum confidence';
 
   @override
-  String get adminCheckSingleItem => 'One item';
+  String get adminCheckSingleItem => 'Outfit item';
 
   @override
   String get adminCheckName => 'Name';
@@ -2092,13 +2092,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminAuditRetireWhy =>
-      'This isn\'t a single piece of clothing, so it should leave the catalog.';
+      'This isn\'t something worn as part of an outfit, or it\'s more than one item.';
 
   @override
   String get adminAuditReviewName => 'The name may not match the picture.';
 
   @override
-  String get adminAuditReviewNoFix => 'No confident fix. Take a look.';
+  String get adminAuditReviewNoFix =>
+      'No confident fix. Check the flagged values below.';
 
   @override
   String adminAuditApply(int count) {
@@ -2145,7 +2146,83 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get adminAuditEdit => 'Edit';
+  String get adminAuditEdit => 'Change';
+
+  @override
+  String adminAuditKeeps(int percent) {
+    return 'The judge keeps it, $percent% sure';
+  }
+
+  @override
+  String get adminAuditNoSuggestion => 'The judge didn\'t suggest a value';
+
+  @override
+  String adminAuditQuickPick(String value, int percent) {
+    return '$value $percent%';
+  }
+
+  @override
+  String get adminAuditByHand => 'By hand';
+
+  @override
+  String get adminAuditedScope => 'Only products that can appear in outfits.';
+
+  @override
+  String get adminJobBulkRetire => 'Retire in bulk';
+
+  @override
+  String get adminBulkRetireBody =>
+      'Retires every open finding whose outfit-item score is at or below this value. Each product can be restored from Reviewed.';
+
+  @override
+  String get adminParamMaxScore => 'Maximum score';
+
+  @override
+  String adminAtMostPercent(int percent) {
+    return '≤ $percent%';
+  }
+
+  @override
+  String adminBulkRetireCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adminBulkRetireButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Retire $count products',
+      one: 'Retire 1 product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminBulkRetireNone => 'Nothing at or below this score.';
+
+  @override
+  String adminBulkRetireConfirmBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count products will be retired. Each can be restored from Reviewed.',
+      one: '1 product will be retired. It can be restored from Reviewed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adminBulkRetireSummary(int retired, int skipped) {
+    return '$retired retired · $skipped skipped';
+  }
 
   @override
   String get adminAuditCategoryFollows =>

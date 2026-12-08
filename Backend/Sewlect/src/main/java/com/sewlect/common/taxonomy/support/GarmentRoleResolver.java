@@ -96,6 +96,7 @@ public class GarmentRoleResolver {
             Map.entry("Trolley Bag", GarmentRole.ACCESSORY),
             Map.entry("Waist Pouch", GarmentRole.ACCESSORY),
             Map.entry("Wallets", GarmentRole.ACCESSORY),
+            Map.entry("Watches", GarmentRole.ACCESSORY),
             Map.entry("Wristbands", GarmentRole.ACCESSORY)
     );
 
