@@ -13,10 +13,12 @@ public record JobParameters(
         @Nullable Map<String, Double> thresholds,
         @Nullable Double minConfidence,
         @Nullable Boolean reaudit,
-        @Nullable Double maxScore
+        @Nullable Double maxScore,
+        @Nullable Boolean dryRun,
+        @Nullable Boolean reprofile
 ) {
 
-    public static final JobParameters NONE = new JobParameters(null, null, null, null, null, null);
+    public static final JobParameters NONE = new JobParameters(null, null, null, null, null, null, null, null);
 
     public Set<JobParameter> present() {
         Set<JobParameter> present = EnumSet.noneOf(JobParameter.class);
@@ -38,6 +40,12 @@ public record JobParameters(
         if (maxScore != null) {
             present.add(JobParameter.MAX_SCORE);
         }
+        if (dryRun != null) {
+            present.add(JobParameter.DRY_RUN);
+        }
+        if (reprofile != null) {
+            present.add(JobParameter.REPROFILE);
+        }
         return present;
     }
 
@@ -47,5 +55,13 @@ public record JobParameters(
 
     public boolean reauditRequested() {
         return Boolean.TRUE.equals(reaudit);
+    }
+
+    public boolean dryRunRequested() {
+        return Boolean.TRUE.equals(dryRun);
+    }
+
+    public boolean reprofileRequested() {
+        return Boolean.TRUE.equals(reprofile);
     }
 }

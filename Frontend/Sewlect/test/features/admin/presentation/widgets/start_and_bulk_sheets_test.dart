@@ -225,6 +225,80 @@ void main() {
       expect(jobs.started.single.$2.reaudit, isTrue);
     });
 
+    Finder chip(String label) => find.widgetWithText(SewlectChip, label);
+
+    testWidgets('the pin repair starts as a dry run', (tester) async {
+      await openStart(tester, kind: AdminJobKind.auditPinRepair);
+
+      expect(inSheet(testL10n.adminParamLimit), findsNothing);
+      expect(
+        tester.widget<SewlectChip>(chip(testL10n.adminParamDryRun)).selected,
+        isTrue,
+      );
+      await expectScreenGolden('admin_start_pin_repair');
+
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+      expect(find.text(testL10n.adminJobStartPinRepairDryBody), findsOneWidget);
+      await confirm(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.auditPinRepair, const JobParameters(dryRun: true)),
+      ]);
+    }, tags: goldenTag);
+
+    testWidgets('switching the dry run off changes the warning', (
+      tester,
+    ) async {
+      await openStart(tester, kind: AdminJobKind.auditPinRepair);
+      await tester.tap(chip(testL10n.adminParamDryRun));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+      expect(find.text(testL10n.adminJobStartPinRepairBody), findsOneWidget);
+      await confirm(tester);
+
+      expect(jobs.started.single.$2.dryRun, isFalse);
+    });
+
+    testWidgets('the wear profile sends the limit, and again only when on', (
+      tester,
+    ) async {
+      await openStart(tester, kind: AdminJobKind.wearProfile);
+      expect(inSheet(testL10n.adminParamDryRun), findsNothing);
+      await expectScreenGolden('admin_start_wear_profile');
+      await tester.enterText(find.byType(TextField).first, '50');
+
+      await start(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.wearProfile, const JobParameters(limit: 50)),
+      ]);
+    }, tags: goldenTag);
+
+    testWidgets('profiling again turns its note red and is sent', (
+      tester,
+    ) async {
+      await openStart(tester, kind: AdminJobKind.wearProfile);
+      Color? noteColor() => tester
+          .widget<Text>(inSheet(testL10n.adminParamReprofileNote))
+          .style
+          ?.color;
+      final off = noteColor();
+
+      await tester.ensureVisible(chip(testL10n.adminParamReprofile));
+      await tester.pumpAndSettle();
+      await tester.tap(chip(testL10n.adminParamReprofile));
+      await tester.pumpAndSettle();
+      expect(noteColor(), isNot(off));
+      await expectScreenGolden('admin_start_wear_profile_again');
+
+      await start(tester);
+
+      expect(jobs.started.single.$2.reprofile, isTrue);
+    }, tags: goldenTag);
+
     testWidgets('a conflict names the job in the way and opens it', (
       tester,
     ) async {

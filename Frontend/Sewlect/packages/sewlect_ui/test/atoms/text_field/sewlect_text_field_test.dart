@@ -54,6 +54,78 @@ void main() {
     await expectGolden('text_field_focused');
   });
 
+  testWidgets('a leading icon and a trailing button', tags: goldenTag, (
+    tester,
+  ) async {
+    await pumpGolden(
+      tester,
+      column([
+        const SewlectTextField(
+          label: 'Search by email',
+          hint: 'Start of an email address',
+          leadingIcon: SewlectIconName.search,
+        ),
+        SewlectTextField(
+          label: 'Search by email',
+          controller: TextEditingController(text: 'daniel@'),
+          leadingIcon: SewlectIconName.search,
+          trailing: SewlectIconButton.plain(
+            icon: SewlectIconName.close,
+            semanticLabel: 'Clear search',
+            onPressed: () {},
+          ),
+        ),
+      ]),
+      size: const Size(360, 200),
+    );
+    await expectGolden('text_field_leading_icon');
+  });
+
+  testWidgets('only a field given a leading icon draws one', (tester) async {
+    await tester.pumpWidget(
+      sewlectTestApp(
+        column([
+          const SewlectTextField(label: 'Email'),
+          const SewlectTextField(
+            label: 'Search',
+            leadingIcon: SewlectIconName.search,
+          ),
+        ]),
+      ),
+    );
+
+    expect(find.byType(SewlectIcon), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(SewlectTextField, 'Search'),
+        matching: find.byType(SewlectIcon),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a trailing widget is shown and can be pressed', (tester) async {
+    var pressed = 0;
+    await tester.pumpWidget(
+      sewlectTestApp(
+        column([
+          SewlectTextField(
+            label: 'Search',
+            trailing: SewlectIconButton.plain(
+              icon: SewlectIconName.close,
+              semanticLabel: 'Clear search',
+              onPressed: () => pressed++,
+            ),
+          ),
+        ]),
+      ),
+    );
+
+    await tester.tap(find.byType(SewlectIconButton));
+
+    expect(pressed, 1);
+  });
+
   testWidgets('the error is linked to the field for screen readers', (
     tester,
   ) async {

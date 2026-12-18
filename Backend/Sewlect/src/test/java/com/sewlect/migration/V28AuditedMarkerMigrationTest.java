@@ -53,12 +53,12 @@ class V28AuditedMarkerMigrationTest extends AbstractPostgresIntegrationTest {
     @Test
     void v28_keepsAClassifierSettingOutsideTypesafe() {
         jdbc.update("INSERT INTO ai_model_settings (role, model, previous_active, updated_at) VALUES (?, ?, false, now())",
-                "CLASSIFIER", "nace-ai/drex-max");
+                "CLASSIFIER", "nace-ai/drex-max-v2");
 
         flyway("28").migrate();
 
         assertThat(jdbc.queryForList("SELECT model FROM ai_model_settings WHERE role = 'CLASSIFIER'", String.class))
-                .containsExactly("nace-ai/drex-max");
+                .containsExactly("nace-ai/drex-max-v2");
     }
 
     private Flyway flyway(String target) {

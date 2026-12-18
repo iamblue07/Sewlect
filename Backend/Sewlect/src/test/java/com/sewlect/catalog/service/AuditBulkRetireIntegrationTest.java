@@ -10,6 +10,7 @@ import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.pipeline.AuditBulkRetireJobHandler;
 import com.sewlect.catalog.repository.CatalogAuditRepository;
 import com.sewlect.catalog.repository.ProductRepository;
+import com.sewlect.catalog.support.AuditAttributePins;
 import com.sewlect.catalog.support.CatalogAuditJsonCodec;
 import com.sewlect.catalog.support.CatalogAuditResponseAssembler;
 import com.sewlect.catalog.support.ProductChangeNotifier;
@@ -18,6 +19,7 @@ import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.common.taxonomy.support.GarmentRoleResolver;
+import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
 import com.sewlect.support.AbstractPostgresIntegrationTest;
 import com.sewlect.support.RecordingJobContext;
 import jakarta.persistence.EntityManager;
@@ -42,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({JpaAuditingConfig.class, CatalogAuditPersistenceService.class, CatalogAuditJsonCodec.class,
-        CatalogAuditReviewService.class, ProductAttributeEditor.class, GarmentRoleResolver.class,
+        CatalogAuditReviewService.class, ProductAttributeEditor.class, GarmentRoleResolver.class, AuditAttributePins.class, PinnedAttributeValues.class,
         ProductRetirementService.class, CatalogAuditResponseAssembler.class, AuditBulkRetireJobHandler.class,
         AuditBulkRetireIntegrationTest.Beans.class})
 class AuditBulkRetireIntegrationTest extends AbstractPostgresIntegrationTest {
@@ -88,7 +90,7 @@ class AuditBulkRetireIntegrationTest extends AbstractPostgresIntegrationTest {
     @Autowired
     private EntityManager entityManager;
 
-    private final AuditRunSettings settings = new AuditRunSettings("nace-ai/drex-max", Map.of(), Map.of());
+    private final AuditRunSettings settings = new AuditRunSettings("nace-ai/drex-max-v2", Map.of(), Map.of());
     private UUID adminId;
 
     @BeforeEach
@@ -208,7 +210,7 @@ class AuditBulkRetireIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     private static JobParameters parameters(double maxScore) {
-        return new JobParameters(null, null, null, null, null, maxScore);
+        return new JobParameters(null, null, null, null, null, maxScore, null, null);
     }
 
     private UUID insertUser() {

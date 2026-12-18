@@ -2294,4 +2294,229 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminBulkNone => 'Nothing reaches this confidence.';
+
+  @override
+  String get feedEndTitle => 'You\'ve seen everything for now';
+
+  @override
+  String get feedEndBody =>
+      'We\'re styling more looks. Check back in a moment.';
+
+  @override
+  String get feedLookAgain => 'Look again';
+
+  @override
+  String get feedLookingAgain => 'Looking';
+
+  @override
+  String get tryonTryItOnFree => 'Try it on · 1 free';
+
+  @override
+  String get tryonFreeNote =>
+      'Your first try-on is on us. It only counts if it finishes.';
+
+  @override
+  String get tryonRedoConfirmFree => 'This uses your free try-on.';
+
+  @override
+  String get tryonRedoLocked => 'Redo · Premium';
+
+  @override
+  String get tryonLockedTitle => 'Try-on is a Premium feature';
+
+  @override
+  String get tryonLockedBody =>
+      'You\'ve used your free try-on. Premium lets you see any outfit on you, as often as you like.';
+
+  @override
+  String get tryonLockedAsk => 'Ask the Sewlect team to upgrade your account.';
+
+  @override
+  String get profilePremiumTag => 'Premium';
+
+  @override
+  String get adminSectionOutfitFacts => 'Outfit facts';
+
+  @override
+  String get adminSectionUsers => 'Users';
+
+  @override
+  String get adminJobPinRepair => 'Restore ethnic values';
+
+  @override
+  String get adminJobWearProfile => 'Outfit facts profile';
+
+  @override
+  String get adminActionWearProfile => 'Profile the catalog';
+
+  @override
+  String get adminPinRepairBody =>
+      'Kurtas, sarees, salwars and other traditional pieces are always Ethnic. This puts back the value on every one that lost it, and drops open suggestions to change it.';
+
+  @override
+  String get adminJobStartPinRepairBody =>
+      'Ethnic values are put back on the products that lost them.';
+
+  @override
+  String get adminJobStartPinRepairDryBody =>
+      'Nothing changes. The job only counts what it would restore.';
+
+  @override
+  String get adminJobStartWearBody =>
+      'The outfit facts are worked out for the products. The judge answers what the rules can\'t. This costs money.';
+
+  @override
+  String get adminParamDryRun => 'Dry run';
+
+  @override
+  String get adminParamDryRunNote =>
+      'Counts what would change, without changing anything.';
+
+  @override
+  String get adminParamReprofile => 'Profile again';
+
+  @override
+  String get adminParamReprofileNote =>
+      'Redoes every product, including the ones already done.';
+
+  @override
+  String adminPinRepairSummary(int restored, int undone, int cleared) {
+    return '$restored restored · $undone applied fixes undone · $cleared open findings cleared';
+  }
+
+  @override
+  String adminSummaryDryRun(String summary) {
+    return 'Dry run: $summary';
+  }
+
+  @override
+  String adminWearProfiled(String profiled, String profilable) {
+    return 'Profiled $profiled of $profilable';
+  }
+
+  @override
+  String get adminWearProfiledLabel => 'Share of products with outfit facts';
+
+  @override
+  String get adminWearScope =>
+      'Warmth, formality, tradition, pattern, layer and length for every piece that can appear in outfits.';
+
+  @override
+  String adminWearSummary(int profiled, int calls) {
+    return '$profiled profiled · $calls judge calls';
+  }
+
+  @override
+  String adminWearSources(String attribute, int rule, int keyword, int judge) {
+    return '$attribute: $rule by rule · $keyword by keyword · $judge by judge';
+  }
+
+  @override
+  String get adminWearWarmth => 'Warmth';
+
+  @override
+  String get adminWearFormality => 'Formality';
+
+  @override
+  String get adminWearTradition => 'Tradition';
+
+  @override
+  String get adminWearPattern => 'Pattern';
+
+  @override
+  String get adminWearLayer => 'Layer';
+
+  @override
+  String get adminWearLength => 'Length';
+
+  @override
+  String get adminUsersSearchHint => 'Start of an email address';
+
+  @override
+  String get adminUsersSearchClear => 'Clear search';
+
+  @override
+  String get adminUsersSearch => 'Search by email';
+
+  @override
+  String adminUsersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts',
+      one: '1 account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adminUsersEmpty(String query) {
+    return 'No one with an email starting with “$query”.';
+  }
+
+  @override
+  String get adminUsersNone => 'No accounts yet.';
+
+  @override
+  String adminUsersJoined(String date) {
+    return 'Joined $date';
+  }
+
+  @override
+  String adminUsersTryons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count try-ons',
+      one: '1 try-on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminUsersFreeUsed => 'free try-on used';
+
+  @override
+  String get adminUsersFreeAvailable => 'free try-on available';
+
+  @override
+  String get adminUsersAdminTag => 'Admin';
+
+  @override
+  String get adminUsersStandard => 'Standard';
+
+  @override
+  String get adminUsersPremium => 'Premium';
+
+  @override
+  String get adminUsersChanging => 'Changing the role';
+
+  @override
+  String get adminUsersShowMore => 'Show more';
+
+  @override
+  String adminUsersMakePremiumTitle(String email) {
+    return 'Make $email Premium?';
+  }
+
+  @override
+  String get adminUsersMakePremiumBody => 'They can start try-ons right away.';
+
+  @override
+  String get adminUsersMakePremium => 'Make Premium';
+
+  @override
+  String adminUsersRemovePremiumTitle(String email) {
+    return 'Remove Premium from $email?';
+  }
+
+  @override
+  String get adminUsersRemovePremiumBody => 'They keep their past try-ons.';
+
+  @override
+  String get adminUsersRemovePremium => 'Remove Premium';
+
+  @override
+  String get adminUsersRoleConflict =>
+      'This account\'s role can\'t be changed here.';
 }

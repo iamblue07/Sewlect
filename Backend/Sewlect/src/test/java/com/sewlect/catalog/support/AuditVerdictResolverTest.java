@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AuditVerdictResolverTest {
 
     private final AuditVerdictResolver resolver = new AuditVerdictResolver();
-    private final AuditRunSettings settings = new AuditRunSettings("nace-ai/drex-max",
+    private final AuditRunSettings settings = new AuditRunSettings("nace-ai/drex-max-v2",
             Map.of(AuditCheck.NAME, 0.3), Map.of());
 
     @Test
@@ -66,6 +66,17 @@ class AuditVerdictResolverTest {
         assertThat(resolver.isLow(scores, AuditCheck.NAME, settings)).isFalse();
         assertThat(resolver.isLow(scores, AuditCheck.GENDER, settings)).isTrue();
         assertThat(resolver.isLow(scores, AuditCheck.USAGE, settings)).isFalse();
+    }
+
+    @Test
+    void isLow_withAStoredThresholdMap_matchesTheSettingsRule() {
+        Map<AuditCheck, Double> scores = Map.of(AuditCheck.USAGE, 0.6, AuditCheck.NAME, 0.4, AuditCheck.GENDER, 0.5);
+        Map<AuditCheck, Double> stored = Map.of(AuditCheck.USAGE, 0.9);
+
+        assertThat(resolver.isLow(scores, stored, AuditCheck.USAGE)).isTrue();
+        assertThat(resolver.isLow(scores, stored, AuditCheck.NAME)).isTrue();
+        assertThat(resolver.isLow(scores, stored, AuditCheck.GENDER)).isFalse();
+        assertThat(resolver.isLow(scores, stored, AuditCheck.BASE_COLOUR)).isFalse();
     }
 
     @Test

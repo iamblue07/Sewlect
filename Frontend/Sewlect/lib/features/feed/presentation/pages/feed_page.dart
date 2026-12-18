@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/core/polling/polling_visibility.dart';
 import 'package:sewlect/features/feed/presentation/controllers/feed_controller.dart';
 import 'package:sewlect/features/feed/presentation/controllers/feed_search_controller.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_search_state.dart';
@@ -59,6 +60,22 @@ class _FeedPageState extends ConsumerState<FeedPage> {
     final search = ref.watch(feedSearchControllerProvider);
     final searching = search is! FeedSearchIdle;
 
+    return PollingVisibility(
+      subject: 'feed',
+      onVisibility: (visible) {
+        if (visible) {
+          unawaited(ref.read(feedControllerProvider.notifier).returned());
+        }
+      },
+      child: _page(context, search, searching: searching),
+    );
+  }
+
+  Widget _page(
+    BuildContext context,
+    FeedSearchState search, {
+    required bool searching,
+  }) {
     return PopScope(
       canPop: !searching && !_searchFocused,
       onPopInvokedWithResult: (didPop, _) {
@@ -122,11 +139,18 @@ class _FeedPageState extends ConsumerState<FeedPage> {
       onToggleSave: (id) => unawaited(controller.toggleSave(id)),
       onShare: (id) =>
           unawaited(ref.read(outfitSharerProvider).share(id, l10n)),
-      footer: state.loadingMore || state.loadMoreFailure != null
+      footer:
+          state.loadingMore ||
+              state.loadMoreFailure != null ||
+              state.exhausted
           ? FeedEnd(
               loading: state.loadingMore,
               failure: state.loadMoreFailure,
+              exhausted: state.exhausted,
+              exhaustedAt: state.exhaustedAt,
+              coolingDown: state.exhaustedAfterLookingAgain,
               onRetry: () => unawaited(controller.retryLoadMore()),
+              onLookAgain: () => unawaited(controller.lookAgain()),
             )
           : null,
     );

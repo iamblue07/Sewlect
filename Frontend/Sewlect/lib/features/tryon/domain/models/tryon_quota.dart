@@ -8,6 +8,7 @@ abstract class TryonQuota with _$TryonQuota {
     required int limit,
     required int remaining,
     DateTime? resetsAt,
+    @Default(false) bool freeTryonAvailable,
   }) = _TryonQuota;
 
   const new _();

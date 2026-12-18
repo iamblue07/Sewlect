@@ -16,5 +16,6 @@ abstract class TryonState with _$TryonState {
     Uri? frontPhotoUrl,
     @Default(false) bool saving,
     @Default(false) bool sharing,
+    @Default(false) bool premiumRequired,
   }) = _TryonState;
 }

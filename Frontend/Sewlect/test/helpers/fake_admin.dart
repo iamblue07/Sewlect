@@ -94,7 +94,7 @@ CatalogAudit testAudit({
     basePrice: 29.9,
     currency: 'EUR',
   ),
-  classifierModel: 'nace-ai/drex-max',
+  classifierModel: 'nace-ai/drex-max-v2',
   verdict: verdict,
   reviewStatus: status,
   score: 0.4,
@@ -130,9 +130,9 @@ AdminModels testModels({EmbeddingShadow? shadow}) => AdminModels(
     ),
     ModelChoice(
       role: ModelRole.classifier,
-      activeModel: 'nace-ai/drex-max',
+      activeModel: 'nace-ai/drex-max-v2',
       selectable: true,
-      allowedModels: ['nace-ai/drex-max'],
+      allowedModels: ['nace-ai/drex-max-v2'],
     ),
     ModelChoice(
       role: ModelRole.embedding,
@@ -176,6 +176,8 @@ AdminOverview testOverview({List<AdminJob> jobs = const []}) => AdminOverview(
       AuditVerdict.review: 30,
       AuditVerdict.retire: 8,
     },
+    wearProfiled: 12000,
+    wearProfilable: 38000,
   ),
   models: testModels(),
   jobs: jobs,
@@ -233,6 +235,16 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
               kind: AdminJobKind.auditBulkRetire,
               conflictGroup: 'audit',
               parameters: {JobParameter.maxScore},
+            ),
+            const JobTypeInfo(
+              kind: AdminJobKind.auditPinRepair,
+              conflictGroup: 'audit',
+              parameters: {JobParameter.dryRun},
+            ),
+            const JobTypeInfo(
+              kind: AdminJobKind.wearProfile,
+              conflictGroup: 'wear-profile',
+              parameters: {JobParameter.limit, JobParameter.reprofile},
             ),
             const JobTypeInfo(
               kind: AdminJobKind.clearOutfitCache,

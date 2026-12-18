@@ -45,6 +45,10 @@ extension TryonPageMapper on TryonPageResponse {
 }
 
 extension TryonQuotaMapper on TryonQuotaResponse {
-  TryonQuota toDomain() =>
-      TryonQuota(limit: limit, remaining: remaining, resetsAt: resetsAt);
+  TryonQuota toDomain() => TryonQuota(
+    limit: limit,
+    remaining: remaining,
+    resetsAt: resetsAt,
+    freeTryonAvailable: freeTryonAvailable,
+  );
 }

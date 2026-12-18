@@ -14,6 +14,7 @@ class TryonQuotaResponse {
     required this.limit,
     required this.remaining,
     this.resetsAt,
+    required this.freeTryonAvailable,
     this.additionalProperties = const {},
   });
 
@@ -43,7 +44,15 @@ class TryonQuotaResponse {
   )
   final DateTime? resetsAt;
 
-  static const _knownKeys = <String>{"limit", "remaining", "resetsAt"};
+  @JsonKey(required: true, disallowNullValue: true)
+  final bool freeTryonAvailable;
+
+  static const _knownKeys = <String>{
+    "limit",
+    "remaining",
+    "resetsAt",
+    "freeTryonAvailable",
+  };
 
   @JsonKey(
     readValue: TryonQuotaResponse._extras,

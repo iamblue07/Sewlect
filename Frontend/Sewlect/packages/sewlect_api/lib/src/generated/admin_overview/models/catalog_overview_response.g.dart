@@ -20,6 +20,8 @@ CatalogOverviewResponse _$CatalogOverviewResponseFromJson(
       'audited',
       'auditable',
       'openAuditsByVerdict',
+      'wearProfiled',
+      'wearProfilable',
     ],
     disallowNullValues: const [
       'products',
@@ -30,6 +32,8 @@ CatalogOverviewResponse _$CatalogOverviewResponseFromJson(
       'audited',
       'auditable',
       'openAuditsByVerdict',
+      'wearProfiled',
+      'wearProfilable',
     ],
   );
   return CatalogOverviewResponse(
@@ -44,6 +48,12 @@ CatalogOverviewResponse _$CatalogOverviewResponseFromJson(
     auditable: CatalogOverviewResponse._read_auditable(json['auditable']),
     openAuditsByVerdict: CatalogOverviewResponse._read_openAuditsByVerdict(
       json['openAuditsByVerdict'],
+    ),
+    wearProfiled: CatalogOverviewResponse._read_wearProfiled(
+      json['wearProfiled'],
+    ),
+    wearProfilable: CatalogOverviewResponse._read_wearProfilable(
+      json['wearProfilable'],
     ),
     additionalProperties:
         CatalogOverviewResponse._extras(json, 'additionalProperties') == null
@@ -68,5 +78,11 @@ Map<String, dynamic> _$CatalogOverviewResponseToJson(
   'auditable': ?CatalogOverviewResponse._write_auditable(instance.auditable),
   'openAuditsByVerdict': ?CatalogOverviewResponse._write_openAuditsByVerdict(
     instance.openAuditsByVerdict,
+  ),
+  'wearProfiled': ?CatalogOverviewResponse._write_wearProfiled(
+    instance.wearProfiled,
+  ),
+  'wearProfilable': ?CatalogOverviewResponse._write_wearProfilable(
+    instance.wearProfilable,
   ),
 };

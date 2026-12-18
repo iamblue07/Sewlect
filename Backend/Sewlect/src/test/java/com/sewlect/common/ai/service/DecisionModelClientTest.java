@@ -44,7 +44,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class DecisionModelClientTest {
 
     private static final String URL = DeepInfraTestProperties.DECISIONS_URL;
-    private static final String MODEL = DecisionModelLimits.DREX_MAX;
+    private static final String MODEL = DecisionModelLimits.DREX_MAX_V2;
     private static final String PRODUCT_TEXT = "A secret linen shirt description";
 
     private MockRestServiceServer mockServer;
@@ -68,13 +68,13 @@ class DecisionModelClientTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer key-1"))
                 .andExpect(content().json("""
-                        {"model":"nace-ai/drex-max",
+                        {"model":"nace-ai/drex-max-v2",
                          "state":{"product":{"description":"A secret linen shirt description"}},
                          "questions":{"article_type":{"type":"noul","instructions":"Does the type fit?",
                                       "criteria":{"true":"It fits","false":"It does not fit"}}}}
                         """, true))
                 .andRespond(withSuccess("""
-                        {"model":"nace-ai/drex-max",
+                        {"model":"nace-ai/drex-max-v2",
                          "answers":{"article_type":{"type":"noul","noul":0.82}},
                          "usage":{"input_tokens":310,"output_tokens":4}}
                         """, MediaType.APPLICATION_JSON));
@@ -93,7 +93,7 @@ class DecisionModelClientTest {
     void decide_parsesAChoiceAnswerWithProbabilitiesAndConfidence() {
         mockServer.expect(requestTo(URL))
                 .andRespond(withSuccess("""
-                        {"model":"nace-ai/drex-max",
+                        {"model":"nace-ai/drex-max-v2",
                          "answers":{"article_type":{"type":"choice","choice":"Tshirts",
                                     "probabilities":{"Tshirts":0.91,"Shirts":0.09},"confidence":0.91}},
                          "usage":{"input_tokens":512,"output_tokens":0}}
@@ -268,6 +268,14 @@ class DecisionModelClientTest {
         assertThatThrownBy(() -> client.decide(MODEL, new DecisionRequest(state(), questions)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("at most 16");
+        mockServer.verify();
+    }
+
+    @Test
+    void decide_drexMaxV2WithMoreThan52Options_failsBeforeCalling() {
+        assertThatThrownBy(() -> client.decide(MODEL, choiceRequest(53)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("at most 52");
         mockServer.verify();
     }
 

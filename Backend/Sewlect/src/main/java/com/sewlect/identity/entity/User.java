@@ -9,6 +9,9 @@ import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -17,6 +20,7 @@ import lombok.AllArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User extends AuditableEntity {
 
@@ -30,4 +34,7 @@ public class User extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
+
+    @Column(insertable = false, updatable = false)
+    private UUID freeTryonRequestId;
 }

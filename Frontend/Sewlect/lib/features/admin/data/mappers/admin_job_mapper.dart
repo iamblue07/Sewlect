@@ -50,6 +50,8 @@ extension JobParametersMapper on api.JobParameters {
     minConfidence: minConfidence?.toDouble(),
     reaudit: reaudit,
     maxScore: maxScore?.toDouble(),
+    dryRun: dryRun,
+    reprofile: reprofile,
   );
 }
 
@@ -84,5 +86,7 @@ extension StartJobMapper on JobParameters {
     minConfidence: minConfidence,
     reaudit: reaudit,
     maxScore: maxScore,
+    dryRun: dryRun,
+    reprofile: reprofile,
   );
 }

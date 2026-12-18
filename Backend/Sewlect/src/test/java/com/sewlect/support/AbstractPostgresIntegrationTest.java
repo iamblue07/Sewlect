@@ -7,7 +7,8 @@ public abstract class AbstractPostgresIntegrationTest {
 
     @ServiceConnection
     protected static final PostgreSQLContainer POSTGRES =
-            new PostgreSQLContainer("pgvector/pgvector:0.8.6-pg18-trixie");
+            new PostgreSQLContainer("pgvector/pgvector:0.8.6-pg18-trixie")
+                    .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=400");
 
     static {
         POSTGRES.start();

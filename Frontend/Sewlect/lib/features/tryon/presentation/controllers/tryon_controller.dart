@@ -70,6 +70,12 @@ class TryonController extends _$TryonController {
       if (!ref.mounted) {
         return;
       }
+      if (error is ForbiddenFailure) {
+        state = state.copyWith(submitting: false, premiumRequired: true);
+        unawaited(_refreshAccount());
+        await loadQuota();
+        return;
+      }
       state = state.copyWith(submitting: false);
       toasts.showFailure(error);
       if (error is! RateLimitedFailure) {
@@ -88,7 +94,10 @@ class TryonController extends _$TryonController {
     try {
       final quota = await ref.read(tryonRepositoryProvider).quota();
       if (ref.mounted) {
-        state = state.copyWith(quota: quota);
+        state = state.copyWith(
+          quota: quota,
+          premiumRequired: state.premiumRequired && !quota.freeTryonAvailable,
+        );
       }
     } on AppFailure {
       if (ref.mounted) {
@@ -213,6 +222,19 @@ class TryonController extends _$TryonController {
     } else {
       _show(status);
     }
+    if (state.phase is TryonNone || state.phase is TryonFailed) {
+      unawaited(loadQuota());
+    }
+  }
+
+  Future<void> _refreshAccount() async {
+    if (ref.mounted) {
+      await ref.read(currentAccountProvider.notifier).refresh();
+    }
+  }
+
+  Future<void> _refreshAccess() async {
+    await Future.wait([_refreshAccount(), loadQuota()]);
   }
 
   void _show(TryonStatus status) {
@@ -281,6 +303,7 @@ class TryonController extends _$TryonController {
     } else {
       _show(status);
       _invalidateHistoryIfComplete(status);
+      unawaited(_refreshAccess());
     }
   }
 

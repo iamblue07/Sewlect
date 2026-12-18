@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TryonState {
 
- TryonPhase get phase; TryonQuota? get quota; bool get submitting; AppFailure? get pollError; bool get resultImageFailed; Uri? get frontPhotoUrl; bool get saving; bool get sharing;
+ TryonPhase get phase; TryonQuota? get quota; bool get submitting; AppFailure? get pollError; bool get resultImageFailed; Uri? get frontPhotoUrl; bool get saving; bool get sharing; bool get premiumRequired;
 /// Create a copy of TryonState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $TryonStateCopyWith<TryonState> get copyWith => _$TryonStateCopyWithImpl<TryonSt
 @override
 bool operator ==(Object other) {
   final _this = this as TryonState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TryonState&&(identical(other.phase, _this.phase) || other.phase == _this.phase)&&(identical(other.quota, _this.quota) || other.quota == _this.quota)&&(identical(other.submitting, _this.submitting) || other.submitting == _this.submitting)&&(identical(other.pollError, _this.pollError) || other.pollError == _this.pollError)&&(identical(other.resultImageFailed, _this.resultImageFailed) || other.resultImageFailed == _this.resultImageFailed)&&(identical(other.frontPhotoUrl, _this.frontPhotoUrl) || other.frontPhotoUrl == _this.frontPhotoUrl)&&(identical(other.saving, _this.saving) || other.saving == _this.saving)&&(identical(other.sharing, _this.sharing) || other.sharing == _this.sharing));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TryonState&&(identical(other.phase, _this.phase) || other.phase == _this.phase)&&(identical(other.quota, _this.quota) || other.quota == _this.quota)&&(identical(other.submitting, _this.submitting) || other.submitting == _this.submitting)&&(identical(other.pollError, _this.pollError) || other.pollError == _this.pollError)&&(identical(other.resultImageFailed, _this.resultImageFailed) || other.resultImageFailed == _this.resultImageFailed)&&(identical(other.frontPhotoUrl, _this.frontPhotoUrl) || other.frontPhotoUrl == _this.frontPhotoUrl)&&(identical(other.saving, _this.saving) || other.saving == _this.saving)&&(identical(other.sharing, _this.sharing) || other.sharing == _this.sharing)&&(identical(other.premiumRequired, _this.premiumRequired) || other.premiumRequired == _this.premiumRequired));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TryonState;
-  return Object.hash(runtimeType,_this.phase,_this.quota,_this.submitting,_this.pollError,_this.resultImageFailed,_this.frontPhotoUrl,_this.saving,_this.sharing);
+  return Object.hash(runtimeType,_this.phase,_this.quota,_this.submitting,_this.pollError,_this.resultImageFailed,_this.frontPhotoUrl,_this.saving,_this.sharing,_this.premiumRequired);
 }
 
 @override
 String toString() {
   final _this = this as TryonState;
-  return 'TryonState(phase: ${_this.phase}, quota: ${_this.quota}, submitting: ${_this.submitting}, pollError: ${_this.pollError}, resultImageFailed: ${_this.resultImageFailed}, frontPhotoUrl: ${_this.frontPhotoUrl}, saving: ${_this.saving}, sharing: ${_this.sharing})';
+  return 'TryonState(phase: ${_this.phase}, quota: ${_this.quota}, submitting: ${_this.submitting}, pollError: ${_this.pollError}, resultImageFailed: ${_this.resultImageFailed}, frontPhotoUrl: ${_this.frontPhotoUrl}, saving: ${_this.saving}, sharing: ${_this.sharing}, premiumRequired: ${_this.premiumRequired})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TryonStateCopyWith<$Res>  {
   factory $TryonStateCopyWith(TryonState value, $Res Function(TryonState) _then) = _$TryonStateCopyWithImpl;
 @useResult
 $Res call({
- TryonPhase phase, TryonQuota? quota, bool submitting, AppFailure? pollError, bool resultImageFailed, Uri? frontPhotoUrl, bool saving, bool sharing
+ TryonPhase phase, TryonQuota? quota, bool submitting, AppFailure? pollError, bool resultImageFailed, Uri? frontPhotoUrl, bool saving, bool sharing, bool premiumRequired
 });
 
 
@@ -68,7 +68,7 @@ class _$TryonStateCopyWithImpl<$Res>
 
 /// Create a copy of TryonState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? phase = null,Object? quota = freezed,Object? submitting = null,Object? pollError = freezed,Object? resultImageFailed = null,Object? frontPhotoUrl = freezed,Object? saving = null,Object? sharing = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? phase = null,Object? quota = freezed,Object? submitting = null,Object? pollError = freezed,Object? resultImageFailed = null,Object? frontPhotoUrl = freezed,Object? saving = null,Object? sharing = null,Object? premiumRequired = null,}) {
   return _then(TryonState(
 phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as TryonPhase,quota: freezed == quota ? _self.quota : quota // ignore: cast_nullable_to_non_nullable
@@ -78,6 +78,7 @@ as AppFailure?,resultImageFailed: null == resultImageFailed ? _self.resultImageF
 as bool,frontPhotoUrl: freezed == frontPhotoUrl ? _self.frontPhotoUrl : frontPhotoUrl // ignore: cast_nullable_to_non_nullable
 as Uri?,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
 as bool,sharing: null == sharing ? _self.sharing : sharing // ignore: cast_nullable_to_non_nullable
+as bool,premiumRequired: null == premiumRequired ? _self.premiumRequired : premiumRequired // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -196,10 +197,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TryonPhase phase,  TryonQuota? quota,  bool submitting,  AppFailure? pollError,  bool resultImageFailed,  Uri? frontPhotoUrl,  bool saving,  bool sharing)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TryonPhase phase,  TryonQuota? quota,  bool submitting,  AppFailure? pollError,  bool resultImageFailed,  Uri? frontPhotoUrl,  bool saving,  bool sharing,  bool premiumRequired)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TryonState() when $default != null:
-return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.resultImageFailed,_that.frontPhotoUrl,_that.saving,_that.sharing);case _:
+return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.resultImageFailed,_that.frontPhotoUrl,_that.saving,_that.sharing,_that.premiumRequired);case _:
   return orElse();
 
 }
@@ -217,10 +218,10 @@ return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.r
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TryonPhase phase,  TryonQuota? quota,  bool submitting,  AppFailure? pollError,  bool resultImageFailed,  Uri? frontPhotoUrl,  bool saving,  bool sharing)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TryonPhase phase,  TryonQuota? quota,  bool submitting,  AppFailure? pollError,  bool resultImageFailed,  Uri? frontPhotoUrl,  bool saving,  bool sharing,  bool premiumRequired)  $default,) {final _that = this;
 switch (_that) {
 case _TryonState():
-return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.resultImageFailed,_that.frontPhotoUrl,_that.saving,_that.sharing);case _:
+return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.resultImageFailed,_that.frontPhotoUrl,_that.saving,_that.sharing,_that.premiumRequired);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -237,10 +238,10 @@ return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.r
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TryonPhase phase,  TryonQuota? quota,  bool submitting,  AppFailure? pollError,  bool resultImageFailed,  Uri? frontPhotoUrl,  bool saving,  bool sharing)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TryonPhase phase,  TryonQuota? quota,  bool submitting,  AppFailure? pollError,  bool resultImageFailed,  Uri? frontPhotoUrl,  bool saving,  bool sharing,  bool premiumRequired)?  $default,) {final _that = this;
 switch (_that) {
 case _TryonState() when $default != null:
-return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.resultImageFailed,_that.frontPhotoUrl,_that.saving,_that.sharing);case _:
+return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.resultImageFailed,_that.frontPhotoUrl,_that.saving,_that.sharing,_that.premiumRequired);case _:
   return null;
 
 }
@@ -252,7 +253,7 @@ return $default(_that.phase,_that.quota,_that.submitting,_that.pollError,_that.r
 
 
 class _TryonState implements TryonState {
-  const _TryonState({this.phase = const TryonPhase.checking(), this.quota, this.submitting = false, this.pollError, this.resultImageFailed = false, this.frontPhotoUrl, this.saving = false, this.sharing = false});
+  const _TryonState({this.phase = const TryonPhase.checking(), this.quota, this.submitting = false, this.pollError, this.resultImageFailed = false, this.frontPhotoUrl, this.saving = false, this.sharing = false, this.premiumRequired = false});
   
 
 @override@JsonKey() final  TryonPhase phase;
@@ -263,6 +264,7 @@ class _TryonState implements TryonState {
 @override final  Uri? frontPhotoUrl;
 @override@JsonKey() final  bool saving;
 @override@JsonKey() final  bool sharing;
+@override@JsonKey() final  bool premiumRequired;
 
 /// Create a copy of TryonState
 /// with the given fields replaced by the non-null parameter values.
@@ -274,18 +276,18 @@ _$TryonStateCopyWith<_TryonState> get copyWith => __$TryonStateCopyWithImpl<_Try
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TryonState&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.quota, quota) || other.quota == quota)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.pollError, pollError) || other.pollError == pollError)&&(identical(other.resultImageFailed, resultImageFailed) || other.resultImageFailed == resultImageFailed)&&(identical(other.frontPhotoUrl, frontPhotoUrl) || other.frontPhotoUrl == frontPhotoUrl)&&(identical(other.saving, saving) || other.saving == saving)&&(identical(other.sharing, sharing) || other.sharing == sharing));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TryonState&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.quota, quota) || other.quota == quota)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.pollError, pollError) || other.pollError == pollError)&&(identical(other.resultImageFailed, resultImageFailed) || other.resultImageFailed == resultImageFailed)&&(identical(other.frontPhotoUrl, frontPhotoUrl) || other.frontPhotoUrl == frontPhotoUrl)&&(identical(other.saving, saving) || other.saving == saving)&&(identical(other.sharing, sharing) || other.sharing == sharing)&&(identical(other.premiumRequired, premiumRequired) || other.premiumRequired == premiumRequired));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,phase,quota,submitting,pollError,resultImageFailed,frontPhotoUrl,saving,sharing);
+    return Object.hash(runtimeType,phase,quota,submitting,pollError,resultImageFailed,frontPhotoUrl,saving,sharing,premiumRequired);
 }
 
 @override
 String toString() {
-    return 'TryonState(phase: $phase, quota: $quota, submitting: $submitting, pollError: $pollError, resultImageFailed: $resultImageFailed, frontPhotoUrl: $frontPhotoUrl, saving: $saving, sharing: $sharing)';
+    return 'TryonState(phase: $phase, quota: $quota, submitting: $submitting, pollError: $pollError, resultImageFailed: $resultImageFailed, frontPhotoUrl: $frontPhotoUrl, saving: $saving, sharing: $sharing, premiumRequired: $premiumRequired)';
 }
 
 
@@ -296,7 +298,7 @@ abstract mixin class _$TryonStateCopyWith<$Res> implements $TryonStateCopyWith<$
   factory _$TryonStateCopyWith(_TryonState value, $Res Function(_TryonState) _then) = __$TryonStateCopyWithImpl;
 @override @useResult
 $Res call({
- TryonPhase phase, TryonQuota? quota, bool submitting, AppFailure? pollError, bool resultImageFailed, Uri? frontPhotoUrl, bool saving, bool sharing
+ TryonPhase phase, TryonQuota? quota, bool submitting, AppFailure? pollError, bool resultImageFailed, Uri? frontPhotoUrl, bool saving, bool sharing, bool premiumRequired
 });
 
 
@@ -313,7 +315,7 @@ class __$TryonStateCopyWithImpl<$Res>
 
 /// Create a copy of TryonState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? phase = null,Object? quota = freezed,Object? submitting = null,Object? pollError = freezed,Object? resultImageFailed = null,Object? frontPhotoUrl = freezed,Object? saving = null,Object? sharing = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? phase = null,Object? quota = freezed,Object? submitting = null,Object? pollError = freezed,Object? resultImageFailed = null,Object? frontPhotoUrl = freezed,Object? saving = null,Object? sharing = null,Object? premiumRequired = null,}) {
   return _then(_TryonState(
 phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as TryonPhase,quota: freezed == quota ? _self.quota : quota // ignore: cast_nullable_to_non_nullable
@@ -323,6 +325,7 @@ as AppFailure?,resultImageFailed: null == resultImageFailed ? _self.resultImageF
 as bool,frontPhotoUrl: freezed == frontPhotoUrl ? _self.frontPhotoUrl : frontPhotoUrl // ignore: cast_nullable_to_non_nullable
 as Uri?,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
 as bool,sharing: null == sharing ? _self.sharing : sharing // ignore: cast_nullable_to_non_nullable
+as bool,premiumRequired: null == premiumRequired ? _self.premiumRequired : premiumRequired // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

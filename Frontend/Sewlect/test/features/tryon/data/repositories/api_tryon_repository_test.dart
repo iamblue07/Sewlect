@@ -160,11 +160,13 @@ void main() {
       'limit': 5,
       'remaining': 0,
       'resetsAt': '2026-12-02T13:00:00Z',
+      'freeTryonAvailable': true,
     });
 
     final quota = await repository.quota();
 
     expect(quota.exhausted, isTrue);
+    expect(quota.freeTryonAvailable, isTrue);
     expect(quota.resetsAt, DateTime.utc(2026, 12, 2, 13));
   });
 }

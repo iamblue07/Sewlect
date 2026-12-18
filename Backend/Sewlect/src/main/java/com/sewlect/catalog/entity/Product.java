@@ -2,7 +2,13 @@ package com.sewlect.catalog.entity;
 
 import com.sewlect.catalog.support.HttpsImageUrlConverter;
 import com.sewlect.common.persistence.AuditableEntity;
+import com.sewlect.common.taxonomy.enums.FormalityLevel;
+import com.sewlect.common.taxonomy.enums.GarmentLength;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.common.taxonomy.enums.LayerType;
+import com.sewlect.common.taxonomy.enums.PatternLevel;
+import com.sewlect.common.taxonomy.enums.Tradition;
+import com.sewlect.common.taxonomy.enums.Warmth;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -71,6 +77,29 @@ public class Product extends AuditableEntity {
 
     @Column(nullable = true)
     private LocalDateTime auditedAt;
+
+    @Enumerated(EnumType.STRING)
+    private Warmth warmth;
+
+    @Enumerated(EnumType.STRING)
+    private FormalityLevel formalityLevel;
+
+    @Enumerated(EnumType.STRING)
+    private Tradition tradition;
+
+    @Enumerated(EnumType.STRING)
+    private PatternLevel patternLevel;
+
+    @Enumerated(EnumType.STRING)
+    private LayerType layerType;
+
+    @Enumerated(EnumType.STRING)
+    private GarmentLength garmentLength;
+
+    private LocalDateTime wearProfiledAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String wearProfileMeta;
 
     public boolean isRetired() {
         return retiredAt != null;

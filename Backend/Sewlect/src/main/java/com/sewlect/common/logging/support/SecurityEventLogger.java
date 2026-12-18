@@ -121,4 +121,9 @@ public class SecurityEventLogger {
     public void catalogAuditReopened(UUID adminId, UUID auditId) {
         log.info("event=catalog_audit_reopened adminId={} auditId={}", adminId, auditId);
     }
+
+    public void userRoleChanged(UUID adminId, UUID userId, String previousRole, String newRole) {
+        log.info("event=user_role_changed adminId={} userId={} previousRole={} newRole={}", adminId, userId,
+                previousRole, newRole);
+    }
 }

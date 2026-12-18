@@ -15,6 +15,7 @@ export 'presentation/controllers/tryon_history_controller.dart';
 export 'presentation/controllers/tryon_image_factory.dart';
 export 'presentation/pages/tryon_history_page.dart';
 export 'presentation/pages/tryon_viewer_page.dart';
+export 'presentation/state/tryon_access.dart';
 export 'presentation/state/tryon_history_state.dart';
 export 'presentation/state/tryon_phase.dart';
 export 'presentation/state/tryon_state.dart';

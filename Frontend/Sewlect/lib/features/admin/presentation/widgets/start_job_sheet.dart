@@ -54,6 +54,8 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
     for (final check in AuditCheck.values) check: TextEditingController(),
   };
   bool _reaudit = false;
+  bool _dryRun = true;
+  bool _reprofile = false;
   int _confidenceIndex = 20;
   bool _invalid = false;
   StartOutcome? _outcome;
@@ -106,6 +108,10 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
           ? (_minConfidenceFloor + _confidenceIndex) / 100
           : null,
       reaudit: accepts.contains(JobParameter.reaudit) && _reaudit ? true : null,
+      dryRun: accepts.contains(JobParameter.dryRun) ? _dryRun : null,
+      reprofile: accepts.contains(JobParameter.reprofile) && _reprofile
+          ? true
+          : null,
     );
     final confirmed = await confirmJobStart(
       context,
@@ -144,6 +150,10 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
       AdminJobKind.reembedAll when model != null =>
         l10n.adminJobStartReembedBody(model),
       AdminJobKind.catalogAudit => l10n.adminJobStartAuditBody,
+      AdminJobKind.auditPinRepair when parameters.dryRun ?? false =>
+        l10n.adminJobStartPinRepairDryBody,
+      AdminJobKind.auditPinRepair => l10n.adminJobStartPinRepairBody,
+      AdminJobKind.wearProfile => l10n.adminJobStartWearBody,
       AdminJobKind.clearOutfitCache => l10n.adminJobStartClearCacheBody,
       AdminJobKind.dropRetiredFeedEntries => l10n.adminJobStartDropRetiredBody,
       _ => null,
@@ -253,6 +263,14 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           heading,
+          if (widget.kind == AdminJobKind.auditPinRepair) ...[
+            SizedBox(height: spacing.s8),
+            Text(
+              l10n.adminPinRepairBody,
+              style: theme.text.bodyMuted,
+              textAlign: TextAlign.center,
+            ),
+          ],
           if (accepts.contains(JobParameter.limit)) ...[
             SizedBox(height: spacing.s16),
             SewlectTextField(
@@ -317,6 +335,33 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
             Text(
               l10n.adminParamReauditNote,
               style: _reaudit
+                  ? theme.text.label.copyWith(color: theme.colors.error)
+                  : theme.text.labelMuted,
+            ),
+          ],
+          if (accepts.contains(JobParameter.dryRun)) ...[
+            SizedBox(height: spacing.s16),
+            SewlectChip.selectable(
+              key: const ValueKey('param-dry-run'),
+              label: l10n.adminParamDryRun,
+              selected: _dryRun,
+              onChanged: (value) => setState(() => _dryRun = value),
+            ),
+            SizedBox(height: spacing.s8),
+            Text(l10n.adminParamDryRunNote, style: theme.text.labelMuted),
+          ],
+          if (accepts.contains(JobParameter.reprofile)) ...[
+            SizedBox(height: spacing.s16),
+            SewlectChip.selectable(
+              key: const ValueKey('param-reprofile'),
+              label: l10n.adminParamReprofile,
+              selected: _reprofile,
+              onChanged: (value) => setState(() => _reprofile = value),
+            ),
+            SizedBox(height: spacing.s8),
+            Text(
+              l10n.adminParamReprofileNote,
+              style: _reprofile
                   ? theme.text.label.copyWith(color: theme.colors.error)
                   : theme.text.labelMuted,
             ),

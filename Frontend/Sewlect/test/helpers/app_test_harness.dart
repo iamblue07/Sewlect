@@ -16,6 +16,7 @@ import 'package:sewlect/core/share/share_sheet_provider.dart';
 import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
 import 'package:sewlect/features/auth/auth.dart';
 import 'package:sewlect/features/feed/feed.dart';
+import 'package:sewlect/features/feed/presentation/controllers/feed_clock.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/profile/data/repositories/account_repository_provider.dart';
 import 'package:sewlect/features/profile/presentation/controllers/profile_image_factory.dart';
@@ -31,6 +32,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 import 'fake_account_repository.dart';
 import 'fake_account_security_repository.dart';
 import 'fake_admin.dart';
+import 'fake_admin_users.dart';
 import 'fake_auth_repository.dart';
 import 'fake_avatar.dart';
 import 'fake_feed_repository.dart';
@@ -88,6 +90,8 @@ Future<ProviderContainer> testContainer({
   FakeAdminJobsRepository? adminJobs,
   FakeAdminModelsRepository? adminModels,
   FakeAdminAuditRepository? adminAudit,
+  FakeAdminUsersRepository? adminUsers,
+  DateTime Function()? feedNow,
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
   final store = TokenStore(const FlutterSecureStorage());
@@ -159,6 +163,9 @@ Future<ProviderContainer> testContainer({
       adminAuditRepositoryProvider.overrideWithValue(
         adminAudit ?? FakeAdminAuditRepository(),
       ),
+      adminUsersRepositoryProvider.overrideWithValue(
+        adminUsers ?? FakeAdminUsersRepository(),
+      ),
       profileRepositoryProvider.overrideWithValue(
         profile ?? FakeProfileRepository(),
       ),
@@ -168,6 +175,7 @@ Future<ProviderContainer> testContainer({
       feedRepositoryProvider.overrideWithValue(
         feed ?? FakeFeedRepository.paged(const [[]]),
       ),
+      if (feedNow != null) feedClockProvider.overrideWithValue(feedNow),
       feedSearchRepositoryProvider.overrideWithValue(
         feedSearch ?? FakeFeedSearchRepository(),
       ),

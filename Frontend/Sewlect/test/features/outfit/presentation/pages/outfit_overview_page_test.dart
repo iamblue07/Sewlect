@@ -16,6 +16,7 @@ import 'package:sewlect/features/tryon/tryon.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 import '../../../../helpers/app_test_harness.dart';
+import '../../../../helpers/fake_account_repository.dart';
 import '../../../../helpers/fake_outfit_repository.dart';
 import '../../../../helpers/fake_profile_repository.dart';
 import '../../../../helpers/fake_tryon.dart';
@@ -45,11 +46,15 @@ void main() {
     WidgetTester tester, {
     double? budget,
     List<String> styles = const [],
+    AccountRole role = AccountRole.premium,
   }) async {
     usePhoneView(tester);
     adjusted = [];
     final container = await testContainer(
       stored: storedPair,
+      accounts: FakeAccountRepository(
+        () async => testAccount(role: role),
+      ),
       outfits: outfits,
       profile: FakeProfileRepository(
         profile: UserProfile(
@@ -110,7 +115,7 @@ void main() {
     expect(find.text(testL10n.tryonAdjust), findsOneWidget);
     expect(find.byType(HorizontalHangTag), findsOneWidget);
     expect(find.byType(OutfitGrid), findsOneWidget);
-    expect(tryon.calls, ['latest:o1']);
+    expect(tryon.calls, ['latest:o1', 'quota']);
     await expectScreenGolden('outfit_overview');
   }, tags: goldenTag);
 
@@ -295,7 +300,8 @@ void main() {
 
     expect(find.text(testL10n.tryonIntro), findsOneWidget);
     expect(find.text(testL10n.tryonQuotaLeft(3, 5)), findsOneWidget);
-    expect(tryon.calls, ['latest:o1', 'quota']);
+    expect(tryon.calls, ['latest:o1', 'quota', 'quota']);
+    expect(find.text(testL10n.tryonFreeNote), findsNothing);
     await expectScreenGolden('tryon_intro');
 
     await tester.tap(find.text(testL10n.tryonStart));
@@ -467,5 +473,130 @@ void main() {
 
     expect(tryon.countOf('status:r1'), count);
     await close(tester);
+  });
+
+  group('access', () {
+    const free = TryonQuota(
+      limit: 5,
+      remaining: 5,
+      freeTryonAvailable: true,
+    );
+    final locked = find.byKey(const ValueKey('tryon-locked'));
+
+    testWidgets('a free render is offered in the bar and the intro', (
+      tester,
+    ) async {
+      tryon.quotaHandler = () async => free;
+      await pumpPage(tester, role: AccountRole.user);
+
+      expect(find.text(testL10n.tryonTryItOnFree), findsOneWidget);
+      expect(find.text(testL10n.tryonTryItOn), findsNothing);
+      await expectScreenGolden('outfit_overview_free_tryon');
+
+      await openSheet(tester, testL10n.tryonTryItOnFree);
+
+      expect(find.text(testL10n.tryonFreeNote), findsOneWidget);
+      expect(find.byType(TryonQuotaLine), findsNothing);
+      expect(locked, findsNothing);
+      await expectScreenGolden('tryon_intro_free');
+      await close(tester);
+    }, tags: goldenTag);
+
+    testWidgets('a locked account sees the lock and the explanation', (
+      tester,
+    ) async {
+      await pumpPage(tester, role: AccountRole.user);
+
+      expect(find.text(testL10n.tryonTryItOn), findsOneWidget);
+      expect(find.text(testL10n.tryonTryItOnFree), findsNothing);
+      await expectScreenGolden('outfit_overview_locked_tryon');
+
+      await openSheet(tester, testL10n.tryonTryItOn);
+
+      expect(locked, findsOneWidget);
+      expect(find.text(testL10n.tryonLockedTitle), findsOneWidget);
+      expect(find.text(testL10n.tryonLockedAsk), findsOneWidget);
+      expect(find.text(testL10n.tryonStart), findsNothing);
+      expect(find.text(testL10n.tryonClose), findsOneWidget);
+      expect(tryon.countOf('submit:o1:false'), 0);
+      await expectScreenGolden('tryon_locked');
+
+      await tester.tap(find.text(testL10n.tryonClose));
+      await settle(tester);
+
+      expect(find.byType(TryonSheet), findsNothing);
+      await close(tester);
+    }, tags: goldenTag);
+
+    testWidgets('a premium account never sees the free offer', (tester) async {
+      tryon.quotaHandler = () async => free;
+      await pumpPage(tester);
+
+      expect(find.text(testL10n.tryonTryItOn), findsOneWidget);
+      expect(find.text(testL10n.tryonTryItOnFree), findsNothing);
+      await openSheet(tester, testL10n.tryonTryItOn);
+
+      expect(find.text(testL10n.tryonFreeNote), findsNothing);
+      expect(locked, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('a locked account keeps its result, redo becomes Premium', (
+      tester,
+    ) async {
+      latest(TryonRequestStatus.complete);
+      await pumpPage(tester, role: AccountRole.user);
+      await openSheet(tester, testL10n.tryonViewResults);
+
+      expect(find.text(testL10n.tryonSave), findsOneWidget);
+      expect(find.text(testL10n.tryonShare), findsOneWidget);
+      expect(find.text(testL10n.tryonRedo), findsNothing);
+      final redo = tester.widget<SewlectButton>(
+        find.byKey(const ValueKey('tryon-redo-locked')),
+      );
+      expect(redo.onPressed, isNull);
+      expect(find.text(testL10n.tryonRedoLocked), findsOneWidget);
+      await expectScreenGolden('tryon_result_locked');
+      await close(tester);
+    }, tags: goldenTag);
+
+    testWidgets('a refused start switches to the lock without a toast', (
+      tester,
+    ) async {
+      var granted = true;
+      tryon
+        ..submitHandler = (_, {required fresh}) async {
+          granted = false;
+          throw const AppFailure.forbidden();
+        }
+        ..quotaHandler = () async =>
+            granted ? free : const TryonQuota(limit: 5, remaining: 5);
+      await pumpPage(tester, role: AccountRole.user);
+      await openSheet(tester, testL10n.tryonTryItOnFree);
+
+      await tester.tap(find.text(testL10n.tryonStart));
+      await settle(tester);
+
+      expect(locked, findsOneWidget);
+      expect(find.byType(SewlectToast), findsNothing);
+      expect(find.text(testL10n.tryonStart), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('redoing a free render says it uses the free try-on', (
+      tester,
+    ) async {
+      latest(TryonRequestStatus.complete);
+      tryon.quotaHandler = () async => free;
+      await pumpPage(tester, role: AccountRole.user);
+      await openSheet(tester, testL10n.tryonViewResults);
+
+      await tester.tap(find.text(testL10n.tryonRedo));
+      await settle(tester);
+
+      expect(find.text(testL10n.tryonRedoConfirmFree), findsOneWidget);
+      expect(tryon.countOf('submit:o1:true'), 0);
+      await close(tester);
+    });
   });
 }

@@ -2858,5 +2858,273 @@
   "adminBulkNone": "Nothing reaches this confidence.",
   "@adminBulkNone": {
     "description": "Shown when no audit is confident enough for a bulk apply."
+  },
+  "feedEndTitle": "You've seen everything for now",
+  "@feedEndTitle": {
+    "description": "Title at the foot of the feed when the server has nothing new to show."
+  },
+  "feedEndBody": "We're styling more looks. Check back in a moment.",
+  "@feedEndBody": {
+    "description": "Line under the end-of-feed title."
+  },
+  "feedLookAgain": "Look again",
+  "@feedLookAgain": {
+    "description": "Button at the foot of the feed that asks the server for new looks."
+  },
+  "feedLookingAgain": "Looking",
+  "@feedLookingAgain": {
+    "description": "Screen reader label of the look again button while it loads."
+  },
+  "tryonTryItOnFree": "Try it on · 1 free",
+  "@tryonTryItOnFree": {
+    "description": "Overview button when the account still has its free try-on."
+  },
+  "tryonFreeNote": "Your first try-on is on us. It only counts if it finishes.",
+  "@tryonFreeNote": {
+    "description": "Second line of the try-on pop-up intro for an account with its free try-on."
+  },
+  "tryonRedoConfirmFree": "This uses your free try-on.",
+  "@tryonRedoConfirmFree": {
+    "description": "Redo confirmation for an account that still has its free try-on."
+  },
+  "tryonRedoLocked": "Redo · Premium",
+  "@tryonRedoLocked": {
+    "description": "Disabled redo row for an account without Premium."
+  },
+  "tryonLockedTitle": "Try-on is a Premium feature",
+  "@tryonLockedTitle": {
+    "description": "Title of the try-on pop-up when the account can't render."
+  },
+  "tryonLockedBody": "You've used your free try-on. Premium lets you see any outfit on you, as often as you like.",
+  "@tryonLockedBody": {
+    "description": "Explains what Premium unlocks."
+  },
+  "tryonLockedAsk": "Ask the Sewlect team to upgrade your account.",
+  "@tryonLockedAsk": {
+    "description": "How to get Premium. There is no purchase flow."
+  },
+  "profilePremiumTag": "Premium",
+  "@profilePremiumTag": {
+    "description": "Small tag beside the name of a Premium account on the profile."
+  },
+  "adminSectionOutfitFacts": "Outfit facts",
+  "@adminSectionOutfitFacts": {
+    "description": "Console section and chip: the wear profile of the catalog."
+  },
+  "adminSectionUsers": "Users",
+  "@adminSectionUsers": {
+    "description": "Console section and chip: accounts and their roles."
+  },
+  "adminJobPinRepair": "Restore ethnic values",
+  "@adminJobPinRepair": {
+    "description": "The pin repair job, its button and its sheet's title."
+  },
+  "adminJobWearProfile": "Outfit facts profile",
+  "@adminJobWearProfile": {
+    "description": "The wear profile job, as it is named in lists and on its page."
+  },
+  "adminActionWearProfile": "Profile the catalog",
+  "@adminActionWearProfile": {
+    "description": "Outfit facts section action."
+  },
+  "adminPinRepairBody": "Kurtas, sarees, salwars and other traditional pieces are always Ethnic. This puts back the value on every one that lost it, and drops open suggestions to change it.",
+  "@adminPinRepairBody": {
+    "description": "What the pin repair does, in its start sheet."
+  },
+  "adminJobStartPinRepairBody": "Ethnic values are put back on the products that lost them.",
+  "@adminJobStartPinRepairBody": {
+    "description": "Confirmation text of a real pin repair run."
+  },
+  "adminJobStartPinRepairDryBody": "Nothing changes. The job only counts what it would restore.",
+  "@adminJobStartPinRepairDryBody": {
+    "description": "Confirmation text of a pin repair dry run."
+  },
+  "adminJobStartWearBody": "The outfit facts are worked out for the products. The judge answers what the rules can't. This costs money.",
+  "@adminJobStartWearBody": {
+    "description": "What a wear profile run does."
+  },
+  "adminParamDryRun": "Dry run",
+  "@adminParamDryRun": {
+    "description": "Job parameter: count what would change without changing it."
+  },
+  "adminParamDryRunNote": "Counts what would change, without changing anything.",
+  "@adminParamDryRunNote": {
+    "description": "Explains the dry run switch."
+  },
+  "adminParamReprofile": "Profile again",
+  "@adminParamReprofile": {
+    "description": "Job parameter: profile products that were profiled before."
+  },
+  "adminParamReprofileNote": "Redoes every product, including the ones already done.",
+  "@adminParamReprofileNote": {
+    "description": "Explains the profile again switch."
+  },
+  "adminPinRepairSummary": "{restored} restored · {undone} applied fixes undone · {cleared} open findings cleared",
+  "@adminPinRepairSummary": {
+    "description": "What a pin repair did.",
+    "placeholders": {
+      "restored": {"type": "int", "example": "1500"},
+      "undone": {"type": "int", "example": "540"},
+      "cleared": {"type": "int", "example": "290"}
+    }
+  },
+  "adminSummaryDryRun": "Dry run: {summary}",
+  "@adminSummaryDryRun": {
+    "description": "Prefix of a summary when the job only counted.",
+    "placeholders": {
+      "summary": {"type": "String", "example": "1500 restored"}
+    }
+  },
+  "adminWearProfiled": "Profiled {profiled} of {profilable}",
+  "@adminWearProfiled": {
+    "description": "How much of the catalog has outfit facts. Numbers are already formatted.",
+    "placeholders": {
+      "profiled": {"type": "String", "example": "12,000"},
+      "profilable": {"type": "String", "example": "38,000"}
+    }
+  },
+  "adminWearProfiledLabel": "Share of products with outfit facts",
+  "@adminWearProfiledLabel": {
+    "description": "Screen reader label of the profiled tape."
+  },
+  "adminWearScope": "Warmth, formality, tradition, pattern, layer and length for every piece that can appear in outfits.",
+  "@adminWearScope": {
+    "description": "Under the profiled count."
+  },
+  "adminWearSummary": "{profiled} profiled · {calls} judge calls",
+  "@adminWearSummary": {
+    "description": "What a wear profile run did.",
+    "placeholders": {
+      "profiled": {"type": "int", "example": "200"},
+      "calls": {"type": "int", "example": "140"}
+    }
+  },
+  "adminWearSources": "{attribute}: {rule} by rule · {keyword} by keyword · {judge} by judge",
+  "@adminWearSources": {
+    "description": "How one outfit fact was settled across a run.",
+    "placeholders": {
+      "attribute": {"type": "String", "example": "Warmth"},
+      "rule": {"type": "int", "example": "60"},
+      "keyword": {"type": "int", "example": "40"},
+      "judge": {"type": "int", "example": "100"}
+    }
+  },
+  "adminWearWarmth": "Warmth",
+  "@adminWearWarmth": {"description": "Outfit fact name."},
+  "adminWearFormality": "Formality",
+  "@adminWearFormality": {"description": "Outfit fact name."},
+  "adminWearTradition": "Tradition",
+  "@adminWearTradition": {"description": "Outfit fact name."},
+  "adminWearPattern": "Pattern",
+  "@adminWearPattern": {"description": "Outfit fact name."},
+  "adminWearLayer": "Layer",
+  "@adminWearLayer": {"description": "Outfit fact name."},
+  "adminWearLength": "Length",
+  "@adminWearLength": {"description": "Outfit fact name."},
+  "adminUsersSearchHint": "Start of an email address",
+  "@adminUsersSearchHint": {
+    "description": "Hint inside the Users section search field."
+  },
+  "adminUsersSearchClear": "Clear search",
+  "@adminUsersSearchClear": {
+    "description": "Label of the button that empties the Users search and lists everyone again."
+  },
+  "adminUsersSearch": "Search by email",
+  "@adminUsersSearch": {
+    "description": "Label of the Users section search field."
+  },
+  "adminUsersCount": "{count, plural, =1{1 account} other{{count} accounts}}",
+  "@adminUsersCount": {
+    "description": "How many accounts match the search.",
+    "placeholders": {
+      "count": {"type": "int", "example": "42"}
+    }
+  },
+  "adminUsersEmpty": "No one with an email starting with “{query}”.",
+  "@adminUsersEmpty": {
+    "description": "Shown when a search finds no account.",
+    "placeholders": {
+      "query": {"type": "String", "example": "dan"}
+    }
+  },
+  "adminUsersNone": "No accounts yet.",
+  "@adminUsersNone": {
+    "description": "Shown when there are no accounts at all."
+  },
+  "adminUsersJoined": "Joined {date}",
+  "@adminUsersJoined": {
+    "description": "When an account was created.",
+    "placeholders": {
+      "date": {"type": "String", "example": "Dec 6, 2026"}
+    }
+  },
+  "adminUsersTryons": "{count, plural, =1{1 try-on} other{{count} try-ons}}",
+  "@adminUsersTryons": {
+    "description": "How many try-ons an account completed.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "adminUsersFreeUsed": "free try-on used",
+  "@adminUsersFreeUsed": {
+    "description": "The account's free try-on is spent."
+  },
+  "adminUsersFreeAvailable": "free try-on available",
+  "@adminUsersFreeAvailable": {
+    "description": "The account still has its free try-on."
+  },
+  "adminUsersAdminTag": "Admin",
+  "@adminUsersAdminTag": {
+    "description": "Replaces the role control of an admin or of the person looking."
+  },
+  "adminUsersStandard": "Standard",
+  "@adminUsersStandard": {
+    "description": "Role segment: an account without Premium."
+  },
+  "adminUsersPremium": "Premium",
+  "@adminUsersPremium": {
+    "description": "Role segment: an account with Premium."
+  },
+  "adminUsersChanging": "Changing the role",
+  "@adminUsersChanging": {
+    "description": "Screen reader label while a role change is in flight."
+  },
+  "adminUsersShowMore": "Show more",
+  "@adminUsersShowMore": {
+    "description": "Loads the next accounts."
+  },
+  "adminUsersMakePremiumTitle": "Make {email} Premium?",
+  "@adminUsersMakePremiumTitle": {
+    "description": "Confirmation title for granting Premium.",
+    "placeholders": {
+      "email": {"type": "String", "example": "dan@example.com"}
+    }
+  },
+  "adminUsersMakePremiumBody": "They can start try-ons right away.",
+  "@adminUsersMakePremiumBody": {
+    "description": "Confirmation text for granting Premium."
+  },
+  "adminUsersMakePremium": "Make Premium",
+  "@adminUsersMakePremium": {
+    "description": "Confirmation button for granting Premium."
+  },
+  "adminUsersRemovePremiumTitle": "Remove Premium from {email}?",
+  "@adminUsersRemovePremiumTitle": {
+    "description": "Confirmation title for removing Premium.",
+    "placeholders": {
+      "email": {"type": "String", "example": "dan@example.com"}
+    }
+  },
+  "adminUsersRemovePremiumBody": "They keep their past try-ons.",
+  "@adminUsersRemovePremiumBody": {
+    "description": "Confirmation text for removing Premium."
+  },
+  "adminUsersRemovePremium": "Remove Premium",
+  "@adminUsersRemovePremium": {
+    "description": "Confirmation button for removing Premium."
+  },
+  "adminUsersRoleConflict": "This account's role can't be changed here.",
+  "@adminUsersRoleConflict": {
+    "description": "Toast when the server refuses a role change (409)."
   }
 }

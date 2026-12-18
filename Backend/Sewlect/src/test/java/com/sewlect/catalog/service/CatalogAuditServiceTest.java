@@ -8,6 +8,7 @@ import com.sewlect.catalog.domain.VocabularyEntry;
 import com.sewlect.catalog.enums.AuditAttribute;
 import com.sewlect.catalog.enums.AuditCheck;
 import com.sewlect.catalog.enums.AuditVerdict;
+import com.sewlect.catalog.support.AuditAttributePins;
 import com.sewlect.catalog.support.AuditOptionSelector;
 import com.sewlect.catalog.support.AuditVerdictResolver;
 import com.sewlect.catalog.support.CatalogAuditQuestions;
@@ -17,6 +18,7 @@ import com.sewlect.common.ai.domain.DecisionRequest;
 import com.sewlect.common.ai.domain.DecisionResult;
 import com.sewlect.common.ai.domain.DecisionUsage;
 import com.sewlect.common.ai.service.DecisionModelClient;
+import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,7 +43,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CatalogAuditServiceTest {
 
-    private static final String MODEL = "nace-ai/drex-max";
+    private static final String MODEL = "nace-ai/drex-max-v2";
 
     @Mock
     private DecisionModelClient decisionModelClient;
@@ -53,7 +55,8 @@ class CatalogAuditServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CatalogAuditService(decisionModelClient, new CatalogAuditQuestions(), new AuditOptionSelector(),
+        CatalogAuditQuestions questions = new CatalogAuditQuestions(new AuditAttributePins(new PinnedAttributeValues()));
+        service = new CatalogAuditService(decisionModelClient, questions, new AuditOptionSelector(),
                 new AuditVerdictResolver());
         settings = new AuditRunSettings(MODEL, Map.of(AuditCheck.ARTICLE_TYPE, 0.6), Map.of(
                 AuditAttribute.GENDER, List.of(new VocabularyEntry("Men", 10), new VocabularyEntry("Women", 9)),
@@ -79,7 +82,7 @@ class CatalogAuditServiceTest {
     void lowArticleType_asksPassTwoForThatAttributeOnlyAndStoresTheChoice() {
         when(decisionModelClient.decide(eq(MODEL), any()))
                 .thenReturn(pass1(Map.of("article_type", 0.55)))
-                .thenReturn(new DecisionResult("nace-ai/drex-max", Map.of("article_type", choice("Tshirts", 0.92,
+                .thenReturn(new DecisionResult("nace-ai/drex-max-v2", Map.of("article_type", choice("Tshirts", 0.92,
                         Map.of("Tshirts", 0.92, "Shirts", 0.08))), new DecisionUsage(400, 0)));
 
         AuditOutcome outcome = service.audit(product, settings);
@@ -136,7 +139,7 @@ class CatalogAuditServiceTest {
     void passTwoKeepsTheCurrentValue_isReview() {
         when(decisionModelClient.decide(eq(MODEL), any()))
                 .thenReturn(pass1(Map.of("usage", 0.2)))
-                .thenReturn(new DecisionResult("nace-ai/drex-max", Map.of("usage", choice("Casual", 0.7,
+                .thenReturn(new DecisionResult("nace-ai/drex-max-v2", Map.of("usage", choice("Casual", 0.7,
                         Map.of("Casual", 0.7, "Formal", 0.3))), DecisionUsage.NONE));
 
         AuditOutcome outcome = service.audit(product, settings);
@@ -149,7 +152,7 @@ class CatalogAuditServiceTest {
     void missingPassOneAnswer_failsTheProduct() {
         Map<String, DecisionAnswer> answers = new HashMap<>(pass1(Map.of()).answers());
         answers.remove("gender");
-        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(new DecisionResult("nace-ai/drex-max", answers, null));
+        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(new DecisionResult("nace-ai/drex-max-v2", answers, null));
 
         assertThatThrownBy(() -> service.audit(product, settings)).isInstanceOf(IllegalStateException.class);
     }
@@ -158,9 +161,42 @@ class CatalogAuditServiceTest {
     void passTwoChoiceOutsideTheOptions_failsTheProduct() {
         when(decisionModelClient.decide(eq(MODEL), any()))
                 .thenReturn(pass1(Map.of("gender", 0.1)))
-                .thenReturn(new DecisionResult("nace-ai/drex-max", Map.of("gender", choice("Girls", 0.9, Map.of())), null));
+                .thenReturn(new DecisionResult("nace-ai/drex-max-v2", Map.of("gender", choice("Girls", 0.9, Map.of())), null));
 
         assertThatThrownBy(() -> service.audit(product, settings)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void pinnedArticleType_theUsageIsNeitherScoredNorOfferedEvenWhenItDiffersFromThePin() {
+        AuditedProduct kurta = new AuditedProduct(UUID.randomUUID(), "A cotton kurta for casual outings.",
+                "Blue Kurta", "Men", "Kurtas", "White", "Casual");
+        when(decisionModelClient.decide(eq(MODEL), any()))
+                .thenReturn(pass1(Map.of("usage", 0.01, "base_colour", 0.1)))
+                .thenReturn(new DecisionResult("nace-ai/drex-max-v2", Map.of("base_colour", choice("Black", 0.9,
+                        Map.of("Black", 0.9, "White", 0.1))), DecisionUsage.NONE));
+
+        AuditOutcome outcome = service.audit(kurta, settings);
+
+        ArgumentCaptor<DecisionRequest> requests = ArgumentCaptor.forClass(DecisionRequest.class);
+        verify(decisionModelClient, times(2)).decide(eq(MODEL), requests.capture());
+        assertThat(requests.getAllValues().get(0).questions()).doesNotContainKey("usage");
+        assertThat(requests.getAllValues().get(1).questions()).containsOnlyKeys("base_colour");
+        assertThat(requests.getAllValues().get(1).state().get(CatalogAuditQuestions.PRODUCT_STATE))
+                .isEqualTo(Map.of("description", "A cotton kurta for casual outings.", "article_type", "Kurtas"));
+        assertThat(outcome.scores()).doesNotContainKey(AuditCheck.USAGE);
+        assertThat(outcome.suggestions()).extracting(AuditSuggestion::attribute).containsExactly(AuditAttribute.BASE_COLOUR);
+    }
+
+    @Test
+    void pinnedArticleType_allOtherChecksPass_isOkWithoutAPassTwo() {
+        AuditedProduct kurta = new AuditedProduct(UUID.randomUUID(), "A cotton kurta for casual outings.",
+                "Blue Kurta", "Men", "Kurtas", "White", "Casual");
+        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(pass1(Map.of("usage", 0.01)));
+
+        AuditOutcome outcome = service.audit(kurta, settings);
+
+        assertThat(outcome.verdict()).isEqualTo(AuditVerdict.OK);
+        verify(decisionModelClient, times(1)).decide(eq(MODEL), any());
     }
 
     private DecisionResult pass1(Map<String, Double> overrides) {
@@ -169,7 +205,7 @@ class CatalogAuditServiceTest {
             double probability = overrides.getOrDefault(check.questionId(), 0.95);
             answers.put(check.questionId(), new DecisionAnswer("noul", probability, null, null, null));
         }
-        return new DecisionResult("nace-ai/drex-max", answers, new DecisionUsage(900, 0));
+        return new DecisionResult("nace-ai/drex-max-v2", answers, new DecisionUsage(900, 0));
     }
 
     private DecisionAnswer choice(String value, double confidence, Map<String, Double> probabilities) {

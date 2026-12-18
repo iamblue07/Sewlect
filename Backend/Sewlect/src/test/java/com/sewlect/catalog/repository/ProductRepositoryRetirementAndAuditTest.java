@@ -183,7 +183,7 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
         entityManager.createNativeQuery("""
                         INSERT INTO catalog_audits (id, product_id, classifier_model, thresholds, scores,
                             suggestions, score, verdict, review_status, created_at)
-                        VALUES (gen_random_uuid(), :productId, 'nace-ai/drex-max', '{}', '{}', '[]', 0.9, 'OK',
+                        VALUES (gen_random_uuid(), :productId, 'nace-ai/drex-max-v2', '{}', '{}', '[]', 0.9, 'OK',
                             'DISMISSED', now())
                         """)
                 .setParameter("productId", rowsWithoutMarker.getId())
@@ -301,7 +301,7 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
         entityManager.createNativeQuery("""
                         INSERT INTO catalog_audits (id, job_id, product_id, classifier_model, thresholds, scores,
                             suggestions, score, verdict, review_status, reviewed_by, created_at, updated_at)
-                        VALUES (gen_random_uuid(), :jobId, :productId, 'nace-ai/drex-max', '{}', '{}', '[]', 0.9, 'OK', :status,
+                        VALUES (gen_random_uuid(), :jobId, :productId, 'nace-ai/drex-max-v2', '{}', '{}', '[]', 0.9, 'OK', :status,
                             :reviewedBy, CAST(:createdAt AS timestamp), now())
                         """)
                 .unwrap(NativeQuery.class)

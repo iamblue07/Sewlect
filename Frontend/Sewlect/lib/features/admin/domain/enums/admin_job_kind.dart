@@ -4,6 +4,8 @@ enum AdminJobKind {
   catalogAudit('CATALOG_AUDIT', usesAi: true),
   auditBulkApply('AUDIT_BULK_APPLY'),
   auditBulkRetire('AUDIT_BULK_RETIRE'),
+  auditPinRepair('AUDIT_PIN_REPAIR'),
+  wearProfile('WEAR_PROFILE', usesAi: true),
   clearOutfitCache('CLEAR_OUTFIT_CACHE'),
   dropRetiredFeedEntries('DROP_RETIRED_FEED_ENTRIES'),
   unknown('');

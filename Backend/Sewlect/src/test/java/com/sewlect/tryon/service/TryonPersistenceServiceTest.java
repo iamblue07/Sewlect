@@ -1,6 +1,8 @@
 package com.sewlect.tryon.service;
 
 import com.sewlect.catalog.entity.Product;
+import com.sewlect.common.exception.PremiumRequiredException;
+import com.sewlect.identity.service.TryonEntitlementService;
 import com.sewlect.identity.entity.User;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.tryon.entity.TryonRequest;
@@ -26,6 +28,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
@@ -45,11 +48,15 @@ class TryonPersistenceServiceTest {
     @Mock
     private TryonRequestItemRepository tryonRequestItemRepository;
 
+    @Mock
+    private TryonEntitlementService tryonEntitlementService;
+
     private TryonPersistenceService service;
 
     @BeforeEach
     void setUp() {
-        service = new TryonPersistenceService(tryonRequestRepository, tryonRequestItemRepository, FIXED_CLOCK);
+        service = new TryonPersistenceService(tryonRequestRepository, tryonRequestItemRepository,
+                tryonEntitlementService, FIXED_CLOCK);
     }
 
     @Test
@@ -207,11 +214,12 @@ class TryonPersistenceServiceTest {
 
         assertThat(service.markRequestFailed(requestId, "FASHN exhausted retries")).isTrue();
 
-        InOrder ordered = inOrder(tryonRequestRepository, tryonRequestItemRepository);
+        InOrder ordered = inOrder(tryonRequestRepository, tryonRequestItemRepository, tryonEntitlementService);
         ordered.verify(tryonRequestRepository).failIfStatusIn(eq(requestId), anyCollection(),
                 eq(TryonRequestStatus.FAILED), eq("FASHN exhausted retries"), any());
         ordered.verify(tryonRequestItemRepository).transitionStatusByTryonRequestId(
                 requestId, TryonRequestItemStatus.PENDING, TryonRequestItemStatus.FAILED);
+        ordered.verify(tryonEntitlementService).releaseFree(requestId);
         assertThat(capturedExpectedStatusesForFail(requestId))
                 .containsExactlyInAnyOrder(TryonRequestStatus.PENDING, TryonRequestStatus.PROCESSING);
     }
@@ -225,6 +233,35 @@ class TryonPersistenceServiceTest {
         assertThat(service.markRequestFailed(requestId, "step failed")).isFalse();
 
         verify(tryonRequestItemRepository, never()).transitionStatusByTryonRequestId(any(), any(), any());
+        verify(tryonEntitlementService, never()).releaseFree(any());
+    }
+
+    @Test
+    void createPendingWithFreeClaim_claimWon_returnsTheRequest() {
+        UUID requestId = UUID.randomUUID();
+        User user = User.builder().id(UUID.randomUUID()).build();
+        Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
+        TryonRequest saved = TryonRequest.builder().id(requestId).user(user).outfit(outfit)
+                .status(TryonRequestStatus.PENDING).build();
+        when(tryonRequestRepository.saveAndFlush(any(TryonRequest.class))).thenReturn(saved);
+        when(tryonEntitlementService.claimFree(user.getId(), requestId)).thenReturn(true);
+
+        assertThat(service.createPendingWithFreeClaim(user, outfit, List.of())).isEqualTo(saved);
+    }
+
+    @Test
+    void createPendingWithFreeClaim_claimLost_isPremiumRequired() {
+        UUID requestId = UUID.randomUUID();
+        User user = User.builder().id(UUID.randomUUID()).build();
+        Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
+        when(tryonRequestRepository.saveAndFlush(any(TryonRequest.class)))
+                .thenReturn(TryonRequest.builder().id(requestId).user(user).outfit(outfit)
+                        .status(TryonRequestStatus.PENDING).build());
+        when(tryonEntitlementService.claimFree(user.getId(), requestId)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.createPendingWithFreeClaim(user, outfit, List.of()))
+                .isInstanceOf(PremiumRequiredException.class)
+                .hasMessage(PremiumRequiredException.TRYON_MESSAGE);
     }
 
     @SuppressWarnings("unchecked")

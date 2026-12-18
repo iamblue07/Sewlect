@@ -12,6 +12,7 @@ import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_job_controller.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
+import 'package:sewlect/features/admin/presentation/state/job_summaries.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_scaffold.dart';
 import 'package:sewlect/features/admin/presentation/widgets/job_card.dart';
@@ -143,6 +144,30 @@ class AdminJobPage extends ConsumerWidget {
                 style: theme.text.labelStrong,
                 textAlign: TextAlign.center,
               ),
+            ],
+            if (job.kind == AdminJobKind.auditPinRepair) ...[
+              SizedBox(height: spacing.s8),
+              Text(
+                JobSummaries.pinRepair(l10n, job),
+                style: theme.text.labelStrong,
+                textAlign: TextAlign.center,
+              ),
+            ],
+            if (job.kind == AdminJobKind.wearProfile) ...[
+              SizedBox(height: spacing.s8),
+              Text(
+                JobSummaries.wearProfile(l10n, job),
+                style: theme.text.labelStrong,
+                textAlign: TextAlign.center,
+              ),
+              for (final line in JobSummaries.wearSources(l10n, job)) ...[
+                SizedBox(height: spacing.s4),
+                Text(
+                  line,
+                  style: theme.text.labelMuted,
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ],
             if (JobCaptions.pace(l10n, job) case final pace?) ...[
               SizedBox(height: spacing.s8),

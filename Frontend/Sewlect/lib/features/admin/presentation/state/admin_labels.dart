@@ -22,6 +22,8 @@ extension AdminLabels on AppLocalizations {
     AdminJobKind.catalogAudit => adminJobCatalogAudit,
     AdminJobKind.auditBulkApply => adminJobBulkApply,
     AdminJobKind.auditBulkRetire => adminJobBulkRetire,
+    AdminJobKind.auditPinRepair => adminJobPinRepair,
+    AdminJobKind.wearProfile => adminJobWearProfile,
     AdminJobKind.clearOutfitCache => adminJobClearCache,
     AdminJobKind.dropRetiredFeedEntries => adminJobDropRetired,
     AdminJobKind.unknown => adminJobUnknown,
@@ -98,15 +100,19 @@ extension AdminLabels on AppLocalizations {
   String sectionName(AdminSection section) => switch (section) {
     AdminSection.embeddings => adminSectionEmbeddings,
     AdminSection.audit => adminSectionAudit,
+    AdminSection.outfitFacts => adminSectionOutfitFacts,
     AdminSection.feed => adminSectionFeed,
     AdminSection.stylist => adminSectionStylist,
+    AdminSection.users => adminSectionUsers,
   };
 
   String sectionChip(AdminSection section) => switch (section) {
     AdminSection.embeddings => adminSectionEmbeddings,
     AdminSection.audit => adminChipAudit,
+    AdminSection.outfitFacts => adminSectionOutfitFacts,
     AdminSection.feed => adminChipFeed,
     AdminSection.stylist => adminChipStylist,
+    AdminSection.users => adminSectionUsers,
   };
 
   String sectionStatusLabel(SectionStatus status) => switch (status) {
@@ -129,6 +135,8 @@ extension AdminLabels on AppLocalizations {
     AdminJobKind.catalogAudit => adminStartAudit,
     AdminJobKind.auditBulkApply => adminStartBulkApply,
     AdminJobKind.auditBulkRetire => adminJobBulkRetire,
+    AdminJobKind.auditPinRepair => adminJobPinRepair,
+    AdminJobKind.wearProfile => adminActionWearProfile,
     AdminJobKind.clearOutfitCache => adminActionClearCache,
     AdminJobKind.dropRetiredFeedEntries => adminActionDropRetired,
     AdminJobKind.unknown => adminJobUnknown,

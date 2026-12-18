@@ -58,7 +58,7 @@ final class TryonControllerProvider
   }
 }
 
-String _$tryonControllerHash() => r'32747a732db7d1f3ff637fae87d767f6c91ec7c9';
+String _$tryonControllerHash() => r'ee24f280f08400ffb55c527877bc1c1cc0bdac90';
 
 final class TryonControllerFamily extends $Family
     with

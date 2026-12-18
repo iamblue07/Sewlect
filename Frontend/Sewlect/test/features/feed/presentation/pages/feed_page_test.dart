@@ -116,15 +116,14 @@ void main() {
       tester,
     ) async {
       var failing = true;
-      await pumpFeed(
-        tester,
-        feed: FakeFeedRepository((_) async {
-          if (failing) {
-            throw const AppFailure.network(correlationId: 'corr-9');
-          }
-          return FeedBatch(items: [testFeedItem('a')]);
-        }),
-      );
+      final feed = FakeFeedRepository.paged([
+        [testFeedItem('a')],
+      ]);
+      final served = feed.handler;
+      feed.handler = (cursor) => failing
+          ? Future.error(const AppFailure.network(correlationId: 'corr-9'))
+          : served(cursor);
+      await pumpFeed(tester, feed: feed);
       await settleAssets(tester);
 
       expect(
@@ -309,7 +308,7 @@ void main() {
       await pumpFeed(tester, feed: feed);
       await settleAssets(tester);
 
-      expect(feed.cursors, [null, 'page-1']);
+      expect(feed.cursors.take(2), [null, 'page-1']);
       expect(find.byType(OutfitCard), findsNWidgets(2));
     });
 
@@ -337,6 +336,75 @@ void main() {
 
       expect(find.byType(OutfitCard), findsNWidgets(2));
       expect(find.text(testL10n.failureRetry), findsNothing);
+    });
+  });
+
+  group('having nothing new', () {
+    late List<List<FeedItem>> queue;
+    late FakeFeedRepository feed;
+
+    setUp(() {
+      queue = [
+        [testFeedItem('a')],
+      ];
+      feed = FakeFeedRepository(
+        (_) async => FeedBatch(items: queue.isEmpty ? [] : queue.removeAt(0)),
+      );
+    });
+
+    final lookAgain = find.ancestor(
+      of: find.text(testL10n.feedLookAgain),
+      matching: find.byType(SewlectButton),
+    );
+
+    testWidgets('the end says so and offers to look again', (tester) async {
+      await pumpFeed(tester, feed: feed);
+      await settleAssets(tester);
+
+      expect(find.text(testL10n.feedEndTitle), findsOneWidget);
+      expect(find.text(testL10n.feedEndBody), findsOneWidget);
+      expect(lookAgain, findsOneWidget);
+      expect(tester.widget<SewlectButton>(lookAgain).onPressed, isNotNull);
+    });
+
+    testWidgets('it does not ask again on its own', (tester) async {
+      await pumpFeed(tester, feed: feed);
+      await settleAssets(tester);
+      final asked = feed.cursors.length;
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+      await settleAssets(tester);
+
+      expect(feed.cursors.length, asked);
+    });
+
+    testWidgets('look again appends what arrived meanwhile', (tester) async {
+      await pumpFeed(tester, feed: feed);
+      await settleAssets(tester);
+      queue.add([testFeedItem('b')]);
+
+      await tester.tap(lookAgain);
+      await settleAssets(tester);
+
+      expect(find.byType(OutfitCard), findsNWidgets(2));
+      expect(find.text(testL10n.feedEndTitle), findsNothing);
+    });
+
+    testWidgets('finding nothing waits ten seconds before the next ask', (
+      tester,
+    ) async {
+      await pumpFeed(tester, feed: feed);
+      await settleAssets(tester);
+
+      await tester.tap(lookAgain);
+      await settleAssets(tester);
+
+      expect(find.text(testL10n.feedEndTitle), findsOneWidget);
+      expect(tester.widget<SewlectButton>(lookAgain).onPressed, isNull);
+
+      await tester.pump(FeedTuning.lookAgainCooldown);
+
+      expect(tester.widget<SewlectButton>(lookAgain).onPressed, isNotNull);
     });
   });
 
@@ -394,9 +462,14 @@ void main() {
   });
 
   group('hang tag swing', () {
-    final many = FakeFeedRepository.paged([
-      [for (var index = 0; index < 8; index++) testFeedItem('o$index')],
-    ]);
+    late FakeFeedRepository many;
+
+    // The feed serves its page once, so each test needs its own.
+    setUp(() {
+      many = FakeFeedRepository.paged([
+        [for (var index = 0; index < 8; index++) testFeedItem('o$index')],
+      ]);
+    });
 
     double angleOf(WidgetTester tester, int index) {
       final transform = tester.widget<Transform>(
@@ -608,6 +681,38 @@ void main() {
       await settleAssets(tester);
 
       await expectScreenGolden('feed_cards');
+    });
+
+    testWidgets('the end of the feed', tags: goldenTag, (tester) async {
+      await pumpFeed(
+        tester,
+        feed: FakeFeedRepository.paged([
+          [testFeedItem('a')],
+        ]),
+        disableAnimations: true,
+      );
+      await settleAssets(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await settleAssets(tester);
+
+      expect(find.text(testL10n.feedEndTitle), findsOneWidget);
+      await expectScreenGolden('feed_end');
+    });
+
+    testWidgets('the end after looking again', tags: goldenTag, (tester) async {
+      final feed = FakeFeedRepository.paged([
+        [testFeedItem('a')],
+      ]);
+      await pumpFeed(tester, feed: feed, disableAnimations: true);
+      await settleAssets(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await settleAssets(tester);
+      await tester.tap(find.text(testL10n.feedLookAgain));
+      await settleAssets(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await settleAssets(tester);
+
+      await expectScreenGolden('feed_end_cooling_down');
     });
 
     testWidgets('error state', tags: goldenTag, (tester) async {

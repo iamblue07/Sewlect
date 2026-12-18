@@ -11,9 +11,23 @@ import 'package:sewlect/core/share/share_sheet_provider.dart';
 import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect/features/tryon/tryon.dart';
 
+import '../../../../helpers/fake_account_repository.dart';
 import '../../../../helpers/fake_profile_repository.dart';
 import '../../../../helpers/fake_share_sheet.dart';
 import '../../../../helpers/fake_tryon.dart';
+
+/// How many times the account was asked to refresh.
+int _accountRefreshes = 0;
+
+final class _CountingAccount extends CurrentAccount {
+  @override
+  Account? build() => testAccount();
+
+  @override
+  Future<void> refresh() async {
+    _accountRefreshes++;
+  }
+}
 
 void main() {
   late FakeTryonRepository tryon;
@@ -21,8 +35,11 @@ void main() {
   late FakePhotoGallery gallery;
   late FakeShareSheet sheet;
   late ValueNotifier<bool> foreground;
+  late _CountingAccount account;
 
   setUp(() {
+    _accountRefreshes = 0;
+    account = _CountingAccount();
     tryon = FakeTryonRepository();
     images = FakeTryonImageRepository();
     gallery = FakePhotoGallery();
@@ -43,6 +60,7 @@ void main() {
         bodyPhotoRepositoryProvider.overrideWithValue(
           FakeBodyPhotoRepository(),
         ),
+        currentAccountProvider.overrideWith(() => account),
       ],
     )..listen(provider, (_, _) {});
     async
@@ -75,6 +93,14 @@ void main() {
   test('opening only looks up the latest try-on', () {
     withController((async, container, _) {
       expect(container.read(provider).phase, const TryonPhase.none());
+      expect(tryon.calls, ['latest:o1', 'quota']);
+    });
+  });
+
+  test('a render that is already there does not ask for the quota', () {
+    complete();
+
+    withController((async, container, _) {
       expect(tryon.calls, ['latest:o1']);
     });
   });
@@ -154,7 +180,7 @@ void main() {
       async.flushMicrotasks();
 
       expect(tryon.countOf('submit:o1:false'), 1);
-      expect(tryon.countOf('quota'), 1);
+      expect(tryon.countOf('quota'), 2);
       expect(container.read(provider).phase, isA<TryonRendering>());
       expect(container.read(provider).quota, testQuota);
     });
@@ -182,7 +208,65 @@ void main() {
       expect(container.read(provider).submitting, isFalse);
       expect(container.read(provider).phase, const TryonPhase.none());
       expect(container.read(toastControllerProvider), isNotNull);
-      expect(tryon.countOf('quota'), 1);
+      expect(tryon.countOf('quota'), 2);
+    });
+  });
+
+  group('premium', () {
+    test('a refused start because of the free render locks, quietly', () {
+      tryon
+        ..submitHandler = (_, {required fresh}) async {
+          throw const AppFailure.forbidden();
+        }
+        ..quotaHandler = () async => const TryonQuota(limit: 5, remaining: 5);
+
+      withController((async, container, controller) {
+        unawaited(controller.start());
+        async.flushMicrotasks();
+
+        final state = container.read(provider);
+        expect(state.premiumRequired, isTrue);
+        expect(state.submitting, isFalse);
+        expect(state.phase, const TryonPhase.none());
+        expect(container.read(toastControllerProvider), isEmpty);
+        expect(_accountRefreshes, 1);
+      });
+    });
+
+    test('a quota with the free render back lifts the lock', () {
+      tryon.submitHandler = (_, {required fresh}) async =>
+          throw const AppFailure.forbidden();
+
+      withController((async, container, controller) {
+        unawaited(controller.start());
+        async.flushMicrotasks();
+        expect(container.read(provider).premiumRequired, isTrue);
+
+        tryon.quotaHandler = () async => const TryonQuota(
+          limit: 5,
+          remaining: 5,
+          freeTryonAvailable: true,
+        );
+        unawaited(controller.loadQuota());
+        async.flushMicrotasks();
+
+        expect(container.read(provider).premiumRequired, isFalse);
+      });
+    });
+
+    test('a render that ends refreshes the quota and the account', () {
+      rendering();
+      tryon.statusHandler = (_) async =>
+          testTryonStatus(status: TryonRequestStatus.failed);
+
+      withController((async, container, _) {
+        async.elapse(const Duration(seconds: 10));
+
+        // The open found it in flight, so the quota was not asked for yet.
+        expect(container.read(provider).phase, const TryonPhase.failed());
+        expect(tryon.countOf('quota'), 1);
+        expect(_accountRefreshes, 1);
+      });
     });
   });
 

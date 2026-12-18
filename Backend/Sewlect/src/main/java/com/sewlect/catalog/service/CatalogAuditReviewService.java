@@ -15,6 +15,7 @@ import com.sewlect.catalog.enums.AuditCheck;
 import com.sewlect.catalog.enums.AuditReviewStatus;
 import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.repository.CatalogAuditRepository;
+import com.sewlect.catalog.support.AuditAttributePins;
 import com.sewlect.catalog.support.CatalogAuditJsonCodec;
 import com.sewlect.catalog.support.CatalogAuditResponseAssembler;
 import com.sewlect.catalog.support.ProductChangeNotifier;
@@ -57,6 +58,7 @@ public class CatalogAuditReviewService {
     private final CatalogAuditJsonCodec codec;
     private final CatalogAuditResponseAssembler assembler;
     private final SecurityEventLogger securityEventLogger;
+    private final AuditAttributePins pins;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -92,6 +94,7 @@ public class CatalogAuditReviewService {
         CatalogAudit audit = lock(auditId);
         requireStatus(audit, AuditReviewStatus.OPEN);
         validateVocabulary(changes);
+        validatePins(audit.getProduct(), changes);
         applyChanges(audit, changes, adminId);
         securityEventLogger.catalogAuditApplied(adminId, auditId, audit.getProduct().getId());
         return assembler.toResponse(audit);
@@ -152,8 +155,8 @@ public class CatalogAuditReviewService {
         long audits = 0;
         long changes = 0;
         for (CatalogAuditRepository.AuditSuggestions row : openFixes()) {
-            Map<AuditAttribute, String> qualifying = qualifyingChanges(codec.decodeSuggestions(row.getSuggestions()),
-                    minConfidence);
+            Map<AuditAttribute, String> qualifying = qualifyingChanges(row.getArticleType(),
+                    codec.decodeSuggestions(row.getSuggestions()), minConfidence);
             if (!qualifying.isEmpty()) {
                 audits++;
                 changes += qualifying.size();
@@ -165,7 +168,8 @@ public class CatalogAuditReviewService {
     @Transactional(readOnly = true)
     public List<UUID> findBulkCandidates(double minConfidence) {
         return openFixes().stream()
-                .filter(row -> !qualifyingChanges(codec.decodeSuggestions(row.getSuggestions()), minConfidence).isEmpty())
+                .filter(row -> !qualifyingChanges(row.getArticleType(), codec.decodeSuggestions(row.getSuggestions()),
+                        minConfidence).isEmpty())
                 .map(CatalogAuditRepository.AuditSuggestions::getId)
                 .toList();
     }
@@ -176,8 +180,8 @@ public class CatalogAuditReviewService {
         if (audit.getReviewStatus() != AuditReviewStatus.OPEN || audit.getVerdict() != AuditVerdict.FIX) {
             return false;
         }
-        Map<AuditAttribute, String> changes = qualifyingChanges(codec.decodeSuggestions(audit.getSuggestions()),
-                minConfidence);
+        Map<AuditAttribute, String> changes = qualifyingChanges(audit.getProduct().getArticleType(),
+                codec.decodeSuggestions(audit.getSuggestions()), minConfidence);
         if (changes.isEmpty()) {
             return false;
         }
@@ -217,8 +221,18 @@ public class CatalogAuditReviewService {
         }
     }
 
-    public static Map<AuditAttribute, String> qualifyingChanges(List<AuditSuggestion> suggestions, double minConfidence) {
-        List<AuditSuggestion> differing = suggestions.stream().filter(AuditSuggestion::differsFromCurrent).toList();
+    public Map<AuditAttribute, String> qualifyingChanges(@Nullable String articleType, List<AuditSuggestion> suggestions,
+                                                         double minConfidence) {
+        String resultingArticleType = suggestions.stream()
+                .filter(suggestion -> suggestion.attribute() == AuditAttribute.ARTICLE_TYPE)
+                .filter(AuditSuggestion::differsFromCurrent)
+                .map(AuditSuggestion::suggested)
+                .findFirst()
+                .orElse(articleType);
+        List<AuditSuggestion> differing = suggestions.stream()
+                .filter(AuditSuggestion::differsFromCurrent)
+                .filter(suggestion -> !pins.pinned(resultingArticleType, suggestion.attribute()))
+                .toList();
         if (differing.isEmpty() || differing.stream().anyMatch(suggestion -> suggestion.confidence() < minConfidence)) {
             return Map.of();
         }
@@ -254,6 +268,18 @@ public class CatalogAuditReviewService {
     private void notifyChanged(Product product, List<FieldChange> changes) {
         if (!changes.isEmpty()) {
             productChangeNotifier.notifyAfterCommit(Set.of(product.getId()), ProductAttributeEditor.changeKind(changes));
+        }
+    }
+
+    private void validatePins(Product product, Map<AuditAttribute, String> changes) {
+        String articleType = changes.getOrDefault(AuditAttribute.ARTICLE_TYPE, product.getArticleType());
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        changes.forEach((attribute, value) -> pins.pin(articleType, attribute)
+                .filter(pin -> !pin.equals(value))
+                .ifPresent(pin -> fieldErrors.put("changes." + attribute.name(),
+                        "is always " + pin + " for " + articleType)));
+        if (!fieldErrors.isEmpty()) {
+            throw new FieldValidationException(fieldErrors);
         }
     }
 

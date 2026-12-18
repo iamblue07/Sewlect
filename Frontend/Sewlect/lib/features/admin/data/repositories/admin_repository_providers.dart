@@ -4,10 +4,12 @@ import 'package:sewlect/features/admin/data/repositories/api_admin_audit_reposit
 import 'package:sewlect/features/admin/data/repositories/api_admin_jobs_repository.dart';
 import 'package:sewlect/features/admin/data/repositories/api_admin_models_repository.dart';
 import 'package:sewlect/features/admin/data/repositories/api_admin_overview_repository.dart';
+import 'package:sewlect/features/admin/data/repositories/api_admin_users_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_audit_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_jobs_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_models_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_overview_repository.dart';
+import 'package:sewlect/features/admin/domain/repositories/admin_users_repository.dart';
 
 part 'admin_repository_providers.g.dart';
 
@@ -29,3 +31,7 @@ AdminModelsRepository adminModelsRepository(Ref ref) =>
 AdminAuditRepository adminAuditRepository(Ref ref) => ApiAdminAuditRepository(
   client: ref.watch(sewlectApiProvider).adminCatalogAudit,
 );
+
+@Riverpod(keepAlive: true)
+AdminUsersRepository adminUsersRepository(Ref ref) =>
+    ApiAdminUsersRepository(client: ref.watch(sewlectApiProvider).adminUsers);

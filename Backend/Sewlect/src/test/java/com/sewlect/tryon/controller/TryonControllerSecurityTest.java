@@ -209,20 +209,21 @@ class TryonControllerSecurityTest {
     void getQuota_validToken_returnsTheCallersQuota() throws Exception {
         UUID userId = UUID.randomUUID();
         when(tryonRequestService.getQuota(userId))
-                .thenReturn(new TryonQuotaResponse(20, 17, Instant.parse("2026-12-02T15:00:00Z")));
+                .thenReturn(new TryonQuotaResponse(20, 17, Instant.parse("2026-12-02T15:00:00Z"), true));
 
         mockMvc.perform(get("/api/v1/tryon/quota")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.limit").value(20))
                 .andExpect(jsonPath("$.remaining").value(17))
-                .andExpect(jsonPath("$.resetsAt").value("2026-12-02T15:00:00Z"));
+                .andExpect(jsonPath("$.resetsAt").value("2026-12-02T15:00:00Z"))
+                .andExpect(jsonPath("$.freeTryonAvailable").value(true));
     }
 
     @Test
     void getQuota_nothingUsed_returnsNullResetsAt() throws Exception {
         UUID userId = UUID.randomUUID();
-        when(tryonRequestService.getQuota(userId)).thenReturn(new TryonQuotaResponse(20, 20, null));
+        when(tryonRequestService.getQuota(userId)).thenReturn(new TryonQuotaResponse(20, 20, null, false));
 
         mockMvc.perform(get("/api/v1/tryon/quota")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId)))

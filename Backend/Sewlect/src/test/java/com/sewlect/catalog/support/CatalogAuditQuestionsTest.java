@@ -6,6 +6,7 @@ import com.sewlect.catalog.domain.VocabularyEntry;
 import com.sewlect.common.ai.domain.DecisionModelLimits;
 import com.sewlect.common.ai.domain.DecisionQuestion;
 import com.sewlect.common.ai.domain.DecisionRequest;
+import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
@@ -18,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CatalogAuditQuestionsTest {
 
-    private final CatalogAuditQuestions questions = new CatalogAuditQuestions();
+    private final CatalogAuditQuestions questions = new CatalogAuditQuestions(new AuditAttributePins(new PinnedAttributeValues()));
 
     @Test
     void pass1_asksOneYesNoQuestionPerCheckAndPutsTheProductInTheState() {
@@ -60,7 +61,7 @@ class CatalogAuditQuestionsTest {
     void bothPasses_fitTheLimitsOfDrexMaxAndOfAnUnlistedModel() {
         AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A navy cotton shirt with long sleeves.",
                 "Navy Shirt", "Men", "Shirts", "Navy Blue", "Casual");
-        for (String model : List.of(DecisionModelLimits.DREX_MAX, "example/unlisted-judge")) {
+        for (String model : List.of(DecisionModelLimits.DREX_MAX_V2, "example/unlisted-judge")) {
             DecisionModelLimits limits = DecisionModelLimits.of(model);
             AuditOptionSelector selector = new AuditOptionSelector();
             Map<AuditAttribute, List<String>> options = new EnumMap<>(AuditAttribute.class);
@@ -122,6 +123,87 @@ class CatalogAuditQuestionsTest {
                             "product.base_colour", "product.usage");
             assertThat(question.criteria().values()).noneMatch(criterion -> criterion.contains("product."));
         });
+    }
+
+    @Test
+    void pass1_aPinnedArticleType_neverAsksTheUsage() {
+        AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A cotton kurta for casual outings.",
+                "Blue Kurta", "Men", "Kurtas", "Blue", "Ethnic");
+
+        DecisionRequest request = questions.pass1(product);
+
+        assertThat(request.questions()).containsOnlyKeys("single_item", "name", "gender", "article_type",
+                "base_colour");
+        assertThat(questions.pinned(product, AuditAttribute.USAGE)).isTrue();
+        assertThat(questions.pinned(product, AuditAttribute.GENDER)).isFalse();
+    }
+
+    @Test
+    void pass2_aPinnedAttribute_isNeverOffered() {
+        AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A cotton kurta for casual outings.",
+                "Blue Kurta", "Men", "Kurtas", "Blue", "Casual");
+
+        DecisionRequest request = questions.pass2(product, Map.of(
+                AuditAttribute.USAGE, List.of("Casual", "Ethnic"),
+                AuditAttribute.BASE_COLOUR, List.of("Blue", "Navy Blue")));
+
+        assertThat(request.questions()).containsOnlyKeys("base_colour");
+    }
+
+    @Test
+    void pass2_usageCriteriaCarryTheirDefinitionsAndAnUndefinedValueKeepsThePlainWording() {
+        AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A white cotton shirt.", "White Shirt",
+                "Men", "Shirts", "White", "Casual");
+
+        DecisionQuestion usage = questions.pass2(product, Map.of(AuditAttribute.USAGE,
+                List.of("Casual", "Ethnic", "NA"))).questions().get("usage");
+
+        assertThat(usage.criteria()).containsEntry("Ethnic", "The item described suits the usage Ethnic: "
+                + "traditional South Asian or other cultural wear, such as kurtas, sarees, salwar, lehengas, "
+                + "dupattas or juttis, whatever the occasion.");
+        assertThat(usage.criteria().get("Casual")).startsWith("The item described suits the usage Casual: ");
+        assertThat(usage.criteria()).containsEntry("NA", "The item described suits the usage NA.");
+        assertThat(CatalogAuditQuestions.USAGE_DEFINITIONS).doesNotContainKey("NA");
+    }
+
+    @Test
+    void pass2_articleTypeNotAsked_isInTheStateAndTheInstructions() {
+        AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A white cotton shirt.", "White Shirt",
+                "Men", "Shirts", "White", "Casual");
+
+        DecisionRequest request = questions.pass2(product, Map.of(AuditAttribute.USAGE, List.of("Casual", "Formal")));
+
+        assertThat(request.state().get(CatalogAuditQuestions.PRODUCT_STATE))
+                .isEqualTo(Map.of("description", "A white cotton shirt.", "article_type", "Shirts"));
+        assertThat(request.questions().get("usage").instructions())
+                .startsWith("Using product.description and product.article_type, ");
+    }
+
+    @Test
+    void pass2_articleTypeAsked_isLeftOutOfTheStateAndTheInstructions() {
+        AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A white cotton shirt.", "White Shirt",
+                "Men", "Shirts", "White", "Casual");
+
+        DecisionRequest request = questions.pass2(product, Map.of(
+                AuditAttribute.ARTICLE_TYPE, List.of("Shirts", "Tshirts"),
+                AuditAttribute.USAGE, List.of("Casual", "Formal")));
+
+        assertThat(request.state().get(CatalogAuditQuestions.PRODUCT_STATE))
+                .isEqualTo(Map.of("description", "A white cotton shirt."));
+        assertThat(request.questions().values()).allSatisfy(question ->
+                assertThat(question.instructions()).startsWith("Using only product.description, "));
+    }
+
+    @Test
+    void pass2_unknownArticleType_isLeftOutOfTheState() {
+        AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A white cotton shirt.", null, "Men", null,
+                "White", "Casual");
+
+        DecisionRequest request = questions.pass2(product, Map.of(AuditAttribute.USAGE, List.of("Casual", "Formal")));
+
+        assertThat(request.state().get(CatalogAuditQuestions.PRODUCT_STATE))
+                .isEqualTo(Map.of("description", "A white cotton shirt."));
+        assertThat(request.questions().get("usage").instructions()).startsWith("Using only product.description, ");
     }
 
     private List<VocabularyEntry> vocabulary(int size) {

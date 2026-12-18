@@ -16,6 +16,7 @@ import com.sewlect.catalog.enums.CatalogField;
 import com.sewlect.catalog.enums.FieldChangeSource;
 import com.sewlect.catalog.repository.CatalogAuditRepository;
 import com.sewlect.catalog.repository.ProductRepository;
+import com.sewlect.catalog.support.AuditAttributePins;
 import com.sewlect.catalog.support.CatalogAuditJsonCodec;
 import com.sewlect.catalog.support.CatalogAuditResponseAssembler;
 import com.sewlect.catalog.support.ProductChangeNotifier;
@@ -23,7 +24,9 @@ import com.sewlect.common.exception.ConflictException;
 import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.common.taxonomy.enums.LayerType;
 import com.sewlect.common.taxonomy.support.GarmentRoleResolver;
+import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -80,10 +83,11 @@ class CatalogAuditReviewServiceTest {
 
     @BeforeEach
     void setUp() {
-        ProductAttributeEditor editor = new ProductAttributeEditor(productRepository, new GarmentRoleResolver());
+        AuditAttributePins pins = new AuditAttributePins(new PinnedAttributeValues());
+        ProductAttributeEditor editor = new ProductAttributeEditor(productRepository, new GarmentRoleResolver(), pins);
         service = new CatalogAuditReviewService(catalogAuditRepository, vocabularyQueryService, editor,
                 productRetirementService, productChangeNotifier, codec, new CatalogAuditResponseAssembler(codec),
-                securityEventLogger, Clock.systemUTC());
+                securityEventLogger, pins, Clock.systemUTC());
         product = Product.builder().id(UUID.randomUUID()).productDisplayName("Navy Tee").gender("Men")
                 .articleType("Shirts").masterCategory("Apparel").subCategory("Topwear").garmentRole(GarmentRole.TOP)
                 .baseColour("Navy Blue").usage("Casual").build();
@@ -214,10 +218,174 @@ class CatalogAuditReviewServiceTest {
                 suggestion(AuditAttribute.BASE_COLOUR, "Navy Blue", "Blue", 0.85),
                 suggestion(AuditAttribute.USAGE, "Casual", "Casual", 0.2));
 
-        assertThat(CatalogAuditReviewService.qualifyingChanges(suggestions, 0.8))
+        assertThat(service.qualifyingChanges("Shirts", suggestions, 0.8))
                 .containsOnly(Map.entry(AuditAttribute.ARTICLE_TYPE, "Tshirts"), Map.entry(AuditAttribute.BASE_COLOUR, "Blue"));
-        assertThat(CatalogAuditReviewService.qualifyingChanges(suggestions, 0.9)).isEmpty();
-        assertThat(CatalogAuditReviewService.qualifyingChanges(List.of(suggestions.get(2)), 0.0)).isEmpty();
+        assertThat(service.qualifyingChanges("Shirts", suggestions, 0.9)).isEmpty();
+        assertThat(service.qualifyingChanges("Shirts", List.of(suggestions.get(2)), 0.0)).isEmpty();
+    }
+
+    @Test
+    void apply_aNonPinUsageOnAPinnedArticleType_isAFieldErrorAndChangesNothing() {
+        product.setArticleType("Kurtas");
+        product.setUsage("Ethnic");
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of());
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.USAGE, "Casual")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.apply(audit.getId(), Map.of(AuditAttribute.USAGE, "Casual"), adminId))
+                .isInstanceOfSatisfying(FieldValidationException.class, e -> assertThat(e.getFieldErrors())
+                        .containsExactly(Map.entry("changes.USAGE", "is always Ethnic for Kurtas")));
+        assertThat(product.getUsage()).isEqualTo("Ethnic");
+        assertThat(audit.getReviewStatus()).isEqualTo(AuditReviewStatus.OPEN);
+    }
+
+    @Test
+    void apply_thePinValueOnAPinnedArticleType_isAccepted() {
+        product.setArticleType("Kurtas");
+        product.setUsage("Casual");
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of());
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.USAGE, "Ethnic")).thenReturn(true);
+
+        service.apply(audit.getId(), Map.of(AuditAttribute.USAGE, "Ethnic"), adminId);
+
+        assertThat(product.getUsage()).isEqualTo("Ethnic");
+        assertThat(audit.getReviewStatus()).isEqualTo(AuditReviewStatus.APPLIED);
+    }
+
+    @Test
+    void apply_aNewPinnedArticleTypeWithAnotherUsage_isAFieldErrorOnTheUsage() {
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of());
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.ARTICLE_TYPE, "Kurtas")).thenReturn(true);
+        when(vocabularyQueryService.contains(AuditAttribute.USAGE, "Formal")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.apply(audit.getId(),
+                Map.of(AuditAttribute.ARTICLE_TYPE, "Kurtas", AuditAttribute.USAGE, "Formal"), adminId))
+                .isInstanceOfSatisfying(FieldValidationException.class, e -> assertThat(e.getFieldErrors())
+                        .containsExactly(Map.entry("changes.USAGE", "is always Ethnic for Kurtas")));
+        assertThat(product.getArticleType()).isEqualTo("Shirts");
+    }
+
+    @Test
+    void apply_aPinnedArticleTypeAlone_alsoSetsThePinnedUsageAndClearsTheWearProfile() {
+        product.setWearProfiledAt(LocalDateTime.of(2026, 12, 10, 9, 0));
+        product.setLayerType(LayerType.COLLARED);
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of());
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.ARTICLE_TYPE, "Kurtas")).thenReturn(true);
+        when(productRepository.findCategoryPairings(eq("Kurtas"), any(Limit.class)))
+                .thenReturn(List.of(pairing("Apparel", "Topwear")));
+
+        service.apply(audit.getId(), Map.of(AuditAttribute.ARTICLE_TYPE, "Kurtas"), adminId);
+
+        assertThat(product.getUsage()).isEqualTo("Ethnic");
+        assertThat(product.getWearProfiledAt()).isNull();
+        assertThat(product.getLayerType()).isEqualTo(LayerType.COLLARED);
+        assertThat(codec.decodeChanges(audit.getAppliedChanges())).containsExactly(
+                new FieldChange(CatalogField.ARTICLE_TYPE, "Shirts", "Kurtas", FieldChangeSource.MANUAL),
+                new FieldChange(CatalogField.USAGE, "Casual", "Ethnic", FieldChangeSource.MANUAL));
+    }
+
+    @Test
+    void apply_aUsageChange_clearsTheWearProfileButKeepsTheRoleTiedValues() {
+        product.setWearProfiledAt(LocalDateTime.of(2026, 12, 10, 9, 0));
+        product.setLayerType(LayerType.COLLARED);
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of());
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.USAGE, "Formal")).thenReturn(true);
+
+        service.apply(audit.getId(), Map.of(AuditAttribute.USAGE, "Formal"), adminId);
+
+        assertThat(product.getWearProfiledAt()).isNull();
+        assertThat(product.getLayerType()).isEqualTo(LayerType.COLLARED);
+    }
+
+    @Test
+    void apply_aRoleChange_clearsTheWearProfileAndTheRoleTiedValues() {
+        product.setWearProfiledAt(LocalDateTime.of(2026, 12, 10, 9, 0));
+        product.setLayerType(LayerType.COLLARED);
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of());
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.ARTICLE_TYPE, "Jeans")).thenReturn(true);
+        when(productRepository.findCategoryPairings(eq("Jeans"), any(Limit.class)))
+                .thenReturn(List.of(pairing("Apparel", "Bottomwear")));
+
+        service.apply(audit.getId(), Map.of(AuditAttribute.ARTICLE_TYPE, "Jeans"), adminId);
+
+        assertThat(product.getWearProfiledAt()).isNull();
+        assertThat(product.getLayerType()).isNull();
+        assertThat(product.getGarmentLength()).isNull();
+    }
+
+    @Test
+    void apply_aColourChange_keepsTheWearProfile() {
+        LocalDateTime profiledAt = LocalDateTime.of(2026, 12, 10, 9, 0);
+        product.setWearProfiledAt(profiledAt);
+        CatalogAudit audit = audit(AuditReviewStatus.OPEN, AuditVerdict.FIX, List.of());
+        stubLock(audit);
+        when(vocabularyQueryService.contains(AuditAttribute.BASE_COLOUR, "Black")).thenReturn(true);
+
+        service.apply(audit.getId(), Map.of(AuditAttribute.BASE_COLOUR, "Black"), adminId);
+
+        assertThat(product.getWearProfiledAt()).isEqualTo(profiledAt);
+    }
+
+    @Test
+    void revert_aChangeToThePin_keepsThePinOnAPinnedArticleType() {
+        product.setArticleType("Kurtas");
+        product.setUsage("Ethnic");
+        CatalogAudit audit = audit(AuditReviewStatus.APPLIED, AuditVerdict.FIX, List.of());
+        audit.setAppliedChanges(codec.encodeChanges(List.of(
+                new FieldChange(CatalogField.USAGE, "Casual", "Ethnic", FieldChangeSource.SUGGESTED))));
+        stubLock(audit);
+
+        service.revert(audit.getId(), adminId);
+
+        assertThat(product.getUsage()).isEqualTo("Ethnic");
+        assertThat(audit.getReviewStatus()).isEqualTo(AuditReviewStatus.OPEN);
+    }
+
+    @Test
+    void qualifyingChanges_skipAPinnedSuggestionWhateverItsConfidence() {
+        List<AuditSuggestion> suggestions = List.of(
+                suggestion(AuditAttribute.USAGE, "Ethnic", "Casual", 0.2),
+                suggestion(AuditAttribute.BASE_COLOUR, "Navy Blue", "Blue", 0.95));
+
+        assertThat(service.qualifyingChanges("Kurtas", suggestions, 0.9))
+                .containsOnly(Map.entry(AuditAttribute.BASE_COLOUR, "Blue"));
+        assertThat(service.qualifyingChanges("Kurtas", List.of(suggestions.getFirst()), 0.0)).isEmpty();
+    }
+
+    @Test
+    void qualifyingChanges_pinTheUsageOfASuggestedPinnedArticleType() {
+        List<AuditSuggestion> suggestions = List.of(
+                suggestion(AuditAttribute.ARTICLE_TYPE, "Shirts", "Kurtas", 0.95),
+                suggestion(AuditAttribute.USAGE, "Casual", "Formal", 0.95));
+
+        assertThat(service.qualifyingChanges("Shirts", suggestions, 0.9))
+                .containsOnly(Map.entry(AuditAttribute.ARTICLE_TYPE, "Kurtas"));
+    }
+
+    @Test
+    void qualifyingChanges_aSuggestedTypeAwayFromAPinnedOne_releasesTheUsage() {
+        List<AuditSuggestion> suggestions = List.of(
+                suggestion(AuditAttribute.ARTICLE_TYPE, "Kurtas", "Shirts", 0.95),
+                suggestion(AuditAttribute.USAGE, "Ethnic", "Casual", 0.95));
+
+        assertThat(service.qualifyingChanges("Kurtas", suggestions, 0.9)).containsOnly(
+                Map.entry(AuditAttribute.ARTICLE_TYPE, "Shirts"), Map.entry(AuditAttribute.USAGE, "Casual"));
+    }
+
+    @Test
+    void bulkPreview_aPinnedRowWithOnlyThePinnedSuggestion_doesNotCount() {
+        when(catalogAuditRepository.findSuggestions(AuditReviewStatus.OPEN, AuditVerdict.FIX)).thenReturn(List.of(
+                row("Kurtas", List.of(suggestion(AuditAttribute.USAGE, "Ethnic", "Casual", 0.99)))));
+
+        BulkApplyPreviewResponse preview = service.bulkPreview(0.9);
+
+        assertThat(preview.audits()).isZero();
+        assertThat(preview.changes()).isZero();
     }
 
     @Test
@@ -435,7 +603,7 @@ class CatalogAuditReviewServiceTest {
         return CatalogAudit.builder()
                 .id(UUID.randomUUID())
                 .product(product)
-                .classifierModel("nace-ai/drex-max")
+                .classifierModel("nace-ai/drex-max-v2")
                 .thresholds(codec.encodeChecks(Map.of(AuditCheck.SINGLE_ITEM, 0.5)))
                 .scores(codec.encodeChecks(Map.of(AuditCheck.SINGLE_ITEM, 0.9)))
                 .suggestions(codec.encodeSuggestions(suggestions))
@@ -473,6 +641,10 @@ class CatalogAuditReviewServiceTest {
     }
 
     private CatalogAuditRepository.AuditSuggestions row(List<AuditSuggestion> suggestions) {
+        return row("Shirts", suggestions);
+    }
+
+    private CatalogAuditRepository.AuditSuggestions row(String articleType, List<AuditSuggestion> suggestions) {
         UUID id = UUID.randomUUID();
         String json = codec.encodeSuggestions(suggestions);
         return new CatalogAuditRepository.AuditSuggestions() {
@@ -484,6 +656,11 @@ class CatalogAuditReviewServiceTest {
             @Override
             public String getSuggestions() {
                 return json;
+            }
+
+            @Override
+            public String getArticleType() {
+                return articleType;
             }
         };
     }

@@ -39,6 +39,18 @@ ProductDetailResponse _$ProductDetailResponseFromJson(
         .map((e) => ProductStyleTagResponse.fromJson(e as Map<String, dynamic>))
         .toList(),
     available: json['available'] as bool,
+    warmth: ProductDetailResponse._read_warmth(json['warmth']),
+    formalityLevel: ProductDetailResponse._read_formalityLevel(
+      json['formalityLevel'],
+    ),
+    tradition: ProductDetailResponse._read_tradition(json['tradition']),
+    patternLevel: ProductDetailResponse._read_patternLevel(
+      json['patternLevel'],
+    ),
+    layerType: ProductDetailResponse._read_layerType(json['layerType']),
+    garmentLength: ProductDetailResponse._read_garmentLength(
+      json['garmentLength'],
+    ),
     additionalProperties:
         ProductDetailResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -75,4 +87,16 @@ Map<String, dynamic> _$ProductDetailResponseToJson(
   'description': ?instance.description,
   'styleTags': instance.styleTags.map((e) => e.toJson()).toList(),
   'available': instance.available,
+  'warmth': ?ProductDetailResponse._write_warmth(instance.warmth),
+  'formalityLevel': ?ProductDetailResponse._write_formalityLevel(
+    instance.formalityLevel,
+  ),
+  'tradition': ?ProductDetailResponse._write_tradition(instance.tradition),
+  'patternLevel': ?ProductDetailResponse._write_patternLevel(
+    instance.patternLevel,
+  ),
+  'layerType': ?ProductDetailResponse._write_layerType(instance.layerType),
+  'garmentLength': ?ProductDetailResponse._write_garmentLength(
+    instance.garmentLength,
+  ),
 };

@@ -1,7 +1,9 @@
 package com.sewlect.tryon.service;
 
 import com.sewlect.catalog.entity.Product;
+import com.sewlect.common.exception.PremiumRequiredException;
 import com.sewlect.identity.entity.User;
+import com.sewlect.identity.service.TryonEntitlementService;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.tryon.entity.TryonRequest;
 import com.sewlect.tryon.entity.TryonRequestItem;
@@ -29,7 +31,17 @@ public class TryonPersistenceService {
 
     private final TryonRequestRepository tryonRequestRepository;
     private final TryonRequestItemRepository tryonRequestItemRepository;
+    private final TryonEntitlementService tryonEntitlementService;
     private final Clock clock;
+
+    @Transactional
+    public TryonRequest createPendingWithFreeClaim(User user, Outfit outfit, List<Product> orderedItems) {
+        TryonRequest tryonRequest = createPending(user, outfit, orderedItems);
+        if (!tryonEntitlementService.claimFree(user.getId(), tryonRequest.getId())) {
+            throw new PremiumRequiredException(PremiumRequiredException.TRYON_MESSAGE);
+        }
+        return tryonRequest;
+    }
 
     @Transactional
     public TryonRequest createPending(User user, Outfit outfit, List<Product> orderedItems) {
@@ -87,6 +99,7 @@ public class TryonPersistenceService {
         }
         tryonRequestItemRepository.transitionStatusByTryonRequestId(
                 requestId, TryonRequestItemStatus.PENDING, TryonRequestItemStatus.FAILED);
+        tryonEntitlementService.releaseFree(requestId);
         return true;
     }
 }

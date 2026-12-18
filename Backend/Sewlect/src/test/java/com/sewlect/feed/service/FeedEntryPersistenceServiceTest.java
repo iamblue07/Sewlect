@@ -1,101 +1,142 @@
 package com.sewlect.feed.service;
 
+import com.sewlect.feed.dto.FeedCursor;
 import com.sewlect.feed.entity.FeedEntry;
 import com.sewlect.feed.repository.FeedEntryRepository;
-import com.sewlect.identity.entity.User;
 import com.sewlect.outfit.entity.Outfit;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FeedEntryPersistenceServiceTest {
 
+    private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-12-17T10:00:00Z"), ZoneOffset.UTC);
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 17, 10, 0);
+
     @Mock
     private FeedEntryRepository feedEntryRepository;
 
     private FeedEntryPersistenceService service;
+    private final UUID userId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        service = new FeedEntryPersistenceService(feedEntryRepository);
+        service = new FeedEntryPersistenceService(feedEntryRepository, FIXED_CLOCK);
     }
 
     @Test
-    void saveIfAbsent_success_buildsEntryWithGivenFieldsAndReturnsTrue() {
-        User user = User.builder().id(UUID.randomUUID()).build();
-        Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
-        BigDecimal rankScore = new BigDecimal("0.8765");
-        when(feedEntryRepository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    void enqueue_locksTheQueueThenInsertsInTheGivenOrderAndCountsTheInserted() {
+        Outfit first = Outfit.builder().id(UUID.randomUUID()).build();
+        Outfit second = Outfit.builder().id(UUID.randomUUID()).build();
+        Map<UUID, BigDecimal> scores = Map.of(first.getId(), new BigDecimal("0.9000"),
+                second.getId(), new BigDecimal("0.4000"));
+        when(feedEntryRepository.insertIfAbsent(any(), eq(userId), eq(first.getId()), any(), any())).thenReturn(1);
+        when(feedEntryRepository.insertIfAbsent(any(), eq(userId), eq(second.getId()), any(), any())).thenReturn(0);
 
-        boolean result = service.saveIfAbsent(user, outfit, rankScore);
+        int saved = service.enqueue(userId, List.of(first, second), scores);
 
-        assertThat(result).isTrue();
-        ArgumentCaptor<FeedEntry> captor = ArgumentCaptor.forClass(FeedEntry.class);
-        verify(feedEntryRepository).saveAndFlush(captor.capture());
-        FeedEntry saved = captor.getValue();
-        assertThat(saved.getUser()).isEqualTo(user);
-        assertThat(saved.getOutfit()).isEqualTo(outfit);
-        assertThat(saved.getRankScore()).isEqualByComparingTo(rankScore);
-        assertThat(saved.getShownAt()).isNull();
+        assertThat(saved).isEqualTo(1);
+        InOrder order = inOrder(feedEntryRepository);
+        order.verify(feedEntryRepository).lockQueue(userId);
+        order.verify(feedEntryRepository).insertIfAbsent(any(), eq(userId), eq(first.getId()),
+                eq(new BigDecimal("0.9000")), eq(NOW));
+        order.verify(feedEntryRepository).insertIfAbsent(any(), eq(userId), eq(second.getId()),
+                eq(new BigDecimal("0.4000")), eq(NOW));
     }
 
     @Test
-    void saveIfAbsent_uniqueConstraintViolation_returnsFalseRatherThanPropagating() {
-        User user = User.builder().id(UUID.randomUUID()).build();
-        Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
-        when(feedEntryRepository.saveAndFlush(any()))
-                .thenThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint \"uq_feed_entries_user_outfit\""));
+    void enqueue_nothingToQueue_takesNoLock() {
+        assertThat(service.enqueue(userId, List.of(), Map.of())).isZero();
 
-        boolean result = service.saveIfAbsent(user, outfit, new BigDecimal("0.5"));
-
-        assertThat(result).isFalse();
+        verifyNoInteractions(feedEntryRepository);
     }
 
     @Test
-    void saveIfAbsent_someOtherRuntimeException_isNotSwallowed() {
-        // only the unique-constraint race is a legitimate "skip" - anything else is a real bug
-        // and must surface, not be silently treated the same as a benign race
-        User user = User.builder().id(UUID.randomUUID()).build();
-        Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
-        when(feedEntryRepository.saveAndFlush(any())).thenThrow(new IllegalStateException("unexpected"));
+    void takePage_noCursor_locksReadsTheFirstUnseenAndMarksThemShown() {
+        FeedEntry first = entry(1);
+        FeedEntry second = entry(2);
+        when(feedEntryRepository.findFirstUnseen(userId, Limit.of(20))).thenReturn(List.of(first, second));
 
-        assertThatThrownBy(() -> service.saveIfAbsent(user, outfit, new BigDecimal("0.5")))
-                .isInstanceOf(IllegalStateException.class);
+        List<FeedEntry> page = service.takePage(userId, null, 20);
+
+        assertThat(page).containsExactly(first, second);
+        InOrder order = inOrder(feedEntryRepository);
+        order.verify(feedEntryRepository).lockQueue(userId);
+        order.verify(feedEntryRepository).findFirstUnseen(userId, Limit.of(20));
+        order.verify(feedEntryRepository).markShown(List.of(first.getId(), second.getId()), NOW);
     }
 
     @Test
-    void markShown_delegatesIdsAndTimestampExactlyToRepository() {
-        List<UUID> ids = List.of(UUID.randomUUID(), UUID.randomUUID());
-        LocalDateTime shownAt = LocalDateTime.of(2026, 9, 4, 12, 0);
+    void takePage_aCursor_readsAfterItsPosition() {
+        FeedEntry next = entry(43);
+        when(feedEntryRepository.findUnseenAfter(userId, 42L, Limit.of(20))).thenReturn(List.of(next));
 
-        service.markShown(ids, shownAt);
+        assertThat(service.takePage(userId, new FeedCursor(42), 20)).containsExactly(next);
 
-        verify(feedEntryRepository).markShown(ids, shownAt);
+        verify(feedEntryRepository, never()).findFirstUnseen(any(), any());
     }
 
     @Test
-    void markShown_emptyIdList_stillDelegatesRatherThanShortCircuiting() {
-        // the short-circuit ("don't call if page was empty") is the caller's job (FeedGenerationService),
-        // not this method's - it should do exactly what it's told
-        service.markShown(List.of(), LocalDateTime.now());
+    void takePage_emptyPage_marksNothing() {
+        when(feedEntryRepository.findFirstUnseen(userId, Limit.of(20))).thenReturn(List.of());
 
-        verify(feedEntryRepository).markShown(eq(List.of()), any());
+        assertThat(service.takePage(userId, null, 20)).isEmpty();
+
+        verify(feedEntryRepository, never()).markShown(any(), any());
+    }
+
+    @Test
+    void countWaiting_noCursor_countsEveryUnseenEntry() {
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(7L);
+
+        assertThat(service.countWaiting(userId, null)).isEqualTo(7);
+    }
+
+    @Test
+    void countWaiting_aCursor_countsOnlyTheUnseenEntriesAfterIt() {
+        when(feedEntryRepository.countByUserIdAndShownAtIsNullAndPositionGreaterThan(userId, 42L)).thenReturn(3L);
+
+        assertThat(service.countWaiting(userId, new FeedCursor(42))).isEqualTo(3);
+    }
+
+    @Test
+    void deleteUnseenForOutfits_noOutfits_touchesNothing() {
+        assertThat(service.deleteUnseenForOutfits(List.of())).isZero();
+
+        verifyNoInteractions(feedEntryRepository);
+    }
+
+    @Test
+    void deleteUnseen_delegatesToTheRepository() {
+        when(feedEntryRepository.deleteByUserIdAndShownAtIsNull(userId)).thenReturn(4);
+
+        assertThat(service.deleteUnseen(userId)).isEqualTo(4);
+    }
+
+    private FeedEntry entry(long position) {
+        return FeedEntry.builder().id(UUID.randomUUID()).rankScore(new BigDecimal("0.5000")).position(position).build();
     }
 }

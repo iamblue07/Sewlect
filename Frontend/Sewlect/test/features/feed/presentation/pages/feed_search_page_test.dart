@@ -474,7 +474,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(offsetOf(tester), moreOrLessEquals(before, epsilon: 0.5));
-      expect(feed.cursors, [null]);
+      // The first page, and the one ask for more that found the end. The
+      // reset itself asked for nothing.
+      expect(feed.cursors, [null, null]);
     });
 
     testWidgets('no outfits says so and offers the way back', (tester) async {

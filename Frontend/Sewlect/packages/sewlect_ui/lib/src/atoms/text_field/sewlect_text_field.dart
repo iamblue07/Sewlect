@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect_ui/src/atoms/icon_button/sewlect_icon_button.dart';
 import 'package:sewlect_ui/src/atoms/notice/sewlect_notice.dart';
+import 'package:sewlect_ui/src/foundations/icons/sewlect_icon.dart';
 import 'package:sewlect_ui/src/foundations/icons/sewlect_icon_name.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
 import 'package:sewlect_ui/src/foundations/tokens/sewlect_duration.dart';
@@ -23,6 +24,8 @@ class SewlectTextField extends StatefulWidget {
     this.focusNode,
     this.maxLines = 1,
     this.inputFormatters,
+    this.leadingIcon,
+    this.trailing,
     super.key,
   }) : _password = false,
        showPasswordLabel = null,
@@ -44,7 +47,9 @@ class SewlectTextField extends StatefulWidget {
   }) : _password = true,
        keyboardType = TextInputType.visiblePassword,
        maxLines = 1,
-       inputFormatters = null;
+       inputFormatters = null,
+       leadingIcon = null,
+       trailing = null;
 
   final String label;
   final TextEditingController? controller;
@@ -58,6 +63,12 @@ class SewlectTextField extends StatefulWidget {
   final FocusNode? focusNode;
   final int maxLines;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// A glyph drawn inside the field before the text, such as the search icon.
+  final SewlectIconName? leadingIcon;
+
+  /// A widget after the text, such as a clear button.
+  final Widget? trailing;
   final String? showPasswordLabel;
   final String? hidePasswordLabel;
   final bool _password;
@@ -159,6 +170,10 @@ class _SewlectTextFieldState extends State<SewlectTextField> {
           ),
           child: Row(
             children: [
+              if (widget.leadingIcon case final icon?) ...[
+                SewlectIcon(icon, color: colors.muted),
+                SizedBox(width: theme.spacing.s12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,6 +187,7 @@ class _SewlectTextFieldState extends State<SewlectTextField> {
                   ],
                 ),
               ),
+              ?widget.trailing,
               if (widget._password)
                 SewlectIconButton.plain(
                   icon: obscured ? SewlectIconName.eye : SewlectIconName.eyeOff,

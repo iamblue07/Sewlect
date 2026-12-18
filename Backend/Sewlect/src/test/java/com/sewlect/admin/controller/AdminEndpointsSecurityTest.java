@@ -2,6 +2,7 @@ package com.sewlect.admin.controller;
 
 import com.sewlect.admin.service.AdminModelService;
 import com.sewlect.admin.service.AdminOverviewService;
+import com.sewlect.admin.service.AdminUserService;
 import com.sewlect.catalog.controller.AdminCatalogAuditController;
 import com.sewlect.catalog.service.CatalogAuditReviewService;
 import com.sewlect.catalog.service.ProductRetirementService;
@@ -35,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({AdminOverviewController.class, AdminModelController.class, AdminJobController.class,
-        AdminCatalogAuditController.class})
+        AdminCatalogAuditController.class, AdminUserController.class})
 @Import({WebSliceTestConfig.class, AdminEndpointsSecurityTest.JobPropertiesConfig.class})
 @TestPropertySource(properties = {
         WebSliceTestConfig.JWT_SECRET_PROPERTY,
@@ -66,10 +67,13 @@ class AdminEndpointsSecurityTest {
     @MockitoBean
     private ProductRetirementService productRetirementService;
 
+    @MockitoBean
+    private AdminUserService adminUserService;
+
     @AfterEach
     void neverReachesAService() {
         verifyNoInteractions(adminOverviewService, adminModelService, adminJobService, catalogAuditReviewService,
-                productRetirementService);
+                productRetirementService, adminUserService);
     }
 
     static Stream<Arguments> adminEndpoints() {
@@ -97,7 +101,9 @@ class AdminEndpointsSecurityTest {
                 Arguments.of(HttpMethod.POST, "/api/v1/admin/catalog/audits/" + ID + "/reopen", null),
                 Arguments.of(HttpMethod.GET, "/api/v1/admin/catalog/audits/bulk-preview?minConfidence=0.9", null),
                 Arguments.of(HttpMethod.GET, "/api/v1/admin/catalog/audits/bulk-retire-preview?maxScore=0.2", null),
-                Arguments.of(HttpMethod.POST, "/api/v1/admin/catalog/products/" + ID + "/restore", null));
+                Arguments.of(HttpMethod.POST, "/api/v1/admin/catalog/products/" + ID + "/restore", null),
+                Arguments.of(HttpMethod.GET, "/api/v1/admin/users?query=ana", null),
+                Arguments.of(HttpMethod.PUT, "/api/v1/admin/users/" + ID + "/role", "{\"role\":\"PREMIUM\"}"));
     }
 
     @ParameterizedTest(name = "{0} {1}")

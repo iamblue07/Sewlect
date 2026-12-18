@@ -58,7 +58,7 @@ class AiModelSelectionTest {
     void setUp() {
         DeepInfraProperties deepInfra = DeepInfraTestProperties.of("key", EMBEDDING_DEFAULT, CHAT_DEFAULT);
         AiModelProperties properties = new AiModelProperties(List.of(CHAT_DEFAULT, "openai/gpt-oss-20b"),
-                List.of("nace-ai/drex-max"), "nace-ai/drex-max",
+                List.of("nace-ai/drex-max-v2"), "nace-ai/drex-max-v2",
                 List.of(EMBEDDING_DEFAULT, "Qwen/Qwen3-Embedding-8B"));
         selection = new AiModelSelection(repository, properties, deepInfra, Clock.systemUTC());
         lenient().when(repository.findAll()).thenAnswer(invocation -> List.copyOf(stored));
@@ -75,7 +75,7 @@ class AiModelSelectionTest {
     @Test
     void withoutRows_theConfiguredDefaultsApply() {
         assertThat(selection.chatModel()).isEqualTo(CHAT_DEFAULT);
-        assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max");
+        assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max-v2");
         assertThat(selection.embeddingModel()).isEqualTo(EMBEDDING_DEFAULT);
         assertThat(selection.guardModel()).isEqualTo("meta-llama/Llama-Guard-4-12B");
         assertThat(selection.embeddingShadow()).isEmpty();
@@ -87,8 +87,8 @@ class AiModelSelectionTest {
         stored.add(setting(AiModelRole.CHAT, "openai/retired-model"));
 
         try (LogCapture logs = LogCapture.of(AiModelSelection.class)) {
-            assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max");
-            assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max");
+            assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max-v2");
+            assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max-v2");
             assertThat(selection.chatModel()).isEqualTo(CHAT_DEFAULT);
             assertThat(selection.chatModel()).isEqualTo(CHAT_DEFAULT);
 
@@ -98,6 +98,13 @@ class AiModelSelectionTest {
                     .anySatisfy(message -> assertThat(message)
                             .contains("CHAT", "openai/retired-model", "using the configured default"));
         }
+    }
+
+    @Test
+    void aStoredRetiredDrexMaxSelection_fallsBackToDrexMaxV2() {
+        stored.add(setting(AiModelRole.CLASSIFIER, "nace-ai/drex-max"));
+
+        assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max-v2");
     }
 
     @Test
@@ -127,10 +134,10 @@ class AiModelSelectionTest {
     @Test
     void storedModelInsideTheAllowList_isUsed() {
         stored.add(setting(AiModelRole.CHAT, "openai/gpt-oss-20b"));
-        stored.add(setting(AiModelRole.CLASSIFIER, "nace-ai/drex-max"));
+        stored.add(setting(AiModelRole.CLASSIFIER, "nace-ai/drex-max-v2"));
 
         assertThat(selection.chatModel()).isEqualTo("openai/gpt-oss-20b");
-        assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max");
+        assertThat(selection.classifierModel()).isEqualTo("nace-ai/drex-max-v2");
     }
 
     @Test
@@ -143,8 +150,8 @@ class AiModelSelectionTest {
 
         AiModelProperties bound = binder.bind("common.ai.models", AiModelProperties.class).get();
 
-        assertThat(bound.classifier()).containsExactly(DecisionModelLimits.DREX_MAX);
-        assertThat(bound.classifierDefault()).isEqualTo(DecisionModelLimits.DREX_MAX);
+        assertThat(bound.classifier()).containsExactly(DecisionModelLimits.DREX_MAX_V2);
+        assertThat(bound.classifierDefault()).isEqualTo(DecisionModelLimits.DREX_MAX_V2);
         assertThat(bound.classifier()).doesNotContain("nace-ai/drex-v2.0", "Cloudflare/clef");
     }
 

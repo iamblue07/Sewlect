@@ -6,7 +6,9 @@ public enum JobParameter {
     THRESHOLDS("thresholds"),
     MIN_CONFIDENCE("minConfidence"),
     REAUDIT("reaudit"),
-    MAX_SCORE("maxScore");
+    MAX_SCORE("maxScore"),
+    DRY_RUN("dryRun"),
+    REPROFILE("reprofile");
 
     private final String fieldName;
 

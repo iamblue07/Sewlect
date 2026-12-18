@@ -3,6 +3,7 @@ package com.sewlect.catalog.repository;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import jakarta.transaction.Transactional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -28,6 +29,13 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               AND p.retired_at IS NULL
               AND p.garment_role IS NOT NULL
               AND p.audited_at IS NULL
+            """;
+
+    String WEAR_PROFILE_SCOPE = """
+            WHERE p.description IS NOT NULL
+              AND p.retired_at IS NULL
+              AND p.garment_role IS NOT NULL
+              AND (p.wear_profiled_at IS NULL OR (:reprofile AND p.wear_profiled_at < :cutoff))
             """;
 
     String REAUDIT_SCOPE = """
@@ -143,7 +151,11 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                    count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
                                     AND garment_role IS NOT NULL) AS auditable,
                    count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
-                                    AND garment_role IS NOT NULL AND audited_at IS NOT NULL) AS audited
+                                    AND garment_role IS NOT NULL AND audited_at IS NOT NULL) AS audited,
+                   count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
+                                    AND garment_role IS NOT NULL) AS "wearProfilable",
+                   count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
+                                    AND garment_role IS NOT NULL AND wear_profiled_at IS NOT NULL) AS "wearProfiled"
             FROM products
             """, nativeQuery = true)
     ProductCounts countProductStates();
@@ -177,6 +189,55 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Product p SET p.auditedAt = :auditedAt WHERE p.id = :id")
     int markAudited(@Param("id") UUID id, @Param("auditedAt") LocalDateTime auditedAt);
+
+    @Query("""
+            SELECT p.id FROM Product p
+            WHERE p.retiredAt IS NULL AND p.articleType IN :articleTypes
+              AND (p.usage IS NULL OR p.usage <> :pin) AND p.id > :after
+            ORDER BY p.id
+            """)
+    List<UUID> findUsagePinViolationsAfter(@Param("articleTypes") Collection<String> articleTypes,
+                                           @Param("pin") String pin, @Param("after") UUID after, Limit limit);
+
+    @Query("""
+            SELECT COUNT(p) FROM Product p
+            WHERE p.retiredAt IS NULL AND p.articleType IN :articleTypes AND (p.usage IS NULL OR p.usage <> :pin)
+            """)
+    long countUsagePinViolations(@Param("articleTypes") Collection<String> articleTypes, @Param("pin") String pin);
+
+    @Query(value = "SELECT p.* FROM products p " + WEAR_PROFILE_SCOPE + " AND p.id > :after ORDER BY p.id LIMIT :limit",
+            nativeQuery = true)
+    List<Product> findWearProfilableAfter(@Param("after") UUID after, @Param("limit") int limit,
+                                          @Param("reprofile") boolean reprofile,
+                                          @Param("cutoff") LocalDateTime cutoff);
+
+    @Query(value = "SELECT count(*) FROM products p " + WEAR_PROFILE_SCOPE, nativeQuery = true)
+    long countWearProfilable(@Param("reprofile") boolean reprofile, @Param("cutoff") LocalDateTime cutoff);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE products
+            SET warmth = CAST(:warmth AS text), formality_level = CAST(:formalityLevel AS text),
+                tradition = CAST(:tradition AS text), pattern_level = CAST(:patternLevel AS text),
+                layer_type = CAST(:layerType AS text), garment_length = CAST(:garmentLength AS text),
+                wear_profile_meta = CAST(:meta AS jsonb), wear_profiled_at = :profiledAt
+            WHERE id = :id
+              AND article_type IS NOT DISTINCT FROM CAST(:articleType AS text)
+              AND usage IS NOT DISTINCT FROM CAST(:usage AS text)
+              AND garment_role IS NOT DISTINCT FROM CAST(:garmentRole AS text)
+            """, nativeQuery = true)
+    int saveWearProfile(@Param("id") UUID id,
+                        @Param("articleType") @Nullable String articleType,
+                        @Param("usage") @Nullable String usage,
+                        @Param("garmentRole") @Nullable String garmentRole,
+                        @Param("warmth") @Nullable String warmth,
+                        @Param("formalityLevel") @Nullable String formalityLevel,
+                        @Param("tradition") @Nullable String tradition,
+                        @Param("patternLevel") @Nullable String patternLevel,
+                        @Param("layerType") @Nullable String layerType,
+                        @Param("garmentLength") @Nullable String garmentLength,
+                        @Param("meta") String meta,
+                        @Param("profiledAt") LocalDateTime profiledAt);
 
     @Query("""
             SELECT p.gender AS term, COUNT(p) AS frequency FROM Product p
@@ -233,6 +294,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
         long getAuditable();
 
         long getAudited();
+
+        long getWearProfilable();
+
+        long getWearProfiled();
     }
 
     interface ValueFrequency {

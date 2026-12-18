@@ -2,6 +2,7 @@
 
 enum AccountResponseRoleValue {
   user("USER"),
+  premium("PREMIUM"),
   admin("ADMIN");
 
   const AccountResponseRoleValue(this.value);
@@ -11,6 +12,9 @@ enum AccountResponseRoleValue {
 sealed class AccountResponseRole {
   const AccountResponseRole();
   static const user = AccountResponseRoleKnown(AccountResponseRoleValue.user);
+  static const premium = AccountResponseRoleKnown(
+    AccountResponseRoleValue.premium,
+  );
   static const admin = AccountResponseRoleKnown(AccountResponseRoleValue.admin);
   factory AccountResponseRole.fromJson(Object? json) {
     if (!(json is String)) {

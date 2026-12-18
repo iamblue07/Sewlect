@@ -4,7 +4,9 @@ enum JobParameter {
   thresholds('thresholds'),
   reaudit('reaudit'),
   minConfidence('minConfidence'),
-  maxScore('maxScore');
+  maxScore('maxScore'),
+  dryRun('dryRun'),
+  reprofile('reprofile');
 
   new(this.wire);
 

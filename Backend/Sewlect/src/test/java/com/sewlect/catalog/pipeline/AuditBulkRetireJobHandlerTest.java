@@ -132,6 +132,6 @@ class AuditBulkRetireJobHandlerTest {
     }
 
     private static JobParameters parameters(double maxScore) {
-        return new JobParameters(null, null, null, null, null, maxScore);
+        return new JobParameters(null, null, null, null, null, maxScore, null, null);
     }
 }

@@ -36,7 +36,11 @@ public class FeedController {
     private final FeedResponseAssembler feedResponseAssembler;
     private final FeedProperties feedProperties;
 
-    @Operation(summary = "Get one page of the feed; pass the returned nextCursor to fetch the following page")
+    @Operation(summary = "Get one page of the feed; pass the returned nextCursor to fetch the following page",
+            description = "The feed is a queue: every entry is served once, in the order it was queued. A short queue "
+                    + "is topped up before the page is read, so a first page or a page near the end can take about "
+                    + "30 s. nextCursor is null only when nothing more could be produced right now. An unreadable "
+                    + "cursor, such as one issued before the queue existed, is treated as no cursor.")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "A page of the caller's feed")
     @GetMapping

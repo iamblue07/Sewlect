@@ -2,6 +2,7 @@ package com.sewlect.tryon.service;
 
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.common.exception.PremiumRequiredException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.exception.ServiceUnavailableException;
 import com.sewlect.common.exception.ResourceNotFoundException;
@@ -10,7 +11,9 @@ import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import com.sewlect.common.storage.service.StorageService;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.enums.PhotoType;
+import com.sewlect.identity.enums.TryonAccess;
 import com.sewlect.identity.service.PhotoService;
+import com.sewlect.identity.service.TryonEntitlementService;
 import com.sewlect.identity.service.UserReferenceQueryService;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitItemQueryService;
@@ -28,6 +31,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.task.AsyncTaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
 
 import java.net.URI;
 import java.time.Clock;
@@ -48,6 +52,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -84,6 +89,8 @@ class TryonRequestServiceTest {
     @Mock
     private TryonJobExecutor tryonJobExecutor;
     @Mock
+    private TryonEntitlementService tryonEntitlementService;
+    @Mock
     private AsyncTaskExecutor tryonExecutor;
 
     private TryonProperties properties;
@@ -98,7 +105,8 @@ class TryonRequestServiceTest {
         service = new TryonRequestService(
                 outfitItemQueryService, inMemoryRateLimiter, tryonPersistenceService, tryonRequestRepository,
                 tryonRequestItemRepository, userReferenceQueryService, photoService, storageService, properties,
-                Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC), tryonJobExecutor, tryonExecutor);
+                Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC), tryonJobExecutor, tryonEntitlementService, tryonExecutor);
+        lenient().when(tryonEntitlementService.access(any())).thenReturn(TryonAccess.PREMIUM);
 
         userId = UUID.randomUUID();
         outfitId = UUID.randomUUID();
@@ -540,6 +548,132 @@ class TryonRequestServiceTest {
 
         assertThat(response.id()).isEqualTo(newerId);
         assertThat(response.resultImageUrl()).isEqualTo("https://r2.example.com/newer");
+    }
+
+    // ---------- submit: Premium and the free render ----------
+
+    @Test
+    void submit_freeTrialAccount_claimsTheFreeRenderWithTheRequest() {
+        Product product = Product.builder().id(UUID.randomUUID()).build();
+        when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
+        when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.FREE_TRIAL);
+        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        User user = User.builder().id(userId).build();
+        Outfit outfit = Outfit.builder().id(outfitId).build();
+        when(userReferenceQueryService.getReference(userId)).thenReturn(user);
+        when(outfitItemQueryService.getReference(outfitId)).thenReturn(outfit);
+        UUID requestId = UUID.randomUUID();
+        when(tryonPersistenceService.createPendingWithFreeClaim(user, outfit, List.of(product))).thenReturn(
+                TryonRequest.builder().id(requestId).user(user).outfit(outfit).status(TryonRequestStatus.PENDING).build());
+
+        TryonStatusResponse response = service.submit(userId, outfitId, false);
+
+        assertThat(response.id()).isEqualTo(requestId);
+        verify(tryonPersistenceService, never()).createPending(any(), any(), any());
+        verify(tryonExecutor).submit(any(Runnable.class));
+    }
+
+    @Test
+    void submit_premiumAccount_rendersWithoutTouchingTheFreeRender() {
+        Product product = Product.builder().id(UUID.randomUUID()).build();
+        when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
+        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        UUID requestId = stubHappyPathAfterRateLimit(product);
+
+        assertThat(service.submit(userId, outfitId, false).id()).isEqualTo(requestId);
+
+        verify(tryonPersistenceService, never()).createPendingWithFreeClaim(any(), any(), any());
+    }
+
+    @Test
+    void submit_lockedAccount_is403BeforeConsumingRateLimitOrCreatingARequest() {
+        Product product = Product.builder().id(UUID.randomUUID()).build();
+        when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
+        when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.LOCKED);
+
+        assertThatThrownBy(() -> service.submit(userId, outfitId, true))
+                .isInstanceOf(PremiumRequiredException.class)
+                .hasMessage(PremiumRequiredException.TRYON_MESSAGE);
+
+        verifyNoInteractions(inMemoryRateLimiter);
+        verifyNoInteractions(tryonPersistenceService);
+        verifyNoInteractions(tryonExecutor);
+    }
+
+    @Test
+    void submit_lockedAccountWithARequestInFlight_returnsItWithoutAnAccessCheck() {
+        Product product = Product.builder().id(UUID.randomUUID()).build();
+        when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
+        TryonRequest inFlight = TryonRequest.builder().id(UUID.randomUUID()).status(TryonRequestStatus.PENDING)
+                .updatedAt(NOW.minusMinutes(1)).build();
+        when(tryonRequestRepository.findFirstByUserIdAndOutfitIdAndStatusInOrderByCreatedAtDesc(
+                userId, outfitId, IN_FLIGHT)).thenReturn(Optional.of(inFlight));
+
+        assertThat(service.submit(userId, outfitId, false).id()).isEqualTo(inFlight.getId());
+
+        verify(tryonEntitlementService, never()).access(any());
+    }
+
+    @Test
+    void submit_freeRenderLostToAConcurrentSubmit_returnsThatSubmitsRequest() {
+        Product product = Product.builder().id(UUID.randomUUID()).build();
+        when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
+        when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.FREE_TRIAL);
+        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        TryonRequest winner = TryonRequest.builder().id(UUID.randomUUID()).status(TryonRequestStatus.PENDING)
+                .updatedAt(NOW).build();
+        when(tryonRequestRepository.findFirstByUserIdAndOutfitIdAndStatusInOrderByCreatedAtDesc(
+                userId, outfitId, IN_FLIGHT)).thenReturn(Optional.empty(), Optional.of(winner));
+        when(tryonPersistenceService.createPendingWithFreeClaim(any(), any(), any()))
+                .thenThrow(new PremiumRequiredException(PremiumRequiredException.TRYON_MESSAGE));
+
+        assertThat(service.submit(userId, outfitId, false).id()).isEqualTo(winner.getId());
+
+        verifyNoInteractions(tryonExecutor);
+    }
+
+    @Test
+    void submit_freeRenderLostWithNothingInFlight_is403() {
+        Product product = Product.builder().id(UUID.randomUUID()).build();
+        when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
+        when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.FREE_TRIAL);
+        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(tryonPersistenceService.createPendingWithFreeClaim(any(), any(), any()))
+                .thenThrow(new PremiumRequiredException(PremiumRequiredException.TRYON_MESSAGE));
+
+        assertThatThrownBy(() -> service.submit(userId, outfitId, false))
+                .isInstanceOf(PremiumRequiredException.class);
+
+        verifyNoInteractions(tryonExecutor);
+    }
+
+    @Test
+    void submit_executorFull_failsTheRequestSoTheFreeRenderReturnsAndIs503() {
+        Product product = Product.builder().id(UUID.randomUUID()).build();
+        when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
+        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        UUID requestId = stubHappyPathAfterRateLimit(product);
+        when(tryonExecutor.submit(any(Runnable.class))).thenThrow(new TaskRejectedException("full"));
+
+        assertThatThrownBy(() -> service.submit(userId, outfitId, false))
+                .isInstanceOf(ServiceUnavailableException.class)
+                .hasMessage(TryonRequestService.QUEUE_FULL_MESSAGE);
+
+        verify(tryonPersistenceService).markRequestFailed(requestId, TryonRequestService.QUEUE_FULL_MESSAGE);
+    }
+
+    @Test
+    void getQuota_reportsWhetherTheFreeRenderIsAvailable() {
+        when(inMemoryRateLimiter.usage(userId.toString(), "tryon-submit")).thenReturn(RateLimitUsage.none());
+
+        when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.FREE_TRIAL);
+        assertThat(service.getQuota(userId).freeTryonAvailable()).isTrue();
+
+        when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.LOCKED);
+        assertThat(service.getQuota(userId).freeTryonAvailable()).isFalse();
+
+        when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.PREMIUM);
+        assertThat(service.getQuota(userId).freeTryonAvailable()).isFalse();
     }
 
     // ---------- getQuota ----------

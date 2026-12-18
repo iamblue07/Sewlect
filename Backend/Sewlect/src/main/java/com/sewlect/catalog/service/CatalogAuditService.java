@@ -46,6 +46,9 @@ public class CatalogAuditService {
         Map<AuditAttribute, List<String>> options = new EnumMap<>(AuditAttribute.class);
         for (AuditCheck check : AuditCheck.values()) {
             AuditAttribute attribute = check.attribute();
+            if (attribute != null && questions.pinned(product, attribute)) {
+                continue;
+            }
             boolean unknown = attribute != null && product.value(attribute) == null;
             if (!unknown && !verdictResolver.isLow(scores, check, settings)) {
                 continue;
@@ -95,7 +98,8 @@ public class CatalogAuditService {
         if (check == AuditCheck.NAME) {
             return product.name() != null;
         }
-        return product.value(check.attribute()) != null;
+        AuditAttribute attribute = check.attribute();
+        return product.value(attribute) != null && !questions.pinned(product, attribute);
     }
 
     private List<AuditSuggestion> readSuggestions(AuditedProduct product, Map<AuditAttribute, List<String>> options,

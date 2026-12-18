@@ -207,7 +207,7 @@ Response `204`. Removes the picture; calling it again is harmless.
 ## Feed
 
 ### `GET /feed?cursor=<cursor>`
-Returns 20 outfits per page. Omit `cursor` for the first page, then pass the previous response's `nextCursor`. When the user has nothing queued, the first page is generated on the spot, which can take around 30 seconds.
+Returns 20 outfits per page. Omit `cursor` for the first page, then pass the previous response's `nextCursor`. The feed is a queue: outfits added while you scroll come after the ones already waiting, so nothing is skipped. When fewer than a page is waiting, more is generated on the spot first, which can take around 30 seconds when nothing is queued. A cursor the server can't read is treated as no cursor.
 
 Response `200`:
 
@@ -227,7 +227,7 @@ Response `200`:
 }
 ```
 
-`nextCursor` is `null` on the last page. An outfit is never shown to the same user twice.
+`nextCursor` is `null` only when the page is empty: nothing more could be produced right now. Ask again later without a cursor. A page shorter than 20 still has a cursor. An outfit is never shown to the same user twice.
 
 ### `POST /feed/reset`
 Discards the outfits the user hasn't seen yet, for example after changing budget or style; the next `GET /feed` builds a new batch. Response `204`.
@@ -260,11 +260,12 @@ Response `200`: one product with everything the catalog knows about it. `404` fo
   "usage": "Casual",
   "description": "A relaxed turquoise cotton top...",
   "styleTags": [ { "id": "f8958d26-379e-474e-897b-62eac3ba20bc", "name": "casual" } ],
-  "available": true
+  "available": true,
+  "warmth": "LIGHT", "formalityLevel": "CASUAL", "tradition": "WESTERN", "patternLevel": "PLAIN", "layerType": "UNDERLAYER", "garmentLength": null
 }
 ```
 
-`available` is false for a retired product (see [Outfit](#shared-objects)).
+`available` is false for a retired product (see [Outfit](#shared-objects)). The last six fields are the product's **wear profile**, each `null` until the wear-profile job has run on it: `warmth` (`LIGHT`, `MEDIUM`, `HEAVY`, `ANY`), `formalityLevel` (`ACTIVE`, `CASUAL`, `SMART`, `FORMAL`), `tradition` (`WESTERN`, `ETHNIC`, `UNIVERSAL`), `patternLevel` (`PLAIN`, `SUBTLE`, `BOLD`), `layerType` (tops `UNDERLAYER`, `COLLARED`, `BULKY`; outerwear `OPEN`, `VEST`, `HOODED`, `COAT`) and `garmentLength` (`SHORT`, `KNEE`, `LONG`, for bottoms and full-body pieces).
 
 ## Outfits
 
@@ -502,18 +503,20 @@ Response `200`: `{ "pausedUntil": "2026-11-11T13:28:12Z" }` while the stylist is
 ### `POST /tryon`
 Request: `{ "outfitId": "...", "fresh": true }`. `fresh` is optional (default `false`). The user needs a front body photo; without one the job ends `FAILED`.
 
+**Who can render:** `PREMIUM` and `ADMIN` accounts. Every other account gets **one free render**; it counts only once the render completes, and a failed render gives it back. After that, a new render is `403` "Virtual try-on is a Premium feature, and the free try-on on this account is used". Getting an in-flight or still-valid render back (below) is always allowed and free. An admin grants Premium in the console; it applies at once.
+
 Response `202`: a try-on status, starting at `PENDING`.
 
-If the same outfit is already rendering, or was rendered after your current front photo was uploaded, you get that request back instead of a new render. With `"fresh": true` (redo), a request still rendering is returned as before, but a finished one is not reused: a new render starts and counts against the rate limit. The older result stays in the history.
+If the same outfit is already rendering, or was rendered after your current front photo was uploaded, you get that request back instead of a new render. With `"fresh": true` (redo), a request still rendering is returned as before, but a finished one is not reused: a new render starts and counts against the rate limit. The older result stays in the history. `503` "The try-on queue is full - try again shortly" when the server can't take more renders right now.
 
 ### `GET /tryon/quota`
 Response `200`: how many new renders you have left this hour.
 
 ```json
-{ "limit": 20, "remaining": 17, "resetsAt": "2026-12-02T10:41:07Z" }
+{ "limit": 20, "remaining": 17, "resetsAt": "2026-12-02T10:41:07Z", "freeTryonAvailable": false }
 ```
 
-`resetsAt` is when the current hour's window ends; it is `null` when you haven't started a render in the window (then `remaining` equals `limit`). This call never counts against any limit. `503` when the rate limiter is unavailable.
+`resetsAt` is when the current hour's window ends; it is `null` when you haven't started a render in the window (then `remaining` equals `limit`). `freeTryonAvailable` is `true` only for a standard account that still has its free render. This call never counts against any limit. `503` when the rate limiter is unavailable.
 
 ### `GET /tryon/{requestId}`
 Response `200`: a try-on status. `status` goes `PENDING` → `PROCESSING` → `COMPLETE` or `FAILED`. On `COMPLETE`, `resultImageUrl` is a download link valid for 15 minutes; on `FAILED`, `errorMessage` says why.
@@ -583,14 +586,14 @@ Response `200`: one screen's worth of state.
 
 ```json
 {
-  "catalog": { "products": 44424, "enriched": 44410, "embedded": 44410, "missingEmbedding": 0, "retired": 12, "audited": 500, "auditable": 44398, "openAuditsByVerdict": { "RETIRE": 4, "FIX": 61, "REVIEW": 23 } },
+  "catalog": { "products": 44424, "enriched": 44410, "embedded": 44410, "missingEmbedding": 0, "retired": 12, "audited": 500, "auditable": 44398, "wearProfiled": 1200, "wearProfilable": 38600, "openAuditsByVerdict": { "RETIRE": 4, "FIX": 61, "REVIEW": 23 } },
   "models": { "...": "as GET /admin/models" },
   "jobs": [ { "...": "active jobs, as GET /admin/jobs/{id}" } ],
   "health": { "redisUp": true, "databaseSizeBytes": 812345344 }
 }
 ```
 
-`auditable` counts described products that aren't retired and have a garment role (only those can appear in outfits); `audited` counts those of them with an audited marker, so the app can show "audited X of Y".
+`auditable` counts described products that aren't retired and have a garment role (only those can appear in outfits); `audited` counts those of them with an audited marker, so the app can show "audited X of Y". `wearProfilable` counts the same products, and `wearProfiled` those with a wear profile.
 
 ### Jobs
 
@@ -603,13 +606,15 @@ Long operations run as background jobs. Only one job of each type runs at a time
 | `CATALOG_AUDIT` | Checks products' attributes against their descriptions with the judge, a decision model on DeepInfra (see [Catalog audit](#catalog-audit)) | `limit`, `thresholds`, `reaudit` |
 | `AUDIT_BULK_APPLY` | Applies every open `FIX` audit whose suggestions all reach `minConfidence` | `minConfidence` (0–1) |
 | `AUDIT_BULK_RETIRE` | Retires the product of every open `RETIRE` audit whose `single_item` score is at or below `maxScore`, oldest first; summary `retired` and `skipped` | `maxScore` (0–1) |
+| `AUDIT_PIN_REPAIR` | Puts back the pinned `usage` (Ethnic) on every traditional piece that lost it (kurtas, sarees, salwars and the like): undoes the applied audit changes that moved it, sets dataset-only mistakes, and removes the suggestions to change it from open audits, dismissing those left with nothing to review. Summary `productsRestored`, `appliedRowsTrimmed`, `appliedRowsDismissed`, `openRowsTrimmed`, `openRowsDismissed` | `dryRun` (counts only) |
+| `WEAR_PROFILE` | Fills each product's wear profile (see [`GET /products/{productId}`](#get-productsproductid)): rules first, the judge for what they leave open. Summary `profiled`, `skipped`, `judgeCalls`, `inputTokens`, `outputTokens`, `bySource.<attribute>.<rule|keyword|judge>` | `limit`, `reprofile` (also redo products already profiled) |
 | `CLEAR_OUTFIT_CACHE` | Empties the cached outfit views | none |
 | `DROP_RETIRED_FEED_ENTRIES` | Removes unseen feed entries that hold a retired product | none |
 
 #### `GET /admin/jobs/types`
 Response `200`: `[{ "type": "CATALOG_AUDIT", "labelKey": "admin.job.catalogAudit", "conflictGroup": "CATALOG_AUDIT", "parameters": ["limit", "reaudit", "thresholds"], "available": true, "unavailableReason": null }, ...]`
 
-`available` is `false`, with `unavailableReason` `PROVIDER_NOT_CONFIGURED`, when the job's AI provider has no key (`DEEPINFRA_API_KEY`): the audit and the two embedding jobs. Starting or resuming such a job is then `503`.
+`available` is `false`, with `unavailableReason` `PROVIDER_NOT_CONFIGURED`, when the job's AI provider has no key (`DEEPINFRA_API_KEY`): the audit, the wear profile and the two embedding jobs. Starting or resuming such a job is then `503`.
 
 #### `POST /admin/jobs`
 Request: `{ "type": "CATALOG_AUDIT", "limit": 500, "thresholds": { "GENDER": 0.4 }, "reaudit": false }`. Send only the parameters the type accepts; any other is `400`. `thresholds` keys are the check names (`SINGLE_ITEM`, `NAME`, `GENDER`, `ARTICLE_TYPE`, `BASE_COLOUR`, `USAGE`), the same keys an audit's `scores` and `thresholds` use, each 0–1; any other key is `400`.
@@ -654,7 +659,7 @@ Response `200`:
 {
   "roles": [
     { "role": "CHAT", "activeModel": "openai/gpt-oss-120b", "selectable": true, "allowedModels": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] },
-    { "role": "CLASSIFIER", "activeModel": "nace-ai/drex-max", "selectable": true, "allowedModels": ["nace-ai/drex-max"] },
+    { "role": "CLASSIFIER", "activeModel": "nace-ai/drex-max-v2", "selectable": true, "allowedModels": ["nace-ai/drex-max-v2"] },
     { "role": "EMBEDDING", "activeModel": "Qwen/Qwen3-Embedding-4B", "selectable": false, "allowedModels": ["Qwen/Qwen3-Embedding-4B", "Qwen/Qwen3-Embedding-8B"] }
   ],
   "guardModel": "meta-llama/Llama-Guard-4-12B",
@@ -678,9 +683,11 @@ Clears the shadow vectors, index and model. Response `200`: the models.
 
 ### Catalog audit
 
-The `CATALOG_AUDIT` job asks the judge, the decision model `nace-ai/drex-max` on DeepInfra, two things about each product, using the description written by the vision model:
+The `CATALOG_AUDIT` job asks the judge, the decision model `nace-ai/drex-max-v2` on DeepInfra, two things about each product, using the description written by the vision model:
 1. **Scores:** the probability that each current value is right: `single_item` (the description is one garment, footwear or accessory worn as part of an outfit: underwear, nightwear, cosmetics, fragrance, unworn items and sets fail it), `name`, `gender`, `article_type`, `base_colour` and `usage`.
-2. **Suggestions:** for each attribute that scores below its threshold (default 0.5) or is missing, the judge picks a value from that attribute's existing values in the catalog, reading only the description.
+2. **Suggestions:** for each attribute that scores below its threshold (default 0.5) or is missing, the judge picks a value from that attribute's existing values in the catalog (at most 52, the most frequent), reading the description and, unless it is choosing the article type, the article type. Each `usage` value comes with a definition.
+
+Some values are **pinned**: Kurtas, Kurtis, Kurta Sets, Sarees, Lehenga Choli, Salwar, Salwar and Dupatta, Churidar, Patiala, Dupatta and Nehru Jackets are always `usage` Ethnic. The audit never asks about a pinned value, applying another value is `400`, and bulk apply skips it.
 
 The **verdict** is `RETIRE` when `single_item` is low, else `FIX` when a suggestion differs from the current value, else `REVIEW` when any check is low, else `OK` (stored as already dismissed). The **score** is the lowest probability; the queue shows the worst first.
 
@@ -693,7 +700,7 @@ Response `200`: `{ "items": [audit, ...], "page": 0, "size": 20, "totalElements"
 {
   "auditId": "...", "jobId": "...",
   "product": { "productId": "...", "name": "Puma Men Black Shoes", "imageUrl": "https://...", "description": "...", "basePrice": 60.0, "currency": "EUR", "garmentRole": "FOOTWEAR", "retired": false, "gender": "Men", "articleType": "Casual Shoes", "baseColour": "White", "usage": "Casual", "auditedAt": "2026-12-06T10:15:30Z" },
-  "classifierModel": "nace-ai/drex-max",
+  "classifierModel": "nace-ai/drex-max-v2",
   "verdict": "FIX", "reviewStatus": "OPEN", "score": 0.0412,
   "scores": { "SINGLE_ITEM": 0.98, "NAME": 0.91, "GENDER": 0.88, "ARTICLE_TYPE": 0.93, "BASE_COLOUR": 0.0412, "USAGE": 0.77 },
   "thresholds": { "SINGLE_ITEM": 0.5, "NAME": 0.5, "GENDER": 0.5, "ARTICLE_TYPE": 0.5, "BASE_COLOUR": 0.5, "USAGE": 0.5 },
@@ -732,6 +739,21 @@ Response `200`: `{ "maxScore": 0.2, "audits": 8 }`: how many open `RETIRE` audit
 
 #### `POST /admin/catalog/products/{id}/restore`
 Makes a retired product available again. Response `204`.
+
+### Users
+
+#### `GET /admin/users?query=&page=0&size=20`
+Searches accounts by the start of their email (`query` is trimmed and lower-cased; empty lists everyone), ordered by email. `size` is 1–50 (default 20). Response `200`:
+
+```json
+{
+  "items": [ { "id": "...", "email": "ana@example.com", "displayName": "Ana", "role": "USER", "createdAt": "2026-12-06T10:15:30Z", "completedTryons": 1, "freeTryonUsed": true } ],
+  "page": 0, "size": 20, "totalElements": 1, "totalPages": 1
+}
+```
+
+#### `PUT /admin/users/{userId}/role`
+Request: `{ "role": "PREMIUM" }`, `PREMIUM` or `USER`. Response `200`: the updated user. Any other role is `400`; an unknown user `404`; `409` for an `ADMIN` account ("An ADMIN account's role can't be changed here") or your own ("You can't change your own role"). The change applies at the user's next try-on, without signing in again, and is written to the security audit log.
 
 ### `POST /admin/catalog/enrich-next`
 `ADMIN` only, and only when local Ollama is enabled. Enriches the next product that hasn't been enriched yet.

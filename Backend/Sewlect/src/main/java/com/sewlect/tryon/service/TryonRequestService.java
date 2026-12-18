@@ -3,14 +3,18 @@ package com.sewlect.tryon.service;
 import com.sewlect.common.time.util.UtcInstants;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.common.exception.PremiumRequiredException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.exception.ResourceNotFoundException;
+import com.sewlect.common.exception.ServiceUnavailableException;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import com.sewlect.common.storage.service.StorageService;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.enums.PhotoType;
+import com.sewlect.identity.enums.TryonAccess;
 import com.sewlect.identity.service.PhotoService;
+import com.sewlect.identity.service.TryonEntitlementService;
 import com.sewlect.identity.service.UserReferenceQueryService;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitItemQueryService;
@@ -29,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.task.AsyncTaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -49,6 +54,7 @@ import java.util.UUID;
 public class TryonRequestService {
 
     private static final String RATE_LIMIT_OPERATION_KEY = "tryon-submit";
+    static final String QUEUE_FULL_MESSAGE = "The try-on queue is full - try again shortly";
 
     private static final Set<TryonRequestStatus> IN_FLIGHT_STATUSES =
             Set.of(TryonRequestStatus.PENDING, TryonRequestStatus.PROCESSING);
@@ -66,6 +72,7 @@ public class TryonRequestService {
     private final TryonProperties properties;
     private final Clock clock;
     private final TryonJobExecutor tryonJobExecutor;
+    private final TryonEntitlementService tryonEntitlementService;
 
     @Qualifier("tryonExecutor")
     private final AsyncTaskExecutor tryonExecutor;
@@ -92,6 +99,13 @@ public class TryonRequestService {
             return getStatus(userId, existing.getId());
         }
 
+        TryonAccess access = tryonEntitlementService.access(userId);
+        if (access == TryonAccess.LOCKED) {
+            log.info("Tryon submit for user {} outfit {} refused: Premium is required and the free render is used",
+                    userId, outfitId);
+            throw new PremiumRequiredException(PremiumRequiredException.TRYON_MESSAGE);
+        }
+
         boolean consumed = rateLimiter.tryConsume(
                 userId.toString(), RATE_LIMIT_OPERATION_KEY, properties.rateLimitPerHour(), Duration.ofHours(1));
         if (!consumed) {
@@ -100,17 +114,36 @@ public class TryonRequestService {
 
         User user = userReferenceQueryService.getReference(userId);
         Outfit outfit = outfitItemQueryService.getReference(outfitId);
-        TryonRequest tryonRequest = tryonPersistenceService.createPending(user, outfit, orderedProducts);
+        TryonRequest tryonRequest;
+        if (access == TryonAccess.PREMIUM) {
+            tryonRequest = tryonPersistenceService.createPending(user, outfit, orderedProducts);
+        } else {
+            try {
+                tryonRequest = tryonPersistenceService.createPendingWithFreeClaim(user, outfit, orderedProducts);
+            } catch (PremiumRequiredException e) {
+                log.info("Tryon submit for user {} outfit {} lost the free render to a concurrent submit",
+                        userId, outfitId);
+                return findLiveInFlight(userId, outfitId).map(this::toStatusResponse).orElseThrow(() -> e);
+            }
+            log.info("Tryon submit for user {} outfit {} uses the account's free render {}",
+                    userId, outfitId, tryonRequest.getId());
+        }
         UUID tryonRequestId = tryonRequest.getId();
 
-        tryonExecutor.submit(() -> {
-            try {
-                tryonJobExecutor.run(tryonRequestId);
-            } catch (RuntimeException e) {
-                log.error("Background tryon job failed for request {}", tryonRequestId, e);
-                tryonPersistenceService.markRequestFailed(tryonRequestId, e.getMessage());
-            }
-        });
+        try {
+            tryonExecutor.submit(() -> {
+                try {
+                    tryonJobExecutor.run(tryonRequestId);
+                } catch (RuntimeException e) {
+                    log.error("Background tryon job failed for request {}", tryonRequestId, e);
+                    tryonPersistenceService.markRequestFailed(tryonRequestId, e.getMessage());
+                }
+            });
+        } catch (TaskRejectedException e) {
+            log.warn("Tryon request {} was rejected by a full executor", tryonRequestId);
+            tryonPersistenceService.markRequestFailed(tryonRequestId, QUEUE_FULL_MESSAGE);
+            throw new ServiceUnavailableException(QUEUE_FULL_MESSAGE);
+        }
 
         return toStatusResponse(tryonRequest);
     }
@@ -134,10 +167,11 @@ public class TryonRequestService {
     }
 
     public TryonQuotaResponse getQuota(UUID userId) {
+        boolean freeTryonAvailable = tryonEntitlementService.access(userId) == TryonAccess.FREE_TRIAL;
         int limit = properties.rateLimitPerHour();
         RateLimitUsage usage = rateLimiter.usage(userId.toString(), RATE_LIMIT_OPERATION_KEY);
         Instant resetsAt = usage.windowRemaining() == null ? null : clock.instant().plus(usage.windowRemaining());
-        return new TryonQuotaResponse(limit, Math.max(0, limit - usage.used()), resetsAt);
+        return new TryonQuotaResponse(limit, Math.max(0, limit - usage.used()), resetsAt, freeTryonAvailable);
     }
 
     public TryonPageResponse listOwn(UUID userId, Pageable pageable) {

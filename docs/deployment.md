@@ -124,7 +124,7 @@ The commands in this section run as `deploy`: use `sudo -iu deploy`.
      ```
      Set `DB_PASSWORD` before the first start. Postgres stores it in the `postgres-data` volume when it creates the database, so changing it in `.env.prod` later doesn't change it in Postgres.
    - **Backups:** the `BACKUP_R2_*` keys, from section 8. Deploys work while they are empty; only `backup.sh` needs them.
-   - **Catalog audit:** no extra key. The judge (`nace-ai/drex-max`) runs on DeepInfra with `DEEPINFRA_API_KEY`. `DEEPINFRA_DECISIONS_URL` is optional and defaults to the public endpoint. Set a spending limit in DeepInfra's billing settings: when it is reached, audit and embedding jobs stop with DeepInfra's reason and can be resumed.
+   - **Catalog audit and wear profile:** no extra key. The judge (`nace-ai/drex-max-v2`) runs on DeepInfra with `DEEPINFRA_API_KEY`. `AI_CLASSIFIER_MODELS` and `AI_CLASSIFIER_MODEL` are optional; if they are set, they must read `nace-ai/drex-max-v2` (DeepInfra retired `nace-ai/drex-max` on 2026-12-19). `CATALOG_WEAR_PROFILE_CONCURRENCY` and `CATALOG_WEAR_PROFILE_CHUNK_SIZE` (default 4 and 40) tune the wear-profile job. `DEEPINFRA_DECISIONS_URL` is optional and defaults to the public endpoint. Set a spending limit in DeepInfra's billing settings: when it is reached, audit and embedding jobs stop with DeepInfra's reason and can be resumed. The same applies to the wear-profile job.
    - **Permissions:**
      ```bash
      chmod 600 .env.prod

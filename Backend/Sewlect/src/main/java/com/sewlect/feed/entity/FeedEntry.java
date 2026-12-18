@@ -3,6 +3,7 @@ package com.sewlect.feed.entity;
 import com.sewlect.common.persistence.AuditableEntity;
 import com.sewlect.identity.entity.User;
 import com.sewlect.outfit.entity.Outfit;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -37,5 +38,8 @@ public class FeedEntry extends AuditableEntity {
     private BigDecimal rankScore;
 
     private LocalDateTime shownAt;
+
+    @Column(insertable = false, updatable = false)
+    private Long position;
 
 }

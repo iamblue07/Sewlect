@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
@@ -61,6 +62,55 @@ void main() {
         AdminJobKind.fromWire('CLEAR_OUTFIT_CACHE'),
         AdminJobKind.clearOutfitCache,
       );
+    });
+  });
+
+  group('sections', () {
+    test('every job type belongs to exactly one section', () {
+      for (final kind in AdminJobKind.values) {
+        final owners = [
+          for (final section in AdminSection.values)
+            if (section.kinds.contains(kind)) section,
+        ];
+        expect(owners.length, lessThanOrEqualTo(1), reason: kind.name);
+      }
+    });
+
+    test('the new types land in their sections', () {
+      expect(
+        AdminSection.of(AdminJobKind.auditPinRepair),
+        AdminSection.audit,
+      );
+      expect(
+        AdminSection.of(AdminJobKind.wearProfile),
+        AdminSection.outfitFacts,
+      );
+    });
+
+    test('Users has no jobs, and the console ends with it', () {
+      expect(AdminSection.users.kinds, isEmpty);
+      expect(AdminSection.values.last, AdminSection.users);
+      expect(AdminSection.values.indexOf(AdminSection.outfitFacts),
+          AdminSection.values.indexOf(AdminSection.audit) + 1);
+    });
+
+    test('a list of wire types finds its section', () {
+      expect(
+        AdminSection.fromWireTypes(AdminSection.audit.wireTypes),
+        AdminSection.audit,
+      );
+      expect(AdminSection.fromWireTypes('WEAR_PROFILE'),
+          AdminSection.outfitFacts);
+    });
+
+    test('the new types read from the wire, and wear profiling uses AI', () {
+      expect(
+        AdminJobKind.fromWire('AUDIT_PIN_REPAIR'),
+        AdminJobKind.auditPinRepair,
+      );
+      expect(AdminJobKind.fromWire('WEAR_PROFILE'), AdminJobKind.wearProfile);
+      expect(AdminJobKind.wearProfile.usesAi, isTrue);
+      expect(AdminJobKind.auditPinRepair.usesAi, isFalse);
     });
   });
 

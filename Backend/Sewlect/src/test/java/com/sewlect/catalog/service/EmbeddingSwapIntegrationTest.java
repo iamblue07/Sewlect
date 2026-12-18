@@ -45,8 +45,8 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest(properties = {
         "common.ai.models.chat=openai/gpt-oss-120b",
-        "common.ai.models.classifier=nace-ai/drex-max",
-        "common.ai.models.classifier-default=nace-ai/drex-max",
+        "common.ai.models.classifier=nace-ai/drex-max-v2",
+        "common.ai.models.classifier-default=nace-ai/drex-max-v2",
         "common.ai.models.embedding=Qwen/Qwen3-Embedding-4B,Qwen/Qwen3-Embedding-8B"
 })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)

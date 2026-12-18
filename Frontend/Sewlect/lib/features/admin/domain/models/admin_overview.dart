@@ -16,6 +16,8 @@ abstract class CatalogHealth with _$CatalogHealth {
     required int audited,
     required int auditable,
     required Map<AuditVerdict, int> openAudits,
+    required int wearProfiled,
+    required int wearProfilable,
   }) = _CatalogHealth;
 
   const new _();

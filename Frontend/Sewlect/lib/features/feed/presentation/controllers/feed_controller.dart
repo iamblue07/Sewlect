@@ -3,9 +3,11 @@ import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/feed/data/repositories/feed_repository_provider.dart';
 import 'package:sewlect/features/feed/domain/models/feed_item.dart';
+import 'package:sewlect/features/feed/presentation/controllers/feed_clock.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_entries.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_entry.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_state.dart';
+import 'package:sewlect/features/feed/presentation/state/feed_tuning.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/social/social.dart';
 
@@ -35,7 +37,7 @@ class FeedController extends _$FeedController {
     final current = state.value;
     if (current == null ||
         current.loadingMore ||
-        current.reachedEnd ||
+        current.exhausted ||
         current.loadMoreFailure != null) {
       return;
     }
@@ -44,7 +46,32 @@ class FeedController extends _$FeedController {
 
   Future<void> retryLoadMore() async {
     final current = state.value;
-    if (current == null || current.loadingMore || current.reachedEnd) {
+    if (current == null || current.loadingMore) {
+      return;
+    }
+    await _loadFrom(current);
+  }
+
+  /// Asks again after the feed had nothing new, on the person's say-so.
+  Future<void> lookAgain() async {
+    final current = state.value;
+    if (current == null || current.loadingMore || !current.exhausted) {
+      return;
+    }
+    await _loadFrom(current, lookingAgain: true);
+  }
+
+  /// The feed is back in view. If it had nothing new a while ago, it asks
+  /// again.
+  Future<void> returned() async {
+    final current = state.value;
+    final since = current?.exhaustedAt;
+    if (current == null ||
+        since == null ||
+        !current.exhausted ||
+        current.loadingMore ||
+        ref.read(feedClockProvider)().difference(since) <
+            FeedTuning.exhaustedRetryAfter) {
       return;
     }
     await _loadFrom(current);
@@ -76,31 +103,68 @@ class FeedController extends _$FeedController {
     _swung.add(outfitId);
   }
 
-  Future<void> _loadFrom(FeedState current) async {
-    final cursor = current.nextCursor;
+  Future<void> _loadFrom(
+    FeedState current, {
+    bool lookingAgain = false,
+  }) async {
+    final repository = ref.read(feedRepositoryProvider);
+    var cursor = current.nextCursor;
     state = AsyncData(
-      current.copyWith(loadingMore: true, loadMoreFailure: null),
+      current.copyWith(
+        loadingMore: true,
+        loadMoreFailure: null,
+        exhausted: lookingAgain,
+      ),
     );
+    var emptyWithCursor = 0;
     try {
-      final batch = await ref.read(feedRepositoryProvider).page(cursor: cursor);
-      if (!ref.mounted) {
-        return;
+      while (true) {
+        final batch = await repository.page(cursor: cursor);
+        if (!ref.mounted) {
+          return;
+        }
+        final latest = state.value ?? current;
+        if (batch.items.isNotEmpty) {
+          state = AsyncData(
+            latest.copyWith(
+              entries: _append(latest.entries, batch.items),
+              nextCursor: batch.nextCursor,
+              loadingMore: false,
+              exhausted: false,
+              exhaustedAt: null,
+              exhaustedAfterLookingAgain: false,
+            ),
+          );
+          return;
+        }
+        cursor = batch.nextCursor;
+        emptyWithCursor++;
+        if (cursor == null ||
+            emptyWithCursor >= FeedTuning.emptyPagesBeforeEnd) {
+          state = AsyncData(
+            latest.copyWith(
+              nextCursor: cursor,
+              loadingMore: false,
+              exhausted: true,
+              exhaustedAt: ref.read(feedClockProvider)(),
+              exhaustedAfterLookingAgain: lookingAgain,
+            ),
+          );
+          return;
+        }
+        state = AsyncData(latest.copyWith(nextCursor: cursor));
       }
-      final latest = state.value ?? current;
-      state = AsyncData(
-        latest.copyWith(
-          entries: _append(latest.entries, batch.items),
-          nextCursor: batch.nextCursor,
-          loadingMore: false,
-        ),
-      );
     } on AppFailure catch (error) {
       if (!ref.mounted) {
         return;
       }
       final latest = state.value ?? current;
       state = AsyncData(
-        latest.copyWith(loadingMore: false, loadMoreFailure: error),
+        latest.copyWith(
+          loadingMore: false,
+          loadMoreFailure: error,
+          exhausted: false,
+        ),
       );
     }
   }

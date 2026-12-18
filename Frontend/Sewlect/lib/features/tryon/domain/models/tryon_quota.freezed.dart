@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TryonQuota {
 
- int get limit; int get remaining; DateTime? get resetsAt;
+ int get limit; int get remaining; DateTime? get resetsAt; bool get freeTryonAvailable;
 /// Create a copy of TryonQuota
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $TryonQuotaCopyWith<TryonQuota> get copyWith => _$TryonQuotaCopyWithImpl<TryonQu
 @override
 bool operator ==(Object other) {
   final _this = this as TryonQuota;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TryonQuota&&(identical(other.limit, _this.limit) || other.limit == _this.limit)&&(identical(other.remaining, _this.remaining) || other.remaining == _this.remaining)&&(identical(other.resetsAt, _this.resetsAt) || other.resetsAt == _this.resetsAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TryonQuota&&(identical(other.limit, _this.limit) || other.limit == _this.limit)&&(identical(other.remaining, _this.remaining) || other.remaining == _this.remaining)&&(identical(other.resetsAt, _this.resetsAt) || other.resetsAt == _this.resetsAt)&&(identical(other.freeTryonAvailable, _this.freeTryonAvailable) || other.freeTryonAvailable == _this.freeTryonAvailable));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TryonQuota;
-  return Object.hash(runtimeType,_this.limit,_this.remaining,_this.resetsAt);
+  return Object.hash(runtimeType,_this.limit,_this.remaining,_this.resetsAt,_this.freeTryonAvailable);
 }
 
 @override
 String toString() {
   final _this = this as TryonQuota;
-  return 'TryonQuota(limit: ${_this.limit}, remaining: ${_this.remaining}, resetsAt: ${_this.resetsAt})';
+  return 'TryonQuota(limit: ${_this.limit}, remaining: ${_this.remaining}, resetsAt: ${_this.resetsAt}, freeTryonAvailable: ${_this.freeTryonAvailable})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TryonQuotaCopyWith<$Res>  {
   factory $TryonQuotaCopyWith(TryonQuota value, $Res Function(TryonQuota) _then) = _$TryonQuotaCopyWithImpl;
 @useResult
 $Res call({
- int limit, int remaining, DateTime? resetsAt
+ int limit, int remaining, DateTime? resetsAt, bool freeTryonAvailable
 });
 
 
@@ -68,12 +68,13 @@ class _$TryonQuotaCopyWithImpl<$Res>
 
 /// Create a copy of TryonQuota
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? limit = null,Object? remaining = null,Object? resetsAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? limit = null,Object? remaining = null,Object? resetsAt = freezed,Object? freeTryonAvailable = null,}) {
   return _then(TryonQuota(
 limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
 as int,remaining: null == remaining ? _self.remaining : remaining // ignore: cast_nullable_to_non_nullable
 as int,resetsAt: freezed == resetsAt ? _self.resetsAt : resetsAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,freeTryonAvailable: null == freeTryonAvailable ? _self.freeTryonAvailable : freeTryonAvailable // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -158,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int limit,  int remaining,  DateTime? resetsAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int limit,  int remaining,  DateTime? resetsAt,  bool freeTryonAvailable)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TryonQuota() when $default != null:
-return $default(_that.limit,_that.remaining,_that.resetsAt);case _:
+return $default(_that.limit,_that.remaining,_that.resetsAt,_that.freeTryonAvailable);case _:
   return orElse();
 
 }
@@ -179,10 +180,10 @@ return $default(_that.limit,_that.remaining,_that.resetsAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int limit,  int remaining,  DateTime? resetsAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int limit,  int remaining,  DateTime? resetsAt,  bool freeTryonAvailable)  $default,) {final _that = this;
 switch (_that) {
 case _TryonQuota():
-return $default(_that.limit,_that.remaining,_that.resetsAt);case _:
+return $default(_that.limit,_that.remaining,_that.resetsAt,_that.freeTryonAvailable);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +200,10 @@ return $default(_that.limit,_that.remaining,_that.resetsAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int limit,  int remaining,  DateTime? resetsAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int limit,  int remaining,  DateTime? resetsAt,  bool freeTryonAvailable)?  $default,) {final _that = this;
 switch (_that) {
 case _TryonQuota() when $default != null:
-return $default(_that.limit,_that.remaining,_that.resetsAt);case _:
+return $default(_that.limit,_that.remaining,_that.resetsAt,_that.freeTryonAvailable);case _:
   return null;
 
 }
@@ -214,12 +215,13 @@ return $default(_that.limit,_that.remaining,_that.resetsAt);case _:
 
 
 class _TryonQuota extends TryonQuota {
-  const _TryonQuota({required this.limit, required this.remaining, this.resetsAt}): super._();
+  const _TryonQuota({required this.limit, required this.remaining, this.resetsAt, this.freeTryonAvailable = false}): super._();
   
 
 @override final  int limit;
 @override final  int remaining;
 @override final  DateTime? resetsAt;
+@override@JsonKey() final  bool freeTryonAvailable;
 
 /// Create a copy of TryonQuota
 /// with the given fields replaced by the non-null parameter values.
@@ -231,18 +233,18 @@ _$TryonQuotaCopyWith<_TryonQuota> get copyWith => __$TryonQuotaCopyWithImpl<_Try
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TryonQuota&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.remaining, remaining) || other.remaining == remaining)&&(identical(other.resetsAt, resetsAt) || other.resetsAt == resetsAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TryonQuota&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.remaining, remaining) || other.remaining == remaining)&&(identical(other.resetsAt, resetsAt) || other.resetsAt == resetsAt)&&(identical(other.freeTryonAvailable, freeTryonAvailable) || other.freeTryonAvailable == freeTryonAvailable));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,limit,remaining,resetsAt);
+    return Object.hash(runtimeType,limit,remaining,resetsAt,freeTryonAvailable);
 }
 
 @override
 String toString() {
-    return 'TryonQuota(limit: $limit, remaining: $remaining, resetsAt: $resetsAt)';
+    return 'TryonQuota(limit: $limit, remaining: $remaining, resetsAt: $resetsAt, freeTryonAvailable: $freeTryonAvailable)';
 }
 
 
@@ -253,7 +255,7 @@ abstract mixin class _$TryonQuotaCopyWith<$Res> implements $TryonQuotaCopyWith<$
   factory _$TryonQuotaCopyWith(_TryonQuota value, $Res Function(_TryonQuota) _then) = __$TryonQuotaCopyWithImpl;
 @override @useResult
 $Res call({
- int limit, int remaining, DateTime? resetsAt
+ int limit, int remaining, DateTime? resetsAt, bool freeTryonAvailable
 });
 
 
@@ -270,12 +272,13 @@ class __$TryonQuotaCopyWithImpl<$Res>
 
 /// Create a copy of TryonQuota
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? limit = null,Object? remaining = null,Object? resetsAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? limit = null,Object? remaining = null,Object? resetsAt = freezed,Object? freeTryonAvailable = null,}) {
   return _then(_TryonQuota(
 limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
 as int,remaining: null == remaining ? _self.remaining : remaining // ignore: cast_nullable_to_non_nullable
 as int,resetsAt: freezed == resetsAt ? _self.resetsAt : resetsAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,freeTryonAvailable: null == freeTryonAvailable ? _self.freeTryonAvailable : freeTryonAvailable // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

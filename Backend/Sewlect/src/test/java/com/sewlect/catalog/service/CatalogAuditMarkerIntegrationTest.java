@@ -8,6 +8,7 @@ import com.sewlect.catalog.enums.AuditAttribute;
 import com.sewlect.catalog.enums.AuditCheck;
 import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.repository.ProductRepository;
+import com.sewlect.catalog.support.AuditAttributePins;
 import com.sewlect.catalog.support.CatalogAuditJsonCodec;
 import com.sewlect.catalog.support.CatalogAuditResponseAssembler;
 import com.sewlect.catalog.support.ProductChangeNotifier;
@@ -18,6 +19,7 @@ import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.common.taxonomy.support.GarmentRoleResolver;
+import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
 import com.sewlect.support.AbstractPostgresIntegrationTest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +47,7 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest
 @Import({JpaAuditingConfig.class, CatalogAuditPersistenceService.class, CatalogAuditJsonCodec.class,
-        CatalogAuditReviewService.class, ProductAttributeEditor.class, GarmentRoleResolver.class,
+        CatalogAuditReviewService.class, ProductAttributeEditor.class, GarmentRoleResolver.class, AuditAttributePins.class, PinnedAttributeValues.class,
         ProductRetirementService.class, CatalogAuditResponseAssembler.class,
         CatalogAuditMarkerIntegrationTest.Beans.class})
 class CatalogAuditMarkerIntegrationTest extends AbstractPostgresIntegrationTest {
@@ -90,7 +92,7 @@ class CatalogAuditMarkerIntegrationTest extends AbstractPostgresIntegrationTest 
     @Autowired
     private EntityManager entityManager;
 
-    private final AuditRunSettings settings = new AuditRunSettings("nace-ai/drex-max", Map.of(), Map.of());
+    private final AuditRunSettings settings = new AuditRunSettings("nace-ai/drex-max-v2", Map.of(), Map.of());
     private UUID jobId;
     private UUID adminId;
     private Product product;

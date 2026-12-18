@@ -7,9 +7,12 @@ enum AdminSection {
     AdminJobKind.catalogAudit,
     AdminJobKind.auditBulkApply,
     AdminJobKind.auditBulkRetire,
+    AdminJobKind.auditPinRepair,
   }),
+  outfitFacts({AdminJobKind.wearProfile}),
   feed({AdminJobKind.clearOutfitCache, AdminJobKind.dropRetiredFeedEntries}),
-  stylist({});
+  stylist({}),
+  users({});
 
   new(this.kinds);
 

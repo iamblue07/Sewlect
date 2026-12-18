@@ -165,6 +165,7 @@ erDiagram
         uuid user_id FK
         uuid outfit_id FK
         numeric rank_score
+        bigint position
         timestamp shown_at
         timestamp created_at
         timestamp updated_at
@@ -315,7 +316,8 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `id` | uuid | Primary key |
 | `email` | text | Unique; stored lowercase |
 | `password_hash` | text | BCrypt hash |
-| `role` | text | `USER` or `ADMIN` |
+| `role` | text | `USER`, `PREMIUM` or `ADMIN`. Premium and admin accounts can start try-ons; the role is read from this row at each try-on submit, so a change applies at once |
+| `free_tryon_request_id` | uuid | *nullable*; references `tryon_requests`, set to null if that request is deleted; unique when set. Null while the account still has its one free try-on; set to the request that claimed it, and cleared again if that render fails |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 
 **`user_profiles`**: one row per user, created at registration.
@@ -386,6 +388,14 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `retired_at` | timestamp | *nullable*; set when an admin retires the product. A retired product never appears in new outfits, alternatives or search results; existing outfits still show it, marked unavailable |
 | `retired_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
 | `audited_at` | timestamp | *nullable*; set when a catalog audit of the product is saved, moved forward by a re-audit, never cleared by a review action. The audit job skips products that have it unless re-auditing |
+| `warmth` | text | *nullable*; `LIGHT`, `MEDIUM`, `HEAVY`, or `ANY` for accessories worn in any weather |
+| `formality_level` | text | *nullable*; `ACTIVE`, `CASUAL`, `SMART` or `FORMAL` |
+| `tradition` | text | *nullable*; `WESTERN`, `ETHNIC` or `UNIVERSAL` |
+| `pattern_level` | text | *nullable*; `PLAIN`, `SUBTLE` or `BOLD` |
+| `layer_type` | text | *nullable*; tops `UNDERLAYER`, `COLLARED` or `BULKY`; outerwear `OPEN`, `VEST`, `HOODED` or `COAT`; null for other roles |
+| `garment_length` | text | *nullable*; `SHORT`, `KNEE` or `LONG` for bottoms and full-body pieces; null for other roles |
+| `wear_profiled_at` | timestamp | *nullable*; set when the wear-profile job saves the six values above. Cleared when the article type, usage or role changes, so the next run redoes the product |
+| `wear_profile_meta` | jsonb | *nullable*; per wear attribute, where the value came from (`RULE`, `KEYWORD` or `JUDGE`) and, for the judge, its confidence |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 
 **`product_style_tags`**: `product_id` → `products` (deleted with the product), `style_tag_id` → `style_tags`; the pair is unique.
@@ -422,7 +432,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `product_id` | uuid | References `products` |
 | `slot` | text | The product's garment role when the outfit was created |
 
-**`feed_entries`**: one user's personalized, ranked feed.
+**`feed_entries`**: one user's personalized feed, served as a queue in `position` order.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -430,6 +440,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `user_id` | uuid | References `users`, deleted with the user |
 | `outfit_id` | uuid | References `outfits`; unique per user, so an outfit is never shown twice |
 | `rank_score` | numeric(6,4) | Personalized score |
+| `position` | bigint | From the sequence `feed_entry_position_seq`; a refill's entries are added in rank order, after everything already queued. The feed is served in this order |
 | `shown_at` | timestamp | *nullable*; set once the entry has been served |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 
@@ -524,7 +535,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid | Primary key |
-| `type` | text | `EMBED_MISSING`, `REEMBED_ALL`, `CATALOG_AUDIT`, `AUDIT_BULK_APPLY`, `CLEAR_OUTFIT_CACHE` or `DROP_RETIRED_FEED_ENTRIES` |
+| `type` | text | `EMBED_MISSING`, `REEMBED_ALL`, `CATALOG_AUDIT`, `AUDIT_BULK_APPLY`, `AUDIT_BULK_RETIRE`, `AUDIT_PIN_REPAIR`, `WEAR_PROFILE`, `CLEAR_OUTFIT_CACHE` or `DROP_RETIRED_FEED_ENTRIES` |
 | `conflict_group` | text | Jobs in the same group never run at the same time (both embedding jobs share `EMBEDDINGS`) |
 | `status` | text | See [Enumerated values](#enumerated-values). At most one `QUEUED`, `RUNNING` or `CANCELLING` job per type and per conflict group |
 | `parameters` | jsonb | What the job was started with: `limit`, `model`, `thresholds`, `minConfidence`, `reaudit` |
@@ -545,7 +556,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | Column | Type | Notes |
 |---|---|---|
 | `role` | text | Primary key; `CHAT`, `CLASSIFIER`, `EMBEDDING` or `EMBEDDING_SHADOW` |
-| `model` | text | The model id, for example `openai/gpt-oss-120b`, `nace-ai/drex-max`, `Qwen/Qwen3-Embedding-4B` |
+| `model` | text | The model id, for example `openai/gpt-oss-120b`, `nace-ai/drex-max-v2`, `Qwen/Qwen3-Embedding-4B` |
 | `previous_active` | boolean | On `EMBEDDING_SHADOW`: the shadow holds the previously active model's complete vectors, so a rollback is possible |
 | `updated_by` | uuid | *nullable*; references `users`, set to null if that user is deleted |
 | `updated_at` | timestamp | |
@@ -582,7 +593,10 @@ Besides primary keys and the unique constraints above:
 | Index | Definition | Purpose |
 |---|---|---|
 | `idx_products_text_embedding_hnsw` | HNSW on `(text_embedding::halfvec(2000)) halfvec_cosine_ops`, `m = 16`, `ef_construction = 64` | Nearest-neighbour product search |
-| `idx_feed_entries_user_rank_unseen` | `feed_entries (user_id, rank_score DESC, id DESC) WHERE shown_at IS NULL` | Feed pagination |
+| `idx_feed_entries_user_position_unseen` | `feed_entries (user_id, position) WHERE shown_at IS NULL` | Feed pagination |
+| `uq_users_free_tryon_request_id` | Unique `users (free_tryon_request_id) WHERE free_tryon_request_id IS NOT NULL` | One free try-on per request |
+| `idx_users_email_prefix` | `users (email text_pattern_ops)` | Admin user search by email prefix |
+| `idx_products_wear_profile_pending` | `products (id) WHERE wear_profiled_at IS NULL AND retired_at IS NULL AND description IS NOT NULL AND garment_role IS NOT NULL` | The wear-profile job's default scope |
 | `idx_outfit_items_outfit_id` | `outfit_items (outfit_id)` | Loading outfits |
 | `idx_product_style_tags_style_tag_id` | `product_style_tags (style_tag_id)` | Products by style tag |
 | `idx_user_outfit_interactions_outfit_id_interaction_type` | `user_outfit_interactions (outfit_id, interaction_type)` | Like counts |
@@ -607,11 +621,17 @@ Every database connection sets `hnsw.ef_search = 100`, `hnsw.iterative_scan = re
 
 | Column | Values |
 |---|---|
-| `users.role` | `USER`, `ADMIN` |
+| `users.role` | `USER`, `PREMIUM`, `ADMIN` |
 | `user_profiles.sex` | `MALE`, `FEMALE`, `OTHER` |
 | `user_body_photos.photo_type` | `FRONT`, `BACK` |
 | `products.garment_role`, `outfit_items.slot` | `TOP`, `BOTTOM`, `FULL_BODY`, `FOOTWEAR`, `OUTERWEAR`, `ACCESSORY` |
 | `products.gender` | `Men`, `Women`, `Boys`, `Girls`, `Unisex` |
+| `products.warmth` | `LIGHT`, `MEDIUM`, `HEAVY`, `ANY` |
+| `products.formality_level` | `ACTIVE`, `CASUAL`, `SMART`, `FORMAL` |
+| `products.tradition` | `WESTERN`, `ETHNIC`, `UNIVERSAL` |
+| `products.pattern_level` | `PLAIN`, `SUBTLE`, `BOLD` |
+| `products.layer_type` | `UNDERLAYER`, `COLLARED`, `BULKY` (tops); `OPEN`, `VEST`, `HOODED`, `COAT` (outerwear) |
+| `products.garment_length` | `SHORT`, `KNEE`, `LONG` |
 | `outfits.source` | `PROFILE_GENERATED`, `AI_PROMPT`, `MANUAL_SWAP`, `MANUAL_REMOVAL`, `MANUAL_ADDITION` |
 | `user_outfit_interactions.interaction_type` | `LIKE`, `SAVE`, `SHARE` |
 | `ai_prompt_queries.status` | `SUCCESS`, `FAILED` |
@@ -620,7 +640,7 @@ Every database connection sets `hnsw.ef_search = 100`, `hnsw.iterative_scan = re
 | `stylist_conversations.status` | `OPEN`, `EXECUTING`, `COMPLETE`, `FAILED` |
 | `stylist_messages.role` | `USER`, `ASSISTANT` |
 | `stylist_searches.status` | `PENDING`, `SUCCEEDED`, `FAILED` |
-| `admin_jobs.type` | `EMBED_MISSING`, `REEMBED_ALL`, `CATALOG_AUDIT`, `AUDIT_BULK_APPLY`, `CLEAR_OUTFIT_CACHE`, `DROP_RETIRED_FEED_ENTRIES` |
+| `admin_jobs.type` | `EMBED_MISSING`, `REEMBED_ALL`, `CATALOG_AUDIT`, `AUDIT_BULK_APPLY`, `AUDIT_BULK_RETIRE`, `AUDIT_PIN_REPAIR`, `WEAR_PROFILE`, `CLEAR_OUTFIT_CACHE`, `DROP_RETIRED_FEED_ENTRIES` |
 | `admin_jobs.status` | `QUEUED`, `RUNNING`, `CANCELLING`, `SUCCEEDED`, `FAILED`, `CANCELLED`, `INTERRUPTED` |
 | `ai_model_settings.role` | `CHAT`, `CLASSIFIER`, `EMBEDDING`, `EMBEDDING_SHADOW` |
 | `catalog_audits.verdict` | `RETIRE`, `FIX`, `REVIEW`, `OK` |
@@ -660,3 +680,4 @@ Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lo
 | V27 | Profile picture on user profiles |
 | V28 | Audited marker on products (backfilled), its index, and removal of Jev judge settings |
 | V29 | Watches become accessories; the pending-audit index requires a garment role |
+| V30 | Feed queue positions; Premium's free try-on and the email-prefix index; the wear-profile columns, checks and index; removal of the retired Drex Max selection |

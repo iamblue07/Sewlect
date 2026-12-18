@@ -69,7 +69,21 @@ public interface TryonRequestRepository extends JpaRepository<TryonRequest, UUID
             @Param("errorMessage") String errorMessage,
             @Param("now") LocalDateTime now);
 
+    @Query("""
+            SELECT r.user.id AS userId, COUNT(r) AS count FROM TryonRequest r
+            WHERE r.user.id IN :userIds AND r.status = :status
+            GROUP BY r.user.id
+            """)
+    List<UserRequestCount> countByUserIdsAndStatus(@Param("userIds") Collection<UUID> userIds,
+                                                   @Param("status") TryonRequestStatus status);
+
     interface ResultImageStorageKey {
         String getResultImageStorageKey();
+    }
+
+    interface UserRequestCount {
+        UUID getUserId();
+
+        long getCount();
     }
 }

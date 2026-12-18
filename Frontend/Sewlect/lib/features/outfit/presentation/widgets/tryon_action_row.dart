@@ -8,10 +8,12 @@ class TryonActionRow extends StatelessWidget {
     required this.phase,
     required this.onTryOn,
     required this.onAdjust,
+    this.access = TryonAccess.unknown,
     super.key,
   });
 
   final TryonPhase phase;
+  final TryonAccess access;
   final VoidCallback onTryOn;
   final VoidCallback onAdjust;
 
@@ -33,7 +35,13 @@ class TryonActionRow extends StatelessWidget {
                 expand: true,
               ),
               TryonNone() || TryonFailed() => SewlectButton.primary(
-                label: l10n.tryonTryItOn,
+                label: switch (access) {
+                  TryonAccess.free => l10n.tryonTryItOnFree,
+                  _ => l10n.tryonTryItOn,
+                },
+                icon: access == TryonAccess.locked
+                    ? SewlectIconName.lock
+                    : null,
                 onPressed: onTryOn,
                 expand: true,
               ),

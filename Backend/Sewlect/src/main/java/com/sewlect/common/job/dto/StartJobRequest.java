@@ -1,5 +1,6 @@
 package com.sewlect.common.job.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import org.jspecify.annotations.Nullable;
@@ -13,6 +14,10 @@ public record StartJobRequest(
         @Nullable Map<String, Double> thresholds,
         @Nullable Double minConfidence,
         @Nullable Boolean reaudit,
-        @Nullable Double maxScore
+        @Nullable Double maxScore,
+        @Schema(description = "AUDIT_PIN_REPAIR only: count what would change and write nothing; default false")
+        @Nullable Boolean dryRun,
+        @Schema(description = "WEAR_PROFILE only: profile already profiled products again; default false")
+        @Nullable Boolean reprofile
 ) {
 }

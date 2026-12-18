@@ -4,11 +4,11 @@ import java.util.Map;
 
 public record DecisionModelLimits(int maxQuestions, int maxChoiceOptions) {
 
-    public static final String DREX_MAX = "nace-ai/drex-max";
+    public static final String DREX_MAX_V2 = "nace-ai/drex-max-v2";
     public static final DecisionModelLimits DEFAULT = new DecisionModelLimits(16, 52);
 
     private static final Map<String, DecisionModelLimits> BY_MODEL = Map.of(
-            DREX_MAX, new DecisionModelLimits(16, 255));
+            DREX_MAX_V2, new DecisionModelLimits(16, 52));
 
     public static DecisionModelLimits of(String model) {
         return BY_MODEL.getOrDefault(model, DEFAULT);

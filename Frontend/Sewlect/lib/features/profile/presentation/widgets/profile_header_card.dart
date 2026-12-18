@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/profile/domain/enums/account_role.dart';
 import 'package:sewlect/features/profile/domain/enums/photo_source.dart';
 import 'package:sewlect/features/profile/domain/models/account.dart';
 import 'package:sewlect/features/profile/presentation/controllers/avatar_editor.dart';
@@ -134,20 +135,33 @@ class _Identity extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (name != null)
-                Text(
-                  name,
-                  style: theme.text.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                )
-              else
-                SewlectButton.text(
-                  label: l10n.profileAddName,
-                  size: SewlectButtonSize.compact,
-                  flush: true,
-                  onPressed: onAddName,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: name != null
+                        ? Text(
+                            name,
+                            style: theme.text.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          )
+                        : SewlectButton.text(
+                            label: l10n.profileAddName,
+                            size: SewlectButtonSize.compact,
+                            flush: true,
+                            onPressed: onAddName,
+                          ),
+                  ),
+                  if (account.role == AccountRole.premium) ...[
+                    SizedBox(width: spacing.s8),
+                    SewlectChip.display(
+                      key: const ValueKey('profile-premium-tag'),
+                      label: l10n.profilePremiumTag,
+                      selected: true,
+                    ),
+                  ],
+                ],
+              ),
               SizedBox(height: spacing.s4),
               Text(
                 account.email,

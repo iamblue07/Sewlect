@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/features/admin/data/mappers/admin_job_mapper.dart';
 import 'package:sewlect/features/admin/data/mappers/admin_overview_mapper.dart';
+import 'package:sewlect/features/admin/data/mappers/admin_user_mapper.dart';
 import 'package:sewlect/features/admin/data/mappers/catalog_audit_mapper.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_user_role.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_review_status.dart';
@@ -140,6 +142,61 @@ void main() {
       );
     });
 
+    test('the new job types and their parameters map', () {
+      final pin = api.AdminJobResponse.fromJson(
+        jobJson(
+          type: 'AUDIT_PIN_REPAIR',
+          parameters: {'dryRun': true},
+        ),
+      ).toDomain();
+      final wear = api.AdminJobResponse.fromJson(
+        jobJson(
+          type: 'WEAR_PROFILE',
+          parameters: {'limit': 200, 'reprofile': true},
+        ),
+      ).toDomain();
+
+      expect(pin.kind, AdminJobKind.auditPinRepair);
+      expect(pin.parameters, const JobParameters(dryRun: true));
+      expect(wear.kind, AdminJobKind.wearProfile);
+      expect(
+        wear.parameters,
+        const JobParameters(limit: 200, reprofile: true),
+      );
+    });
+
+    test('job types know the dry run and the profiling again', () {
+      final info = api.JobTypeResponse.fromJson({
+        'type': 'WEAR_PROFILE',
+        'labelKey': 'jobs.wearProfile',
+        'conflictGroup': 'wear',
+        'parameters': ['limit', 'reprofile', 'dryRun'],
+        'available': true,
+      }).toDomain();
+
+      expect(info.kind, AdminJobKind.wearProfile);
+      expect(info.parameters, {
+        JobParameter.limit,
+        JobParameter.reprofile,
+        JobParameter.dryRun,
+      });
+    });
+
+    test('start requests carry the dry run and the profiling again', () {
+      final pin = const JobParameters(dryRun: true)
+          .toRequest(AdminJobKind.auditPinRepair);
+      final wear = const JobParameters(limit: 10, reprofile: true)
+          .toRequest(AdminJobKind.wearProfile);
+
+      expect(pin.type, 'AUDIT_PIN_REPAIR');
+      expect(pin.dryRun, isTrue);
+      expect(pin.reprofile, isNull);
+      expect(wear.type, 'WEAR_PROFILE');
+      expect(wear.limit, 10);
+      expect(wear.reprofile, isTrue);
+      expect(wear.dryRun, isNull);
+    });
+
     test('a start request uses the type wire and lowercase check keys', () {
       final request = JobParameters(
         limit: 10,
@@ -224,6 +281,8 @@ void main() {
           'audited': 12000,
           'auditable': 43000,
           'openAuditsByVerdict': {'FIX': 120, 'REVIEW': 30, 'NEW_ONE': 5},
+          'wearProfiled': 9000,
+          'wearProfilable': 38000,
         },
         'models': modelsJson,
         'jobs': [jobJson()],
@@ -235,9 +294,65 @@ void main() {
       expect(overview.catalog.openOf(AuditVerdict.fix), 120);
       expect(overview.catalog.openOf(AuditVerdict.retire), 0);
       expect(overview.catalog.flagged, 150);
+      expect(overview.catalog.wearProfiled, 9000);
+      expect(overview.catalog.wearProfilable, 38000);
       expect(overview.jobs.single.id, 'job-1');
       expect(overview.health.redisUp, isTrue);
       expect(overview.health.databaseSizeBytes, 536870912);
+    });
+  });
+
+  group('users', () {
+    Map<String, Object?> userJson({String role = 'USER'}) => {
+      'id': 'u1',
+      'email': 'ana@sewlect.app',
+      'displayName': 'Ana',
+      'role': role,
+      'createdAt': '2026-12-01T10:00:00Z',
+      'completedTryons': 3,
+      'freeTryonUsed': true,
+    };
+
+    test('a user maps with what it did', () {
+      final user = api.AdminUserResponse.fromJson(userJson()).toDomain();
+
+      expect(user.id, 'u1');
+      expect(user.email, 'ana@sewlect.app');
+      expect(user.displayName, 'Ana');
+      expect(user.role, AdminUserRole.standard);
+      expect(user.createdAt, DateTime.utc(2026, 12, 1, 10));
+      expect(user.completedTryons, 3);
+      expect(user.freeTryonUsed, isTrue);
+    });
+
+    test('the three roles map, and an unknown one is standard', () {
+      AdminUserRole roleOf(String role) =>
+          api.AdminUserResponse.fromJson(userJson(role: role)).toDomain().role;
+
+      expect(roleOf('USER'), AdminUserRole.standard);
+      expect(roleOf('PREMIUM'), AdminUserRole.premium);
+      expect(roleOf('ADMIN'), AdminUserRole.admin);
+      expect(roleOf('SOMETHING_NEW'), AdminUserRole.standard);
+    });
+
+    test('only standard and Premium can be changed', () {
+      expect(AdminUserRole.standard.changeable, isTrue);
+      expect(AdminUserRole.premium.changeable, isTrue);
+      expect(AdminUserRole.admin.changeable, isFalse);
+    });
+
+    test('a page keeps its paging', () {
+      final page = api.AdminUserPageResponse.fromJson({
+        'items': [userJson()],
+        'page': 0,
+        'size': 20,
+        'totalElements': 45,
+        'totalPages': 3,
+      }).toDomain();
+
+      expect(page.items, hasLength(1));
+      expect(page.hasMore, isTrue);
+      expect(page.totalElements, 45);
     });
   });
 

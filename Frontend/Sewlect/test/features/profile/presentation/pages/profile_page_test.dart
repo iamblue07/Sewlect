@@ -59,6 +59,7 @@ void main() {
     List<TryonSummary>? tryons,
     AppFailure? photoFailure,
     Avatar? avatar,
+    AccountRole role = AccountRole.user,
     Size size = phoneSize,
   }) async {
     tester.view
@@ -82,7 +83,9 @@ void main() {
         ];
     container = await testContainer(
       profile: FakeProfileRepository(profile: profile ?? complete),
-      accounts: FakeAccountRepository(() async => testAccount(avatar: avatar)),
+      accounts: FakeAccountRepository(
+        () async => testAccount(avatar: avatar, role: role),
+      ),
       avatars: avatars,
       photos: photos,
       picker: picker,
@@ -141,6 +144,33 @@ void main() {
     expect(find.text('minimalist · streetwear · preppy · +2'), findsOneWidget);
     expect(find.text(testL10n.tryonHistoryCount(4)), findsOneWidget);
     expect(find.byType(SewlectImageTile), findsAtLeastNWidgets(3));
+  });
+
+  group('the Premium tag', () {
+    final tag = find.byKey(const ValueKey('profile-premium-tag'));
+
+    testWidgets('marks a Premium account', (tester) async {
+      await pumpPage(tester, role: AccountRole.premium, size: tall);
+
+      expect(tag, findsOneWidget);
+      expect(find.text(testL10n.profilePremiumTag), findsOneWidget);
+    });
+
+    testWidgets('is not shown to a standard account or an admin', (
+      tester,
+    ) async {
+      await pumpPage(tester, size: tall);
+      expect(tag, findsNothing);
+
+      await pumpPage(tester, role: AccountRole.admin, size: tall);
+      expect(tag, findsNothing);
+    });
+
+    testWidgets('golden: premium', tags: goldenTag, (tester) async {
+      await pumpPage(tester, role: AccountRole.premium, size: tall);
+
+      await expectScreenGolden('profile_premium');
+    });
   });
 
   testWidgets('the links call back', (tester) async {

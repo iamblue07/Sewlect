@@ -2,7 +2,13 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'product_detail_response_formality_level.dart';
+import 'product_detail_response_garment_length.dart';
 import 'product_detail_response_garment_role.dart';
+import 'product_detail_response_layer_type.dart';
+import 'product_detail_response_pattern_level.dart';
+import 'product_detail_response_tradition.dart';
+import 'product_detail_response_warmth.dart';
 import 'product_style_tag_response.dart';
 
 part 'product_detail_response.g.dart';
@@ -36,6 +42,12 @@ class ProductDetailResponse {
     this.description,
     required this.styleTags,
     required this.available,
+    this.warmth,
+    this.formalityLevel,
+    this.tradition,
+    this.patternLevel,
+    this.layerType,
+    this.garmentLength,
     this.additionalProperties = const {},
   });
 
@@ -112,6 +124,48 @@ class ProductDetailResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final bool available;
 
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: ProductDetailResponse._read_warmth,
+    toJson: ProductDetailResponse._write_warmth,
+  )
+  final ProductDetailResponseWarmth? warmth;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: ProductDetailResponse._read_formalityLevel,
+    toJson: ProductDetailResponse._write_formalityLevel,
+  )
+  final ProductDetailResponseFormalityLevel? formalityLevel;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: ProductDetailResponse._read_tradition,
+    toJson: ProductDetailResponse._write_tradition,
+  )
+  final ProductDetailResponseTradition? tradition;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: ProductDetailResponse._read_patternLevel,
+    toJson: ProductDetailResponse._write_patternLevel,
+  )
+  final ProductDetailResponsePatternLevel? patternLevel;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: ProductDetailResponse._read_layerType,
+    toJson: ProductDetailResponse._write_layerType,
+  )
+  final ProductDetailResponseLayerType? layerType;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: ProductDetailResponse._read_garmentLength,
+    toJson: ProductDetailResponse._write_garmentLength,
+  )
+  final ProductDetailResponseGarmentLength? garmentLength;
+
   static const _knownKeys = <String>{
     "productId",
     "productDisplayName",
@@ -135,6 +189,12 @@ class ProductDetailResponse {
     "description",
     "styleTags",
     "available",
+    "warmth",
+    "formalityLevel",
+    "tradition",
+    "patternLevel",
+    "layerType",
+    "garmentLength",
   };
 
   @JsonKey(
@@ -149,6 +209,50 @@ class ProductDetailResponse {
 
   static Object? _write_garmentRole(ProductDetailResponseGarmentRole? value) =>
       value?.toJson();
+
+  static ProductDetailResponseWarmth? _read_warmth(Object? value) =>
+      value == null ? null : ProductDetailResponseWarmth.fromJson(value);
+
+  static Object? _write_warmth(ProductDetailResponseWarmth? value) =>
+      value?.toJson();
+
+  static ProductDetailResponseFormalityLevel? _read_formalityLevel(
+    Object? value,
+  ) => value == null
+      ? null
+      : ProductDetailResponseFormalityLevel.fromJson(value);
+
+  static Object? _write_formalityLevel(
+    ProductDetailResponseFormalityLevel? value,
+  ) => value?.toJson();
+
+  static ProductDetailResponseTradition? _read_tradition(Object? value) =>
+      value == null ? null : ProductDetailResponseTradition.fromJson(value);
+
+  static Object? _write_tradition(ProductDetailResponseTradition? value) =>
+      value?.toJson();
+
+  static ProductDetailResponsePatternLevel? _read_patternLevel(Object? value) =>
+      value == null ? null : ProductDetailResponsePatternLevel.fromJson(value);
+
+  static Object? _write_patternLevel(
+    ProductDetailResponsePatternLevel? value,
+  ) => value?.toJson();
+
+  static ProductDetailResponseLayerType? _read_layerType(Object? value) =>
+      value == null ? null : ProductDetailResponseLayerType.fromJson(value);
+
+  static Object? _write_layerType(ProductDetailResponseLayerType? value) =>
+      value?.toJson();
+
+  static ProductDetailResponseGarmentLength? _read_garmentLength(
+    Object? value,
+  ) =>
+      value == null ? null : ProductDetailResponseGarmentLength.fromJson(value);
+
+  static Object? _write_garmentLength(
+    ProductDetailResponseGarmentLength? value,
+  ) => value?.toJson();
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

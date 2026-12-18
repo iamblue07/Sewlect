@@ -10,6 +10,7 @@ public record FeedProperties(
         @Positive int pageSize,
         @Positive int refillThreshold,
         @Positive long refillLockTtlMs,
-        @Positive int resetRateLimitPerHour
+        @Positive int resetRateLimitPerHour,
+        @Positive int topUpRateLimitPerHour
 ) {
 }

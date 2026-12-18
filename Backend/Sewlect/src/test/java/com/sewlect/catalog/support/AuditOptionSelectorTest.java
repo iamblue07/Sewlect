@@ -12,21 +12,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AuditOptionSelectorTest {
 
-    private static final int DREX_MAX_OPTIONS = DecisionModelLimits.of(DecisionModelLimits.DREX_MAX).maxChoiceOptions();
+    private static final int WIDE_OPTIONS = 255;
+    private static final int DREX_MAX_V2_OPTIONS = DecisionModelLimits.of(DecisionModelLimits.DREX_MAX_V2).maxChoiceOptions();
     private static final int DEFAULT_OPTIONS = DecisionModelLimits.DEFAULT.maxChoiceOptions();
 
     private final AuditOptionSelector selector = new AuditOptionSelector();
 
     @Test
     void smallVocabulary_offersEveryValue() {
-        List<String> options = selector.select(vocabulary(4), "value-2", DREX_MAX_OPTIONS);
+        List<String> options = selector.select(vocabulary(4), "value-2", WIDE_OPTIONS);
 
         assertThat(options).containsExactly("value-0", "value-1", "value-2", "value-3");
     }
 
     @Test
     void moreValuesThanTheLimit_offersTheMostFrequentPlusTheCurrentValue() {
-        List<String> options = selector.select(vocabulary(300), "value-280", DREX_MAX_OPTIONS);
+        List<String> options = selector.select(vocabulary(300), "value-280", WIDE_OPTIONS);
 
         assertThat(options).hasSize(255);
         assertThat(options.subList(0, 254)).containsExactlyElementsOf(
@@ -36,7 +37,7 @@ class AuditOptionSelectorTest {
 
     @Test
     void moreValuesThanTheLimit_currentAmongTheMostFrequent_offersTheMostFrequent() {
-        List<String> options = selector.select(vocabulary(300), "value-3", DREX_MAX_OPTIONS);
+        List<String> options = selector.select(vocabulary(300), "value-3", WIDE_OPTIONS);
 
         assertThat(options).hasSize(255);
         assertThat(options.getLast()).isEqualTo("value-254");
@@ -44,17 +45,25 @@ class AuditOptionSelectorTest {
 
     @Test
     void unknownCurrentValue_offersTheMostFrequentValuesOnly() {
-        List<String> options = selector.select(vocabulary(300), null, DREX_MAX_OPTIONS);
+        List<String> options = selector.select(vocabulary(300), null, WIDE_OPTIONS);
 
         assertThat(options).hasSize(255);
         assertThat(options).doesNotContainNull();
     }
 
     @Test
-    void drexMax_142ArticleTypes_offersEveryArticleType() {
-        List<String> options = selector.select(vocabulary(142), "value-141", DREX_MAX_OPTIONS);
+    void wideLimit_142ArticleTypes_offersEveryArticleType() {
+        List<String> options = selector.select(vocabulary(142), "value-141", WIDE_OPTIONS);
 
         assertThat(options).hasSize(142).endsWith("value-141");
+    }
+
+    @Test
+    void drexMaxV2_142ArticleTypes_areCutTo52KeepingTheCurrentValue() {
+        List<String> options = selector.select(vocabulary(142), "value-141", DREX_MAX_V2_OPTIONS);
+
+        assertThat(DREX_MAX_V2_OPTIONS).isEqualTo(52);
+        assertThat(options).hasSize(52).endsWith("value-141");
     }
 
     @Test

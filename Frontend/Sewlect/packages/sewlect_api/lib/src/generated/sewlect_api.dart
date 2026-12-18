@@ -11,6 +11,7 @@ import 'exports.dart'
         AdminJobsClient,
         AdminModelsClient,
         AdminOverviewClient,
+        AdminUsersClient,
         AuthenticationClient,
         BodyPhotosClient,
         FeedClient,
@@ -52,6 +53,9 @@ final class SewlectApi {
   );
   late final clients.AdminOverviewClient adminOverview =
       clients.AdminOverviewClient(_client);
+  late final clients.AdminUsersClient adminUsers = clients.AdminUsersClient(
+    _client,
+  );
   late final clients.AuthenticationClient authentication =
       clients.AuthenticationClient(_client);
   late final clients.BodyPhotosClient bodyPhotos = clients.BodyPhotosClient(

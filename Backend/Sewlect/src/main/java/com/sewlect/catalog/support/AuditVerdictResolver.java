@@ -32,8 +32,12 @@ public class AuditVerdictResolver {
     }
 
     public boolean isLow(Map<AuditCheck, Double> scores, AuditCheck check, AuditRunSettings settings) {
+        return isLow(scores, settings.thresholds(), check);
+    }
+
+    public boolean isLow(Map<AuditCheck, Double> scores, Map<AuditCheck, Double> thresholds, AuditCheck check) {
         Double score = scores.get(check);
-        return score != null && score < settings.threshold(check);
+        return score != null && score < thresholds.getOrDefault(check, AuditCheck.DEFAULT_THRESHOLD);
     }
 
     public BigDecimal score(Map<AuditCheck, Double> scores) {

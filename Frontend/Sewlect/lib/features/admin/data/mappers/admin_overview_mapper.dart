@@ -43,6 +43,8 @@ extension AdminOverviewMapper on api.AdminOverviewResponse {
         for (final entry in catalog.openAuditsByVerdict.entries)
           AuditVerdict.fromWire(entry.key): entry.value,
       }..remove(AuditVerdict.unknown),
+      wearProfiled: catalog.wearProfiled,
+      wearProfilable: catalog.wearProfilable,
     ),
     models: models.toDomain(),
     jobs: [for (final job in jobs) job.toDomain()],

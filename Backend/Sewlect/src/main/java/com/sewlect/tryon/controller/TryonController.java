@@ -42,10 +42,22 @@ public class TryonController {
     private final TryonRequestService tryonRequestService;
     private final TryonHistoryProperties historyProperties;
 
-    @Operation(summary = "Submit a try-on job; returns immediately with a PENDING job, poll the status endpoint for the result")
+    @Operation(summary = "Submit a try-on job; returns immediately with a PENDING job, poll the status endpoint for the result",
+            description = "Returning the in-flight job or reusing a completed render is free and always allowed. A new "
+                    + "render, a redo included, needs a PREMIUM or ADMIN account, or the account's one free render: "
+                    + "a USER account claims it here, keeps it once the render completes, and gets it back if the "
+                    + "render fails. Access is read from the database, so a role change applies at once.")
     @StandardApiErrors
+    @ApiResponse(responseCode = "403",
+            description = "Try-on is a Premium feature and this account's free render is used (or in flight)",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "429",
             description = "The caller's hourly try-on submission budget is exhausted",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503",
+            description = "The try-on queue is full; nothing was started and the free render is kept",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "202", description = "The try-on job was accepted")
@@ -58,7 +70,9 @@ public class TryonController {
     }
 
     @Operation(summary = "Get the caller's try-on submission budget for the current hour; never rate-limited and consumes nothing",
-            description = "resetsAt is null when nothing was submitted in the current window; 503 when the rate limiter is unavailable")
+            description = "resetsAt is null when nothing was submitted in the current window; freeTryonAvailable says "
+                    + "whether a USER account can still start its one free render; 503 when the rate limiter is "
+                    + "unavailable")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "The caller's remaining try-on renders this hour")
     @ApiResponse(responseCode = "503",

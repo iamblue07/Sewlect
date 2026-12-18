@@ -18,6 +18,8 @@ class StartJobRequest {
     this.minConfidence,
     this.reaudit,
     this.maxScore,
+    this.dryRun,
+    this.reprofile,
     this.additionalProperties = const {},
   });
 
@@ -50,6 +52,12 @@ class StartJobRequest {
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final num? maxScore;
 
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? dryRun;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? reprofile;
+
   static const _knownKeys = <String>{
     "type",
     "limit",
@@ -58,6 +66,8 @@ class StartJobRequest {
     "minConfidence",
     "reaudit",
     "maxScore",
+    "dryRun",
+    "reprofile",
   };
 
   @JsonKey(

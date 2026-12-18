@@ -21,11 +21,19 @@ void main() {
   late FakeInteractionRepository interactions;
   late ProviderContainer container;
 
+  var now = DateTime.utc(2026, 12, 18, 12);
+
   Future<void> start(FakeFeedRepository repository) async {
     feed = repository;
+    now = DateTime.utc(2026, 12, 18, 12);
     interactions = FakeInteractionRepository();
-    container = await testContainer(feed: feed, interactions: interactions)
-      ..listen(feedControllerProvider, (_, _) {});
+    container =
+        await testContainer(
+            feed: feed,
+            interactions: interactions,
+            feedNow: () => now,
+          )
+          ..listen(feedControllerProvider, (_, _) {});
     await container.read(feedControllerProvider.future);
   }
 
@@ -75,7 +83,7 @@ void main() {
 
       expect(state().entries, hasLength(2));
       expect(state().nextCursor, 'page-1');
-      expect(state().reachedEnd, isFalse);
+      expect(state().exhausted, isFalse);
       expect(feed.cursors, [null]);
     });
 
@@ -91,7 +99,8 @@ void main() {
 
       expect(feed.cursors, [null, 'page-1']);
       expect(ids(), ['a', 'b', 'c']);
-      expect(state().reachedEnd, isTrue);
+      expect(state().nextCursor, isNull);
+      expect(state().exhausted, isFalse);
       expect(state().loadingMore, isFalse);
     });
 
@@ -119,17 +128,18 @@ void main() {
       expect(state().entries, hasLength(2));
     });
 
-    test('stops when there is no next cursor', () async {
-      await start(
-        FakeFeedRepository.paged([
-          [testFeedItem('a')],
-        ]),
-      );
+    test('a missing cursor asks for the first page again', () async {
+      final pages = [
+        FeedBatch(items: [testFeedItem('a')]),
+        FeedBatch(items: [testFeedItem('b')]),
+      ];
+      await start(FakeFeedRepository((_) async => pages.removeAt(0)));
 
       await controller().loadMore();
 
-      expect(feed.cursors, [null]);
-      expect(state().reachedEnd, isTrue);
+      expect(feed.cursors, [null, null]);
+      expect(ids(), ['a', 'b']);
+      expect(state().exhausted, isFalse);
     });
 
     test('a failure keeps the cards and waits for an explicit retry', () async {
@@ -161,7 +171,7 @@ void main() {
 
       expect(state().entries, hasLength(2));
       expect(state().loadMoreFailure, isNull);
-      expect(state().reachedEnd, isTrue);
+      expect(state().exhausted, isFalse);
     });
 
     test('a failed first load is an error the page can retry', () async {
@@ -174,6 +184,187 @@ void main() {
         throwsA(const AppFailure.network()),
       );
       expect(feed.cursors, [null]);
+    });
+  });
+
+  group('having nothing new', () {
+    FeedBatch empty([String? cursor]) =>
+        FeedBatch(items: const [], nextCursor: cursor);
+
+    Future<void> startThen(List<FeedBatch> then) async {
+      final answers = [
+        FeedBatch(items: [testFeedItem('a')]),
+        ...then,
+      ];
+      await start(
+        FakeFeedRepository(
+          (_) async => answers.length > 1 ? answers.removeAt(0) : answers.first,
+        ),
+      );
+    }
+
+    test('an empty page without a cursor is the end for now', () async {
+      await startThen([empty()]);
+
+      await controller().loadMore();
+
+      expect(state().exhausted, isTrue);
+      expect(state().exhaustedAt, now);
+      expect(state().exhaustedAfterLookingAgain, isFalse);
+      expect(state().loadingMore, isFalse);
+      expect(ids(), ['a']);
+    });
+
+    test('scrolling does not load while it is the end', () async {
+      await startThen([empty()]);
+      await controller().loadMore();
+
+      await controller().loadMore();
+
+      expect(feed.cursors, [null, null]);
+    });
+
+    test('looking again appends what turned up and ends the end', () async {
+      await startThen([
+        empty(),
+        FeedBatch(items: [testFeedItem('b')]),
+      ]);
+      await controller().loadMore();
+
+      await controller().lookAgain();
+
+      expect(ids(), ['a', 'b']);
+      expect(state().exhausted, isFalse);
+      expect(state().exhaustedAt, isNull);
+    });
+
+    test('looking again keeps the end up while it loads', () async {
+      final pending = Completer<FeedBatch>();
+      final answers = <Future<FeedBatch> Function()>[
+        () async => FeedBatch(items: [testFeedItem('a')]),
+        () async => empty(),
+        () => pending.future,
+      ];
+      await start(FakeFeedRepository((_) => answers.removeAt(0)()));
+      await controller().loadMore();
+
+      final looking = controller().lookAgain();
+
+      expect(state().exhausted, isTrue);
+      expect(state().loadingMore, isTrue);
+
+      pending.complete(empty());
+      await looking;
+
+      expect(state().exhausted, isTrue);
+      expect(state().loadingMore, isFalse);
+    });
+
+    test('looking again that finds nothing brings the end back', () async {
+      await startThen([empty(), empty()]);
+      await controller().loadMore();
+      now = now.add(const Duration(seconds: 5));
+
+      await controller().lookAgain();
+
+      expect(state().exhausted, isTrue);
+      expect(state().exhaustedAfterLookingAgain, isTrue);
+      expect(state().exhaustedAt, now);
+    });
+
+    test('looking again only works from the end', () async {
+      await startThen([]);
+
+      await controller().lookAgain();
+
+      expect(feed.cursors, [null]);
+    });
+
+    test('two empty pages that carry a cursor are the end too', () async {
+      await startThen([empty('c1'), empty('c2')]);
+
+      await controller().loadMore();
+
+      expect(feed.cursors, [null, null, 'c1']);
+      expect(state().exhausted, isTrue);
+      expect(state().nextCursor, 'c2');
+    });
+
+    test('one empty page that carries a cursor is asked past', () async {
+      await startThen([
+        empty('c1'),
+        FeedBatch(items: [testFeedItem('b')], nextCursor: 'c2'),
+      ]);
+
+      await controller().loadMore();
+
+      expect(feed.cursors, [null, null, 'c1']);
+      expect(ids(), ['a', 'b']);
+      expect(state().exhausted, isFalse);
+      expect(state().nextCursor, 'c2');
+    });
+
+    test('coming back asks again only after a minute', () async {
+      await startThen([
+        empty(),
+        FeedBatch(items: [testFeedItem('b')]),
+      ]);
+      await controller().loadMore();
+
+      now = now.add(const Duration(seconds: 59));
+      await controller().returned();
+      expect(state().exhausted, isTrue);
+      expect(feed.cursors, [null, null]);
+
+      now = now.add(const Duration(seconds: 1));
+      await controller().returned();
+
+      expect(ids(), ['a', 'b']);
+      expect(state().exhausted, isFalse);
+    });
+
+    test('coming back does nothing when it is not the end', () async {
+      await startThen([]);
+
+      await controller().returned();
+
+      expect(feed.cursors, [null]);
+    });
+
+    test('a failure while looking again offers a retry instead', () async {
+      var failing = false;
+      final answers = [
+        FeedBatch(items: [testFeedItem('a')]),
+        empty(),
+      ];
+      await start(
+        FakeFeedRepository((_) async {
+          if (failing) {
+            throw const AppFailure.network();
+          }
+          return answers.removeAt(0);
+        }),
+      );
+      await controller().loadMore();
+      failing = true;
+
+      await controller().lookAgain();
+
+      expect(state().loadMoreFailure, const AppFailure.network());
+      expect(state().exhausted, isFalse);
+    });
+
+    test('pulling to refresh starts a feed that is not at the end', () async {
+      await startThen([empty()]);
+      await controller().loadMore();
+      expect(state().exhausted, isTrue);
+
+      await controller().reset();
+      await container.read(feedControllerProvider.future);
+
+      expect(feed.resets, 1);
+      expect(state().exhausted, isFalse);
+      expect(state().exhaustedAt, isNull);
     });
   });
 

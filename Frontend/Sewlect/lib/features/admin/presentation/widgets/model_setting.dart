@@ -12,9 +12,12 @@ import 'package:sewlect_ui/sewlect_ui.dart';
 /// One model setting, as a quiet row. With a single allowed model, or one the
 /// server keeps to itself, it is read only.
 class ModelSetting extends ConsumerWidget {
-  const new({required this.choice, super.key});
+  const new({required this.choice, this.readOnly = false, super.key});
 
   final ModelChoice choice;
+
+  /// The model is picked elsewhere; this section only shows it.
+  final bool readOnly;
 
   Future<void> _switch(
     BuildContext context,
@@ -41,7 +44,7 @@ class ModelSetting extends ConsumerWidget {
     final busy = ref.watch(adminModelsControllerProvider);
     final label = l10n.modelRoleLabel(choice.role);
 
-    if (!choice.selectable || choice.allowedModels.length <= 1) {
+    if (readOnly || !choice.selectable || choice.allowedModels.length <= 1) {
       return SewlectListRow(
         label: label,
         value: choice.activeModel,

@@ -7,6 +7,7 @@ import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
 import 'package:sewlect/features/admin/domain/models/job_error.dart';
+import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/presentation/pages/admin_console_page.dart';
 import 'package:sewlect/features/admin/presentation/pages/admin_job_page.dart';
 import 'package:sewlect/features/admin/presentation/pages/admin_jobs_page.dart';
@@ -95,6 +96,28 @@ void main() {
   Finder button(AdminSection of, String label) =>
       inSection(of, find.widgetWithText(SewlectButton, label));
 
+  /// The labels of the section's filled buttons: the ones written in white.
+  List<String> mainButtons(WidgetTester tester, AdminSection of) {
+    final buttons = inSection(of, find.byType(SewlectButton));
+    return [
+      for (final (index, button)
+          in tester.widgetList<SewlectButton>(buttons).indexed)
+        if (tester
+                .widget<Text>(
+                  find
+                      .descendant(
+                        of: buttons.at(index),
+                        matching: find.text(button.label),
+                      )
+                      .first,
+                )
+                .style
+                ?.color ==
+            const SewlectColors().white)
+          button.label,
+    ];
+  }
+
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
@@ -110,7 +133,7 @@ void main() {
   }
 
   /// Tall enough for the whole console at once.
-  const tall = Size(390, 3400);
+  const tall = Size(390, 5200);
 
   Widget console() => AdminConsolePage(
     onBack: () => events.add('back'),
@@ -128,6 +151,14 @@ void main() {
           tester.getTopLeft(section(value)).dy,
       ];
       expect(tops, [...tops]..sort());
+      expect(AdminSection.values, [
+        AdminSection.embeddings,
+        AdminSection.audit,
+        AdminSection.outfitFacts,
+        AdminSection.feed,
+        AdminSection.stylist,
+        AdminSection.users,
+      ]);
     });
 
     testWidgets('each section shows only its own jobs', (tester) async {
@@ -142,6 +173,7 @@ void main() {
         // Its one job is running, so the card shows it instead.
         (AdminSection.embeddings, <String>[]),
         (AdminSection.audit, ['job-2']),
+        (AdminSection.outfitFacts, <String>[]),
         (AdminSection.feed, ['job-3']),
         (AdminSection.stylist, <String>[]),
       ]) {
@@ -161,9 +193,141 @@ void main() {
         button(AdminSection.audit, testL10n.adminShowAll),
       );
 
-      expect(events, [
-        'history:CATALOG_AUDIT,AUDIT_BULK_APPLY,AUDIT_BULK_RETIRE',
+      const types =
+          'CATALOG_AUDIT,AUDIT_BULK_APPLY,AUDIT_BULK_RETIRE,AUDIT_PIN_REPAIR';
+      expect(events, ['history:$types']);
+    });
+
+    testWidgets('restoring ethnic values starts as a dry run', (tester) async {
+      await pump(tester, console(), size: tall);
+
+      await tapVisible(
+        tester,
+        button(
+          AdminSection.audit,
+          testL10n.jobActionLabel(AdminJobKind.auditPinRepair),
+        ),
+      );
+      expect(
+        tester
+            .widget<SewlectChip>(
+              find.widgetWithText(SewlectChip, testL10n.adminParamDryRun),
+            )
+            .selected,
+        isTrue,
+      );
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+      await tester.tap(find.text(testL10n.adminJobStartConfirm));
+      await settleAssets(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.auditPinRepair, const JobParameters(dryRun: true)),
       ]);
+      expect(events, ['job:started-1']);
+    });
+
+    testWidgets('the outfit facts show how far the profiling got', (
+      tester,
+    ) async {
+      await pump(tester, console(), size: tall);
+
+      expect(
+        inSection(
+          AdminSection.outfitFacts,
+          find.text(testL10n.adminWearProfiled('12,000', '38,000')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        inSection(
+          AdminSection.outfitFacts,
+          find.text(testL10n.adminWearScope),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        mainButtons(tester, AdminSection.outfitFacts),
+        [testL10n.adminActionWearProfile],
+      );
+      // The classifier is read only here: shown, never switched.
+      expect(
+        inSection(AdminSection.outfitFacts, find.byType(SewlectListRow)),
+        findsOneWidget,
+      );
+      expect(
+        inSection(AdminSection.outfitFacts, find.byType(SewlectChip)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('once every product is profiled, profiling is not the main '
+        'button', (tester) async {
+      overview.current = testOverview().copyWith(
+        catalog: testOverview().catalog.copyWith(
+          wearProfiled: 38000,
+          wearProfilable: 38000,
+        ),
+      );
+      await pump(tester, console(), size: tall);
+
+      expect(mainButtons(tester, AdminSection.outfitFacts), isEmpty);
+      expect(
+        button(AdminSection.outfitFacts, testL10n.adminActionWearProfile),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('profiling starts with the limit that was typed', (
+      tester,
+    ) async {
+      await pump(tester, console(), size: tall);
+
+      await tapVisible(
+        tester,
+        button(AdminSection.outfitFacts, testL10n.adminActionWearProfile),
+      );
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(SewlectSheet),
+              matching: find.byType(TextField),
+            )
+            .first,
+        '100',
+      );
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+      await tester.tap(find.text(testL10n.adminJobStartConfirm));
+      await settleAssets(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.wearProfile, const JobParameters(limit: 100)),
+      ]);
+    });
+
+    testWidgets('the Users section is last, idle, and has no job', (
+      tester,
+    ) async {
+      await pump(tester, console(), size: tall);
+
+      expect(
+        tester.getTopLeft(section(AdminSection.users)).dy,
+        greaterThan(tester.getTopLeft(section(AdminSection.stylist)).dy),
+      );
+      expect(
+        inSection(AdminSection.users, find.text(testL10n.adminSectionIdle)),
+        findsOneWidget,
+      );
+      expect(inSection(AdminSection.users, find.byType(JobCard)), findsNothing);
+      expect(
+        inSection(AdminSection.users, find.byType(SewlectButton)),
+        findsNothing,
+      );
+      expect(
+        inSection(AdminSection.users, find.byType(SewlectTextField)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('"Retire in bulk" shows only with Retire findings', (
@@ -339,28 +503,6 @@ void main() {
         findsOneWidget,
       );
     });
-
-    /// The labels of the section's filled buttons: the ones written in white.
-    List<String> mainButtons(WidgetTester tester, AdminSection of) {
-      final buttons = inSection(of, find.byType(SewlectButton));
-      return [
-        for (final (index, button)
-            in tester.widgetList<SewlectButton>(buttons).indexed)
-          if (tester
-                  .widget<Text>(
-                    find
-                        .descendant(
-                          of: buttons.at(index),
-                          matching: find.text(button.label),
-                        )
-                        .first,
-                  )
-                  .style
-                  ?.color ==
-              const SewlectColors().white)
-            button.label,
-      ];
-    }
 
     testWidgets('open findings make reviewing the only main button', (
       tester,
@@ -572,6 +714,93 @@ void main() {
 
       expect(find.text(testL10n.adminBulkRetireSummary(6, 2)), findsOneWidget);
     });
+
+    testWidgets('a pin repair dry run says it only counted', (tester) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'pin-1',
+          kind: AdminJobKind.auditPinRepair,
+          status: AdminJobStatus.succeeded,
+          parameters: const JobParameters(dryRun: true),
+          summary: const {
+            'productsRestored': 41,
+            'appliedRowsTrimmed': 3,
+            'appliedRowsDismissed': 2,
+            'openRowsTrimmed': 4,
+            'openRowsDismissed': 1,
+          },
+        ),
+      );
+      await pump(tester, page('pin-1'));
+
+      expect(
+        find.text(
+          testL10n.adminSummaryDryRun(testL10n.adminPinRepairSummary(41, 5, 5)),
+        ),
+        findsOneWidget,
+      );
+      await expectScreenGolden('admin_job_pin_repair_dry_run');
+    }, tags: goldenTag);
+
+    testWidgets('a real pin repair sums up without the prefix', (tester) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'pin-2',
+          kind: AdminJobKind.auditPinRepair,
+          status: AdminJobStatus.succeeded,
+          parameters: const JobParameters(dryRun: false),
+          summary: const {'productsRestored': 41},
+        ),
+      );
+      await pump(tester, page('pin-2'));
+
+      expect(
+        find.text(testL10n.adminPinRepairSummary(41, 0, 0)),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Dry run'), findsNothing);
+    });
+
+    testWidgets('a wear profile lists how each fact was settled', (
+      tester,
+    ) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'wear-1',
+          kind: AdminJobKind.wearProfile,
+          status: AdminJobStatus.succeeded,
+          summary: const {
+            'profiled': 900,
+            'judgeCalls': 120,
+            'bySource.warmth.rule': 700,
+            'bySource.warmth.keyword': 80,
+            'bySource.warmth.judge': 120,
+            'bySource.tradition.rule': 900,
+          },
+        ),
+      );
+      await pump(tester, page('wear-1'), size: const Size(390, 1200));
+
+      expect(find.text(testL10n.adminWearSummary(900, 120)), findsOneWidget);
+      expect(
+        find.text(
+          testL10n.adminWearSources(testL10n.adminWearWarmth, 700, 80, 120),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          testL10n.adminWearSources(testL10n.adminWearTradition, 900, 0, 0),
+        ),
+        findsOneWidget,
+      );
+      // A fact with no counts has no line.
+      expect(
+        find.textContaining(testL10n.adminWearFormality),
+        findsNothing,
+      );
+      await expectScreenGolden('admin_job_wear_profile');
+    }, tags: goldenTag);
 
     testWidgets('cancelling asks first', (tester) async {
       await pump(tester, page('job-1'));

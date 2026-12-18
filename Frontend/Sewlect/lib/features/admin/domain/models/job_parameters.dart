@@ -12,6 +12,8 @@ abstract class JobParameters with _$JobParameters {
     double? minConfidence,
     bool? reaudit,
     double? maxScore,
+    bool? dryRun,
+    bool? reprofile,
   }) = _JobParameters;
 
   const new _();

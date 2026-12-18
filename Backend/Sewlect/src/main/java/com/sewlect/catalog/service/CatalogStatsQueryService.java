@@ -36,6 +36,8 @@ public class CatalogStatsQueryService {
                 counts.getRetired(),
                 counts.getAudited(),
                 counts.getAuditable(),
-                openByVerdict);
+                openByVerdict,
+                counts.getWearProfiled(),
+                counts.getWearProfilable());
     }
 }

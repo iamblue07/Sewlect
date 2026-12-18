@@ -46,6 +46,10 @@
       "description": "The caller's own account: identity, onboarding state, credentials and deletion"
     },
     {
+      "name": "Admin - users",
+      "description": "Find accounts by email and grant or remove Premium; requires the ADMIN role"
+    },
+    {
       "name": "Products",
       "description": "Read-only catalog lookups for a single garment"
     },
@@ -272,6 +276,99 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}/role": {
+      "put": {
+        "tags": [
+          "Admin - users"
+        ],
+        "summary": "Grant or remove Premium",
+        "description": "role is USER or PREMIUM. 400 for ADMIN; 404 for an unknown account; 409 when the account is an ADMIN or the caller. The change applies at the account's next try-on submit, without a new sign-in.",
+        "operationId": "changeRole",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeUserRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The account after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
                 }
               }
             }
@@ -920,6 +1017,7 @@
           "Virtual try-on"
         ],
         "summary": "Submit a try-on job; returns immediately with a PENDING job, poll the status endpoint for the result",
+        "description": "Returning the in-flight job or reusing a completed render is free and always allowed. A new render, a redo included, needs a PREMIUM or ADMIN account, or the account's one free render: a USER account claims it here, keeps it once the render completes, and gets it back if the render fails. Access is read from the database, so a role change applies at once.",
         "operationId": "submit",
         "requestBody": {
           "content": {
@@ -932,8 +1030,28 @@
           "required": true
         },
         "responses": {
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "The caller's hourly try-on submission budget is exhausted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The try-on queue is full; nothing was started and the free render is kept",
             "content": {
               "application/json": {
                 "schema": {
@@ -964,16 +1082,6 @@
           },
           "401": {
             "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The access token is valid but lacks the role this endpoint requires",
             "content": {
               "application/json": {
                 "schema": {
@@ -4268,7 +4376,7 @@
           "Virtual try-on"
         ],
         "summary": "Get the caller's try-on submission budget for the current hour; never rate-limited and consumes nothing",
-        "description": "resetsAt is null when nothing was submitted in the current window; 503 when the rate limiter is unavailable",
+        "description": "resetsAt is null when nothing was submitted in the current window; freeTryonAvailable says whether a USER account can still start its one free render; 503 when the rate limiter is unavailable",
         "operationId": "getQuota",
         "responses": {
           "200": {
@@ -5599,6 +5707,7 @@
           "Feed"
         ],
         "summary": "Get one page of the feed; pass the returned nextCursor to fetch the following page",
+        "description": "The feed is a queue: every entry is served once, in the order it was queued. A short queue is topped up before the page is read, so a first page or a page near the end can take about 30 s. nextCursor is null only when nothing more could be produced right now. An unreadable cursor, such as one issued before the queue existed, is treated as no cursor.",
         "operationId": "getFeed",
         "parameters": [
           {
@@ -5617,6 +5726,110 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FeedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Admin - users"
+        ],
+        "summary": "Find accounts whose email starts with the query, ordered by email",
+        "description": "The query is trimmed and lower-cased; an empty query lists every account. size is clamped to 50.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "description": "The start of the email address",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of accounts with their role, sign-up date, completed try-ons and free-render state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserPageResponse"
                 }
               }
             }
@@ -6787,6 +7000,68 @@
           "styleTags"
         ]
       },
+      "ChangeUserRoleRequest": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "USER or PREMIUM; ADMIN is refused with 400",
+            "enum": [
+              "USER",
+              "PREMIUM",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "AdminUserResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "PREMIUM",
+              "ADMIN"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedTryons": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "freeTryonUsed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "completedTryons",
+          "createdAt",
+          "email",
+          "freeTryonUsed",
+          "id",
+          "role"
+        ]
+      },
       "SelectModelRequest": {
         "type": "object",
         "properties": {
@@ -7582,6 +7857,14 @@
           "maxScore": {
             "type": "number",
             "format": "double"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "AUDIT_PIN_REPAIR only: count what would change and write nothing; default false"
+          },
+          "reprofile": {
+            "type": "boolean",
+            "description": "WEAR_PROFILE only: profile already profiled products again; default false"
           }
         },
         "required": [
@@ -7784,6 +8067,18 @@
               "null"
             ],
             "format": "double"
+          },
+          "dryRun": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "reprofile": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },
@@ -8111,6 +8406,7 @@
             "type": "string",
             "enum": [
               "USER",
+              "PREMIUM",
               "ADMIN"
             ]
           },
@@ -8263,9 +8559,14 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "freeTryonAvailable": {
+            "type": "boolean",
+            "description": "True only for a USER account whose one free render is still unused. PREMIUM and ADMIN accounts render without it; a USER account without it can't start a new render."
           }
         },
         "required": [
+          "freeTryonAvailable",
           "limit",
           "remaining"
         ]
@@ -8666,6 +8967,90 @@
           },
           "available": {
             "type": "boolean"
+          },
+          "warmth": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The weather the item is made for; null while the product is not wear-profiled",
+            "enum": [
+              "LIGHT",
+              "MEDIUM",
+              "HEAVY",
+              "ANY",
+              null
+            ]
+          },
+          "formalityLevel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How formal the item is; null while the product is not wear-profiled",
+            "enum": [
+              "ACTIVE",
+              "CASUAL",
+              "SMART",
+              "FORMAL",
+              null
+            ]
+          },
+          "tradition": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Western, ethnic or both; null while the product is not wear-profiled",
+            "enum": [
+              "WESTERN",
+              "ETHNIC",
+              "UNIVERSAL",
+              null
+            ]
+          },
+          "patternLevel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How strongly patterned the item is; null while the product is not wear-profiled",
+            "enum": [
+              "PLAIN",
+              "SUBTLE",
+              "BOLD",
+              null
+            ]
+          },
+          "layerType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How a top or outerwear piece layers; null for other roles or while the product is not wear-profiled",
+            "enum": [
+              "UNDERLAYER",
+              "COLLARED",
+              "BULKY",
+              "OPEN",
+              "VEST",
+              "HOODED",
+              "COAT",
+              null
+            ]
+          },
+          "garmentLength": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where a bottom or full-body piece ends; null for other roles or while the product is not wear-profiled",
+            "enum": [
+              "SHORT",
+              "KNEE",
+              "LONG",
+              null
+            ]
           }
         },
         "required": [
@@ -8920,11 +9305,46 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Pass it back to get the following page. Null only when nothing more can be produced right now; calling again later, without a cursor or with the last one received, may produce more."
           }
         },
         "required": [
           "items"
+        ]
+      },
+      "AdminUserPageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
         ]
       },
       "AdminOverviewResponse": {
@@ -8990,6 +9410,16 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          "wearProfiled": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Live products with a garment role and a description that have a wear profile"
+          },
+          "wearProfilable": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Live products with a garment role and a description: the wear-profile job's scope plus the profiled ones"
           }
         },
         "required": [
@@ -9000,7 +9430,9 @@
           "missingEmbedding",
           "openAuditsByVerdict",
           "products",
-          "retired"
+          "retired",
+          "wearProfilable",
+          "wearProfiled"
         ]
       },
       "HealthResponse": {

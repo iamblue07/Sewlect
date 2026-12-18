@@ -135,6 +135,13 @@ class _OverviewBodyState extends ConsumerState<_OverviewBody> {
     final outfit = widget.outfit;
     final provider = tryonControllerProvider(outfit.outfitId);
     final phase = ref.watch(provider.select((state) => state.phase));
+    final access = TryonAccess.of(
+      role: ref.watch(currentAccountProvider.select((a) => a.value?.role)),
+      quota: ref.watch(provider.select((state) => state.quota)),
+      premiumRequired: ref.watch(
+        provider.select((state) => state.premiumRequired),
+      ),
+    );
     final look = ref.watch(outfitLookProvider(LookPieces.of(outfit)));
     final profile = ref.watch(currentProfileProvider).value;
 
@@ -166,6 +173,7 @@ class _OverviewBodyState extends ConsumerState<_OverviewBody> {
                 onBack: widget.onBack,
                 actions: TryonActionRow(
                   phase: phase,
+                  access: access,
                   onTryOn: () => unawaited(
                     showTryonSheet(context: context, outfitId: outfit.outfitId),
                   ),

@@ -8,7 +8,7 @@ Every check the API makes, the limits it enforces, and the status code you get w
 |---|---|
 | `400` | The request is invalid: a field failed validation (`fieldErrors` lists which), a value is malformed (bad UUID, unknown enum, invalid cursor), or a business rule below was broken |
 | `401` | No valid access token, or wrong email, password or refresh token |
-| `403` | Signed in, but the endpoint needs the `ADMIN` role |
+| `403` | Signed in, but the endpoint needs the `ADMIN` role, or a try-on needs Premium (the free render is used) |
 | `404` | The resource doesn't exist, or belongs to another user |
 | `405` | The endpoint doesn't support that HTTP method |
 | `409` | The request conflicts with the current state, e.g. a filled slot, a closed chat or an already-registered email |
@@ -16,7 +16,7 @@ Every check the API makes, the limits it enforces, and the status code you get w
 | `422` | The stylist's safety check blocked the message |
 | `429` | A rate limit or daily limit was reached, or the stylist is paused for the account |
 | `502` | An external AI or storage service failed or returned something unusable |
-| `503` | The stylist's safety check or search queue is unavailable; try again shortly |
+| `503` | The stylist's safety check, its search queue or the try-on queue is unavailable; try again shortly |
 
 ## Accounts
 
@@ -85,9 +85,11 @@ Fields left out of `PUT /users/me/profile` are not changed. To remove a value, l
 ## Feed
 
 - Pages hold 20 outfits; an outfit is never shown to the same user twice.
-- When fewer than 30 unseen outfits remain, 50 more are generated in the background. If none are left, the request generates them before answering.
+- The feed is a queue: outfits generated later always come after the ones already waiting, so none is skipped.
+- When fewer than 30 unseen outfits remain, 50 more are generated in the background. When fewer than a page is waiting, the request generates more before answering, up to 60 times an hour per user; after that, or while Redis is down, it serves only what is waiting.
+- `nextCursor` is `null` only on an empty page: nothing more could be produced right now.
 - **Reset** discards only outfits not yet shown.
-- A cursor that wasn't returned by the API is `400`.
+- A cursor the API can't read is treated as no cursor (the first page).
 
 ## Prompt search
 
@@ -163,13 +165,14 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 
 ## Virtual try-on
 
+- **Premium:** `PREMIUM` and `ADMIN` accounts can start renders. Every other account gets **one free render**, used only when it completes (a failed render gives it back); after that, starting a render is `403`. Viewing, the history and returned renders stay open to everyone. The role is checked at each submit, so a change by an admin applies at once.
 - The outfit must exist (`404`) and contain at least one item (`400`).
 - **No duplicate renders:** if the same outfit is already rendering for you, that request is returned. If it was rendered after your current front photo was uploaded, the finished result is returned. Neither counts against the rate limit.
 - **Redo:** `"fresh": true` skips reusing a finished result and renders again, which counts against the rate limit. A render still in progress is returned as usual.
-- **Quota:** `GET /tryon/quota` shows the renders left in the current hour and when the window resets. It never counts against a limit.
+- **Quota:** `GET /tryon/quota` shows the renders left in the current hour and when the window resets. `freeTryonAvailable` says whether a standard account still has its free render. It never counts against a limit.
 - **Order:** garments are rendered one after another: full body, bottom, top, outerwear, footwear, accessory. Tops, bottoms, full-body pieces and outerwear use FASHN `tryon-v1.6`; footwear and accessories use `tryon-max`.
 - **Retries and timeouts:** each garment is retried once on a temporary error. A single step stops after 3 minutes, and the whole job after 15 minutes.
-- **Stuck jobs:** a job with no progress for 20 minutes is marked `FAILED`.
+- **Stuck jobs:** a job with no progress for 20 minutes is marked `FAILED`. A render the server can't queue is `503` and marked `FAILED` at once. Every failure gives the free render back.
 - **Ownership:** you can only see your own try-ons; another user's is `404`.
 - **History** (`GET /tryon`) lists finished (`COMPLETE`) try-ons only. **Latest** (`GET /tryon/latest`) returns the render in progress, else the newest finished one newer than the current front photo, else `404`; it never starts a render or counts against the rate limit.
 
@@ -187,6 +190,8 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 | Stylist messages | 60 per hour and 200 per day | User |
 | New stylist chats | 10 per day | User |
 | New try-on renders | 20 per hour | User |
+| Free try-on | 1 per account | User (`PREMIUM` and `ADMIN`: none needed) |
+| Synchronous feed top-ups | 60 per hour | User |
 
 - Limits use fixed time windows. A refused request never counts against the limit.
 - IP addresses and emails are hashed before they're used as rate-limit keys.
@@ -201,14 +206,17 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 - **Stalls and restarts:** a running job with no progress for 5 minutes, and every running or queued job when the app restarts, becomes `INTERRUPTED`. Only `INTERRUPTED` and `FAILED` jobs can be resumed; they continue where they stopped.
 - **Errors:** a job keeps its last 20 item errors.
 - **Models:** the chat and judge models can only be set to a model on their allow-list (`400` otherwise); a stored one that leaves the list falls back to the default, while the embedding model is always kept. The embedding model changes only by filling a shadow and activating it, which is `409` while the shadow is incomplete, its index isn't built, or an embedding job is running. Rollback has the same conditions.
-- **Availability:** the audit and the two embedding jobs need `DEEPINFRA_API_KEY`; without it they are listed as unavailable, and starting or resuming them is `503`.
-- **Audit:** the judge is `nace-ai/drex-max` on DeepInfra, at most 16 questions per call and 255 options per question. A product whose judge call fails is counted as failed and stays unaudited, so resuming retries it. Judge calls are retried twice on `429`, `502`, `503` and `504`, honouring `Retry-After` up to 30 s.
+- **Availability:** the audit, the wear profile and the two embedding jobs need `DEEPINFRA_API_KEY`; without it they are listed as unavailable, and starting or resuming them is `503`.
+- **Audit:** the judge is `nace-ai/drex-max-v2` on DeepInfra, at most 16 questions per call and 52 options per question. A product whose judge call fails is counted as failed and stays unaudited, so resuming retries it. Judge calls are retried twice on `429`, `502`, `503` and `504`, honouring `Retry-After` up to 30 s.
 - **Account refusals:** a `401`, `402` or `403` from DeepInfra (a bad key, an exhausted balance or spending limit) stops an audit or embedding job at once as `FAILED`, with DeepInfra's reason. Work already done is kept; resume after fixing the account.
 - **Audit scope:** only described, live products with a garment role; the rest never appear in outfits.
 - **Audited marker:** a product is audited once; saving its audit sets the marker, and later audits skip it unless re-auditing.
 - **Review actions:** apply, retire and dismiss need an `OPEN` audit; revert needs `APPLIED`; reopen needs `RETIRED` or `DISMISSED`. Otherwise `409`. Applied values must already exist for that attribute in the catalog (`400`); any attribute of any open audit can be changed, and a value other than the judge's is recorded as manual.
 - **Bulk retire:** retires only audits that are still `OPEN`, still `RETIRE` and at or below `maxScore` when their turn comes; the rest are skipped. Each product can be restored by reopening its audit.
 - **Re-auditing** never redoes a product whose latest audit an admin applied, retired or dismissed.
+- **Pinned values:** Kurtas, Kurtis, Kurta Sets, Sarees, Lehenga Choli, Salwar, Salwar and Dupatta, Churidar, Patiala, Dupatta and Nehru Jackets are always `usage` Ethnic. The audit never asks about it, applying another value is `400`, bulk apply skips it, and changing a product to one of these types sets it. `AUDIT_PIN_REPAIR` restores it where it was lost; with `dryRun` it only counts.
+- **Wear profile:** `WEAR_PROFILE` covers described, live products with a garment role that have no profile (`reprofile`: all of them). Rules settle what they can; the judge answers the rest, at most 6 questions per product. An unusable answer fails the product, which stays pending. A product edited during the run is skipped. Changing a product's article type, usage or role clears its profile, so the next run redoes it.
+- **Users:** an admin can set an account to `USER` or `PREMIUM` only; `ADMIN` is `400`, and changing an `ADMIN` account or your own is `409`. Search pages hold at most 50 users.
 
 ## Security
 

@@ -19,6 +19,8 @@ class CatalogOverviewResponse {
     required this.audited,
     required this.auditable,
     required this.openAuditsByVerdict,
+    required this.wearProfiled,
+    required this.wearProfilable,
     this.additionalProperties = const {},
   });
 
@@ -89,6 +91,22 @@ class CatalogOverviewResponse {
   )
   final Map<String, int> openAuditsByVerdict;
 
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CatalogOverviewResponse._read_wearProfiled,
+    toJson: CatalogOverviewResponse._write_wearProfiled,
+  )
+  final int wearProfiled;
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CatalogOverviewResponse._read_wearProfilable,
+    toJson: CatalogOverviewResponse._write_wearProfilable,
+  )
+  final int wearProfilable;
+
   static const _knownKeys = <String>{
     "products",
     "enriched",
@@ -98,6 +116,8 @@ class CatalogOverviewResponse {
     "audited",
     "auditable",
     "openAuditsByVerdict",
+    "wearProfiled",
+    "wearProfilable",
   };
 
   @JsonKey(
@@ -142,6 +162,14 @@ class CatalogOverviewResponse {
 
   static Object? _write_openAuditsByVerdict(Map<String, int> value) =>
       value.map((key, item) => MapEntry(key, item));
+
+  static int _read_wearProfiled(Object? value) => value as int;
+
+  static Object? _write_wearProfiled(int value) => value;
+
+  static int _read_wearProfilable(Object? value) => value as int;
+
+  static Object? _write_wearProfilable(int value) => value;
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

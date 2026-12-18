@@ -3891,6 +3891,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing reaches this confidence.'**
   String get adminBulkNone;
+
+  /// Title at the foot of the feed when the server has nothing new to show.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve seen everything for now'**
+  String get feedEndTitle;
+
+  /// Line under the end-of-feed title.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re styling more looks. Check back in a moment.'**
+  String get feedEndBody;
+
+  /// Button at the foot of the feed that asks the server for new looks.
+  ///
+  /// In en, this message translates to:
+  /// **'Look again'**
+  String get feedLookAgain;
+
+  /// Screen reader label of the look again button while it loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking'**
+  String get feedLookingAgain;
+
+  /// Overview button when the account still has its free try-on.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it on · 1 free'**
+  String get tryonTryItOnFree;
+
+  /// Second line of the try-on pop-up intro for an account with its free try-on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first try-on is on us. It only counts if it finishes.'**
+  String get tryonFreeNote;
+
+  /// Redo confirmation for an account that still has its free try-on.
+  ///
+  /// In en, this message translates to:
+  /// **'This uses your free try-on.'**
+  String get tryonRedoConfirmFree;
+
+  /// Disabled redo row for an account without Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo · Premium'**
+  String get tryonRedoLocked;
+
+  /// Title of the try-on pop-up when the account can't render.
+  ///
+  /// In en, this message translates to:
+  /// **'Try-on is a Premium feature'**
+  String get tryonLockedTitle;
+
+  /// Explains what Premium unlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used your free try-on. Premium lets you see any outfit on you, as often as you like.'**
+  String get tryonLockedBody;
+
+  /// How to get Premium. There is no purchase flow.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the Sewlect team to upgrade your account.'**
+  String get tryonLockedAsk;
+
+  /// Small tag beside the name of a Premium account on the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get profilePremiumTag;
+
+  /// Console section and chip: the wear profile of the catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Outfit facts'**
+  String get adminSectionOutfitFacts;
+
+  /// Console section and chip: accounts and their roles.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get adminSectionUsers;
+
+  /// The pin repair job, its button and its sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore ethnic values'**
+  String get adminJobPinRepair;
+
+  /// The wear profile job, as it is named in lists and on its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Outfit facts profile'**
+  String get adminJobWearProfile;
+
+  /// Outfit facts section action.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile the catalog'**
+  String get adminActionWearProfile;
+
+  /// What the pin repair does, in its start sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Kurtas, sarees, salwars and other traditional pieces are always Ethnic. This puts back the value on every one that lost it, and drops open suggestions to change it.'**
+  String get adminPinRepairBody;
+
+  /// Confirmation text of a real pin repair run.
+  ///
+  /// In en, this message translates to:
+  /// **'Ethnic values are put back on the products that lost them.'**
+  String get adminJobStartPinRepairBody;
+
+  /// Confirmation text of a pin repair dry run.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changes. The job only counts what it would restore.'**
+  String get adminJobStartPinRepairDryBody;
+
+  /// What a wear profile run does.
+  ///
+  /// In en, this message translates to:
+  /// **'The outfit facts are worked out for the products. The judge answers what the rules can\'t. This costs money.'**
+  String get adminJobStartWearBody;
+
+  /// Job parameter: count what would change without changing it.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run'**
+  String get adminParamDryRun;
+
+  /// Explains the dry run switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts what would change, without changing anything.'**
+  String get adminParamDryRunNote;
+
+  /// Job parameter: profile products that were profiled before.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile again'**
+  String get adminParamReprofile;
+
+  /// Explains the profile again switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Redoes every product, including the ones already done.'**
+  String get adminParamReprofileNote;
+
+  /// What a pin repair did.
+  ///
+  /// In en, this message translates to:
+  /// **'{restored} restored · {undone} applied fixes undone · {cleared} open findings cleared'**
+  String adminPinRepairSummary(int restored, int undone, int cleared);
+
+  /// Prefix of a summary when the job only counted.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run: {summary}'**
+  String adminSummaryDryRun(String summary);
+
+  /// How much of the catalog has outfit facts. Numbers are already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiled {profiled} of {profilable}'**
+  String adminWearProfiled(String profiled, String profilable);
+
+  /// Screen reader label of the profiled tape.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of products with outfit facts'**
+  String get adminWearProfiledLabel;
+
+  /// Under the profiled count.
+  ///
+  /// In en, this message translates to:
+  /// **'Warmth, formality, tradition, pattern, layer and length for every piece that can appear in outfits.'**
+  String get adminWearScope;
+
+  /// What a wear profile run did.
+  ///
+  /// In en, this message translates to:
+  /// **'{profiled} profiled · {calls} judge calls'**
+  String adminWearSummary(int profiled, int calls);
+
+  /// How one outfit fact was settled across a run.
+  ///
+  /// In en, this message translates to:
+  /// **'{attribute}: {rule} by rule · {keyword} by keyword · {judge} by judge'**
+  String adminWearSources(String attribute, int rule, int keyword, int judge);
+
+  /// Outfit fact name.
+  ///
+  /// In en, this message translates to:
+  /// **'Warmth'**
+  String get adminWearWarmth;
+
+  /// Outfit fact name.
+  ///
+  /// In en, this message translates to:
+  /// **'Formality'**
+  String get adminWearFormality;
+
+  /// Outfit fact name.
+  ///
+  /// In en, this message translates to:
+  /// **'Tradition'**
+  String get adminWearTradition;
+
+  /// Outfit fact name.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern'**
+  String get adminWearPattern;
+
+  /// Outfit fact name.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer'**
+  String get adminWearLayer;
+
+  /// Outfit fact name.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get adminWearLength;
+
+  /// Hint inside the Users section search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Start of an email address'**
+  String get adminUsersSearchHint;
+
+  /// Label of the button that empties the Users search and lists everyone again.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get adminUsersSearchClear;
+
+  /// Label of the Users section search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by email'**
+  String get adminUsersSearch;
+
+  /// How many accounts match the search.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 account} other{{count} accounts}}'**
+  String adminUsersCount(int count);
+
+  /// Shown when a search finds no account.
+  ///
+  /// In en, this message translates to:
+  /// **'No one with an email starting with “{query}”.'**
+  String adminUsersEmpty(String query);
+
+  /// Shown when there are no accounts at all.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts yet.'**
+  String get adminUsersNone;
+
+  /// When an account was created.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined {date}'**
+  String adminUsersJoined(String date);
+
+  /// How many try-ons an account completed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 try-on} other{{count} try-ons}}'**
+  String adminUsersTryons(int count);
+
+  /// The account's free try-on is spent.
+  ///
+  /// In en, this message translates to:
+  /// **'free try-on used'**
+  String get adminUsersFreeUsed;
+
+  /// The account still has its free try-on.
+  ///
+  /// In en, this message translates to:
+  /// **'free try-on available'**
+  String get adminUsersFreeAvailable;
+
+  /// Replaces the role control of an admin or of the person looking.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get adminUsersAdminTag;
+
+  /// Role segment: an account without Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get adminUsersStandard;
+
+  /// Role segment: an account with Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get adminUsersPremium;
+
+  /// Screen reader label while a role change is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the role'**
+  String get adminUsersChanging;
+
+  /// Loads the next accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get adminUsersShowMore;
+
+  /// Confirmation title for granting Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Make {email} Premium?'**
+  String adminUsersMakePremiumTitle(String email);
+
+  /// Confirmation text for granting Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'They can start try-ons right away.'**
+  String get adminUsersMakePremiumBody;
+
+  /// Confirmation button for granting Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Make Premium'**
+  String get adminUsersMakePremium;
+
+  /// Confirmation title for removing Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Premium from {email}?'**
+  String adminUsersRemovePremiumTitle(String email);
+
+  /// Confirmation text for removing Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'They keep their past try-ons.'**
+  String get adminUsersRemovePremiumBody;
+
+  /// Confirmation button for removing Premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Premium'**
+  String get adminUsersRemovePremium;
+
+  /// Toast when the server refuses a role change (409).
+  ///
+  /// In en, this message translates to:
+  /// **'This account\'s role can\'t be changed here.'**
+  String get adminUsersRoleConflict;
 }
 
 class _AppLocalizationsDelegate

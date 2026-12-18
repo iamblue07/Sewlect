@@ -26,6 +26,7 @@ import 'package:sewlect/features/admin/presentation/widgets/job_history_row.dart
 import 'package:sewlect/features/admin/presentation/widgets/model_setting.dart';
 import 'package:sewlect/features/admin/presentation/widgets/shadow_block.dart';
 import 'package:sewlect/features/admin/presentation/widgets/start_job_sheet.dart';
+import 'package:sewlect/features/admin/presentation/widgets/users_section.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 /// One feature of the console, in a single card: header, numbers, settings,
@@ -102,6 +103,9 @@ class ConsoleSection extends ConsumerWidget {
       AdminSection.audit
           when catalog.flagged == 0 && catalog.audited < catalog.auditable =>
         AdminJobKind.catalogAudit,
+      AdminSection.outfitFacts
+          when catalog.wearProfiled < catalog.wearProfilable =>
+        AdminJobKind.wearProfile,
       _ => null,
     };
     final hasMain =
@@ -122,6 +126,7 @@ class ConsoleSection extends ConsumerWidget {
                   _start(context, AdminJobKind.reembedAll, model: _otherModel),
                 ),
         ),
+      if (section == AdminSection.users) const UsersSection(),
       if (section.kinds.isNotEmpty) _actions(context, types, mainAction),
       if (jobs.value case final state? when state.running.isNotEmpty)
         _running(
@@ -176,7 +181,8 @@ class ConsoleSection extends ConsumerWidget {
       catalog: overview.catalog,
       onReview: onOpenAudit,
     ),
-    AdminSection.feed || AdminSection.stylist => null,
+    AdminSection.outfitFacts => _WearNumbers(catalog: overview.catalog),
+    AdminSection.feed || AdminSection.stylist || AdminSection.users => null,
   };
 
   Widget? _settings(BuildContext context) {
@@ -184,9 +190,9 @@ class ConsoleSection extends ConsumerWidget {
     final l10n = context.l10n;
     final role = switch (section) {
       AdminSection.embeddings => ModelRole.embedding,
-      AdminSection.audit => ModelRole.classifier,
+      AdminSection.audit || AdminSection.outfitFacts => ModelRole.classifier,
       AdminSection.stylist => ModelRole.chat,
-      AdminSection.feed => null,
+      AdminSection.feed || AdminSection.users => null,
     };
     final choice = role == null ? null : overview.models.roleOf(role);
     if (choice == null) {
@@ -195,7 +201,10 @@ class ConsoleSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ModelSetting(choice: choice),
+        ModelSetting(
+          choice: choice,
+          readOnly: section == AdminSection.outfitFacts,
+        ),
         if (section == AdminSection.stylist) ...[
           SewlectListRow(
             label: l10n.adminModelsGuard,
@@ -365,6 +374,18 @@ class _Header extends StatelessWidget {
 
   static const _icon = 28.0;
 
+  static Widget _glyph(SewlectTheme theme, SewlectIconName name) =>
+      SizedBox.square(
+        dimension: _icon,
+        child: Center(
+          child: SewlectIcon(
+            name,
+            size: theme.icon.inlineSize,
+            color: theme.colors.deepBlue,
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = context.sewlect;
@@ -372,19 +393,16 @@ class _Header extends StatelessWidget {
     final l10n = context.l10n;
     return Row(
       children: [
-        if (section == AdminSection.feed)
-          SizedBox.square(
-            dimension: _icon,
-            child: Center(
-              child: SewlectIcon(
-                SewlectIconName.hanger,
-                size: theme.icon.inlineSize,
-                color: theme.colors.deepBlue,
-              ),
-            ),
-          )
-        else
-          const AiOrb(size: _icon),
+        switch (section) {
+          AdminSection.feed || AdminSection.outfitFacts => _glyph(
+            theme,
+            SewlectIconName.hanger,
+          ),
+          AdminSection.users => _glyph(theme, SewlectIconName.user),
+          AdminSection.embeddings ||
+          AdminSection.audit ||
+          AdminSection.stylist => const AiOrb(size: _icon),
+        },
         SizedBox(width: spacing.s12),
         Expanded(
           child: Align(
@@ -419,6 +437,43 @@ class _Header extends StatelessWidget {
               theme.text.labelStrong.copyWith(color: theme.colors.error),
             SectionIdle() => theme.text.labelMuted,
           },
+        ),
+      ],
+    );
+  }
+}
+
+class _WearNumbers extends StatelessWidget {
+  const new({required this.catalog});
+
+  final CatalogHealth catalog;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.sewlect;
+    final spacing = theme.spacing;
+    final l10n = context.l10n;
+    final format = NumberFormat.decimalPattern(l10n.localeName);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TapeProgress(
+          value: catalog.wearProfilable <= 0
+              ? 0
+              : (catalog.wearProfiled / catalog.wearProfilable)
+                    .clamp(0, 1)
+                    .toDouble(),
+          caption: l10n.adminWearProfiled(
+            format.format(catalog.wearProfiled),
+            format.format(catalog.wearProfilable),
+          ),
+          semanticLabel: l10n.adminWearProfiledLabel,
+        ),
+        SizedBox(height: spacing.s4),
+        Text(
+          l10n.adminWearScope,
+          style: theme.text.labelMuted,
+          textAlign: TextAlign.center,
         ),
       ],
     );

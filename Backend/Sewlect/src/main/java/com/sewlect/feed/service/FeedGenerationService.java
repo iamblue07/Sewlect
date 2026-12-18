@@ -2,10 +2,10 @@ package com.sewlect.feed.service;
 
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.ratelimit.RateLimiter;
-import com.sewlect.feed.properties.FeedProperties;
 import com.sewlect.feed.dto.FeedCursor;
 import com.sewlect.feed.dto.FeedPage;
 import com.sewlect.feed.entity.FeedEntry;
+import com.sewlect.feed.properties.FeedProperties;
 import com.sewlect.feed.repository.FeedEntryRepository;
 import com.sewlect.feed.support.FeedCursorCodec;
 import com.sewlect.feed.support.FeedRefillGuard;
@@ -16,16 +16,17 @@ import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitCandidateGenerator;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.task.AsyncTaskExecutor;
-import org.springframework.data.domain.Limit;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,6 +41,7 @@ import java.util.UUID;
 public class FeedGenerationService {
 
     private static final String RESET_OPERATION_KEY = "feed-reset";
+    private static final String TOP_UP_OPERATION_KEY = "feed-top-up";
 
     private final UserProfileQueryService userProfileQueryService;
     private final UserStylePreferenceQueryService userStylePreferenceQueryService;
@@ -54,25 +56,20 @@ public class FeedGenerationService {
     private final AsyncTaskExecutor feedRefillExecutor;
 
     private final FeedProperties feedProperties;
-    private final Clock clock;
     private final RateLimiter rateLimiter;
 
-    public void refillFor(UUID userId) {
+    public int refillFor(UUID userId) {
         UserProfile profile = userProfileQueryService.getById(userId);
         List<Outfit> candidates = outfitCandidateGenerator.generate(profile);
         Set<UUID> preferredStyleTagIds = userStylePreferenceQueryService.findPreferredStyleTagIds(userId);
         List<Outfit> unqueued = excludeAlreadyQueued(userId, candidates);
         Map<UUID, BigDecimal> rankScores = feedRankingService.rankScores(profile, unqueued, preferredStyleTagIds);
 
-        int saved = 0;
-        for (Outfit outfit : unqueued) {
-            if (feedEntryPersistenceService.saveIfAbsent(profile.getUser(), outfit, rankScores.get(outfit.getId()))) {
-                saved++;
-            }
-        }
+        int saved = feedEntryPersistenceService.enqueue(userId, inRankOrder(unqueued, rankScores), rankScores);
 
-        log.debug("Feed refill for user {}: {} candidates generated, {} new entries saved",
+        log.debug("Feed refill for user {}: {} candidates generated, {} new entries queued",
                 userId, candidates.size(), saved);
+        return saved;
     }
 
     public void reset(UUID userId) {
@@ -84,30 +81,43 @@ public class FeedGenerationService {
         log.debug("Feed reset for user {}: {} unseen entries deleted", userId, deleted);
     }
 
-    public FeedPage getPage(UUID userId, String cursor, int pageSize) {
-        if (feedEntryRepository.countByUserIdAndShownAtIsNull(userId) == 0) {
-            refillFor(userId);
+    public FeedPage getPage(UUID userId, @Nullable String cursor, int pageSize) {
+        FeedCursor after = feedCursorCodec.decode(cursor).orElse(null);
+        if (cursor != null && after == null) {
+            log.debug("Feed request for user {} carried an unreadable cursor; serving the first page", userId);
         }
 
-        Limit limit = Limit.of(pageSize);
-        List<FeedEntry> page = cursor == null
-                ? feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(userId, limit)
-                : fetchNextPage(userId, cursor, limit);
-
-        if (!page.isEmpty()) {
-            List<UUID> pageIds = page.stream().map(FeedEntry::getId).toList();
-            feedEntryPersistenceService.markShown(pageIds, LocalDateTime.now(clock));
-        }
-
+        topUpIfShort(userId, after, pageSize);
+        List<FeedEntry> page = feedEntryPersistenceService.takePage(userId, after, pageSize);
         triggerRefillIfNeeded(userId);
 
-        String nextCursor = page.size() < pageSize ? null : encodeCursor(page.get(page.size() - 1));
+        String nextCursor = page.isEmpty()
+                ? null
+                : feedCursorCodec.encode(new FeedCursor(page.getLast().getPosition()));
         return new FeedPage(page, nextCursor);
     }
 
-    private List<FeedEntry> fetchNextPage(UUID userId, String cursor, Limit limit) {
-        FeedCursor decoded = feedCursorCodec.decode(cursor);
-        return feedEntryRepository.findNextPage(userId, decoded.rankScore(), decoded.id(), limit);
+    private void topUpIfShort(UUID userId, @Nullable FeedCursor after, int pageSize) {
+        long waiting = feedEntryPersistenceService.countWaiting(userId, after);
+        if (waiting >= pageSize) {
+            return;
+        }
+        if (!rateLimiter.tryConsume(userId.toString(), TOP_UP_OPERATION_KEY,
+                feedProperties.topUpRateLimitPerHour(), Duration.ofHours(1))) {
+            log.warn("Synchronous feed top-up for user {} skipped: the hourly budget is spent; serving the {} waiting entries",
+                    userId, waiting);
+            return;
+        }
+        if (waiting == 0) {
+            refillFor(userId);
+            return;
+        }
+        try {
+            refillFor(userId);
+        } catch (RuntimeException e) {
+            log.warn("Synchronous feed top-up failed for user {}; serving the {} waiting entries: {}",
+                    userId, waiting, e.getMessage());
+        }
     }
 
     private void triggerRefillIfNeeded(UUID userId) {
@@ -118,19 +128,28 @@ public class FeedGenerationService {
         if (!feedRefillGuard.tryClaim(userId)) {
             return;
         }
-        feedRefillExecutor.submit(() -> {
-            try {
-                refillFor(userId);
-            } catch (RuntimeException e) {
-                log.error("Background feed refill failed for user {}", userId, e);
-            } finally {
-                feedRefillGuard.release(userId);
-            }
-        });
+        try {
+            feedRefillExecutor.submit(() -> {
+                try {
+                    refillFor(userId);
+                } catch (RuntimeException e) {
+                    log.error("Background feed refill failed for user {}", userId, e);
+                } finally {
+                    feedRefillGuard.release(userId);
+                }
+            });
+        } catch (TaskRejectedException e) {
+            feedRefillGuard.release(userId);
+            log.warn("Background feed refill for user {} was rejected by a full executor; the next page retries it",
+                    userId);
+        }
     }
 
-    private String encodeCursor(FeedEntry lastEntry) {
-        return feedCursorCodec.encode(new FeedCursor(lastEntry.getRankScore(), lastEntry.getId()));
+    private List<Outfit> inRankOrder(List<Outfit> outfits, Map<UUID, BigDecimal> rankScores) {
+        List<Outfit> ordered = new ArrayList<>(outfits);
+        ordered.sort(Comparator.comparing((Outfit outfit) -> rankScores.get(outfit.getId()),
+                Comparator.nullsLast(Comparator.reverseOrder())));
+        return List.copyOf(ordered);
     }
 
     private List<Outfit> excludeAlreadyQueued(UUID userId, List<Outfit> candidates) {

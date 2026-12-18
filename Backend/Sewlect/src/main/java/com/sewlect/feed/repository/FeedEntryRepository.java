@@ -15,32 +15,46 @@ import java.util.UUID;
 
 public interface FeedEntryRepository extends JpaRepository<FeedEntry, UUID> {
 
+    String QUEUE_LOCK_KEY = "hashtextextended('feed-queue:' || CAST(:userId AS text), 0)";
+
     long countByUserIdAndShownAtIsNull(UUID userId);
 
-    @Query("""
-            SELECT f FROM FeedEntry f
-            JOIN FETCH f.outfit
-            WHERE f.user.id = :userId AND f.shownAt IS NULL
-            ORDER BY f.rankScore DESC, f.id DESC
-            """)
-    List<FeedEntry> findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(@Param("userId") UUID userId, Limit limit);
+    long countByUserIdAndShownAtIsNullAndPositionGreaterThan(UUID userId, long position);
 
     @Query("""
             SELECT f FROM FeedEntry f
             JOIN FETCH f.outfit
             WHERE f.user.id = :userId AND f.shownAt IS NULL
-            AND (f.rankScore < :cursorScore OR (f.rankScore = :cursorScore AND f.id < :cursorId))
-            ORDER BY f.rankScore DESC, f.id DESC
+            ORDER BY f.position
             """)
-    List<FeedEntry> findNextPage(
-            @Param("userId") UUID userId,
-            @Param("cursorScore") BigDecimal cursorScore,
-            @Param("cursorId") UUID cursorId,
-            Limit limit);
+    List<FeedEntry> findFirstUnseen(@Param("userId") UUID userId, Limit limit);
+
+    @Query("""
+            SELECT f FROM FeedEntry f
+            JOIN FETCH f.outfit
+            WHERE f.user.id = :userId AND f.shownAt IS NULL AND f.position > :after
+            ORDER BY f.position
+            """)
+    List<FeedEntry> findUnseenAfter(@Param("userId") UUID userId, @Param("after") long after, Limit limit);
 
     @Query("SELECT f.outfit.id FROM FeedEntry f WHERE f.user.id = :userId AND f.outfit.id IN :outfitIds")
     List<UUID> findOutfitIdsByUserIdAndOutfitIdIn(@Param("userId") UUID userId,
                                                   @Param("outfitIds") Collection<UUID> outfitIds);
+
+    @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(" + QUEUE_LOCK_KEY + ")", nativeQuery = true)
+    Integer lockQueue(@Param("userId") UUID userId);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            INSERT INTO feed_entries (id, user_id, outfit_id, rank_score, created_at)
+            VALUES (:id, :userId, :outfitId, :rankScore, :createdAt)
+            ON CONFLICT ON CONSTRAINT uq_feed_entries_user_outfit DO NOTHING
+            """, nativeQuery = true)
+    int insertIfAbsent(@Param("id") UUID id,
+                       @Param("userId") UUID userId,
+                       @Param("outfitId") UUID outfitId,
+                       @Param("rankScore") BigDecimal rankScore,
+                       @Param("createdAt") LocalDateTime createdAt);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM FeedEntry f WHERE f.user.id = :userId AND f.shownAt IS NULL")

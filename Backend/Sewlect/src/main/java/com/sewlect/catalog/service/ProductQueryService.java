@@ -50,6 +50,12 @@ public class ProductQueryService {
                 product.getUsage(),
                 product.getDescription(),
                 styleTags,
-                !product.isRetired());
+                !product.isRetired(),
+                product.getWarmth(),
+                product.getFormalityLevel(),
+                product.getTradition(),
+                product.getPatternLevel(),
+                product.getLayerType(),
+                product.getGarmentLength());
     }
 }

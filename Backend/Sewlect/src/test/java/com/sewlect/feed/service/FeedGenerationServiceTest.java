@@ -2,10 +2,10 @@ package com.sewlect.feed.service;
 
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.ratelimit.RateLimiter;
-import com.sewlect.feed.properties.FeedProperties;
 import com.sewlect.feed.dto.FeedCursor;
 import com.sewlect.feed.dto.FeedPage;
 import com.sewlect.feed.entity.FeedEntry;
+import com.sewlect.feed.properties.FeedProperties;
 import com.sewlect.feed.repository.FeedEntryRepository;
 import com.sewlect.feed.support.FeedCursorCodec;
 import com.sewlect.feed.support.FeedRefillGuard;
@@ -23,14 +23,13 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.task.AsyncTaskExecutor;
-import org.springframework.data.domain.Limit;
+import org.springframework.core.task.TaskRejectedException;
 
 import java.math.BigDecimal;
-import java.time.Clock;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,14 +40,22 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FeedGenerationServiceTest {
 
-    private static final Clock FIXED_CLOCK =
-            Clock.fixed(Instant.parse("2026-09-04T12:00:00Z"), ZoneOffset.UTC);
+    private static final int PAGE_SIZE = 20;
+    private static final int TOP_UP_BUDGET = 60;
 
     @Mock
     private UserProfileQueryService userProfileQueryService;
@@ -63,288 +70,324 @@ class FeedGenerationServiceTest {
     @Mock
     private FeedRankingService feedRankingService;
     @Mock
-    private FeedCursorCodec feedCursorCodec;
-    @Mock
     private FeedRefillGuard feedRefillGuard;
     @Mock
     private AsyncTaskExecutor feedRefillExecutor;
-
     @Mock
     private RateLimiter rateLimiter;
 
-    private final FeedProperties feedProperties = new FeedProperties(20, 30, 300000, 20);
+    private final FeedProperties feedProperties = new FeedProperties(PAGE_SIZE, 30, 300000, 20, TOP_UP_BUDGET);
+    private final FeedCursorCodec feedCursorCodec = new FeedCursorCodec();
 
     private FeedGenerationService service;
-
     private UUID userId;
     private UserProfile profile;
 
     @BeforeEach
     void setUp() {
-        service = new FeedGenerationService(
-                userProfileQueryService, userStylePreferenceQueryService, outfitCandidateGenerator, feedEntryRepository,
-                feedEntryPersistenceService, feedRankingService, feedCursorCodec, feedRefillGuard,
-                feedRefillExecutor, feedProperties, FIXED_CLOCK, rateLimiter);
+        service = new FeedGenerationService(userProfileQueryService, userStylePreferenceQueryService,
+                outfitCandidateGenerator, feedEntryRepository, feedEntryPersistenceService, feedRankingService,
+                feedCursorCodec, feedRefillGuard, feedRefillExecutor, feedProperties, rateLimiter);
 
         userId = UUID.randomUUID();
         User user = User.builder().id(userId).build();
         profile = UserProfile.builder().userId(userId).user(user).averageBudgetPerOutfit(new BigDecimal("100")).build();
         lenient().when(userProfileQueryService.getById(userId)).thenReturn(profile);
+        lenient().when(rateLimiter.tryConsume(userId.toString(), "feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1)))
+                .thenReturn(true);
     }
 
     @Test
-    void refillFor_allCandidatesNew_savesEveryOne() {
-        Outfit outfit1 = outfitWithId();
-        Outfit outfit2 = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(outfit1, outfit2));
+    void refillFor_queuesTheNewCandidatesHighestRankFirst() {
+        Outfit low = outfitWithId();
+        Outfit high = outfitWithId();
+        Outfit middle = outfitWithId();
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(low, high, middle));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
-        when(feedRankingService.rankScores(eq(profile), eq(List.of(outfit1, outfit2)), any())).thenReturn(Map.of(
-                outfit1.getId(), new BigDecimal("0.5"), outfit2.getId(), new BigDecimal("0.7")));
-        when(feedEntryPersistenceService.saveIfAbsent(any(), any(), any())).thenReturn(true);
+        Map<UUID, BigDecimal> scores = Map.of(low.getId(), new BigDecimal("0.3000"),
+                high.getId(), new BigDecimal("0.9000"), middle.getId(), new BigDecimal("0.6000"));
+        when(feedRankingService.rankScores(eq(profile), eq(List.of(low, high, middle)), any())).thenReturn(scores);
+        when(feedEntryPersistenceService.enqueue(eq(userId), any(), eq(scores))).thenReturn(3);
+
+        int queued = service.refillFor(userId);
+
+        assertThat(queued).isEqualTo(3);
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(high, middle, low), scores);
+    }
+
+    @Test
+    void refillFor_equalScores_keepTheGeneratorsOrderAndAMissingScoreGoesLast() {
+        Outfit first = outfitWithId();
+        Outfit unscored = outfitWithId();
+        Outfit second = outfitWithId();
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(unscored, first, second));
+        when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
+        Map<UUID, BigDecimal> scores = new HashMap<>();
+        scores.put(first.getId(), new BigDecimal("0.5000"));
+        scores.put(second.getId(), new BigDecimal("0.5000"));
+        when(feedRankingService.rankScores(any(), any(), any())).thenReturn(scores);
 
         service.refillFor(userId);
 
-        verify(feedEntryPersistenceService).saveIfAbsent(profile.getUser(), outfit1, new BigDecimal("0.5"));
-        verify(feedEntryPersistenceService).saveIfAbsent(profile.getUser(), outfit2, new BigDecimal("0.7"));
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(first, second, unscored), scores);
     }
 
     @Test
-    void refillFor_someCandidatesAlreadyInUsersFeed_skipsThemEntirely() {
+    void refillFor_candidatesAlreadyQueuedOrShown_areLeftOut() {
         Outfit alreadyPresent = outfitWithId();
         Outfit brandNew = outfitWithId();
         when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(alreadyPresent, brandNew));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(userId,
                 List.of(alreadyPresent.getId(), brandNew.getId()))).thenReturn(List.of(alreadyPresent.getId()));
-        when(feedRankingService.rankScores(eq(profile), eq(List.of(brandNew)), any()))
-                .thenReturn(Map.of(brandNew.getId(), new BigDecimal("0.6")));
-        when(feedEntryPersistenceService.saveIfAbsent(any(), any(), any())).thenReturn(true);
+        Map<UUID, BigDecimal> scores = Map.of(brandNew.getId(), new BigDecimal("0.6000"));
+        when(feedRankingService.rankScores(eq(profile), eq(List.of(brandNew)), any())).thenReturn(scores);
 
         service.refillFor(userId);
 
-        verify(feedEntryPersistenceService, never()).saveIfAbsent(any(), eq(alreadyPresent), any());
-        verify(feedEntryPersistenceService).saveIfAbsent(profile.getUser(), brandNew, new BigDecimal("0.6"));
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(brandNew), scores);
     }
 
     @Test
-    void refillFor_oneCandidateLosesRaceOnSave_othersStillProcessedNoException() {
-        Outfit raceLoser = outfitWithId();
-        Outfit raceWinner = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(raceLoser, raceWinner));
-        when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
-        when(feedRankingService.rankScores(any(), any(), any())).thenReturn(Map.of(
-                raceLoser.getId(), new BigDecimal("0.5"), raceWinner.getId(), new BigDecimal("0.5")));
-        when(feedEntryPersistenceService.saveIfAbsent(any(), eq(raceLoser), any())).thenReturn(false);
-        when(feedEntryPersistenceService.saveIfAbsent(any(), eq(raceWinner), any())).thenReturn(true);
-
-        assertThatCode(() -> service.refillFor(userId)).doesNotThrowAnyException();
-
-        verify(feedEntryPersistenceService).saveIfAbsent(any(), eq(raceLoser), any());
-        verify(feedEntryPersistenceService).saveIfAbsent(any(), eq(raceWinner), any());
-    }
-
-    @Test
-    void refillFor_generatorReturnsNoCandidates_completesCleanlyWithNoWrites() {
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of());
-
-        service.refillFor(userId);
-
-        verify(feedEntryPersistenceService, never()).saveIfAbsent(any(), any(), any());
-        verify(feedEntryRepository, never()).findOutfitIdsByUserIdAndOutfitIdIn(any(), any());
-    }
-
-    @Test
-    void refillFor_generatorReturnsTheSameOutfitTwice_ranksAndSavesItOnce() {
+    void refillFor_theSameOutfitTwice_isRankedAndQueuedOnce() {
         Outfit reused = outfitWithId();
         when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(reused, reused));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
-        when(feedRankingService.rankScores(eq(profile), eq(List.of(reused)), any()))
-                .thenReturn(Map.of(reused.getId(), new BigDecimal("0.4")));
-        when(feedEntryPersistenceService.saveIfAbsent(any(), any(), any())).thenReturn(true);
+        Map<UUID, BigDecimal> scores = Map.of(reused.getId(), new BigDecimal("0.4000"));
+        when(feedRankingService.rankScores(eq(profile), eq(List.of(reused)), any())).thenReturn(scores);
 
         service.refillFor(userId);
 
-        verify(feedEntryPersistenceService, times(1)).saveIfAbsent(profile.getUser(), reused, new BigDecimal("0.4"));
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(reused), scores);
     }
 
     @Test
-    void refillFor_manyCandidates_checksTheExistingFeedAndRanksInOneCallEach() {
-        List<Outfit> candidates = List.of(outfitWithId(), outfitWithId(), outfitWithId(), outfitWithId());
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(candidates);
-        when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
-        when(feedRankingService.rankScores(any(), any(), any())).thenReturn(Map.of());
-        when(feedEntryPersistenceService.saveIfAbsent(any(), any(), any())).thenReturn(true);
-
-        service.refillFor(userId);
-
-        verify(feedEntryRepository, times(1)).findOutfitIdsByUserIdAndOutfitIdIn(any(), any());
-        verify(feedRankingService, times(1)).rankScores(any(), any(), any());
-        verify(feedEntryPersistenceService, times(4)).saveIfAbsent(any(), any(), any());
-    }
-
-    @Test
-    void getPage_zeroUnseenEntries_triggersSynchronousRefillBeforeReturning() {
-        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(0L, 30L);
+    void refillFor_noCandidates_neverQueriesTheQueueAndQueuesNothing() {
         when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of());
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
+        when(feedRankingService.rankScores(any(), any(), any())).thenReturn(Map.of());
 
-        service.getPage(userId, null, 20);
+        assertThat(service.refillFor(userId)).isZero();
 
-        verify(userProfileQueryService).getById(userId);
-        verify(outfitCandidateGenerator).generate(profile);
+        verify(feedEntryRepository, never()).findOutfitIdsByUserIdAndOutfitIdIn(any(), any());
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(), Map.of());
     }
 
     @Test
-    void getPage_nonZeroUnseenAboveThreshold_neverTriggersAnyRefillAtAll() {
-        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
+    void getPage_enoughWaiting_takesThePageWithoutATopUpAndEncodesTheLastPosition() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(40L);
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE))
+                .thenReturn(List.of(entryAt(7), entryAt(9)));
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(38L);
 
-        service.getPage(userId, null, 20);
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
 
-        verify(userProfileQueryService, never()).getById(any());
-        verify(outfitCandidateGenerator, never()).generate(any());
-        verify(feedRefillExecutor, never()).submit(any(Runnable.class));
+        assertThat(page.entries()).hasSize(2);
+        assertThat(feedCursorCodec.decode(page.nextCursor())).contains(new FeedCursor(9));
+        verifyNoInteractions(outfitCandidateGenerator, feedRefillExecutor);
     }
 
     @Test
-    void getPage_nullCursor_usesFirstPageQuery() {
+    void getPage_aCursor_countsAndReadsAfterItsPosition() {
+        FeedCursor cursor = new FeedCursor(41);
+        String token = feedCursorCodec.encode(cursor);
+        when(feedEntryPersistenceService.countWaiting(userId, cursor)).thenReturn(40L);
+        when(feedEntryPersistenceService.takePage(userId, cursor, PAGE_SIZE)).thenReturn(List.of(entryAt(42)));
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
 
-        service.getPage(userId, null, 20);
+        FeedPage page = service.getPage(userId, token, PAGE_SIZE);
 
-        verify(feedEntryRepository).findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any());
-        verify(feedCursorCodec, never()).decode(any());
+        assertThat(feedCursorCodec.decode(page.nextCursor())).contains(new FeedCursor(42));
     }
 
     @Test
-    void getPage_presentCursor_decodesAndUsesKeysetQuery() {
+    void getPage_anOldRankCursor_isServedAsTheFirstPage() {
+        String oldCursor = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(("0.7500:" + UUID.randomUUID()).getBytes(StandardCharsets.UTF_8));
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(40L);
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(1)));
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        FeedCursor decoded = new FeedCursor(new BigDecimal("0.7500"), UUID.randomUUID());
-        when(feedCursorCodec.decode("opaque-cursor")).thenReturn(decoded);
-        when(feedEntryRepository.findNextPage(eq(userId), eq(decoded.rankScore()), eq(decoded.id()), any()))
-                .thenReturn(List.of());
 
-        service.getPage(userId, "opaque-cursor", 20);
+        FeedPage page = service.getPage(userId, oldCursor, PAGE_SIZE);
 
-        verify(feedEntryRepository).findNextPage(userId, decoded.rankScore(), decoded.id(), Limit.of(20));
-        verify(feedEntryRepository, never()).findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(any(), any());
+        assertThat(page.entries()).hasSize(1);
+        verify(feedEntryPersistenceService).takePage(userId, null, PAGE_SIZE);
     }
 
     @Test
-    void getPage_nonEmptyPage_marksEveryReturnedEntryShownWithClockDerivedTimestamp() {
-        FeedEntry entry1 = entryWithId();
-        FeedEntry entry2 = entryWithId();
+    void getPage_nothingWaiting_refillsSynchronouslyBeforeTakingThePage() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
+        stubRefill();
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(3)));
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of(entry1, entry2));
 
-        service.getPage(userId, null, 20);
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
 
-        LocalDateTime expectedNow = LocalDateTime.now(FIXED_CLOCK);
-        verify(feedEntryPersistenceService).markShown(List.of(entry1.getId(), entry2.getId()), expectedNow);
+        InOrder order = inOrder(feedEntryPersistenceService);
+        order.verify(feedEntryPersistenceService).enqueue(eq(userId), any(), anyMap());
+        order.verify(feedEntryPersistenceService).takePage(userId, null, PAGE_SIZE);
+        assertThat(page.nextCursor()).isNotNull();
     }
 
     @Test
-    void getPage_emptyPage_neverCallsMarkShown() {
-        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
+    void getPage_nothingWaitingAndTheRefillFails_propagatesTheFailure() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
+        when(outfitCandidateGenerator.generate(profile)).thenThrow(new IllegalStateException("generator down"));
 
-        service.getPage(userId, null, 20);
+        assertThatThrownBy(() -> service.getPage(userId, null, PAGE_SIZE)).isInstanceOf(IllegalStateException.class);
 
-        verify(feedEntryPersistenceService, never()).markShown(any(), any());
+        verify(feedEntryPersistenceService, never()).takePage(any(), any(), anyInt());
     }
 
     @Test
-    void getPage_fullPage_encodesNextCursorFromLastEntry() {
-        FeedEntry last = entryWithId();
+    void getPage_fewerThanAPageWaiting_topsUpSynchronously() {
+        FeedCursor cursor = new FeedCursor(60);
+        when(feedEntryPersistenceService.countWaiting(userId, cursor)).thenReturn(5L);
+        stubRefill();
+        when(feedEntryPersistenceService.takePage(userId, cursor, PAGE_SIZE)).thenReturn(List.of(entryAt(61)));
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of(last));
-        when(feedCursorCodec.encode(new FeedCursor(last.getRankScore(), last.getId()))).thenReturn("encoded-cursor");
 
-        FeedPage page = service.getPage(userId, null, 1);
+        service.getPage(userId, feedCursorCodec.encode(cursor), PAGE_SIZE);
 
-        assertThat(page.nextCursor()).isEqualTo("encoded-cursor");
+        verify(feedEntryPersistenceService).enqueue(eq(userId), any(), anyMap());
     }
 
     @Test
-    void getPage_shortPage_nextCursorIsNullAndEncodeNeverCalled() {
-        FeedEntry only = entryWithId();
+    void getPage_fewerThanAPageWaitingAndTheTopUpFails_servesWhatIsWaiting() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(5L);
+        when(outfitCandidateGenerator.generate(profile)).thenThrow(new IllegalStateException("generator down"));
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE))
+                .thenReturn(List.of(entryAt(1), entryAt(2), entryAt(3), entryAt(4), entryAt(5)));
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of(only));
 
-        FeedPage page = service.getPage(userId, null, 20);
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
 
+        assertThat(page.entries()).hasSize(5);
+        assertThat(feedCursorCodec.decode(page.nextCursor())).contains(new FeedCursor(5));
+    }
+
+    @Test
+    void getPage_aShortButNonEmptyPage_stillCarriesANextCursor() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(1L);
+        stubRefill();
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(12)));
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
+
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
+
+        assertThat(feedCursorCodec.decode(page.nextCursor())).contains(new FeedCursor(12));
+    }
+
+    @Test
+    void getPage_emptyAfterTheTopUp_isTheEndWithANullCursor() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
+        stubRefill();
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of());
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
+
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
+
+        assertThat(page.entries()).isEmpty();
         assertThat(page.nextCursor()).isNull();
-        verify(feedCursorCodec, never()).encode(any());
     }
 
     @Test
-    void getPage_emptyPage_nextCursorIsNull() {
+    void getPage_theTopUpBudgetIsSpent_servesWhatIsWaitingWithoutGenerating() {
+        when(rateLimiter.tryConsume(userId.toString(), "feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1)))
+                .thenReturn(false);
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(5L);
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(1), entryAt(2)));
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
 
-        FeedPage page = service.getPage(userId, null, 20);
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
 
-        assertThat(page.nextCursor()).isNull();
+        assertThat(page.entries()).hasSize(2);
+        verifyNoInteractions(outfitCandidateGenerator);
+        verify(feedEntryPersistenceService, never()).enqueue(any(), any(), anyMap());
     }
 
     @Test
-    void getPage_belowThresholdAndGuardAvailable_submitsBackgroundRefill() {
-        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L, 10L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
+    void getPage_nothingWaitingAndTheTopUpBudgetIsSpent_isAnEmptyPageNotAGeneration() {
+        when(rateLimiter.tryConsume(userId.toString(), "feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1)))
+                .thenReturn(false);
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of());
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(0L);
+        when(feedRefillGuard.tryClaim(userId)).thenReturn(false);
+
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
+
+        assertThat(page.entries()).isEmpty();
+        assertThat(page.nextCursor()).isNull();
+        verifyNoInteractions(outfitCandidateGenerator);
+    }
+
+    @Test
+    void getPage_enoughWaiting_spendsNoTopUpBudget() {
+        stubFullPage();
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
+
+        service.getPage(userId, null, PAGE_SIZE);
+
+        verify(rateLimiter, never()).tryConsume(any(), eq("feed-top-up"), anyInt(), any());
+    }
+
+    @Test
+    void getPage_belowTheRefillThreshold_submitsABackgroundRefill() {
+        stubFullPage();
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(10L);
         when(feedRefillGuard.tryClaim(userId)).thenReturn(true);
 
-        service.getPage(userId, null, 20);
+        service.getPage(userId, null, PAGE_SIZE);
 
         verify(feedRefillExecutor).submit(any(Runnable.class));
     }
 
     @Test
-    void getPage_aboveThreshold_neverAttemptsToClaimOrSubmit() {
-        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
+    void getPage_atOrAboveTheRefillThreshold_neverClaimsOrSubmits() {
+        stubFullPage();
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(30L);
 
-        service.getPage(userId, null, 20);
+        service.getPage(userId, null, PAGE_SIZE);
 
         verify(feedRefillGuard, never()).tryClaim(any());
         verify(feedRefillExecutor, never()).submit(any(Runnable.class));
     }
 
     @Test
-    void getPage_belowThresholdButRefillAlreadyInFlight_doesNotSubmitASecondOne() {
-        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L, 5L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
+    void getPage_aRefillAlreadyInFlight_doesNotSubmitASecondOne() {
+        stubFullPage();
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(5L);
         when(feedRefillGuard.tryClaim(userId)).thenReturn(false);
 
-        service.getPage(userId, null, 20);
+        service.getPage(userId, null, PAGE_SIZE);
 
         verify(feedRefillExecutor, never()).submit(any(Runnable.class));
     }
 
+    @Test
+    void getPage_aRejectedBackgroundRefill_releasesTheLeaseAndStillServesThePage() {
+        stubFullPage();
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(5L);
+        when(feedRefillGuard.tryClaim(userId)).thenReturn(true);
+        when(feedRefillExecutor.submit(any(Runnable.class))).thenThrow(new TaskRejectedException("full"));
+
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
+
+        assertThat(page.entries()).isNotEmpty();
+        verify(feedRefillGuard).release(userId);
+    }
+
     @SuppressWarnings("unchecked")
     @Test
-    void backgroundRefillTask_onSuccess_releasesGuardAfterCompleting() {
-        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L, 5L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
+    void backgroundRefillTask_onSuccess_releasesTheLease() {
+        stubFullPage();
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(5L);
         when(feedRefillGuard.tryClaim(userId)).thenReturn(true);
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of());
-        ArgumentCaptor<Runnable> taskCaptor = ArgumentCaptor.forClass(Runnable.class);
-        when(feedRefillExecutor.submit(taskCaptor.capture()))
-                .thenReturn(mock(Future.class));
+        stubRefill();
+        ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
+        when(feedRefillExecutor.submit(task.capture())).thenReturn(mock(Future.class));
 
-        service.getPage(userId, null, 20);
-        taskCaptor.getValue().run();
+        service.getPage(userId, null, PAGE_SIZE);
+        task.getValue().run();
 
         verify(feedRefillGuard).release(userId);
         verify(outfitCandidateGenerator, times(1)).generate(profile);
@@ -352,28 +395,18 @@ class FeedGenerationServiceTest {
 
     @SuppressWarnings("unchecked")
     @Test
-    void backgroundRefillTask_refillThrows_exceptionSwallowedAndGuardStillReleased() {
-        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L, 5L);
-        when(feedEntryRepository.findByUserIdAndShownAtIsNullOrderByRankScoreDescIdDesc(eq(userId), any()))
-                .thenReturn(List.of());
+    void backgroundRefillTask_refillThrows_isSwallowedAndTheLeaseIsReleased() {
+        stubFullPage();
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(5L);
         when(feedRefillGuard.tryClaim(userId)).thenReturn(true);
-        when(outfitCandidateGenerator.generate(profile)).thenThrow(new IllegalStateException("Ollama is down"));
-        ArgumentCaptor<Runnable> taskCaptor = ArgumentCaptor.forClass(Runnable.class);
-        when(feedRefillExecutor.submit(taskCaptor.capture()))
-                .thenReturn(mock(Future.class));
+        when(outfitCandidateGenerator.generate(profile)).thenThrow(new IllegalStateException("generator down"));
+        ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
+        when(feedRefillExecutor.submit(task.capture())).thenReturn(mock(Future.class));
 
-        service.getPage(userId, null, 20);
+        service.getPage(userId, null, PAGE_SIZE);
 
-        assertThatCode(() -> taskCaptor.getValue().run()).doesNotThrowAnyException();
+        assertThatCode(() -> task.getValue().run()).doesNotThrowAnyException();
         verify(feedRefillGuard).release(userId);
-    }
-
-    private Outfit outfitWithId() {
-        return Outfit.builder().id(UUID.randomUUID()).compatibilityScore(new BigDecimal("0.7")).build();
-    }
-
-    private FeedEntry entryWithId() {
-        return FeedEntry.builder().id(UUID.randomUUID()).rankScore(new BigDecimal("0.6500")).build();
     }
 
     @Test
@@ -403,5 +436,26 @@ class FeedGenerationServiceTest {
         service.reset(userId);
 
         verifyNoInteractions(outfitCandidateGenerator, feedRefillExecutor, feedRefillGuard);
+    }
+
+    private void stubRefill() {
+        Outfit outfit = outfitWithId();
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(outfit));
+        when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
+        when(feedRankingService.rankScores(any(), any(), any()))
+                .thenReturn(Map.of(outfit.getId(), new BigDecimal("0.5000")));
+    }
+
+    private void stubFullPage() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(40L);
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(1)));
+    }
+
+    private Outfit outfitWithId() {
+        return Outfit.builder().id(UUID.randomUUID()).compatibilityScore(new BigDecimal("0.7")).build();
+    }
+
+    private FeedEntry entryAt(long position) {
+        return FeedEntry.builder().id(UUID.randomUUID()).rankScore(new BigDecimal("0.6500")).position(position).build();
     }
 }

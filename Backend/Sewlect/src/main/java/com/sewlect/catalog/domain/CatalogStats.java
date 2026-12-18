@@ -12,6 +12,8 @@ public record CatalogStats(
         long retired,
         long audited,
         long auditable,
-        Map<AuditVerdict, Long> openAuditsByVerdict
+        Map<AuditVerdict, Long> openAuditsByVerdict,
+        long wearProfiled,
+        long wearProfilable
 ) {
 }

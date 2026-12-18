@@ -62,7 +62,7 @@ class AdminCatalogAuditControllerTest {
         AuditProductSnapshot product = new AuditProductSnapshot(UUID.randomUUID(), "Linen shirt", null, "A shirt",
                 new BigDecimal("39.90"), "EUR", null, false, "Men", "Shirts", "White", "Casual", Instant.parse("2026-12-06T10:00:00Z"));
         when(reviewService.get(auditId)).thenReturn(new CatalogAuditResponse(auditId, null, product,
-                "nace-ai/drex-max", AuditVerdict.REVIEW,
+                "nace-ai/drex-max-v2", AuditVerdict.REVIEW,
                 AuditReviewStatus.DISMISSED, new BigDecimal("0.3100"),
                 Map.of(AuditCheck.GENDER, 0.31), Map.of(AuditCheck.GENDER, 0.4), List.of(), List.of(),
                 Instant.parse("2026-12-06T11:30:00Z"), Instant.parse("2026-12-06T10:00:00Z")));
@@ -84,7 +84,7 @@ class AdminCatalogAuditControllerTest {
         AuditProductSnapshot product = new AuditProductSnapshot(UUID.randomUUID(), "Linen shirt", null, "A shirt",
                 new BigDecimal("39.90"), "EUR", null, false, "Men", "Shirts", "White", "Casual", null);
         when(reviewService.get(auditId)).thenReturn(new CatalogAuditResponse(auditId, null, product,
-                "nace-ai/drex-max", AuditVerdict.FIX, AuditReviewStatus.APPLIED, new BigDecimal("0.3100"),
+                "nace-ai/drex-max-v2", AuditVerdict.FIX, AuditReviewStatus.APPLIED, new BigDecimal("0.3100"),
                 Map.of(), Map.of(), List.of(), List.of(
                         new FieldChangeResponse(CatalogField.BASE_COLOUR, "White", "Blue", FieldChangeSource.SUGGESTED),
                         new FieldChangeResponse(CatalogField.USAGE, "Casual", "Formal", FieldChangeSource.MANUAL),

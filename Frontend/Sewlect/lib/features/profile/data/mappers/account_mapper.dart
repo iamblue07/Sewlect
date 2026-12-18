@@ -22,6 +22,9 @@ extension AccountMapper on api.AccountResponse {
   static AccountRole _role(api.AccountResponseRole role) => switch (role) {
     api.AccountResponseRoleKnown(value: api.AccountResponseRoleValue.admin) =>
       AccountRole.admin,
+    api.AccountResponseRoleKnown(
+      value: api.AccountResponseRoleValue.premium,
+    ) => AccountRole.premium,
     api.AccountResponseRoleKnown() ||
     api.AccountResponseRoleUnknown() => AccountRole.user,
   };

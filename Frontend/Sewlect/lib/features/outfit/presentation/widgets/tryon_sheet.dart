@@ -6,6 +6,7 @@ import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/outfit/presentation/controllers/outfit_sharer_provider.dart';
 import 'package:sewlect/features/outfit/presentation/widgets/tryon_quota_line.dart';
 import 'package:sewlect/features/outfit/presentation/widgets/tryon_result_view.dart';
+import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect/features/tryon/tryon.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -42,6 +43,7 @@ class _TryonSheetState extends ConsumerState<TryonSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         unawaited(_controller.loadQuota());
+        unawaited(ref.read(currentAccountProvider.notifier).refresh());
       }
     });
   }
@@ -71,6 +73,13 @@ class _TryonSheetState extends ConsumerState<TryonSheet> {
     final state = ref.watch(provider);
     final quota = state.quota;
     final exhausted = quota?.exhausted ?? false;
+    final access = TryonAccess.of(
+      role: ref.watch(currentAccountProvider).value?.role,
+      quota: quota,
+      premiumRequired: state.premiumRequired,
+    );
+    final free = access == TryonAccess.free;
+    final locked = access == TryonAccess.locked;
     final gap = SizedBox(height: theme.tryon.contentGap);
 
     SewlectSheetAction start(String label, {required bool fresh}) =>
@@ -94,11 +103,24 @@ class _TryonSheetState extends ConsumerState<TryonSheet> {
         content = [
           SewlectProgressBar(value: null, semanticLabel: l10n.tryonChecking),
         ];
+      case TryonNone() || TryonFailed() when locked:
+        secondary = SewlectSheetAction(
+          label: l10n.tryonClose,
+          onPressed: () => Navigator.of(context).pop(),
+        );
+        content = [const _LockedNotice(key: ValueKey('tryon-locked'))];
       case TryonNone():
         primary = start(l10n.tryonStart, fresh: false);
         content = [
           message(l10n.tryonIntro),
-          if (quota != null) ...[gap, TryonQuotaLine(quota: quota)],
+          if (free) ...[
+            SizedBox(height: theme.spacing.s8),
+            Text(l10n.tryonFreeNote, style: theme.text.labelStrong),
+          ],
+          if (quota != null && (!free || exhausted)) ...[
+            gap,
+            TryonQuotaLine(quota: quota),
+          ],
         ];
       case TryonRendering(:final status):
         secondary = SewlectSheetAction(
@@ -138,7 +160,9 @@ class _TryonSheetState extends ConsumerState<TryonSheet> {
         );
         content = [
           message(
-            quota == null
+            free
+                ? l10n.tryonRedoConfirmFree
+                : quota == null
                 ? l10n.tryonRedoConfirm
                 : l10n.tryonRedoConfirmCount(quota.remaining),
           ),
@@ -167,11 +191,19 @@ class _TryonSheetState extends ConsumerState<TryonSheet> {
             message(l10n.tryonImageFailed),
           gap,
           Center(
-            child: SewlectButton.text(
-              label: l10n.tryonRedo,
-              size: SewlectButtonSize.compact,
-              onPressed: () => setState(() => _confirmingRedo = true),
-            ),
+            child: locked
+                ? SewlectButton.text(
+                    key: const ValueKey('tryon-redo-locked'),
+                    label: l10n.tryonRedoLocked,
+                    icon: SewlectIconName.lock,
+                    size: SewlectButtonSize.compact,
+                    onPressed: null,
+                  )
+                : SewlectButton.text(
+                    label: l10n.tryonRedo,
+                    size: SewlectButtonSize.compact,
+                    onPressed: () => setState(() => _confirmingRedo = true),
+                  ),
           ),
         ];
       case TryonFailed():
@@ -183,7 +215,10 @@ class _TryonSheetState extends ConsumerState<TryonSheet> {
         );
         content = [
           message(l10n.tryonFailed),
-          if (quota != null) ...[gap, TryonQuotaLine(quota: quota)],
+          if (quota != null && (!free || exhausted)) ...[
+            gap,
+            TryonQuotaLine(quota: quota),
+          ],
         ];
     }
 
@@ -217,6 +252,57 @@ class _TryonSheetState extends ConsumerState<TryonSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LockedNotice extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.sewlect;
+    final l10n = context.l10n;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: ExcludeSemantics(
+            child: AiOrb(
+              size: theme.brand.panelOrbSize,
+              child: Center(
+                child: SewlectIcon(
+                  SewlectIconName.lock,
+                  size: theme.icon.inlineSize,
+                  color: theme.colors.white,
+                ),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: theme.spacing.s12),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.tryonLockedTitle,
+            style: theme.text.titleSmall,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        SizedBox(height: theme.spacing.s8),
+        Text(
+          l10n.tryonLockedBody,
+          style: theme.text.body,
+          textAlign: TextAlign.center,
+        ),
+        SizedBox(height: theme.spacing.s8),
+        Text(
+          l10n.tryonLockedAsk,
+          style: theme.text.labelMuted,
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }

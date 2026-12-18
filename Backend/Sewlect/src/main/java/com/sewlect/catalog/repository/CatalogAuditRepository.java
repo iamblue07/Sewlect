@@ -4,6 +4,7 @@ import com.sewlect.catalog.entity.CatalogAudit;
 import com.sewlect.catalog.enums.AuditReviewStatus;
 import com.sewlect.catalog.enums.AuditVerdict;
 import jakarta.persistence.LockModeType;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -16,6 +17,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +34,23 @@ public interface CatalogAuditRepository extends JpaRepository<CatalogAudit, UUID
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM CatalogAudit a JOIN FETCH a.product WHERE a.id = :id")
     Optional<CatalogAudit> findForUpdate(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT a FROM CatalogAudit a JOIN FETCH a.product
+            WHERE a.product.id = :productId AND a.reviewStatus = :status
+            ORDER BY a.createdAt, a.id
+            """)
+    List<CatalogAudit> findForUpdateByProductIdAndStatus(@Param("productId") UUID productId,
+                                                         @Param("status") AuditReviewStatus status);
+
+    @Query("""
+            SELECT a.id AS id, a.verdict AS verdict, a.suggestions AS suggestions, a.scores AS scores,
+                   a.thresholds AS thresholds, a.product.articleType AS articleType FROM CatalogAudit a
+            WHERE a.reviewStatus = :status AND a.product.articleType IN :articleTypes ORDER BY a.id
+            """)
+    List<AuditPinCandidate> findPinCandidates(@Param("status") AuditReviewStatus status,
+                                              @Param("articleTypes") Collection<String> articleTypes);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
@@ -50,7 +69,7 @@ public interface CatalogAuditRepository extends JpaRepository<CatalogAudit, UUID
     List<VerdictCount> countByVerdictForStatus(@Param("status") AuditReviewStatus status);
 
     @Query("""
-            SELECT a.id AS id, a.suggestions AS suggestions FROM CatalogAudit a
+            SELECT a.id AS id, a.suggestions AS suggestions, a.product.articleType AS articleType FROM CatalogAudit a
             WHERE a.reviewStatus = :status AND a.verdict = :verdict ORDER BY a.id
             """)
     List<AuditSuggestions> findSuggestions(@Param("status") AuditReviewStatus status,
@@ -73,6 +92,22 @@ public interface CatalogAuditRepository extends JpaRepository<CatalogAudit, UUID
         UUID getId();
 
         String getSuggestions();
+
+        @Nullable String getArticleType();
+    }
+
+    interface AuditPinCandidate {
+        UUID getId();
+
+        AuditVerdict getVerdict();
+
+        String getSuggestions();
+
+        String getScores();
+
+        String getThresholds();
+
+        @Nullable String getArticleType();
     }
 
     interface AuditScores {
