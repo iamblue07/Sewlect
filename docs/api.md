@@ -602,7 +602,7 @@ Long operations run as background jobs. Only one job of each type runs at a time
 | Type | What it does | Parameters |
 |---|---|---|
 | `EMBED_MISSING` | Embeds every described product that has no vector | `limit` |
-| `REEMBED_ALL` | Re-embeds every product. With the active model it rewrites the live vectors; with another model from the allow-list it fills the shadow column and builds its index, ready to [activate](#models) | `limit`, `model` |
+| `REEMBED_ALL` | Re-embeds every product. With the active model it rewrites the live vectors; with another model from the allow-list it fills the shadow column and builds its index, ready to [activate](#models) | `model` |
 | `CATALOG_AUDIT` | Checks products' attributes against their descriptions with the judge, a decision model on DeepInfra (see [Catalog audit](#catalog-audit)) | `limit`, `thresholds`, `reaudit` |
 | `AUDIT_BULK_APPLY` | Applies every open `FIX` audit whose suggestions all reach `minConfidence` | `minConfidence` (0–1) |
 | `AUDIT_BULK_RETIRE` | Retires the product of every open `RETIRE` audit whose `single_item` score is at or below `maxScore`, oldest first; summary `retired` and `skipped` | `maxScore` (0–1) |

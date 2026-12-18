@@ -2293,6 +2293,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get adminBulkLowConfidenceNote =>
+      'Low-confidence suggestions are often wrong. Check a few in the queue before applying them in bulk.';
+
+  @override
   String get adminBulkNone => 'Nothing reaches this confidence.';
 
   @override

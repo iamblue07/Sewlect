@@ -57,6 +57,33 @@ void main() {
   Finder inSheet(String text) =>
       find.descendant(of: find.byType(SewlectSheet), matching: find.text(text));
 
+  /// The opacity of the nearest fade around [text], which is how a stale count
+  /// shows.
+  double fadeOf(WidgetTester tester, String text) => tester
+      .widget<Opacity>(
+        find
+            .ancestor(of: inSheet(text), matching: find.byType(Opacity))
+            .first,
+      )
+      .opacity;
+
+  /// Moves the slider without waiting.
+  void slide(WidgetTester tester, int percent) =>
+      tester.widget<SewlectTapeSlider>(find.byType(SewlectTapeSlider))
+          .onChanged(percent);
+
+  /// Lets the slider's debounce end, and the preview it asks for come back.
+  Future<void> rest(WidgetTester tester) async {
+    await tester.pump(BulkRetireSheet.debounce);
+    await settleAssets(tester);
+  }
+
+  /// Moves the slider and waits for the preview.
+  Future<void> moveTo(WidgetTester tester, int percent) async {
+    slide(tester, percent);
+    await rest(tester);
+  }
+
   Future<void> confirm(WidgetTester tester) async {
     await tester.tap(find.text(testL10n.adminJobStartConfirm));
     await settleAssets(tester);
@@ -126,6 +153,153 @@ void main() {
       await tester.pumpAndSettle();
 
       await expectScreenGolden('admin_start_audit_reaudit_on');
+    });
+
+    group('bulk apply from the job list', () {
+      Future<void> openApply(WidgetTester tester) =>
+          openStart(tester, kind: AdminJobKind.auditBulkApply);
+
+      SewlectButton startButton(WidgetTester tester) =>
+          tester.widget<SewlectButton>(
+            find.widgetWithText(SewlectButton, testL10n.adminStartButton),
+          );
+
+      testWidgets('uses the same scale, starting at 90%', (tester) async {
+        await openApply(tester);
+
+        final slider = tester.widget<SewlectTapeSlider>(
+          find.byType(SewlectTapeSlider),
+        );
+        expect(slider.stops, 101);
+        expect(slider.index, 90);
+        expect(inSheet(testL10n.adminPercent(0)), findsOneWidget);
+        expect(inSheet(testL10n.adminPercent(100)), findsOneWidget);
+        expect(audits.previews, [0.9]);
+
+        await start(tester);
+
+        expect(jobs.started, [
+          (
+            AdminJobKind.auditBulkApply,
+            const JobParameters(minConfidence: 0.9),
+          ),
+        ]);
+      });
+
+      testWidgets('0% and 100% are sent as 0.0 and 1.0', (tester) async {
+        await openApply(tester);
+
+        await moveTo(tester, 0);
+        expect(audits.previews.last, 0.0);
+        await start(tester);
+        expect(jobs.started.single.$2.minConfidence, 0.0);
+      });
+
+      testWidgets('100% is sent as 1.0', (tester) async {
+        await openApply(tester);
+
+        await moveTo(tester, 100);
+        expect(audits.previews.last, 1.0);
+        await start(tester);
+        expect(jobs.started.single.$2.minConfidence, 1.0);
+      });
+
+      testWidgets('the warning shows below 70% and the job still starts', (
+        tester,
+      ) async {
+        await openApply(tester);
+        expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsNothing);
+
+        await moveTo(tester, 70);
+        expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsNothing);
+
+        await moveTo(tester, 69);
+        expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsOneWidget);
+
+        await start(tester);
+        expect(jobs.started.single.$2.minConfidence, 0.69);
+      });
+
+      testWidgets('several moves within the debounce ask for one preview', (
+        tester,
+      ) async {
+        await openApply(tester);
+
+        slide(tester, 80);
+        await tester.pump(const Duration(milliseconds: 100));
+        slide(tester, 60);
+        await tester.pump(const Duration(milliseconds: 100));
+        slide(tester, 40);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(audits.previews, [0.9]);
+        await rest(tester);
+
+        expect(audits.previews, [0.9, 0.4]);
+      });
+
+      testWidgets('the count fades and Start is off until the debounce ends', (
+        tester,
+      ) async {
+        await openApply(tester);
+        final counts = testL10n.adminBulkCounts(40, 55);
+        expect(fadeOf(tester, counts), 1);
+        expect(startButton(tester).onPressed, isNotNull);
+
+        slide(tester, 40);
+        await tester.pump();
+        expect(fadeOf(tester, counts), lessThan(1));
+        expect(startButton(tester).onPressed, isNull);
+
+        await rest(tester);
+        expect(fadeOf(tester, counts), 1);
+        expect(startButton(tester).onPressed, isNotNull);
+      });
+
+      testWidgets('the job starts with the percent that was previewed', (
+        tester,
+      ) async {
+        await openApply(tester);
+
+        await moveTo(tester, 40);
+        await start(tester);
+
+        expect(audits.previews.last, 0.4);
+        expect(jobs.started.single.$2.minConfidence, 0.4);
+      });
+
+      testWidgets('the warning shows at once, before the debounce ends', (
+        tester,
+      ) async {
+        await openApply(tester);
+
+        slide(tester, 69);
+        await tester.pump();
+
+        expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsOneWidget);
+        expect(audits.previews, [0.9]);
+        await rest(tester);
+      });
+
+      testWidgets('closing the sheet during the debounce asks for nothing', (
+        tester,
+      ) async {
+        await openApply(tester);
+
+        slide(tester, 40);
+        await tester.pump();
+        await tester.tap(find.text(testL10n.adminCancel));
+        await settleAssets(tester);
+        await tester.pump(BulkRetireSheet.debounce * 2);
+
+        expect(audits.previews, [0.9]);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('golden: start sheet', tags: goldenTag, (tester) async {
+        await openApply(tester);
+
+        await expectScreenGolden('admin_start_bulk_apply');
+      });
     });
 
     testWidgets('picking an embedding model starts nothing', (tester) async {
@@ -489,6 +663,160 @@ void main() {
       await openBulk(tester);
 
       await expectScreenGolden('admin_bulk_apply_sheet');
+    });
+
+    SewlectButton applyButton(WidgetTester tester) =>
+        tester.widget<SewlectButton>(
+          find.widgetWithText(SewlectButton, testL10n.adminBulkApply(40)),
+        );
+
+    testWidgets('the slider runs from 0% to 100%, starting at 90%', (
+      tester,
+    ) async {
+      await openBulk(tester);
+
+      final slider = tester.widget<SewlectTapeSlider>(
+        find.byType(SewlectTapeSlider),
+      );
+      expect(slider.stops, 101);
+      expect(slider.index, 90);
+      expect(inSheet(testL10n.adminPercent(0)), findsOneWidget);
+      expect(inSheet(testL10n.adminPercent(100)), findsOneWidget);
+    });
+
+    testWidgets('0% previews and starts with 0.0', (tester) async {
+      await openBulk(tester);
+
+      await moveTo(tester, 0);
+      expect(audits.previews.last, 0.0);
+      await tester.tap(find.text(testL10n.adminBulkApply(40)));
+      await settleAssets(tester);
+      await confirm(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.auditBulkApply, const JobParameters(minConfidence: 0)),
+      ]);
+    });
+
+    testWidgets('100% previews and starts with 1.0', (tester) async {
+      await openBulk(tester);
+
+      await moveTo(tester, 100);
+      expect(audits.previews.last, 1.0);
+      await tester.tap(find.text(testL10n.adminBulkApply(40)));
+      await settleAssets(tester);
+      await confirm(tester);
+
+      expect(jobs.started, [
+        (AdminJobKind.auditBulkApply, const JobParameters(minConfidence: 1)),
+      ]);
+    });
+
+    testWidgets('the warning shows below 70% and the job still starts', (
+      tester,
+    ) async {
+      await openBulk(tester);
+      expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsNothing);
+
+      await moveTo(tester, 70);
+      expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsNothing);
+
+      await moveTo(tester, 69);
+      expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsOneWidget);
+
+      await tester.tap(find.text(testL10n.adminBulkApply(40)));
+      await settleAssets(tester);
+      await confirm(tester);
+
+      expect(jobs.started.single.$2.minConfidence, 0.69);
+    });
+
+    testWidgets('several moves within the debounce ask for one preview', (
+      tester,
+    ) async {
+      await openBulk(tester);
+
+      slide(tester, 80);
+      await tester.pump(const Duration(milliseconds: 100));
+      slide(tester, 60);
+      await tester.pump(const Duration(milliseconds: 100));
+      slide(tester, 40);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(audits.previews, [0.9]);
+      await rest(tester);
+
+      expect(audits.previews, [0.9, 0.4]);
+    });
+
+    testWidgets('the count is faded and Apply is off until the debounce ends', (
+      tester,
+    ) async {
+      await openBulk(tester);
+      final counts = testL10n.adminBulkCounts(40, 55);
+      expect(fadeOf(tester, counts), 1);
+      expect(applyButton(tester).onPressed, isNotNull);
+
+      slide(tester, 40);
+      await tester.pump();
+      expect(fadeOf(tester, counts), lessThan(1));
+      expect(applyButton(tester).onPressed, isNull);
+
+      await rest(tester);
+      expect(fadeOf(tester, counts), 1);
+      expect(applyButton(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('the job starts with the percent that was previewed', (
+      tester,
+    ) async {
+      await openBulk(tester);
+
+      await moveTo(tester, 40);
+      await tester.tap(find.text(testL10n.adminBulkApply(40)));
+      await settleAssets(tester);
+      await confirm(tester);
+
+      expect(audits.previews.last, 0.4);
+      expect(jobs.started.single.$2.minConfidence, 0.4);
+    });
+
+    testWidgets('the warning shows at once, before the debounce ends', (
+      tester,
+    ) async {
+      await openBulk(tester);
+
+      slide(tester, 69);
+      await tester.pump();
+
+      expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsOneWidget);
+      expect(audits.previews, [0.9]);
+      await rest(tester);
+    });
+
+    testWidgets('closing the sheet during the debounce asks for nothing', (
+      tester,
+    ) async {
+      await openBulk(tester);
+
+      slide(tester, 40);
+      await tester.pump();
+      await tester.tap(find.text(testL10n.adminCancel));
+      await settleAssets(tester);
+      await tester.pump(BulkRetireSheet.debounce * 2);
+
+      expect(audits.previews, [0.9]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('golden: at 40% with the warning', tags: goldenTag, (
+      tester,
+    ) async {
+      await openBulk(tester);
+
+      await moveTo(tester, 40);
+
+      expect(inSheet(testL10n.adminBulkLowConfidenceNote), findsOneWidget);
+      await expectScreenGolden('admin_bulk_apply_sheet_low_confidence');
     });
 
     testWidgets('a conflict is explained in the sheet', (tester) async {

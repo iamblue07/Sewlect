@@ -2855,6 +2855,10 @@
       "count": {"type": "int", "example": "40"}
     }
   },
+  "adminBulkLowConfidenceNote": "Low-confidence suggestions are often wrong. Check a few in the queue before applying them in bulk.",
+  "@adminBulkLowConfidenceNote": {
+    "description": "Red note under the bulk apply count when the minimum confidence is below 70%."
+  },
   "adminBulkNone": "Nothing reaches this confidence.",
   "@adminBulkNone": {
     "description": "Shown when no audit is confident enough for a bulk apply."

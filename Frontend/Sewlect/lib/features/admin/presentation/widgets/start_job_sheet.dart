@@ -10,6 +10,7 @@ import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
 import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
+import 'package:sewlect/features/admin/domain/models/bulk_confidence_scale.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_audit_lookups.dart';
@@ -18,6 +19,8 @@ import 'package:sewlect/features/admin/presentation/controllers/admin_overview_c
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
+import 'package:sewlect/features/admin/presentation/widgets/bulk_retire_sheet.dart';
+import 'package:sewlect/features/admin/presentation/widgets/low_confidence_note.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 /// Opens the start sheet. Returns the id of the job to look at: the one just
@@ -45,8 +48,6 @@ class StartJobSheet extends ConsumerStatefulWidget {
 
 class _StartJobSheetState extends ConsumerState<StartJobSheet> {
   static const _defaultThreshold = '0.50';
-  static const _minConfidenceFloor = 70;
-  static const _minConfidenceStops = 30;
 
   late String? _model = widget.initialModel;
   final TextEditingController _limit = TextEditingController();
@@ -56,12 +57,38 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
   bool _reaudit = false;
   bool _dryRun = true;
   bool _reprofile = false;
-  int _confidenceIndex = 20;
+  int _confidenceIndex = BulkConfidenceScale.defaultIndex;
+
+  /// The percent the preview was last asked for. It trails
+  /// [_confidenceIndex] by the debounce.
+  int _confidenceAsked = BulkConfidenceScale.defaultIndex;
+  Timer? _debounce;
+  ({int audits, int changes})? _counts;
   bool _invalid = false;
   StartOutcome? _outcome;
 
+  void _slideConfidence(int index) {
+    _debounce?.cancel();
+    _debounce = Timer(BulkRetireSheet.debounce, () {
+      // A sheet on its way out asks for nothing.
+      if (ModalRoute.of(context)?.isActive ?? true) {
+        setState(() => _confidenceAsked = index);
+      }
+    });
+    setState(() => _confidenceIndex = index);
+  }
+
+  /// Whether the count on screen is not the one for the percent that would be
+  /// sent.
+  bool _confidenceStale() {
+    final preview = ref.watch(adminBulkPreviewProvider(_confidenceAsked));
+    return _confidenceIndex != _confidenceAsked ||
+        (preview.value == null && !preview.hasError);
+  }
+
   @override
   void dispose() {
+    _debounce?.cancel();
     _limit.dispose();
     for (final controller in _thresholds.values) {
       controller.dispose();
@@ -105,7 +132,7 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
       model: accepts.contains(JobParameter.model) ? _model : null,
       thresholds: thresholds.isEmpty ? null : thresholds,
       minConfidence: accepts.contains(JobParameter.minConfidence)
-          ? (_minConfidenceFloor + _confidenceIndex) / 100
+          ? BulkConfidenceScale.minConfidenceAt(_confidenceIndex)
           : null,
       reaudit: accepts.contains(JobParameter.reaudit) && _reaudit ? true : null,
       dryRun: accepts.contains(JobParameter.dryRun) ? _dryRun : null,
@@ -253,7 +280,12 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
         label: l10n.adminStartButton,
         busy: starting,
         busyLabel: l10n.adminStarting,
-        onPressed: starting ? null : () => unawaited(_start(selected)),
+        onPressed:
+            starting ||
+                (accepts.contains(JobParameter.minConfidence) &&
+                    _confidenceStale())
+            ? null
+            : () => unawaited(_start(selected)),
       ),
       secondary: SewlectSheetAction(
         label: l10n.adminCancel,
@@ -388,37 +420,39 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final l10n = context.l10n;
-    final hundredths = _minConfidenceFloor + _confidenceIndex;
-    final preview = ref.watch(adminBulkPreviewProvider(hundredths));
+    final preview = ref.watch(adminBulkPreviewProvider(_confidenceAsked));
+    final fresh = preview.value;
+    if (fresh != null) {
+      _counts = (audits: fresh.audits, changes: fresh.changes);
+    }
+    final counts = _counts;
+    final stale = _confidenceIndex != _confidenceAsked || fresh == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.adminParamMinConfidence, style: theme.text.labelStrongMuted),
         SizedBox(height: spacing.s8),
         SewlectTapeSlider(
-          stops: _minConfidenceStops,
+          stops: BulkConfidenceScale.stops,
           index: _confidenceIndex,
-          onChanged: (index) => setState(() => _confidenceIndex = index),
+          onChanged: _slideConfidence,
           semanticLabel: l10n.adminParamMinConfidence,
-          valueLabelOf: (index) =>
-              l10n.adminPercent(_minConfidenceFloor + index),
-          startLabel: l10n.adminPercent(_minConfidenceFloor),
-          endLabel: l10n.adminPercent(
-            _minConfidenceFloor + _minConfidenceStops - 1,
-          ),
+          valueLabelOf: l10n.adminPercent,
+          startLabel: l10n.adminPercent(BulkConfidenceScale.startPercent),
+          endLabel: l10n.adminPercent(BulkConfidenceScale.endPercent),
         ),
         SizedBox(height: spacing.s8),
-        Text(
-          switch (preview) {
-            AsyncValue(:final value?) => l10n.adminBulkCounts(
-              value.audits,
-              value.changes,
-            ),
-            _ => l10n.adminLoading,
-          },
-          style: theme.text.labelStrong,
-          textAlign: TextAlign.center,
+        Opacity(
+          opacity: stale && counts != null ? 0.4 : 1,
+          child: Text(
+            counts == null
+                ? l10n.adminLoading
+                : l10n.adminBulkCounts(counts.audits, counts.changes),
+            style: theme.text.labelStrong,
+            textAlign: TextAlign.center,
+          ),
         ),
+        LowConfidenceNote(index: _confidenceIndex),
       ],
     );
   }

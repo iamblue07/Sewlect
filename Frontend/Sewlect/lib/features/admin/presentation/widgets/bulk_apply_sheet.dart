@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
+import 'package:sewlect/features/admin/domain/models/bulk_confidence_scale.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_audit_lookups.dart';
@@ -12,6 +13,8 @@ import 'package:sewlect/features/admin/presentation/controllers/admin_job_starte
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
+import 'package:sewlect/features/admin/presentation/widgets/bulk_retire_sheet.dart';
+import 'package:sewlect/features/admin/presentation/widgets/low_confidence_note.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 /// Opens the bulk apply sheet. Returns the id of the job it started.
@@ -30,13 +33,36 @@ class BulkApplySheet extends ConsumerStatefulWidget {
 }
 
 class _BulkApplySheetState extends ConsumerState<BulkApplySheet> {
-  static const floor = 70;
-  static const stops = 30;
+  static const _staleOpacity = 0.4;
 
-  int _index = 20;
+  int _index = BulkConfidenceScale.defaultIndex;
+
+  /// The percent the preview was last asked for. It trails [_index] by the
+  /// debounce.
+  int _asked = BulkConfidenceScale.defaultIndex;
+  Timer? _debounce;
+  ({int audits, int changes})? _counts;
   String? _failure;
 
-  int get _hundredths => floor + _index;
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _slide(int index) {
+    _debounce?.cancel();
+    _debounce = Timer(BulkRetireSheet.debounce, () {
+      // A sheet on its way out asks for nothing.
+      if (ModalRoute.of(context)?.isActive ?? true) {
+        setState(() => _asked = index);
+      }
+    });
+    setState(() {
+      _index = index;
+      _failure = null;
+    });
+  }
 
   Future<void> _apply() async {
     final l10n = context.l10n;
@@ -54,7 +80,7 @@ class _BulkApplySheetState extends ConsumerState<BulkApplySheet> {
       setState(() => _failure = l10n.adminUnavailable);
       return;
     }
-    final preview = ref.read(adminBulkPreviewProvider(_hundredths)).value;
+    final preview = ref.read(adminBulkPreviewProvider(_asked)).value;
     final confirmed = await confirmJobStart(
       context,
       AdminJobKind.auditBulkApply,
@@ -67,7 +93,12 @@ class _BulkApplySheetState extends ConsumerState<BulkApplySheet> {
     }
     final outcome = await ref
         .read(adminJobStarterProvider.notifier)
-        .start(type.first, JobParameters(minConfidence: _hundredths / 100));
+        .start(
+          type.first,
+          JobParameters(
+            minConfidence: BulkConfidenceScale.minConfidenceAt(_index),
+          ),
+        );
     if (!mounted) {
       return;
     }
@@ -91,16 +122,23 @@ class _BulkApplySheetState extends ConsumerState<BulkApplySheet> {
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final l10n = context.l10n;
-    final preview = ref.watch(adminBulkPreviewProvider(_hundredths));
+    final preview = ref.watch(adminBulkPreviewProvider(_asked));
     final starting = ref.watch(adminJobStarterProvider);
-    final count = preview.value?.audits ?? 0;
+    final fresh = preview.value;
+    if (fresh != null) {
+      _counts = (audits: fresh.audits, changes: fresh.changes);
+    }
+    final counts = _counts;
+    final count = counts?.audits ?? 0;
+    final stale = _index != _asked || fresh == null;
+    final error = stale && counts == null ? preview.error : null;
 
     return SewlectSheet(
       primary: SewlectSheetAction(
         label: l10n.adminBulkApply(count),
         busy: starting,
         busyLabel: l10n.adminStarting,
-        onPressed: starting || preview.value == null || count == 0
+        onPressed: starting || stale || count == 0
             ? null
             : () => unawaited(_apply()),
       ),
@@ -127,37 +165,33 @@ class _BulkApplySheetState extends ConsumerState<BulkApplySheet> {
           ),
           SizedBox(height: spacing.s16),
           SewlectTapeSlider(
-            stops: stops,
+            stops: BulkConfidenceScale.stops,
             index: _index,
-            onChanged: (index) => setState(() {
-              _index = index;
-              _failure = null;
-            }),
+            onChanged: _slide,
             semanticLabel: l10n.adminParamMinConfidence,
-            valueLabelOf: (index) => l10n.adminPercent(floor + index),
-            startLabel: l10n.adminPercent(floor),
-            endLabel: l10n.adminPercent(floor + stops - 1),
+            valueLabelOf: l10n.adminPercent,
+            startLabel: l10n.adminPercent(BulkConfidenceScale.startPercent),
+            endLabel: l10n.adminPercent(BulkConfidenceScale.endPercent),
           ),
           SizedBox(height: spacing.s12),
           Semantics(
             liveRegion: true,
-            child: Text(
-              switch (preview) {
-                AsyncValue(:final value?) when value.audits == 0 =>
-                  l10n.adminBulkNone,
-                AsyncValue(:final value?) => l10n.adminBulkCounts(
-                  value.audits,
-                  value.changes,
-                ),
-                AsyncValue(:final error?) when error is AppFailure =>
-                  l10n.adminFailureText(error),
-                AsyncValue(hasError: true) => l10n.adminUnavailable,
-                _ => l10n.adminLoading,
-              },
-              style: theme.text.labelStrong,
-              textAlign: TextAlign.center,
+            child: Opacity(
+              opacity: stale && counts != null ? _staleOpacity : 1,
+              child: Text(
+                switch (error) {
+                  final AppFailure failure => l10n.adminFailureText(failure),
+                  _? => l10n.adminUnavailable,
+                  null when counts == null => l10n.adminLoading,
+                  null when counts!.audits == 0 => l10n.adminBulkNone,
+                  null => l10n.adminBulkCounts(counts!.audits, counts.changes),
+                },
+                style: theme.text.labelStrong,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
+          LowConfidenceNote(index: _index),
           if (_failure case final failure?) ...[
             SizedBox(height: spacing.s12),
             SewlectNotice(message: failure),

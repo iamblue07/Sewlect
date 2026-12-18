@@ -3886,6 +3886,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Apply 1 audit} other{Apply {count} audits}}'**
   String adminBulkApply(int count);
 
+  /// Red note under the bulk apply count when the minimum confidence is below 70%.
+  ///
+  /// In en, this message translates to:
+  /// **'Low-confidence suggestions are often wrong. Check a few in the queue before applying them in bulk.'**
+  String get adminBulkLowConfidenceNote;
+
   /// Shown when no audit is confident enough for a bulk apply.
   ///
   /// In en, this message translates to:
