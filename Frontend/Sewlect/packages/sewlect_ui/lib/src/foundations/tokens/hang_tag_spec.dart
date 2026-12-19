@@ -20,6 +20,10 @@ final class HangTagSpec {
   double get eyeletHaloWidth => 3;
   double get eyeletRimWidth => 1;
 
+  /// The most the tag's text follows the person's text size: the tag is a
+  /// label of a set width.
+  double get maxTextScale => 1.3;
+
   double get horizontalStartPadding => 30;
   double get horizontalEndPadding => 14;
   double get horizontalVerticalPadding => 8;

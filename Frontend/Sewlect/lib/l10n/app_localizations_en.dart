@@ -1400,9 +1400,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBack => 'Back';
 
   @override
-  String get settingsAccount => 'Account';
-
-  @override
   String get settingsChangePassword => 'Change password';
 
   @override
@@ -1466,8 +1463,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsVersion(String version) {
-    return 'Sewlect $version';
+    return 'Version $version';
   }
+
+  @override
+  String get settingsAppName => 'Sewlect';
+
+  @override
+  String get settingsSignedInAs => 'Signed in as';
+
+  @override
+  String get settingsSecuritySection => 'Security';
+
+  @override
+  String get settingsSigningOut => 'Signing out';
+
+  @override
+  String get settingsDeleteHint => 'Want to leave Sewlect for good?';
 
   @override
   String get outfitPieceUnavailable => 'No longer available';
@@ -2518,7 +2530,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This account\'s role can\'t be changed here.';
 
   @override
-  String get seasonChipLabel => 'In season';
+  String get seasonChipLabel => 'By current season';
 
   @override
   String get seasonChipSemantics => 'Match the current season';

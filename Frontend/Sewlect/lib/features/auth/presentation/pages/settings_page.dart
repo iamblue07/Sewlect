@@ -28,6 +28,73 @@ class SettingsPage extends ConsumerStatefulWidget {
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
+class _SignedInCard extends StatelessWidget {
+  const new({required this.email});
+
+  final String email;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.sewlect;
+    final l10n = context.l10n;
+
+    return SewlectSectionCard(
+      child: Row(
+        children: [
+          SewlectAvatar(name: email, semanticLabel: email),
+          SizedBox(width: theme.spacing.s16),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.settingsSignedInAs, style: theme.text.labelMuted),
+                Text(
+                  email,
+                  style: theme.text.bodyLarge,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AboutBlock extends StatelessWidget {
+  const new({required this.version});
+
+  final String? version;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.sewlect;
+    final version = this.version;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SewlectMark(size: 40),
+        SizedBox(height: theme.spacing.s8),
+        Text(
+          context.l10n.settingsAppName,
+          style: theme.text.titleSmall,
+          textAlign: TextAlign.center,
+        ),
+        if (version != null)
+          Text(
+            context.l10n.settingsVersion(version),
+            style: theme.text.labelMuted,
+            textAlign: TextAlign.center,
+          ),
+      ],
+    );
+  }
+}
+
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   var _signingOut = false;
 
@@ -98,33 +165,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.email case final email?) ...[
+                    _SignedInCard(email: email),
+                    SizedBox(height: spacing.s16),
+                  ],
                   SewlectSectionCard(
-                    title: l10n.settingsAccount,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (widget.email case final email?) ...[
-                          SewlectListRow(
-                            label: l10n.authEmailLabel,
-                            value: email,
-                            trailing: SewlectListRowTrailing.none,
-                          ),
-                          const StitchSeam(),
-                        ],
-                        SewlectListRow(
-                          label: l10n.settingsChangePassword,
-                          leading: SewlectIconName.lock,
-                          onPressed: widget.onChangePassword,
-                        ),
-                        const StitchSeam(),
-                        SewlectListRow(
-                          label: l10n.settingsSignOut,
-                          leading: SewlectIconName.logOut,
-                          trailing: SewlectListRowTrailing.none,
-                          enabled: !_signingOut,
-                          onPressed: () => unawaited(_confirmSignOut()),
-                        ),
-                      ],
+                    title: l10n.settingsSecuritySection,
+                    child: SewlectListRow(
+                      label: l10n.settingsChangePassword,
+                      leading: SewlectIconName.lock,
+                      onPressed: widget.onChangePassword,
                     ),
                   ),
                   if (widget.onOpenAdmin case final openAdmin?) ...[
@@ -138,21 +188,36 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                     ),
                   ],
-                  SizedBox(height: spacing.s32),
-                  SewlectListRow(
-                    label: l10n.settingsDeleteAccount,
-                    leading: SewlectIconName.trash,
-                    tone: SewlectListRowTone.danger,
-                    onPressed: _confirmDeletion,
+                  SizedBox(height: spacing.s24),
+                  SewlectButton.secondary(
+                    label: l10n.settingsSignOut,
+                    icon: SewlectIconName.logOut,
+                    expand: true,
+                    busy: _signingOut,
+                    busyLabel: l10n.settingsSigningOut,
+                    onPressed: _signingOut
+                        ? null
+                        : () => unawaited(_confirmSignOut()),
                   ),
-                  if (version != null) ...[
-                    SizedBox(height: spacing.s32),
-                    Text(
-                      l10n.settingsVersion(version),
-                      style: theme.text.labelMuted,
-                      textAlign: TextAlign.center,
+                  SizedBox(height: spacing.s32),
+                  _AboutBlock(version: version),
+                  SizedBox(height: spacing.s32),
+                  // Deleting is the rarest and least reversible action, so it
+                  // sits last and quiet, apart from the everyday ones above.
+                  Text(
+                    l10n.settingsDeleteHint,
+                    style: theme.text.labelMuted,
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: spacing.s4),
+                  Center(
+                    child: SewlectButton.text(
+                      label: l10n.settingsDeleteAccount,
+                      icon: SewlectIconName.trash,
+                      size: SewlectButtonSize.compact,
+                      onPressed: _confirmDeletion,
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),

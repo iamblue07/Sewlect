@@ -11,4 +11,8 @@ final class OutfitGridSpec {
   double get threadSway => 18;
   double get threadSlack => 0.45;
   double get pinCenterOffsetX => 24;
+
+  /// How much of the tag's swing the thread takes: the thread swings from the
+  /// pin by this share of the tag's angle, so the tag's eyelet follows it.
+  double get threadSwingShare => 0.7;
 }

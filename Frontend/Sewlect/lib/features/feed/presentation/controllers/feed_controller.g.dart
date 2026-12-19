@@ -33,7 +33,7 @@ final class FeedControllerProvider
   FeedController create() => FeedController();
 }
 
-String _$feedControllerHash() => r'16a686e91425fb9c767767b293b16312c241729b';
+String _$feedControllerHash() => r'ff8551fd5613ae2f1b58b20f997b6262c019a0dd';
 
 abstract class _$FeedController extends $AsyncNotifier<FeedState> {
   FutureOr<FeedState> build();

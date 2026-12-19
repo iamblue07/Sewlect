@@ -144,6 +144,47 @@ void main() {
     semantics.dispose();
   });
 
+  Future<double> bottomWith(
+    WidgetTester tester, {
+    double padding = 0,
+    double keyboard = 0,
+  }) async {
+    await tester.pumpWidget(
+      sewlectTestApp(
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: EdgeInsets.only(bottom: padding),
+              viewPadding: EdgeInsets.only(bottom: padding),
+              viewInsets: EdgeInsets.only(bottom: keyboard),
+            ),
+            child: bar(0),
+          ),
+        ),
+      ),
+    );
+    // The bar grows to include the inset, so its tabs are what move.
+    return tester.getRect(find.text('Feed')).bottom;
+  }
+
+  testWidgets('the bar rises above the system navigation bar', (tester) async {
+    final flush = await bottomWith(tester);
+    final raised = await bottomWith(tester, padding: 34);
+
+    expect(raised, closeTo(flush - 34, 0.01));
+  });
+
+  testWidgets('the keyboard does not lift the bar a second time', (
+    tester,
+  ) async {
+    // With the keyboard up the framework reports no bottom padding, because
+    // the keyboard already covers the system bar.
+    final flush = await bottomWith(tester);
+    final withKeyboard = await bottomWith(tester, keyboard: 300);
+
+    expect(withKeyboard, closeTo(flush, 0.01));
+  });
+
   testWidgets('every tab is at least 44 by 44', (tester) async {
     await tester.pumpWidget(sewlectTestApp(bar(0)));
     for (final item in items) {

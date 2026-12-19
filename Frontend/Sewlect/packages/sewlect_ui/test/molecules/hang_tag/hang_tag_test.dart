@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -293,6 +294,109 @@ void main() {
     await tester.pumpWidget(tag(swing: true));
     await tester.pump(const Duration(milliseconds: 50));
     expect(angleOf(tester, find.byType(HangTag)), closeTo(0, 0.001));
+  });
+
+  testWidgets('the controller reports the swing as it moves', (tester) async {
+    final controller = HangTagController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      sewlectTestApp(
+        HangTag(
+          price: 99,
+          caption: '3 pieces',
+          swing: false,
+          rotation: 2,
+          controller: controller,
+        ),
+      ),
+    );
+    expect(controller.swingDegrees.value, 0);
+
+    controller.push(5);
+    var widest = 0.0;
+    for (var step = 0; step < 60; step++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      widest = math.max(widest, controller.swingDegrees.value.abs());
+    }
+
+    expect(widest, greaterThan(2));
+    await tester.pumpAndSettle();
+    expect(controller.swingDegrees.value, closeTo(0, 0.01));
+  });
+
+  group('at large text', () {
+    Future<void> pumpAt(
+      WidgetTester tester,
+      double scale,
+      double width, {
+      String caption = 'match · 4 pieces',
+    }) => tester.pumpWidget(
+      sewlectTestApp(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              child: HangTag(
+                price: 187,
+                percent: 88,
+                caption: caption,
+                swing: false,
+              ),
+            ),
+          ),
+        ),
+        disableAnimations: true,
+      ),
+    );
+
+    // A word only ever breaks mid-way when it is wider than its line.
+    void expectNoWordBreaks(WidgetTester tester) {
+      final caption = tester.renderObject<RenderParagraph>(
+        find.text('match · 4 pieces'),
+      );
+      final width = caption.size.width;
+      for (final word in ['match', '4', 'pieces']) {
+        final painter = TextPainter(
+          text: TextSpan(text: word, style: caption.text.style),
+          textDirection: TextDirection.ltr,
+          textScaler: caption.textScaler,
+        )..layout();
+        expect(painter.width, lessThanOrEqualTo(width), reason: word);
+      }
+    }
+
+    for (final scale in [1.0, 1.5, 2.0, 3.0]) {
+      testWidgets('the caption keeps its words whole at $scale', (
+        tester,
+      ) async {
+        await pumpAt(tester, scale, swing.width);
+
+        expectNoWordBreaks(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the ring stacks above the caption when it cannot fit', (
+      tester,
+    ) async {
+      await pumpAt(tester, 2, swing.width, caption: 'extraordinarily so');
+
+      final ring = tester.getRect(find.byType(MatchRing));
+      final caption = tester.getRect(find.text('extraordinarily so'));
+      expect(caption.top, greaterThanOrEqualTo(ring.bottom));
+    });
+
+    testWidgets('the ring stays beside the caption at normal size', (
+      tester,
+    ) async {
+      await pumpAt(tester, 1, swing.width);
+
+      final ring = tester.getRect(find.byType(MatchRing));
+      final caption = tester.getRect(find.text('match · 4 pieces'));
+      expect(caption.left, greaterThanOrEqualTo(ring.right));
+    });
   });
 
   testWidgets('the outline notches the top corners', (tester) async {

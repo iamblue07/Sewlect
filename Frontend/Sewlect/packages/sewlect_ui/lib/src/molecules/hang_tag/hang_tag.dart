@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sewlect_ui/src/atoms/price/sewlect_price.dart';
 import 'package:sewlect_ui/src/atoms/price/sewlect_price_size.dart';
@@ -44,10 +45,33 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
   );
   bool _swung = false;
 
+  /// Off while the rest angle is reset during a build, so nothing listening to
+  /// the swing is told to rebuild in the middle of one.
+  bool _reporting = true;
+
   @override
   void initState() {
     super.initState();
     widget.controller?.addListener(_onControllerPush);
+    _angle.addListener(_reportSwing);
+  }
+
+  void _reportSwing() {
+    if (!_reporting) {
+      return;
+    }
+    // A swing that starts while the tree is being built is reported right
+    // after, since the thread listening to it can't be rebuilt in the middle.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.controller?.swing = _angle.value - widget.rotation;
+        }
+      });
+      return;
+    }
+    widget.controller?.swing = _angle.value - widget.rotation;
   }
 
   @override
@@ -92,13 +116,16 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
     }
     _swingIfAsked();
     if (oldWidget.rotation != widget.rotation && !_angle.isAnimating) {
+      _reporting = false;
       _angle.value = widget.rotation;
+      _reporting = true;
     }
   }
 
   @override
   void dispose() {
     widget.controller?.removeListener(_onControllerPush);
+    _angle.removeListener(_reportSwing);
     _angle.dispose();
     super.dispose();
   }
@@ -110,44 +137,34 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
     final percent = widget.percent;
     const outline = HangTag.outline;
 
-    final content = Padding(
-      padding: EdgeInsets.fromLTRB(
-        spec.horizontalPadding,
-        spec.topPadding,
-        spec.horizontalPadding,
-        spec.bottomPadding,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: SewlectPrice(
-              widget.price,
-              size: SewlectPriceSize.large,
-              tone: SewlectPriceTone.onGradient,
-            ),
-          ),
-          SizedBox(height: spec.priceRingGap),
-          Row(
-            children: [
-              if (percent != null) ...[
-                MatchRing(percent: percent),
-                SizedBox(width: spec.ringCaptionGap),
-              ],
-              Expanded(
-                child: Text(
-                  widget.caption,
-                  style: theme.text.caption.copyWith(color: theme.colors.white),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+    // The tag is a label of a set width, so its text grows with the person's
+    // setting only so far; the card's spoken summary carries the same facts.
+    final content = MediaQuery.withClampedTextScaling(
+      maxScaleFactor: spec.maxTextScale,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          spec.horizontalPadding,
+          spec.topPadding,
+          spec.horizontalPadding,
+          spec.bottomPadding,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: SewlectPrice(
+                widget.price,
+                size: SewlectPriceSize.large,
+                tone: SewlectPriceTone.onGradient,
               ),
-            ],
-          ),
-        ],
+            ),
+            SizedBox(height: spec.priceRingGap),
+            _RingAndCaption(percent: percent, caption: widget.caption),
+          ],
+        ),
       ),
     );
 
@@ -180,6 +197,91 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
       ),
       child: tag,
     );
+  }
+}
+
+/// The match ring with the caption beside it. When the caption doesn't fit in
+/// two lines beside the ring (a larger text, a longer language) the ring goes
+/// above it instead, so a word is never broken in two or cut off.
+class _RingAndCaption extends StatelessWidget {
+  const new({required this.percent, required this.caption});
+
+  final int? percent;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.sewlect;
+    final spec = theme.hangTag;
+    final style = theme.text.caption.copyWith(color: theme.colors.white);
+    final text = Text(
+      caption,
+      style: style,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    final percent = this.percent;
+    if (percent == null) {
+      return text;
+    }
+    final ring = MatchRing(percent: percent);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final beside =
+            constraints.maxWidth -
+            theme.matchRing.tagSize -
+            spec.ringCaptionGap;
+        if (_fitsBeside(context, style, beside)) {
+          return Row(
+            children: [
+              ring,
+              SizedBox(width: spec.ringCaptionGap),
+              Expanded(child: text),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ring,
+            SizedBox(height: spec.ringCaptionGap),
+            text,
+          ],
+        );
+      },
+    );
+  }
+
+  /// Whether the whole caption fits in two lines of [width], with every word
+  /// whole.
+  bool _fitsBeside(BuildContext context, TextStyle style, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final painter = TextPainter(
+      text: TextSpan(text: caption, style: style),
+      textScaler: scaler,
+      textDirection: direction,
+      maxLines: 2,
+    )..layout(maxWidth: math.max(width, 0));
+    final fits = !painter.didExceedMaxLines;
+    painter.dispose();
+    if (!fits) {
+      return false;
+    }
+    for (final word in caption.split(RegExp(r'\s+'))) {
+      final wordPainter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textScaler: scaler,
+        textDirection: direction,
+      )..layout();
+      final whole = wordPainter.width <= width;
+      wordPainter.dispose();
+      if (!whole) {
+        return false;
+      }
+    }
+    return true;
   }
 }
 

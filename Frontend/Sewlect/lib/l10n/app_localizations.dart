@@ -2452,12 +2452,6 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get settingsBack;
 
-  /// Heading of the account section in Settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Account'**
-  String get settingsAccount;
-
   /// Settings row, page title and button.
   ///
   /// In en, this message translates to:
@@ -2572,11 +2566,41 @@ abstract class AppLocalizations {
   /// **'That password isn\'t right.'**
   String get settingsWrongPassword;
 
-  /// App name and version at the bottom of Settings.
+  /// Version line under the app name at the bottom of Settings.
   ///
   /// In en, this message translates to:
-  /// **'Sewlect {version}'**
+  /// **'Version {version}'**
   String settingsVersion(String version);
+
+  /// App name under the mark at the bottom of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Sewlect'**
+  String get settingsAppName;
+
+  /// Small label above the email at the top of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as'**
+  String get settingsSignedInAs;
+
+  /// Heading of the card with the password row in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecuritySection;
+
+  /// Spoken while the sign out is in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing out'**
+  String get settingsSigningOut;
+
+  /// Quiet line above the delete account button at the end of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to leave Sewlect for good?'**
+  String get settingsDeleteHint;
 
   /// Chip on a piece whose product has left the catalog.
   ///
@@ -4246,10 +4270,10 @@ abstract class AppLocalizations {
   /// **'This account\'s role can\'t be changed here.'**
   String get adminUsersRoleConflict;
 
-  /// Label of the switch that makes the feed follow the current season. Selected means on.
+  /// Label of the switch that makes the feed follow the current season. Selected means on. Short, so it fits the feed header next to the wordmark and the avatar.
   ///
   /// In en, this message translates to:
-  /// **'In season'**
+  /// **'By current season'**
   String get seasonChipLabel;
 
   /// What a screen reader calls the season switch. It adds on or off by itself.

@@ -51,7 +51,7 @@ final class ProfileEditControllerProvider
 }
 
 String _$profileEditControllerHash() =>
-    r'32d590200ff6c64175d0f4a4721d070b9ee5e17b';
+    r'aa8c22fb009d2e469725533dce966fa3c3594aaa';
 
 final class ProfileEditControllerFamily extends $Family
     with

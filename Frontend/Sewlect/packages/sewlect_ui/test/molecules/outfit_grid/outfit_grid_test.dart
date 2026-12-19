@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -117,6 +118,66 @@ void main() {
 
     expect(find.byType(ProductPhoto), findsNWidgets(2));
     expect(find.byType(HangTag), findsOneWidget);
+  });
+
+  Widget swingingGrid(ValueListenable<double> swing) => Align(
+    alignment: Alignment.topCenter,
+    child: Padding(
+      padding: EdgeInsets.all(spacing.screenGutter),
+      child: OutfitGrid(
+        layout: OutfitGridLayout.hero3,
+        tagSwing: swing,
+        tiles: [
+          for (var index = 0; index < 3; index++)
+            ProductPhoto(
+              image: SwatchImage(color: palette[index]),
+              fit: fits[index],
+              fallbackIcon: SewlectIconName.top,
+            ),
+        ],
+        tag: const HangTag(price: 187, caption: '3 pieces', swing: false),
+      ),
+    ),
+  );
+
+  testWidgets('the tag follows the swing around the pin', (tester) async {
+    final swing = ValueNotifier<double>(0);
+    addTearDown(swing.dispose);
+    await pumpGolden(
+      tester,
+      swingingGrid(swing),
+      size: const Size(374, 580),
+      disableAnimations: true,
+    );
+    final atRest = tester.getTopLeft(find.byType(HangTag));
+
+    swing.value = 5;
+    await tester.pump();
+    final swungRight = tester.getTopLeft(find.byType(HangTag));
+    swing.value = -5;
+    await tester.pump();
+    final swungLeft = tester.getTopLeft(find.byType(HangTag));
+
+    // Hanging from the pin above it, a tag swung clockwise moves left and a
+    // tag swung the other way moves right.
+    expect(swungRight.dx, lessThan(atRest.dx));
+    expect(swungLeft.dx, greaterThan(atRest.dx));
+  });
+
+  testWidgets('the tag is still when it reports no swing', (tester) async {
+    final swing = ValueNotifier<double>(0);
+    addTearDown(swing.dispose);
+    await pumpGolden(
+      tester,
+      swingingGrid(swing),
+      size: const Size(374, 580),
+      disableAnimations: true,
+    );
+    final atRest = tester.getTopLeft(find.byType(HangTag));
+
+    await tester.pump();
+
+    expect(tester.getTopLeft(find.byType(HangTag)), atRest);
   });
 
   testWidgets('the tag sits inside its slot', (tester) async {

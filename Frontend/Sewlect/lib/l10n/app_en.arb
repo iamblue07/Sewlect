@@ -1746,10 +1746,6 @@
   "@settingsBack": {
     "description": "Spoken label of the back button in Settings."
   },
-  "settingsAccount": "Account",
-  "@settingsAccount": {
-    "description": "Heading of the account section in Settings."
-  },
   "settingsChangePassword": "Change password",
   "@settingsChangePassword": {
     "description": "Settings row, page title and button."
@@ -1826,12 +1822,32 @@
   "@settingsWrongPassword": {
     "description": "The backend refused the password for deleting the account."
   },
-  "settingsVersion": "Sewlect {version}",
+  "settingsVersion": "Version {version}",
   "@settingsVersion": {
-    "description": "App name and version at the bottom of Settings.",
+    "description": "Version line under the app name at the bottom of Settings.",
     "placeholders": {
-      "version": {"type": "String", "example": "1.0.0"}
+      "version": {"type": "String", "example": "1.1.0 (23)"}
     }
+  },
+  "settingsAppName": "Sewlect",
+  "@settingsAppName": {
+    "description": "App name under the mark at the bottom of Settings."
+  },
+  "settingsSignedInAs": "Signed in as",
+  "@settingsSignedInAs": {
+    "description": "Small label above the email at the top of Settings."
+  },
+  "settingsSecuritySection": "Security",
+  "@settingsSecuritySection": {
+    "description": "Heading of the card with the password row in Settings."
+  },
+  "settingsSigningOut": "Signing out",
+  "@settingsSigningOut": {
+    "description": "Spoken while the sign out is in progress."
+  },
+  "settingsDeleteHint": "Want to leave Sewlect for good?",
+  "@settingsDeleteHint": {
+    "description": "Quiet line above the delete account button at the end of Settings."
   },
   "outfitPieceUnavailable": "No longer available",
   "@outfitPieceUnavailable": {
@@ -3123,9 +3139,9 @@
   "@adminUsersRoleConflict": {
     "description": "Toast when the server refuses a role change (409)."
   },
-  "seasonChipLabel": "In season",
+  "seasonChipLabel": "By current season",
   "@seasonChipLabel": {
-    "description": "Label of the switch that makes the feed follow the current season. Selected means on."
+    "description": "Label of the switch that makes the feed follow the current season. Selected means on. Short, so it fits the feed header next to the wordmark and the avatar."
   },
   "seasonChipSemantics": "Match the current season",
   "@seasonChipSemantics": {

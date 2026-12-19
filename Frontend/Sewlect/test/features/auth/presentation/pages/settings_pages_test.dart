@@ -77,10 +77,35 @@ void main() {
     await pump(tester, settings());
 
     expect(find.text('daniel@sewlect.app'), findsOneWidget);
+    expect(find.text(testL10n.settingsSignedInAs), findsOneWidget);
     expect(find.text(testL10n.settingsVersion('1.0.0')), findsOneWidget);
     await tester.tap(find.text(testL10n.settingsChangePassword));
 
     expect(events, ['password']);
+  });
+
+  testWidgets('deleting the account is the last and quietest action', (
+    tester,
+  ) async {
+    await pump(tester, settings());
+
+    final signOut = find.widgetWithText(
+      SewlectButton,
+      testL10n.settingsSignOut,
+    );
+    final delete = find.widgetWithText(
+      SewlectButton,
+      testL10n.settingsDeleteAccount,
+    );
+
+    expect(
+      tester.getTopLeft(delete).dy,
+      greaterThan(tester.getBottomLeft(signOut).dy),
+    );
+    expect(
+      tester.getSize(delete).width,
+      lessThan(tester.getSize(signOut).width),
+    );
   });
 
   testWidgets('a user has no admin console row', (tester) async {

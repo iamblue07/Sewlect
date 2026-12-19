@@ -160,6 +160,7 @@ class _OutfitCardState extends ConsumerState<OutfitCard> {
                           imageFactory: imageFactory,
                         ),
                     ],
+                    tagSwing: _tag.swingDegrees,
                     tag: HangTag(
                       swing: _swing,
                       controller: _tag,
