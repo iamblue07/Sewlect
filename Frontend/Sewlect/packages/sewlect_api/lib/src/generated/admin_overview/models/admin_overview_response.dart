@@ -5,6 +5,7 @@ import 'package:json_annotation/json_annotation.dart';
 import '../../admin_jobs/models/admin_job_response.dart';
 import '../../admin_models/models/admin_models_response.dart';
 import 'catalog_overview_response.dart';
+import 'feed_overview_response.dart';
 import 'health_response.dart';
 
 part 'admin_overview_response.g.dart';
@@ -20,6 +21,7 @@ class AdminOverviewResponse {
     required this.models,
     required this.jobs,
     required this.health,
+    required this.feed,
     this.additionalProperties = const {},
   });
 
@@ -38,7 +40,16 @@ class AdminOverviewResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final HealthResponse health;
 
-  static const _knownKeys = <String>{"catalog", "models", "jobs", "health"};
+  @JsonKey(required: true, disallowNullValue: true)
+  final FeedOverviewResponse feed;
+
+  static const _knownKeys = <String>{
+    "catalog",
+    "models",
+    "jobs",
+    "health",
+    "feed",
+  };
 
   @JsonKey(
     readValue: AdminOverviewResponse._extras,

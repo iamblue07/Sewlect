@@ -2,12 +2,19 @@ package com.sewlect.feed.service;
 
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.ratelimit.RateLimiter;
+import com.sewlect.feed.domain.PopularOutfits;
 import com.sewlect.feed.dto.FeedCursor;
 import com.sewlect.feed.dto.FeedPage;
 import com.sewlect.feed.entity.FeedEntry;
+import com.sewlect.feed.enums.FeedSource;
+import com.sewlect.feed.enums.RefillWait;
+import com.sewlect.feed.properties.FeedMixProperties;
+import com.sewlect.feed.properties.FeedNewStylesProperties;
 import com.sewlect.feed.properties.FeedProperties;
+import com.sewlect.feed.properties.FeedRefillProperties;
 import com.sewlect.feed.repository.FeedEntryRepository;
 import com.sewlect.feed.support.FeedCursorCodec;
+import com.sewlect.feed.support.FeedMix;
 import com.sewlect.feed.support.FeedRefillGuard;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.entity.UserProfile;
@@ -16,6 +23,7 @@ import com.sewlect.identity.service.UserStylePreferenceQueryService;
 import com.sewlect.outfit.domain.GeneratedOutfits;
 import com.sewlect.outfit.engine.AssemblyStats;
 import com.sewlect.outfit.entity.Outfit;
+import com.sewlect.outfit.properties.OutfitGenerationProperties;
 import com.sewlect.outfit.service.OutfitCandidateGenerator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,12 +38,16 @@ import org.springframework.core.task.TaskRejectedException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -77,6 +89,10 @@ class FeedGenerationServiceTest {
     private AsyncTaskExecutor feedRefillExecutor;
     @Mock
     private RateLimiter rateLimiter;
+    @Mock
+    private PopularFeedService popularFeedService;
+    @Mock
+    private FeedRefillAwaiter feedRefillAwaiter;
 
     private final FeedProperties feedProperties = new FeedProperties(PAGE_SIZE, 30, 300000, 20, TOP_UP_BUDGET);
     private final FeedCursorCodec feedCursorCodec = new FeedCursorCodec();
@@ -87,14 +103,21 @@ class FeedGenerationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new FeedGenerationService(userProfileQueryService, userStylePreferenceQueryService,
-                outfitCandidateGenerator, feedEntryRepository, feedEntryPersistenceService, feedRankingService,
-                feedCursorCodec, feedRefillGuard, feedRefillExecutor, feedProperties, rateLimiter);
+        FeedRefillComposer composer = new FeedRefillComposer(userStylePreferenceQueryService, outfitCandidateGenerator,
+                popularFeedService, feedEntryRepository, feedRankingService, new FeedMix(new FeedMixProperties(1, 0, 0)),
+                new FeedNewStylesProperties(2), new OutfitGenerationProperties(50, 500, new BigDecimal("0.10")),
+                new Random(1));
+        service = new FeedGenerationService(userProfileQueryService, userStylePreferenceQueryService, composer,
+                popularFeedService, feedEntryRepository, feedEntryPersistenceService, feedRankingService,
+                feedCursorCodec, feedRefillGuard, feedRefillAwaiter, feedRefillExecutor, feedProperties, rateLimiter,
+                new FeedRefillProperties(2));
 
         userId = UUID.randomUUID();
         User user = User.builder().id(userId).build();
         profile = UserProfile.builder().userId(userId).user(user).averageBudgetPerOutfit(new BigDecimal("100")).build();
         lenient().when(userProfileQueryService.getById(userId)).thenReturn(profile);
+        lenient().when(popularFeedService.pick(eq(profile), anyInt())).thenReturn(PopularOutfits.NONE);
+        lenient().when(feedRefillAwaiter.await(eq(userId), any())).thenReturn(RefillWait.NO_REFILL);
         lenient().when(rateLimiter.tryConsume(userId.toString(), "feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1)))
                 .thenReturn(true);
     }
@@ -104,17 +127,18 @@ class FeedGenerationServiceTest {
         Outfit low = outfitWithId();
         Outfit high = outfitWithId();
         Outfit middle = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(low, high, middle));
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenReturn(generated(low, high, middle));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
         Map<UUID, BigDecimal> scores = Map.of(low.getId(), new BigDecimal("0.3000"),
                 high.getId(), new BigDecimal("0.9000"), middle.getId(), new BigDecimal("0.6000"));
         when(feedRankingService.rankScores(eq(profile), eq(List.of(low, high, middle)), any())).thenReturn(scores);
-        when(feedEntryPersistenceService.enqueue(eq(userId), any(), eq(scores))).thenReturn(3);
+        when(feedEntryPersistenceService.enqueue(eq(userId), any(), eq(scores), any())).thenReturn(3);
 
         int queued = service.refillFor(userId);
 
         assertThat(queued).isEqualTo(3);
-        verify(feedEntryPersistenceService).enqueue(userId, List.of(high, middle, low), scores);
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(high, middle, low), scores,
+                forYou(high, middle, low));
     }
 
     @Test
@@ -122,7 +146,7 @@ class FeedGenerationServiceTest {
         Outfit first = outfitWithId();
         Outfit unscored = outfitWithId();
         Outfit second = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(unscored, first, second));
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenReturn(generated(unscored, first, second));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
         Map<UUID, BigDecimal> scores = new HashMap<>();
         scores.put(first.getId(), new BigDecimal("0.5000"));
@@ -131,14 +155,14 @@ class FeedGenerationServiceTest {
 
         service.refillFor(userId);
 
-        verify(feedEntryPersistenceService).enqueue(userId, List.of(first, second, unscored), scores);
+        verify(feedEntryPersistenceService).enqueue(eq(userId), eq(List.of(first, second, unscored)), eq(scores), any());
     }
 
     @Test
     void refillFor_candidatesAlreadyQueuedOrShown_areLeftOut() {
         Outfit alreadyPresent = outfitWithId();
         Outfit brandNew = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(alreadyPresent, brandNew));
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenReturn(generated(alreadyPresent, brandNew));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(userId,
                 List.of(alreadyPresent.getId(), brandNew.getId()))).thenReturn(List.of(alreadyPresent.getId()));
         Map<UUID, BigDecimal> scores = Map.of(brandNew.getId(), new BigDecimal("0.6000"));
@@ -146,31 +170,30 @@ class FeedGenerationServiceTest {
 
         service.refillFor(userId);
 
-        verify(feedEntryPersistenceService).enqueue(userId, List.of(brandNew), scores);
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(brandNew), scores, forYou(brandNew));
     }
 
     @Test
     void refillFor_theSameOutfitTwice_isRankedAndQueuedOnce() {
         Outfit reused = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(reused, reused));
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenReturn(generated(reused, reused));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
         Map<UUID, BigDecimal> scores = Map.of(reused.getId(), new BigDecimal("0.4000"));
         when(feedRankingService.rankScores(eq(profile), eq(List.of(reused)), any())).thenReturn(scores);
 
         service.refillFor(userId);
 
-        verify(feedEntryPersistenceService).enqueue(userId, List.of(reused), scores);
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(reused), scores, forYou(reused));
     }
 
     @Test
     void refillFor_noCandidates_neverQueriesTheQueueAndQueuesNothing() {
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated());
-        when(feedRankingService.rankScores(any(), any(), any())).thenReturn(Map.of());
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenReturn(generated());
 
         assertThat(service.refillFor(userId)).isZero();
 
         verify(feedEntryRepository, never()).findOutfitIdsByUserIdAndOutfitIdIn(any(), any());
-        verify(feedEntryPersistenceService).enqueue(userId, List.of(), Map.of());
+        verify(feedEntryPersistenceService).enqueue(userId, List.of(), Map.of(), Map.of());
     }
 
     @Test
@@ -224,7 +247,7 @@ class FeedGenerationServiceTest {
         FeedPage page = service.getPage(userId, null, PAGE_SIZE);
 
         InOrder order = inOrder(feedEntryPersistenceService);
-        order.verify(feedEntryPersistenceService).enqueue(eq(userId), any(), anyMap());
+        order.verify(feedEntryPersistenceService).enqueue(eq(userId), any(), anyMap(), anyMap());
         order.verify(feedEntryPersistenceService).takePage(userId, null, PAGE_SIZE);
         assertThat(page.nextCursor()).isNotNull();
     }
@@ -232,7 +255,7 @@ class FeedGenerationServiceTest {
     @Test
     void getPage_nothingWaitingAndTheRefillFails_propagatesTheFailure() {
         when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
-        when(outfitCandidateGenerator.generate(profile)).thenThrow(new IllegalStateException("generator down"));
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenThrow(new IllegalStateException("generator down"));
 
         assertThatThrownBy(() -> service.getPage(userId, null, PAGE_SIZE)).isInstanceOf(IllegalStateException.class);
 
@@ -249,13 +272,13 @@ class FeedGenerationServiceTest {
 
         service.getPage(userId, feedCursorCodec.encode(cursor), PAGE_SIZE);
 
-        verify(feedEntryPersistenceService).enqueue(eq(userId), any(), anyMap());
+        verify(feedEntryPersistenceService).enqueue(eq(userId), any(), anyMap(), anyMap());
     }
 
     @Test
     void getPage_fewerThanAPageWaitingAndTheTopUpFails_servesWhatIsWaiting() {
         when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(5L);
-        when(outfitCandidateGenerator.generate(profile)).thenThrow(new IllegalStateException("generator down"));
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenThrow(new IllegalStateException("generator down"));
         when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE))
                 .thenReturn(List.of(entryAt(1), entryAt(2), entryAt(3), entryAt(4), entryAt(5)));
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
@@ -303,7 +326,7 @@ class FeedGenerationServiceTest {
 
         assertThat(page.entries()).hasSize(2);
         verifyNoInteractions(outfitCandidateGenerator);
-        verify(feedEntryPersistenceService, never()).enqueue(any(), any(), anyMap());
+        verify(feedEntryPersistenceService, never()).enqueue(any(), any(), anyMap(), anyMap());
     }
 
     @Test
@@ -392,7 +415,7 @@ class FeedGenerationServiceTest {
         task.getValue().run();
 
         verify(feedRefillGuard).release(userId);
-        verify(outfitCandidateGenerator, times(1)).generate(profile);
+        verify(outfitCandidateGenerator, times(1)).generate(eq(profile), any());
     }
 
     @SuppressWarnings("unchecked")
@@ -401,7 +424,7 @@ class FeedGenerationServiceTest {
         stubFullPage();
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(5L);
         when(feedRefillGuard.tryClaim(userId)).thenReturn(true);
-        when(outfitCandidateGenerator.generate(profile)).thenThrow(new IllegalStateException("generator down"));
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenThrow(new IllegalStateException("generator down"));
         ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
         when(feedRefillExecutor.submit(task.capture())).thenReturn(mock(Future.class));
 
@@ -409,6 +432,75 @@ class FeedGenerationServiceTest {
 
         assertThatCode(() -> task.getValue().run()).doesNotThrowAnyException();
         verify(feedRefillGuard).release(userId);
+    }
+
+    @Test
+    void getPage_aRunningRefillLands_servesItWithoutASynchronousGeneration() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
+        when(feedRefillAwaiter.await(userId, null)).thenReturn(RefillWait.ENTRIES_WAITING);
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(1)));
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
+
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
+
+        assertThat(page.entries()).hasSize(1);
+        verifyNoInteractions(outfitCandidateGenerator);
+        verify(rateLimiter, never()).tryConsume(any(), eq("feed-top-up"), anyInt(), any());
+    }
+
+    @Test
+    void getPage_stillEmptyAfterTheWait_queuesAPageOfPopularOutfitsInstead() {
+        Outfit popular = outfitWithId();
+        Map<UUID, BigDecimal> scores = Map.of(popular.getId(), new BigDecimal("0.7000"));
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
+        when(feedRefillAwaiter.await(userId, null)).thenReturn(RefillWait.STILL_EMPTY);
+        when(popularFeedService.pick(profile, PAGE_SIZE))
+                .thenReturn(new PopularOutfits(List.of(popular), List.of(Set.of())));
+        when(feedRankingService.rankScores(eq(profile), eq(List.of(popular)), any())).thenReturn(scores);
+        when(feedEntryPersistenceService.enqueue(userId, List.of(popular), scores,
+                Map.of(popular.getId(), FeedSource.LIKED_BY_OTHERS))).thenReturn(1);
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(1)));
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
+
+        FeedPage page = service.getPage(userId, null, PAGE_SIZE);
+
+        assertThat(page.entries()).hasSize(1);
+        verifyNoInteractions(outfitCandidateGenerator);
+    }
+
+    @Test
+    void getPage_stillEmptyAfterTheWaitAndNothingPopular_topsUpSynchronously() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
+        when(feedRefillAwaiter.await(userId, null)).thenReturn(RefillWait.STILL_EMPTY);
+        stubRefill();
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(1)));
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
+
+        service.getPage(userId, null, PAGE_SIZE);
+
+        verify(outfitCandidateGenerator).generate(eq(profile), any());
+    }
+
+    @Test
+    void getPage_someEntriesWaiting_neverWaitsForARunningRefill() {
+        when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(5L);
+        stubRefill();
+        when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(1)));
+        when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
+
+        service.getPage(userId, null, PAGE_SIZE);
+
+        verifyNoInteractions(feedRefillAwaiter);
+    }
+
+    @Test
+    void startBackgroundRefill_claimsAndSubmitsWhateverIsWaiting() {
+        when(feedRefillGuard.tryClaim(userId)).thenReturn(true);
+
+        service.startBackgroundRefill(userId);
+
+        verify(feedRefillExecutor).submit(any(Runnable.class));
+        verifyNoInteractions(feedEntryRepository);
     }
 
     @Test
@@ -440,9 +532,13 @@ class FeedGenerationServiceTest {
         verifyNoInteractions(outfitCandidateGenerator, feedRefillExecutor, feedRefillGuard);
     }
 
+    private static Map<UUID, FeedSource> forYou(Outfit... outfits) {
+        return Arrays.stream(outfits).collect(Collectors.toMap(Outfit::getId, outfit -> FeedSource.FOR_YOU));
+    }
+
     private void stubRefill() {
         Outfit outfit = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(outfit));
+        when(outfitCandidateGenerator.generate(eq(profile), any())).thenReturn(generated(outfit));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
         when(feedRankingService.rankScores(any(), any(), any()))
                 .thenReturn(Map.of(outfit.getId(), new BigDecimal("0.5000")));
@@ -462,6 +558,7 @@ class FeedGenerationServiceTest {
     }
 
     private static GeneratedOutfits generated(Outfit... outfits) {
-        return new GeneratedOutfits(List.of(outfits), new AssemblyStats(outfits.length, 0, 0, 0));
+        return new GeneratedOutfits(List.of(outfits), Arrays.stream(outfits).<Set<UUID>>map(outfit -> Set.of()).toList(),
+                new AssemblyStats(outfits.length, 0, 0, 0));
     }
 }

@@ -21,8 +21,8 @@ public record UserProfileResponse(
         List<StyleTagResponse> styleTags,
         @Schema(description = "Whether the feed follows the current season (Northern hemisphere)")
         boolean matchCurrentSeason,
-        @Schema(description = "Set only on PUT: true when this update changed matchCurrentSeason and the unseen feed "
-                + "was cleared, so the app should reload the feed; false when nothing was cleared")
+        @Schema(description = "Set only on PUT: true when this update changed matchCurrentSeason or the budget and the unseen "
+                + "feed was cleared, so the app should reload the feed; false when nothing was cleared")
         @Nullable Boolean feedCleared
 ) {
 }

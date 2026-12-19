@@ -26,6 +26,7 @@ erDiagram
     products ||--o{ outfit_items : ""
     users ||--o{ feed_entries : "sees"
     outfits ||--o{ feed_entries : ""
+    outfits ||--o| outfit_popularity : "like counts"
     users ||--o{ user_outfit_interactions : "likes / saves"
     outfits ||--o{ user_outfit_interactions : ""
     users ||--o{ ai_prompt_queries : "runs"
@@ -166,6 +167,7 @@ erDiagram
         uuid outfit_id FK
         numeric rank_score
         bigint position
+        text source
         timestamp shown_at
         timestamp created_at
         timestamp updated_at
@@ -177,6 +179,12 @@ erDiagram
         text interaction_type
         timestamp created_at
         timestamp updated_at
+    }
+    outfit_popularity {
+        uuid outfit_id PK,FK
+        int likes_total
+        int likes_recent
+        timestamp refreshed_at
     }
     ai_prompt_queries {
         uuid id PK
@@ -444,7 +452,8 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `user_id` | uuid | References `users`, deleted with the user |
 | `outfit_id` | uuid | References `outfits`; unique per user, so an outfit is never shown twice |
 | `rank_score` | numeric(6,4) | Personalized score |
-| `position` | bigint | From the sequence `feed_entry_position_seq`; a refill's entries are added in rank order, after everything already queued. The feed is served in this order |
+| `position` | bigint | From the sequence `feed_entry_position_seq`; a refill's entries are added after everything already queued, its three sources interleaved and each in rank order. The feed is served in this order |
+| `source` | text | `FOR_YOU`, `NEW_STYLES` or `LIKED_BY_OTHERS` (`CHECK`); where the entry came from. Entries from before V32 are `FOR_YOU` |
 | `shown_at` | timestamp | *nullable*; set once the entry has been served |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 
@@ -457,6 +466,15 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `outfit_id` | uuid | References `outfits` |
 | `interaction_type` | text | `LIKE`, `SAVE` or `SHARE`; unique per user and outfit |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
+
+**`outfit_popularity`**: like counts per outfit, rewritten every 10 minutes (and at startup) by one aggregate statement, so the feed never counts likes on the fly.
+
+| Column | Type | Notes |
+|---|---|---|
+| `outfit_id` | uuid | Primary key; references `outfits`, deleted with it |
+| `likes_total` | int | All current likes |
+| `likes_recent` | int | Likes from the last 30 days |
+| `refreshed_at` | timestamp | The count that wrote the row. Outfits with no likes left are removed |
 
 ### AI prompt log
 
@@ -601,6 +619,7 @@ Besides primary keys and the unique constraints above:
 | `idx_feed_entries_user_position` | `feed_entries (user_id, position)` | The outfit engine's recent window and per-product exposure |
 | `idx_feed_entries_unseen_outfit` | `feed_entries (outfit_id) WHERE shown_at IS NULL` | Cleaning the feed |
 | `idx_outfits_score_version_pending` | `outfits (id) WHERE score_version < 2` | The re-score job |
+| `idx_outfit_popularity_recent` | `outfit_popularity (likes_recent DESC, likes_total DESC)` | Picking "Liked by others" outfits |
 | `uq_users_free_tryon_request_id` | Unique `users (free_tryon_request_id) WHERE free_tryon_request_id IS NOT NULL` | One free try-on per request |
 | `idx_users_email_prefix` | `users (email text_pattern_ops)` | Admin user search by email prefix |
 | `idx_products_wear_profile_pending` | `products (id) WHERE wear_profiled_at IS NULL AND retired_at IS NULL AND description IS NOT NULL AND garment_role IS NOT NULL` | The wear-profile job's default scope |
@@ -689,3 +708,4 @@ Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lo
 | V29 | Watches become accessories; the pending-audit index requires a garment role |
 | V30 | Feed queue positions; Premium's free try-on and the email-prefix index; the wear-profile columns, checks and index; removal of the retired Drex Max selection |
 | V31 | The season setting on profiles; score version 2 columns on outfits; `products.open_retire` (backfilled); feed and re-score indexes |
+| V32 | `feed_entries.source`; `outfit_popularity` and its index |

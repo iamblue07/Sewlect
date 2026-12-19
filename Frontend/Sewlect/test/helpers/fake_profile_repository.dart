@@ -35,6 +35,9 @@ final class FakeProfileRepository implements ProfileRepository {
   /// Whether turning the season setting over clears the unseen feed.
   bool seasonClearsFeed = true;
 
+  /// Whether saving a new budget clears the unseen feed.
+  bool budgetClearsFeed = true;
+
   void _record(Object call) {
     calls.add(call);
     if (failWith?.call(call) case final failure?) {
@@ -49,14 +52,21 @@ final class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<UserProfile> updateProfile(ProfileChanges changes) async {
+  Future<ProfileUpdate> updateProfile(ProfileChanges changes) async {
     _record(changes);
+    final cleared =
+        budgetClearsFeed &&
+        (changes.averageBudgetPerOutfit != null ||
+            changes.clear.contains(
+              ClearableProfileField.averageBudgetPerOutfit,
+            ));
     if (!appliesAllChanges) {
-      return profile = profile.copyWith(sex: changes.sex ?? profile.sex);
+      profile = profile.copyWith(sex: changes.sex ?? profile.sex);
+      return ProfileUpdate(profile: profile, feedCleared: cleared);
     }
     T? next<T>(ClearableProfileField field, T? changed, T? stored) =>
         changes.clear.contains(field) ? null : changed ?? stored;
-    return profile = profile.copyWith(
+    profile = profile.copyWith(
       displayName: changes.displayName ?? profile.displayName,
       birthDate: next(
         ClearableProfileField.birthDate,
@@ -86,13 +96,14 @@ final class FakeProfileRepository implements ProfileRepository {
       ),
       currency: changes.currency ?? profile.currency,
     );
+    return ProfileUpdate(profile: profile, feedCleared: cleared);
   }
 
   @override
-  Future<SeasonUpdate> setMatchCurrentSeason({required bool value}) async {
+  Future<ProfileUpdate> setMatchCurrentSeason({required bool value}) async {
     _record(('season', value));
     profile = profile.copyWith(matchCurrentSeason: value);
-    return SeasonUpdate(profile: profile, feedCleared: seasonClearsFeed);
+    return ProfileUpdate(profile: profile, feedCleared: seasonClearsFeed);
   }
 
   @override

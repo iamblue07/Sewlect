@@ -2,7 +2,7 @@ import 'package:sewlect/features/profile/data/mappers/style_tag_mapper.dart';
 import 'package:sewlect/features/profile/domain/enums/clearable_profile_field.dart';
 import 'package:sewlect/features/profile/domain/enums/sex.dart';
 import 'package:sewlect/features/profile/domain/models/profile_changes.dart';
-import 'package:sewlect/features/profile/domain/models/season_update.dart';
+import 'package:sewlect/features/profile/domain/models/profile_update.dart';
 import 'package:sewlect/features/profile/domain/models/user_profile.dart';
 import 'package:sewlect_api/sewlect_api.dart' as api;
 
@@ -30,8 +30,8 @@ extension ProfileMapper on api.UserProfileResponse {
     matchCurrentSeason: matchCurrentSeason,
   );
 
-  SeasonUpdate toSeasonUpdate() =>
-      SeasonUpdate(profile: toDomain(), feedCleared: feedCleared ?? false);
+  ProfileUpdate toUpdate() =>
+      ProfileUpdate(profile: toDomain(), feedCleared: feedCleared ?? false);
 
   static DateTime _parseDate(String text) {
     final date = DateTime.parse(text);

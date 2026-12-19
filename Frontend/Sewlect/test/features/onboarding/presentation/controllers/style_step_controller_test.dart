@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/feedback/toast_controller.dart';
 import 'package:sewlect/features/onboarding/presentation/controllers/style_step_controller.dart';
 import 'package:sewlect/features/onboarding/presentation/state/onboarding_message.dart';
 import 'package:sewlect/features/profile/profile.dart';
@@ -60,6 +61,24 @@ void main() {
       ['tag-preppy'],
     ]);
   });
+
+  test(
+    'saving the styles and the budget restarts no feed and says nothing',
+    () async {
+      container
+        ..listen(feedRestartsProvider, (_, _) {})
+        ..listen(toastControllerProvider, (_, _) {});
+      controller()
+        ..toggleStyle('tag-preppy', picked: true)
+        ..changeBudget(BudgetScale.indexOf(200));
+
+      await controller().submit();
+
+      expect(writes(), hasLength(2));
+      expect(container.read(feedRestartsProvider), 0);
+      expect(container.read(toastControllerProvider), isEmpty);
+    },
+  );
 
   test('a failed budget save retries both calls', () async {
     controller()

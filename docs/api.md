@@ -163,7 +163,7 @@ Response `200`:
 ### `PUT /users/me/profile`
 Partial update: fields you leave out stay as they are. Body: any of `displayName`, `birthDate`, `sex` (`MALE`, `FEMALE`, `OTHER`), `heightCm`, `weightKg`, `footLengthCm`, `averageBudgetPerOutfit`, `currency`, `matchCurrentSeason`.
 
-Changing `matchCurrentSeason` deletes the user's unseen feed entries, so the feed starts again under the new setting. It uses the same hourly budget as `POST /feed/reset`. The response's `feedCleared` is `true` when the feed was cleared. It is `false` when the setting is saved but the budget is spent, in which case it applies from the next refill.
+Changing `matchCurrentSeason` or `averageBudgetPerOutfit` (set or cleared) deletes the user's unseen feed entries and starts building a new batch in the background, so the feed starts again under the new setting. A budget change does this only once onboarding is complete (sex and styles set). It uses the same hourly budget as `POST /feed/reset`. The response's `feedCleared` is `true` when the feed was cleared. It is `false` when the setting is saved but the budget is spent, in which case it applies from the next refill.
 
 To remove a stored value, list it in `clear`: `{ "clear": ["averageBudgetPerOutfit", "heightCm"] }`. Clearable: `averageBudgetPerOutfit` (a cleared budget means no limit), `heightCm`, `weightKg`, `footLengthCm`, `birthDate`. `displayName`, `sex` and `currency` can't be cleared. Sending `null` for a field doesn't clear it. A field that is both cleared and given a value is `400` with a `fieldErrors` entry for it, and nothing is saved; an unknown `clear` value is `400` too.
 
@@ -173,6 +173,8 @@ Response `200`: the updated profile, same shape as `GET`.
 Replaces the whole set. Request: `{ "styleTagIds": ["f8958d26-...", "8971a2ea-..."] }`
 
 Response `200`: the resulting list of `{ "id", "name" }`. `400` if an id is unknown.
+
+Saving a set for the first time (the end of onboarding) starts building the feed in the background. Changing an existing set clears the unseen feed and rebuilds it, as for the budget, within the reset budget. Saving the same set does nothing. The response doesn't say whether the feed was cleared; treat a changed set as a feed restart.
 
 ### `GET /style-tags`
 Response `200`: every style tag, `[{ "id": "...", "name": "minimalist" }, ...]`.
@@ -212,7 +214,14 @@ Response `204`. Removes the picture; calling it again is harmless.
 ## Feed
 
 ### `GET /feed?cursor=<cursor>`
-Returns 20 outfits per page. Omit `cursor` for the first page, then pass the previous response's `nextCursor`. The feed is a queue: outfits added while you scroll come after the ones already waiting, so nothing is skipped. When fewer than a page is waiting, more is generated on the spot first, which can take around 30 seconds when nothing is queued. A cursor the server can't read is treated as no cursor.
+Returns 20 outfits per page. Omit `cursor` for the first page, then pass the previous response's `nextCursor`. The feed is a queue: outfits added while you scroll come after the ones already waiting, so nothing is skipped. When fewer than a page is waiting, more is generated on the spot first, which takes a few seconds. If nothing is waiting but a background build is running (after onboarding or a preference change), the request waits for it, up to 10 seconds. If it is still empty after that, the request serves popular outfits.
+
+Each batch mixes three kinds of outfit, spread evenly, 6 : 3 : 1 by default. `source` says which:
+- `FOR_YOU`: built for the user's profile and styles.
+- `NEW_STYLES`: the same gender, budget and season, but started from style tags the user didn't pick.
+- `LIKED_BY_OTHERS`: outfits with at least 2 likes in the last 30 days, of any gender. Each piece is within the user's budget ceiling, and the outfit still passes the outfit rules; the user hasn't liked or been shown it.
+
+When a kind can't fill its share, `FOR_YOU` fills the rest. A cursor the server can't read is treated as no cursor.
 
 Response `200`:
 
@@ -225,7 +234,8 @@ Response `200`:
       "rankScore": 0.8891,
       "totalPrice": 138.0,
       "items": [ { "itemId": "...", "productId": "...", "productDisplayName": "...", "imageUrl": "...", "basePrice": 25.0, "slot": "TOP", "removable": false, "available": true } ],
-      "engagement": { "likeCount": 0, "likedByViewer": false, "savedByViewer": false }
+      "engagement": { "likeCount": 0, "likedByViewer": false, "savedByViewer": false },
+      "source": "FOR_YOU"
     }
   ],
   "nextCursor": "MC43NTY4OmFjYmRhN2RlLWI5NTctNDYyNy1hNDE5LWY3MWVlNzAyNmNlMg"
@@ -235,7 +245,7 @@ Response `200`:
 `nextCursor` is `null` only when the page is empty: nothing more could be produced right now. Ask again later without a cursor. A page shorter than 20 still has a cursor. An outfit is never shown to the same user twice.
 
 ### `POST /feed/reset`
-Discards the outfits the user hasn't seen yet, for example after changing budget or style; the next `GET /feed` builds a new batch. Response `204`.
+Discards the outfits the user hasn't seen yet; the next `GET /feed` builds a new batch. Changing the budget, the style tags or the season setting does this on its own (see the profile endpoints). Response `204`.
 
 ## Products
 
@@ -593,13 +603,14 @@ Response `200`: one screen's worth of state.
 ```json
 {
   "catalog": { "products": 44424, "enriched": 44410, "embedded": 44410, "missingEmbedding": 0, "retired": 12, "audited": 500, "auditable": 44398, "wearProfiled": 1200, "wearProfilable": 38600, "openAuditsByVerdict": { "RETIRE": 4, "FIX": 61, "REVIEW": 23 } },
+  "feed": { "popularOutfits": 37, "popularityRefreshedAt": "2026-12-19T14:05:00Z" },
   "models": { "...": "as GET /admin/models" },
   "jobs": [ { "...": "active jobs, as GET /admin/jobs/{id}" } ],
   "health": { "redisUp": true, "databaseSizeBytes": 812345344 }
 }
 ```
 
-`auditable` counts described products that aren't retired and have a garment role (only those can appear in outfits); `audited` counts those of them with an audited marker, so the app can show "audited X of Y". `wearProfilable` counts the outfit-eligible ones (also audited, with no open `RETIRE` finding, a colour and an embedding), and `wearProfiled` those with a wear profile. Only profiled, outfit-eligible products appear in generated outfits.
+`auditable` counts described products that aren't retired and have a garment role (only those can appear in outfits); `audited` counts those of them with an audited marker, so the app can show "audited X of Y". `wearProfilable` counts the outfit-eligible ones (also audited, with no open `RETIRE` finding, a colour and an embedding), and `wearProfiled` those with a wear profile. Only profiled, outfit-eligible products appear in generated outfits. `feed.popularOutfits` counts outfits with at least 2 likes in the last 30 days, and `popularityRefreshedAt` is the last time likes were counted (every 10 minutes, and at startup), or `null` before the first count.
 
 ### Jobs
 

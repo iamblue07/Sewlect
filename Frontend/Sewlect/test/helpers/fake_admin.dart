@@ -167,7 +167,10 @@ const EmbeddingShadow testShadow = EmbeddingShadow(
   model: 'Qwen/Qwen3-Embedding-8B',
 );
 
-AdminOverview testOverview({List<AdminJob> jobs = const []}) => AdminOverview(
+AdminOverview testOverview({
+  List<AdminJob> jobs = const [],
+  FeedOverview feed = const FeedOverview(popularOutfits: 0),
+}) => AdminOverview(
   catalog: const CatalogHealth(
     products: 44000,
     enriched: 43000,
@@ -187,6 +190,7 @@ AdminOverview testOverview({List<AdminJob> jobs = const []}) => AdminOverview(
   models: testModels(),
   jobs: jobs,
   health: const SystemHealth(redisUp: true, databaseSizeBytes: 536870912),
+  feed: feed,
 );
 
 final class FakeAdminOverviewRepository implements AdminOverviewRepository {

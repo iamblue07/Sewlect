@@ -50,7 +50,7 @@ final class SeasonPreferenceProvider
   }
 }
 
-String _$seasonPreferenceHash() => r'1e61ce28a51711490e67b91ffe840cf0b494f5e0';
+String _$seasonPreferenceHash() => r'c83260dba27299e0a7be977d0de322c030d7cc3f';
 
 /// Whether the person's outfits follow the current season, or null while the
 /// profile isn't known. It reads the profile, so everywhere that shows it
@@ -74,35 +74,37 @@ abstract class _$SeasonPreference extends $Notifier<bool?> {
   }
 }
 
-/// Counts the times a change of the season setting threw the unseen feed
-/// away. The feed watches it and starts again from the top.
+/// Counts the times a change of the person's preferences (the season, the
+/// budget, the styles) threw the unseen feed away. The feed watches it and
+/// starts again from the top.
 
-@ProviderFor(SeasonFeedClears)
-final seasonFeedClearsProvider = SeasonFeedClearsProvider._();
+@ProviderFor(FeedRestarts)
+final feedRestartsProvider = FeedRestartsProvider._();
 
-/// Counts the times a change of the season setting threw the unseen feed
-/// away. The feed watches it and starts again from the top.
-final class SeasonFeedClearsProvider
-    extends $NotifierProvider<SeasonFeedClears, int> {
-  /// Counts the times a change of the season setting threw the unseen feed
-  /// away. The feed watches it and starts again from the top.
-  SeasonFeedClearsProvider._()
+/// Counts the times a change of the person's preferences (the season, the
+/// budget, the styles) threw the unseen feed away. The feed watches it and
+/// starts again from the top.
+final class FeedRestartsProvider extends $NotifierProvider<FeedRestarts, int> {
+  /// Counts the times a change of the person's preferences (the season, the
+  /// budget, the styles) threw the unseen feed away. The feed watches it and
+  /// starts again from the top.
+  FeedRestartsProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'seasonFeedClearsProvider',
+        name: r'feedRestartsProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$seasonFeedClearsHash();
+  String debugGetCreateSourceHash() => _$feedRestartsHash();
 
   @$internal
   @override
-  SeasonFeedClears create() => SeasonFeedClears();
+  FeedRestarts create() => FeedRestarts();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(int value) {
@@ -113,12 +115,13 @@ final class SeasonFeedClearsProvider
   }
 }
 
-String _$seasonFeedClearsHash() => r'77b0fdceb550fef056275da69b50ffa28468f142';
+String _$feedRestartsHash() => r'5a6672f6004c0d8154e118a967d349d7de737747';
 
-/// Counts the times a change of the season setting threw the unseen feed
-/// away. The feed watches it and starts again from the top.
+/// Counts the times a change of the person's preferences (the season, the
+/// budget, the styles) threw the unseen feed away. The feed watches it and
+/// starts again from the top.
 
-abstract class _$SeasonFeedClears extends $Notifier<int> {
+abstract class _$FeedRestarts extends $Notifier<int> {
   int build();
   @$mustCallSuper
   @override

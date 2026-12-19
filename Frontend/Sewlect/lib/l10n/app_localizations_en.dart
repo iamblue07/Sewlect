@@ -2761,4 +2761,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminWearAuditNote => 'Only pieces the audit has passed';
+
+  @override
+  String get feedSourceForYou => 'For you';
+
+  @override
+  String get feedSourceNewStyles => 'New styles';
+
+  @override
+  String get feedSourceLikedByOthers => 'Liked by others';
+
+  @override
+  String feedCardWithSource(String source, String summary) {
+    return '$source. $summary';
+  }
+
+  @override
+  String get profileBudgetFeedRestarted =>
+      'Your feed will follow your new budget';
+
+  @override
+  String get profileBudgetFeedLater =>
+      'Saved. New outfits will follow your new budget';
+
+  @override
+  String get profileStylesFeedRestarted =>
+      'Your feed will follow your new styles';
+
+  @override
+  String get feedBuildingHint =>
+      'Almost there. Picking pieces that go together.';
+
+  @override
+  String adminPopularOutfits(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted popular outfits (2+ likes in 30 days)',
+      one: '1 popular outfit (2+ likes in 30 days)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adminPopularityRefreshed(String when) {
+    return '· refreshed $when';
+  }
+
+  @override
+  String get adminPopularityPending => 'Popularity not counted yet';
 }

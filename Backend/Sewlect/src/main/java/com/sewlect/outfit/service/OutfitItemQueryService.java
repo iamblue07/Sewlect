@@ -19,7 +19,10 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -118,6 +121,15 @@ public class OutfitItemQueryService {
 
     public Outfit getReference(UUID outfitId) {
         return outfitRepository.getReferenceById(outfitId);
+    }
+
+    public List<Outfit> findOutfitsInOrder(List<UUID> outfitIds) {
+        Map<UUID, Outfit> outfitsById = outfitRepository.findAllById(outfitIds).stream()
+                .collect(Collectors.toMap(Outfit::getId, Function.identity()));
+        return outfitIds.stream()
+                .map(outfitsById::get)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     public Outfit getById(UUID outfitId) {

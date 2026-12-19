@@ -16,6 +16,7 @@ FeedItemResponse _$FeedItemResponseFromJson(Map<String, dynamic> json) {
       'totalPrice',
       'items',
       'engagement',
+      'source',
     ],
     disallowNullValues: const [
       'outfitId',
@@ -24,6 +25,7 @@ FeedItemResponse _$FeedItemResponseFromJson(Map<String, dynamic> json) {
       'totalPrice',
       'items',
       'engagement',
+      'source',
     ],
   );
   return FeedItemResponse(
@@ -39,6 +41,7 @@ FeedItemResponse _$FeedItemResponseFromJson(Map<String, dynamic> json) {
     engagement: OutfitEngagement.fromJson(
       json['engagement'] as Map<String, dynamic>,
     ),
+    source: FeedItemResponse._read_source(json['source']),
     additionalProperties:
         FeedItemResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -56,4 +59,5 @@ Map<String, dynamic> _$FeedItemResponseToJson(FeedItemResponse instance) =>
       'totalPrice': instance.totalPrice,
       'items': instance.items.map((e) => e.toJson()).toList(),
       'engagement': instance.engagement.toJson(),
+      'source': ?FeedItemResponse._write_source(instance.source),
     };

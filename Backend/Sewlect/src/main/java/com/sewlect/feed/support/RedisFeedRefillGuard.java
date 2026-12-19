@@ -19,6 +19,7 @@ import java.util.UUID;
 public class RedisFeedRefillGuard implements FeedRefillGuard {
 
     private static final String KEY_PREFIX = "sewlect:feed:refill:v1:";
+    private static final String STALE_KEY_PREFIX = "sewlect:feed:refill-stale:v1:";
     private static final String CLAIM_VALUE = "1";
 
     private final StringRedisTemplate redisTemplate;
@@ -44,6 +45,39 @@ public class RedisFeedRefillGuard implements FeedRefillGuard {
         } catch (RuntimeException e) {
             log.warn("Feed refill release for user {} failed; the claim will expire on its own: {}",
                     userId, e.getMessage());
+        }
+    }
+
+    @Override
+    public boolean isClaimed(UUID userId) {
+        try {
+            return Boolean.TRUE.equals(redisTemplate.hasKey(keyFor(userId)));
+        } catch (RuntimeException e) {
+            log.warn("Feed refill claim check for user {} failed because Redis is unavailable: {}",
+                    userId, e.getMessage());
+            return false;
+        }
+    }
+
+    @Override
+    public void markStale(UUID userId) {
+        try {
+            redisTemplate.opsForValue().set(STALE_KEY_PREFIX + userId, CLAIM_VALUE,
+                    Duration.ofMillis(properties.refillLockTtlMs()));
+        } catch (RuntimeException e) {
+            log.warn("Feed refill stale mark for user {} failed because Redis is unavailable: {}",
+                    userId, e.getMessage());
+        }
+    }
+
+    @Override
+    public boolean takeStale(UUID userId) {
+        try {
+            return Boolean.TRUE.equals(redisTemplate.delete(STALE_KEY_PREFIX + userId));
+        } catch (RuntimeException e) {
+            log.warn("Feed refill stale check for user {} failed because Redis is unavailable: {}",
+                    userId, e.getMessage());
+            return false;
         }
     }
 

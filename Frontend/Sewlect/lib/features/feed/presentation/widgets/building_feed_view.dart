@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
@@ -5,15 +7,40 @@ import 'package:sewlect/features/feed/presentation/controllers/building_feed_sty
 import 'package:sewlect/features/feed/presentation/state/feed_tuning.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
-class BuildingFeedView extends ConsumerWidget {
+class BuildingFeedView extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BuildingFeedView> createState() => _BuildingFeedViewState();
+}
+
+class _BuildingFeedViewState extends ConsumerState<BuildingFeedView> {
+  Timer? _hintTimer;
+  bool _hint = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _hintTimer = Timer(FeedTuning.buildingHint, () {
+      if (mounted) {
+        setState(() => _hint = true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _hintTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final l10n = context.l10n;
-    final reduced = context.sewlectMotion.reduced;
+    final motion = context.sewlectMotion;
+    final reduced = motion.reduced;
     final styles = ref.watch(buildingFeedStylesProvider).value ?? const [];
 
     final bar = reduced
@@ -52,6 +79,26 @@ class BuildingFeedView extends ConsumerWidget {
                 l10n.feedBuildingLine,
                 style: theme.text.bodyMuted,
                 textAlign: TextAlign.center,
+              ),
+              // The line has its place from the start, so the panel doesn't
+              // jump when it fades in. It is read out once, when it shows.
+              ExcludeSemantics(
+                excluding: !_hint,
+                child: Semantics(
+                  liveRegion: true,
+                  child: AnimatedOpacity(
+                    opacity: _hint ? 1 : 0,
+                    duration: motion.duration(SewlectDuration.medium),
+                    child: Padding(
+                      padding: EdgeInsets.only(top: spacing.s8),
+                      child: Text(
+                        l10n.feedBuildingHint,
+                        style: theme.text.bodyMuted,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ),
               ),
               if (styles.isNotEmpty) ...[
                 SizedBox(height: spacing.s16),

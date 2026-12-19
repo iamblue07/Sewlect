@@ -1,16 +1,26 @@
+import 'package:sewlect/features/feed/domain/enums/feed_source.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_entry.dart';
 import 'package:sewlect/features/feed/presentation/state/grid_variant.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/social/social.dart';
 
 abstract final class FeedEntries {
+  /// Adds [outfits] after [existing]. [sources] says where each came from, by
+  /// outfit id; an outfit with none (a search result) has no source.
   static List<FeedEntry> append(
     List<FeedEntry> existing,
-    Iterable<Outfit> outfits,
-  ) {
+    Iterable<Outfit> outfits, {
+    Map<String, FeedSource> sources = const {},
+  }) {
     final entries = [...existing];
     for (final outfit in outfits) {
-      entries.add(_placed(outfit, previous: entries.lastOrNull));
+      entries.add(
+        _placed(
+          outfit,
+          previous: entries.lastOrNull,
+          source: sources[outfit.outfitId],
+        ),
+      );
     }
     return entries;
   }
@@ -30,7 +40,11 @@ abstract final class FeedEntries {
     return [...entries]
       ..[index] = entry.outfit.items.length == next.items.length
           ? entry.copyWith(outfit: next)
-          : _placed(next, previous: index == 0 ? null : entries[index - 1]);
+          : _placed(
+              next,
+              previous: index == 0 ? null : entries[index - 1],
+              source: entry.source,
+            );
   }
 
   static Outfit? outfitOf(List<FeedEntry> entries, String outfitId) {
@@ -58,8 +72,16 @@ abstract final class FeedEntries {
         entry,
   ];
 
-  static FeedEntry _placed(Outfit outfit, {required FeedEntry? previous}) {
-    final candidate = FeedEntry(outfit: outfit, variant: GridVariant.a);
+  static FeedEntry _placed(
+    Outfit outfit, {
+    required FeedEntry? previous,
+    FeedSource? source,
+  }) {
+    final candidate = FeedEntry(
+      outfit: outfit,
+      variant: GridVariant.a,
+      source: source,
+    );
     return previous != null && previous.layoutBucket == candidate.layoutBucket
         ? candidate.copyWith(variant: previous.variant.other)
         : candidate;

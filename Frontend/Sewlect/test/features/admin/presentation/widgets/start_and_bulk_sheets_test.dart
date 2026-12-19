@@ -62,16 +62,14 @@ void main() {
   /// shows.
   double fadeOf(WidgetTester tester, String text) => tester
       .widget<Opacity>(
-        find
-            .ancestor(of: inSheet(text), matching: find.byType(Opacity))
-            .first,
+        find.ancestor(of: inSheet(text), matching: find.byType(Opacity)).first,
       )
       .opacity;
 
   /// Moves the slider without waiting.
-  void slide(WidgetTester tester, int percent) =>
-      tester.widget<SewlectTapeSlider>(find.byType(SewlectTapeSlider))
-          .onChanged(percent);
+  void slide(WidgetTester tester, int percent) => tester
+      .widget<SewlectTapeSlider>(find.byType(SewlectTapeSlider))
+      .onChanged(percent);
 
   /// Lets the slider's debounce end, and the preview it asks for come back.
   Future<void> rest(WidgetTester tester) async {
@@ -473,10 +471,7 @@ void main() {
       expect(find.text(testL10n.adminJobStartWearRulesBody), findsOneWidget);
       await confirm(tester);
 
-      expect(
-        jobs.started.single.$2.mode,
-        WearProfileMode.rulesOnly,
-      );
+      expect(jobs.started.single.$2.mode, WearProfileMode.rulesOnly);
     }, tags: goldenTag);
 
     testWidgets('profiling everything turns its note red and is sent', (
@@ -520,10 +515,7 @@ void main() {
       await tester.tap(find.text(testL10n.adminStartButton));
       await settleAssets(tester);
 
-      expect(
-        find.text(testL10n.adminJobStartDropRetiredBody),
-        findsOneWidget,
-      );
+      expect(find.text(testL10n.adminJobStartDropRetiredBody), findsOneWidget);
     });
 
     testWidgets('a conflict names the job in the way and opens it', (

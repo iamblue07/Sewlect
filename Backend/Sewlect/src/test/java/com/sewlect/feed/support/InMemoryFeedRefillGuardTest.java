@@ -50,6 +50,43 @@ class InMemoryFeedRefillGuardTest {
     }
 
     @Test
+    void isClaimed_followsTheClaimAndItsRelease() {
+        UUID userId = UUID.randomUUID();
+        assertThat(guard.isClaimed(userId)).isFalse();
+
+        guard.tryClaim(userId);
+        assertThat(guard.isClaimed(userId)).isTrue();
+
+        guard.release(userId);
+        assertThat(guard.isClaimed(userId)).isFalse();
+    }
+
+    @Test
+    void takeStale_returnsTheMarkOnceAndClearsIt() {
+        UUID userId = UUID.randomUUID();
+        assertThat(guard.takeStale(userId)).isFalse();
+
+        guard.markStale(userId);
+        guard.markStale(userId);
+
+        assertThat(guard.takeStale(UUID.randomUUID())).isFalse();
+        assertThat(guard.takeStale(userId)).isTrue();
+        assertThat(guard.takeStale(userId)).isFalse();
+    }
+
+    @Test
+    void markStale_isIndependentOfTheClaim() {
+        UUID userId = UUID.randomUUID();
+        guard.tryClaim(userId);
+        guard.markStale(userId);
+
+        guard.release(userId);
+
+        assertThat(guard.tryClaim(userId)).isTrue();
+        assertThat(guard.takeStale(userId)).isTrue();
+    }
+
+    @Test
     void release_forUserNeverClaimed_isANoOpNotAnException() {
         assertThat(guard.tryClaim(UUID.randomUUID())).isTrue();
         UUID neverClaimed = UUID.randomUUID();

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/features/feed/data/mappers/feed_mapper.dart';
+import 'package:sewlect/features/feed/feed.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/social/social.dart';
 import 'package:sewlect_api/sewlect_api.dart' as api;
@@ -26,8 +27,10 @@ void main() {
   api.FeedItemResponse feedItemOf(
     List<api.FeedOutfitItemResponse> items, {
     num? finalScore = 0.884,
+    api.FeedSource source = api.FeedSource.forYou,
   }) => api.FeedItemResponse(
     outfitId: 'outfit-1',
+    source: source,
     compatibilityBreakdown: api.CompatibilityBreakdownResponse(
       colorScore: 0.9,
       layeringScore: 0.8,
@@ -80,6 +83,29 @@ void main() {
           .having((item) => item.removable, 'removable', isTrue)
           .having((item) => item.available, 'available', isTrue),
     );
+  });
+
+  test('every source maps to its own', () {
+    final sources = {
+      api.FeedSource.forYou: FeedSource.forYou,
+      api.FeedSource.newStyles: FeedSource.newStyles,
+      api.FeedSource.likedByOthers: FeedSource.likedByOthers,
+    };
+
+    for (final MapEntry(key: wire, value: source) in sources.entries) {
+      final item = feedItemOf([
+        itemOf(api.FeedOutfitItemResponseSlot.top),
+      ], source: wire).toDomain();
+      expect(item.source, source, reason: '$wire');
+    }
+  });
+
+  test('an unknown source counts as for you', () {
+    final item = feedItemOf([
+      itemOf(api.FeedOutfitItemResponseSlot.top),
+    ], source: const api.FeedSourceUnknown('TRENDING')).toDomain();
+
+    expect(item.source, FeedSource.forYou);
   });
 
   test('a retired product maps to an unavailable item', () {

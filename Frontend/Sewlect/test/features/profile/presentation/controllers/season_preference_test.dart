@@ -21,17 +21,18 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     repository = FakeProfileRepository();
-    container = ProviderContainer.test(
-      overrides: [
-        tokenStoreProvider.overrideWithValue(
-          TokenStore(const FlutterSecureStorage()),
-        ),
-        profileRepositoryProvider.overrideWithValue(repository),
-      ],
-    )
-      ..listen(currentProfileProvider, (_, _) {})
-      ..listen(seasonPreferenceProvider, (_, _) {})
-      ..listen(seasonFeedClearsProvider, (_, _) {});
+    container =
+        ProviderContainer.test(
+            overrides: [
+              tokenStoreProvider.overrideWithValue(
+                TokenStore(const FlutterSecureStorage()),
+              ),
+              profileRepositoryProvider.overrideWithValue(repository),
+            ],
+          )
+          ..listen(currentProfileProvider, (_, _) {})
+          ..listen(seasonPreferenceProvider, (_, _) {})
+          ..listen(feedRestartsProvider, (_, _) {});
   });
 
   Future<void> signIn() async {
@@ -82,20 +83,18 @@ void main() {
       container.read(currentProfileProvider).value?.matchCurrentSeason,
       isFalse,
     );
-    expect(container.read(seasonFeedClearsProvider), 1);
+    expect(container.read(feedRestartsProvider), 1);
     expect(toasts(), [testL10n.seasonToastOff]);
   });
 
   test('turning it on says so', () async {
-    repository.profile = repository.profile.copyWith(
-      matchCurrentSeason: false,
-    );
+    repository.profile = repository.profile.copyWith(matchCurrentSeason: false);
     await signIn();
 
     await preference().set(on: true);
 
     expect(value(), isTrue);
-    expect(container.read(seasonFeedClearsProvider), 1);
+    expect(container.read(feedRestartsProvider), 1);
     expect(toasts(), [testL10n.seasonToastOn]);
   });
 
@@ -107,7 +106,7 @@ void main() {
     await preference().set(on: false);
 
     expect(value(), isFalse);
-    expect(container.read(seasonFeedClearsProvider), 0);
+    expect(container.read(feedRestartsProvider), 0);
     expect(toasts(), [testL10n.seasonToastSaved]);
   });
 
@@ -132,7 +131,7 @@ void main() {
       container.read(currentProfileProvider).value?.matchCurrentSeason,
       isTrue,
     );
-    expect(container.read(seasonFeedClearsProvider), 0);
+    expect(container.read(feedRestartsProvider), 0);
     final toast = container.read(toastControllerProvider).single;
     expect(toast.tone, ToastTone.error);
     expect(
@@ -148,10 +147,7 @@ void main() {
     final second = preference().set(on: true);
     await Future.wait([first, second]);
 
-    expect(
-      repository.calls.whereType<(String, bool)>(),
-      [('season', false)],
-    );
+    expect(repository.calls.whereType<(String, bool)>(), [('season', false)]);
     expect(value(), isFalse);
   });
 

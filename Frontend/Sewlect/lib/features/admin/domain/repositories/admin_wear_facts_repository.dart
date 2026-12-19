@@ -7,8 +7,5 @@ abstract interface class AdminWearFactsRepository {
   /// Sets the given facts by hand. Only these change, and each becomes a
   /// manual value that no job overwrites. A value the piece's kind doesn't
   /// allow fails with a validation failure that names the fact.
-  Future<WearProfile> set(
-    String productId,
-    Map<WearAttribute, String> changes,
-  );
+  Future<WearProfile> set(String productId, Map<WearAttribute, String> changes);
 }

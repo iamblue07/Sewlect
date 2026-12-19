@@ -151,8 +151,9 @@ class _Loaded extends StatelessWidget {
         ),
         Text(
           switch (profile.profiledAt) {
-            final at? =>
-              l10n.wearFactsProfiledOn(DateFormat.yMMMd().format(at)),
+            final at? => l10n.wearFactsProfiledOn(
+              DateFormat.yMMMd().format(at),
+            ),
             null => l10n.wearFactsNotProfiled,
           },
           style: theme.text.labelMuted,

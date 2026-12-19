@@ -76,7 +76,7 @@ class OutfitEngineIntegrationTest extends AbstractPostgresIntegrationTest {
     @Test
     void feed_onlyUsesReadyPiecesAndKeepsEveryRule() {
         List<PersistenceCandidate> outfits = engine.assemble(AssemblyRequest.forFeed(ALL_GENDERS, CEILING, 50,
-                new FeedAssembly(UUID.randomUUID(), Set.of(), Set.of(), FeedHistory.NONE))).outfits();
+                new FeedAssembly(UUID.randomUUID(), Set.of(), false, Set.of(), FeedHistory.NONE, List.of()))).outfits();
 
         assertThat(outfits).hasSizeGreaterThanOrEqualTo(30);
         assertThat(outfits).allSatisfy(candidate -> {

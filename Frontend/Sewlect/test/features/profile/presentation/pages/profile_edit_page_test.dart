@@ -1,8 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/error/app_failure_messages.dart';
 import 'package:sewlect/core/session/session_controller.dart';
+import 'package:sewlect/features/profile/presentation/controllers/profile_edit_controller.dart';
+import 'package:sewlect/features/profile/presentation/state/profile_draft.dart';
 import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -21,12 +24,14 @@ void main() {
   );
 
   late FakeProfileRepository repository;
+  late ProviderContainer container;
   late int done;
 
   Future<void> pumpPage(
     WidgetTester tester,
     ProfileSection section, {
     UserProfile? profile,
+    bool appShell = false,
   }) async {
     usePhoneView(tester);
     done = 0;
@@ -34,7 +39,7 @@ void main() {
       profile: profile ?? stored,
       appliesAllChanges: true,
     );
-    final container = await testContainer(profile: repository);
+    container = await testContainer(profile: repository);
     await tester.runAsync(
       () => container
           .read(sessionControllerProvider.notifier)
@@ -48,6 +53,7 @@ void main() {
           body: ProfileEditPage(section: section, onDone: () => done++),
         ),
         disableAnimations: true,
+        appShell: appShell,
       ),
     );
     await settleAssets(tester);
@@ -133,6 +139,28 @@ void main() {
 
     expect(find.text(testL10n.onboardingStylesRequired), findsOneWidget);
     expect(done, 0);
+  });
+
+  testWidgets('golden: a new budget restarts the feed', tags: goldenTag, (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      ProfileSection.budget,
+      profile: stored.copyWith(averageBudgetPerOutfit: 150, currency: 'EUR'),
+      appShell: true,
+    );
+    container
+        .read(profileEditControllerProvider(ProfileSection.budget).notifier)
+        .change(BudgetDraft(index: BudgetScale.indexOf(200)));
+    await tester.pump();
+
+    await tester.tap(find.text(testL10n.profileSave));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text(testL10n.profileBudgetFeedRestarted), findsOneWidget);
+    await expectScreenGolden('profile_budget_feed_restarted');
   });
 
   for (final (section, name) in [

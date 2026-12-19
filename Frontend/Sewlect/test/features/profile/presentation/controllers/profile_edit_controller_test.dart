@@ -44,6 +44,7 @@ void main() {
     final provider = profileEditControllerProvider(section);
     container
       ..listen(provider, (_, _) {})
+      ..listen(feedRestartsProvider, (_, _) {})
       ..listen(currentAccountProvider, (_, _) {});
     await container.read(provider.future);
     await container.read(currentAccountProvider.future);
@@ -56,6 +57,8 @@ void main() {
 
   List<ProfileChanges> sent() =>
       repository.calls.whereType<ProfileChanges>().toList();
+
+  int restarts() => container.read(feedRestartsProvider);
 
   List<String> toasts() => [
     for (final toast in container.read(toastControllerProvider))
@@ -212,6 +215,76 @@ void main() {
         const ProfileChanges(averageBudgetPerOutfit: 200, currency: 'EUR'),
       ]);
     });
+
+    test('a budget that cleared the feed restarts it and says so', () async {
+      final controller = await open(ProfileSection.budget);
+
+      controller.change(BudgetDraft(index: BudgetScale.indexOf(200)));
+      await controller.save();
+
+      expect(restarts(), 1);
+      expect(toasts(), [testL10n.profileBudgetFeedRestarted]);
+    });
+
+    test('a budget saved after the reset budget was spent does not '
+        'restart the feed', () async {
+      final controller = await open(ProfileSection.budget);
+      repository.budgetClearsFeed = false;
+
+      controller.change(BudgetDraft(index: BudgetScale.indexOf(200)));
+      expect(await controller.save(), isTrue);
+
+      expect(restarts(), 0);
+      expect(toasts(), [testL10n.profileBudgetFeedLater]);
+      expect(
+        container.read(currentProfileProvider).value?.averageBudgetPerOutfit,
+        200,
+      );
+    });
+
+    test('removing the limit restarts the feed too', () async {
+      final controller = await open(ProfileSection.budget);
+
+      controller.change(const BudgetDraft(index: BudgetScale.noLimitIndex));
+      await controller.save();
+
+      expect(restarts(), 1);
+      expect(toasts(), [testL10n.profileBudgetFeedRestarted]);
+    });
+
+    test('a failed budget save restarts nothing', () async {
+      final controller = await open(ProfileSection.budget);
+      repository.failWith = (call) =>
+          call is ProfileChanges ? const AppFailure.network() : null;
+
+      controller.change(BudgetDraft(index: BudgetScale.indexOf(200)));
+      await controller.save();
+
+      expect(restarts(), 0);
+      expect(toasts(), isEmpty);
+    });
+  });
+
+  group('other sections never restart the feed', () {
+    test('name and birth date', () async {
+      final controller = await open(ProfileSection.details);
+
+      controller.change(details(name: 'Janet'));
+      await controller.save();
+
+      expect(restarts(), 0);
+      expect(toasts(), [testL10n.profileSaved]);
+    });
+
+    test('measurements', () async {
+      final controller = await open(ProfileSection.measurements);
+
+      controller.change(measurements(height: '170'));
+      await controller.save();
+
+      expect(restarts(), 0);
+      expect(toasts(), [testL10n.profileSaved]);
+    });
   });
 
   group('styles', () {
@@ -227,6 +300,36 @@ void main() {
       expect(container.read(currentProfileProvider).value?.styleTags, [
         testStyleTags[1],
       ]);
+    });
+
+    test('a changed set restarts the feed and says so', () async {
+      final controller = await open(ProfileSection.styles);
+
+      controller.change(
+        StylesDraft(picked: {testStyleTags.first.id, testStyleTags[1].id}),
+      );
+      await controller.save();
+
+      expect(restarts(), 1);
+      expect(toasts(), [testL10n.profileStylesFeedRestarted]);
+    });
+
+    test('the same set saved again is a plain save', () async {
+      final controller = await open(ProfileSection.styles);
+
+      // Another screen already saved this very set while this one was open.
+      container
+          .read(currentProfileProvider.notifier)
+          .apply(
+            stored.copyWith(styleTags: [testStyleTags.first, testStyleTags[1]]),
+          );
+      controller.change(
+        StylesDraft(picked: {testStyleTags.first.id, testStyleTags[1].id}),
+      );
+      expect(await controller.save(), isTrue);
+
+      expect(restarts(), 0);
+      expect(toasts(), [testL10n.profileSaved]);
     });
 
     test('at least one style is required', () async {

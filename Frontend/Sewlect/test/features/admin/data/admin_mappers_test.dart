@@ -145,10 +145,7 @@ void main() {
 
     test('the new job types and their parameters map', () {
       final pin = api.AdminJobResponse.fromJson(
-        jobJson(
-          type: 'AUDIT_PIN_REPAIR',
-          parameters: {'dryRun': true},
-        ),
+        jobJson(type: 'AUDIT_PIN_REPAIR', parameters: {'dryRun': true}),
       ).toDomain();
       final wear = api.AdminJobResponse.fromJson(
         jobJson(
@@ -194,9 +191,10 @@ void main() {
     test('start requests carry the dry run and the mode', () {
       final pin = const JobParameters(dryRun: true)
           .toRequest(AdminJobKind.auditPinRepair);
-      final wear =
-          const JobParameters(limit: 10, mode: WearProfileMode.everything)
-              .toRequest(AdminJobKind.wearProfile);
+      final wear = const JobParameters(
+        limit: 10,
+        mode: WearProfileMode.everything,
+      ).toRequest(AdminJobKind.wearProfile);
 
       expect(pin.type, 'AUDIT_PIN_REPAIR');
       expect(pin.dryRun, isTrue);
@@ -322,6 +320,10 @@ void main() {
         'models': modelsJson,
         'jobs': [jobJson()],
         'health': {'redisUp': true, 'databaseSizeBytes': 536870912},
+        'feed': {
+          'popularOutfits': 240,
+          'popularityRefreshedAt': '2026-12-19T14:05:00Z',
+        },
       }).toDomain();
 
       expect(overview.catalog.missingEmbedding, 320);
@@ -334,6 +336,35 @@ void main() {
       expect(overview.jobs.single.id, 'job-1');
       expect(overview.health.redisUp, isTrue);
       expect(overview.health.databaseSizeBytes, 536870912);
+      expect(overview.feed.popularOutfits, 240);
+      expect(
+        overview.feed.popularityRefreshedAt,
+        DateTime.utc(2026, 12, 19, 14, 5),
+      );
+    });
+
+    test('a popularity that was never counted has no refresh time', () {
+      final overview = api.AdminOverviewResponse.fromJson({
+        'catalog': {
+          'products': 1,
+          'enriched': 1,
+          'embedded': 1,
+          'missingEmbedding': 0,
+          'retired': 0,
+          'audited': 0,
+          'auditable': 1,
+          'openAuditsByVerdict': <String, int>{},
+          'wearProfiled': 0,
+          'wearProfilable': 1,
+        },
+        'models': modelsJson,
+        'jobs': <Object>[],
+        'health': {'redisUp': true, 'databaseSizeBytes': 1},
+        'feed': {'popularOutfits': 0},
+      }).toDomain();
+
+      expect(overview.feed.popularOutfits, 0);
+      expect(overview.feed.popularityRefreshedAt, isNull);
     });
   });
 

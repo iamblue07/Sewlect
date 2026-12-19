@@ -46,6 +46,10 @@ extension AdminOverviewMapper on api.AdminOverviewResponse {
       wearProfiled: catalog.wearProfiled,
       wearProfilable: catalog.wearProfilable,
     ),
+    feed: FeedOverview(
+      popularOutfits: feed.popularOutfits,
+      popularityRefreshedAt: feed.popularityRefreshedAt?.toUtc(),
+    ),
     models: models.toDomain(),
     jobs: [for (final job in jobs) job.toDomain()],
     health: SystemHealth(

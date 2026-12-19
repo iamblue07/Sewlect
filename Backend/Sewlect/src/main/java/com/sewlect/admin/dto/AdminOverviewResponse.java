@@ -8,6 +8,7 @@ public record AdminOverviewResponse(
         CatalogOverviewResponse catalog,
         AdminModelsResponse models,
         List<AdminJobResponse> jobs,
-        HealthResponse health
+        HealthResponse health,
+        FeedOverviewResponse feed
 ) {
 }

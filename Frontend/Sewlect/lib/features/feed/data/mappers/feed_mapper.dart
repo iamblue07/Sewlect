@@ -1,3 +1,4 @@
+import 'package:sewlect/features/feed/domain/enums/feed_source.dart';
 import 'package:sewlect/features/feed/domain/models/feed_batch.dart';
 import 'package:sewlect/features/feed/domain/models/feed_item.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
@@ -14,6 +15,7 @@ extension FeedResponseMapper on api.FeedResponse {
 extension FeedItemResponseMapper on api.FeedItemResponse {
   FeedItem toDomain() => FeedItem(
     rankScore: rankScore.toDouble(),
+    source: source.toDomain(),
     outfit: Outfit(
       outfitId: outfitId,
       score: compatibilityBreakdown.toDomain(),
@@ -26,6 +28,19 @@ extension FeedItemResponseMapper on api.FeedItemResponse {
       ),
     ),
   );
+}
+
+extension FeedSourceMapper on api.FeedSource {
+  /// A value this app doesn't know is shown as "For you", so a source the
+  /// server adds later doesn't break the feed.
+  FeedSource toDomain() => switch (this) {
+    api.FeedSourceKnown(:final value) => switch (value) {
+      api.FeedSourceValue.forYou => FeedSource.forYou,
+      api.FeedSourceValue.newStyles => FeedSource.newStyles,
+      api.FeedSourceValue.likedByOthers => FeedSource.likedByOthers,
+    },
+    api.FeedSourceUnknown() => FeedSource.forYou,
+  };
 }
 
 extension CompatibilityBreakdownResponseMapper

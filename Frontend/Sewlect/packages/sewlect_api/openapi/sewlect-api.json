@@ -5884,7 +5884,7 @@
           "Feed"
         ],
         "summary": "Get one page of the feed; pass the returned nextCursor to fetch the following page",
-        "description": "The feed is a queue: every entry is served once, in the order it was queued. A short queue is topped up before the page is read, so a first page or a page near the end can take about 30 s. nextCursor is null only when nothing more could be produced right now. An unreadable cursor, such as one issued before the queue existed, is treated as no cursor.",
+        "description": "The feed is a queue: every entry is served once, in the order it was queued. A short queue is topped up before the page is read, so a first page or a page near the end can take about 30 s. A request that finds nothing waiting while a background refill runs waits up to 10 s for it. nextCursor is null only when nothing more could be produced right now. An unreadable cursor, such as one issued before the queue existed, is treated as no cursor.",
         "operationId": "getFeed",
         "parameters": [
           {
@@ -7192,7 +7192,7 @@
               "boolean",
               "null"
             ],
-            "description": "Set only on PUT: true when this update changed matchCurrentSeason and the unseen feed was cleared, so the app should reload the feed; false when nothing was cleared"
+            "description": "Set only on PUT: true when this update changed matchCurrentSeason or the budget and the unseen feed was cleared, so the app should reload the feed; false when nothing was cleared"
           }
         },
         "required": [
@@ -9582,6 +9582,9 @@
           },
           "engagement": {
             "$ref": "#/components/schemas/OutfitEngagement"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FeedSource"
           }
         },
         "required": [
@@ -9590,6 +9593,7 @@
           "items",
           "outfitId",
           "rankScore",
+          "source",
           "totalPrice"
         ]
       },
@@ -9667,6 +9671,15 @@
           "items"
         ]
       },
+      "FeedSource": {
+        "type": "string",
+        "description": "Why an outfit is in the feed",
+        "enum": [
+          "FOR_YOU",
+          "NEW_STYLES",
+          "LIKED_BY_OTHERS"
+        ]
+      },
       "AdminUserPageResponse": {
         "type": "object",
         "properties": {
@@ -9718,10 +9731,14 @@
           },
           "health": {
             "$ref": "#/components/schemas/HealthResponse"
+          },
+          "feed": {
+            "$ref": "#/components/schemas/FeedOverviewResponse"
           }
         },
         "required": [
           "catalog",
+          "feed",
           "health",
           "jobs",
           "models"
@@ -9787,6 +9804,27 @@
           "retired",
           "wearProfilable",
           "wearProfiled"
+        ]
+      },
+      "FeedOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "popularOutfits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Outfits with enough recent likes to be shown as \"Liked by others\""
+          },
+          "popularityRefreshedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When outfit popularity was last refreshed; null before the first refresh"
+          }
+        },
+        "required": [
+          "popularOutfits"
         ]
       },
       "HealthResponse": {

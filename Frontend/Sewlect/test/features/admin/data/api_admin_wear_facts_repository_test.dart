@@ -129,9 +129,6 @@ void main() {
   test('a missing product is not found', () async {
     adapter.handler = (_) async => FakeHttpAdapter.errorBody(404);
 
-    await expectLater(
-      repository.get('nope'),
-      throwsA(isA<NotFoundFailure>()),
-    );
+    await expectLater(repository.get('nope'), throwsA(isA<NotFoundFailure>()));
   });
 }

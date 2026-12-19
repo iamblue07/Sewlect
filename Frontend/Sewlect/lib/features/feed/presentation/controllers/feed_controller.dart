@@ -103,10 +103,7 @@ class FeedController extends _$FeedController {
     _swung.add(outfitId);
   }
 
-  Future<void> _loadFrom(
-    FeedState current, {
-    bool lookingAgain = false,
-  }) async {
+  Future<void> _loadFrom(FeedState current, {bool lookingAgain = false}) async {
     final repository = ref.read(feedRepositoryProvider);
     var cursor = current.nextCursor;
     state = AsyncData(
@@ -210,5 +207,9 @@ class FeedController extends _$FeedController {
   }
 
   List<FeedEntry> _append(List<FeedEntry> existing, List<FeedItem> items) =>
-      FeedEntries.append(existing, [for (final item in items) item.outfit]);
+      FeedEntries.append(
+        existing,
+        [for (final item in items) item.outfit],
+        sources: {for (final item in items) item.outfit.outfitId: ?item.source},
+      );
 }

@@ -47,7 +47,7 @@ void main() {
     });
 
     test('updateProfile sends only the given fields', () async {
-      final profile = await repository.updateProfile(
+      final update = await repository.updateProfile(
         ProfileChanges(
           displayName: 'Daniel',
           birthDate: DateTime.utc(2000, 2, 9),
@@ -63,7 +63,25 @@ void main() {
         'birthDate': '2000-02-09',
         'heightCm': 182.5,
       });
-      expect(profile.sex, Sex.female);
+      expect(update.profile.sex, Sex.female);
+    });
+
+    test('a saved budget says if the feed was cleared with it', () async {
+      adapter.handler = (_) async =>
+          FakeHttpAdapter.json(200, {...profileBody, 'feedCleared': true});
+      const changes = ProfileChanges(
+        averageBudgetPerOutfit: 150,
+        currency: 'EUR',
+      );
+
+      expect((await repository.updateProfile(changes)).feedCleared, isTrue);
+
+      adapter.handler = (_) async =>
+          FakeHttpAdapter.json(200, {...profileBody, 'feedCleared': false});
+      expect((await repository.updateProfile(changes)).feedCleared, isFalse);
+
+      adapter.handler = (_) async => FakeHttpAdapter.json(200, profileBody);
+      expect((await repository.updateProfile(changes)).feedCleared, isFalse);
     });
 
     test('the season setting is read from the profile', () async {
@@ -90,18 +108,14 @@ void main() {
       final request = adapter.requests.single;
       expect(request.method, 'PUT');
       expect(request.path, '/api/v1/users/me/profile');
-      expect(jsonDecode(request.data as String), {
-        'matchCurrentSeason': false,
-      });
+      expect(jsonDecode(request.data as String), {'matchCurrentSeason': false});
       expect(update.profile.matchCurrentSeason, isFalse);
       expect(update.feedCleared, isTrue);
     });
 
     test('a saved season setting that kept the feed says so', () async {
-      adapter.handler = (_) async => FakeHttpAdapter.json(200, {
-        ...profileBody,
-        'feedCleared': false,
-      });
+      adapter.handler = (_) async =>
+          FakeHttpAdapter.json(200, {...profileBody, 'feedCleared': false});
 
       final update = await repository.setMatchCurrentSeason(value: true);
 

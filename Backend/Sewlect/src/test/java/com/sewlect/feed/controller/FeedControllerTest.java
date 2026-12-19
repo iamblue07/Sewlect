@@ -1,6 +1,9 @@
 package com.sewlect.feed.controller;
 
 import com.sewlect.common.exception.RateLimitExceededException;
+import com.sewlect.feed.dto.FeedItemResponse;
+import com.sewlect.feed.dto.FeedPage;
+import com.sewlect.feed.enums.FeedSource;
 import com.sewlect.feed.properties.FeedProperties;
 import com.sewlect.feed.service.FeedGenerationService;
 import com.sewlect.feed.support.FeedResponseAssembler;
@@ -14,12 +17,16 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -46,6 +53,22 @@ class FeedControllerTest {
 
     @MockitoBean
     private FeedProperties feedProperties;
+
+    @Test
+    void getFeed_eachItemCarriesItsSource() throws Exception {
+        UUID userId = UUID.randomUUID();
+        FeedPage page = new FeedPage(List.of(), null);
+        FeedItemResponse item = new FeedItemResponse(UUID.randomUUID(), null, BigDecimal.ONE, BigDecimal.TEN,
+                List.of(), null, FeedSource.NEW_STYLES);
+        when(feedProperties.pageSize()).thenReturn(20);
+        when(feedGenerationService.getPage(userId, null, 20)).thenReturn(page);
+        when(feedResponseAssembler.toResponses(page.entries(), userId)).thenReturn(List.of(item));
+
+        mockMvc.perform(get("/api/v1/feed")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].source").value("NEW_STYLES"));
+    }
 
     @Test
     void reset_missingAuthorizationHeader_returns401AndNeverResets() throws Exception {

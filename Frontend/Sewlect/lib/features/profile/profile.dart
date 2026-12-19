@@ -24,7 +24,7 @@ export 'domain/models/default_model.dart';
 export 'domain/models/display_name.dart';
 export 'domain/models/onboarding_state.dart';
 export 'domain/models/profile_changes.dart';
-export 'domain/models/season_update.dart';
+export 'domain/models/profile_update.dart';
 export 'domain/models/style_tag.dart';
 export 'domain/models/unreadable_photo_exception.dart';
 export 'domain/models/user_profile.dart';

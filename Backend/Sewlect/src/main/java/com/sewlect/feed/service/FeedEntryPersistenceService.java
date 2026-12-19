@@ -2,6 +2,7 @@ package com.sewlect.feed.service;
 
 import com.sewlect.feed.dto.FeedCursor;
 import com.sewlect.feed.entity.FeedEntry;
+import com.sewlect.feed.enums.FeedSource;
 import com.sewlect.feed.repository.FeedEntryRepository;
 import com.sewlect.outfit.entity.Outfit;
 import lombok.AllArgsConstructor;
@@ -26,7 +27,8 @@ public class FeedEntryPersistenceService {
     private final Clock clock;
 
     @Transactional
-    public int enqueue(UUID userId, List<Outfit> outfitsInOrder, Map<UUID, BigDecimal> rankScores) {
+    public int enqueue(UUID userId, List<Outfit> outfitsInOrder, Map<UUID, BigDecimal> rankScores,
+                       Map<UUID, FeedSource> sources) {
         if (outfitsInOrder.isEmpty()) {
             return 0;
         }
@@ -35,7 +37,7 @@ public class FeedEntryPersistenceService {
         int saved = 0;
         for (Outfit outfit : outfitsInOrder) {
             saved += feedEntryRepository.insertIfAbsent(UUID.randomUUID(), userId, outfit.getId(),
-                    rankScores.get(outfit.getId()), now);
+                    rankScores.get(outfit.getId()), sources.get(outfit.getId()).name(), now);
         }
         return saved;
     }

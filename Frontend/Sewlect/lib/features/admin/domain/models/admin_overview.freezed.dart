@@ -577,9 +577,280 @@ as int?,
 }
 
 /// @nodoc
+mixin _$FeedOverview {
+
+/// Outfits with enough likes lately to count as popular.
+ int get popularOutfits;/// When they were last counted. Null before the first count.
+ DateTime? get popularityRefreshedAt;
+/// Create a copy of FeedOverview
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FeedOverviewCopyWith<FeedOverview> get copyWith => _$FeedOverviewCopyWithImpl<FeedOverview>(this as FeedOverview, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as FeedOverview;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FeedOverview&&(identical(other.popularOutfits, _this.popularOutfits) || other.popularOutfits == _this.popularOutfits)&&(identical(other.popularityRefreshedAt, _this.popularityRefreshedAt) || other.popularityRefreshedAt == _this.popularityRefreshedAt));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as FeedOverview;
+  return Object.hash(runtimeType,_this.popularOutfits,_this.popularityRefreshedAt);
+}
+
+@override
+String toString() {
+  final _this = this as FeedOverview;
+  return 'FeedOverview(popularOutfits: ${_this.popularOutfits}, popularityRefreshedAt: ${_this.popularityRefreshedAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FeedOverviewCopyWith<$Res>  {
+  factory $FeedOverviewCopyWith(FeedOverview value, $Res Function(FeedOverview) _then) = _$FeedOverviewCopyWithImpl;
+@useResult
+$Res call({
+ int popularOutfits, DateTime? popularityRefreshedAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$FeedOverviewCopyWithImpl<$Res>
+    implements $FeedOverviewCopyWith<$Res> {
+  _$FeedOverviewCopyWithImpl(this._self, this._then);
+
+  final FeedOverview _self;
+  final $Res Function(FeedOverview) _then;
+
+/// Create a copy of FeedOverview
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? popularOutfits = null,Object? popularityRefreshedAt = freezed,}) {
+  return _then(FeedOverview(
+popularOutfits: null == popularOutfits ? _self.popularOutfits : popularOutfits // ignore: cast_nullable_to_non_nullable
+as int,popularityRefreshedAt: freezed == popularityRefreshedAt ? _self.popularityRefreshedAt : popularityRefreshedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [FeedOverview].
+extension FeedOverviewPatterns on FeedOverview {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _FeedOverview value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _FeedOverview() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _FeedOverview value)  $default,){
+final _that = this;
+switch (_that) {
+case _FeedOverview():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _FeedOverview value)?  $default,){
+final _that = this;
+switch (_that) {
+case _FeedOverview() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int popularOutfits,  DateTime? popularityRefreshedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _FeedOverview() when $default != null:
+return $default(_that.popularOutfits,_that.popularityRefreshedAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int popularOutfits,  DateTime? popularityRefreshedAt)  $default,) {final _that = this;
+switch (_that) {
+case _FeedOverview():
+return $default(_that.popularOutfits,_that.popularityRefreshedAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int popularOutfits,  DateTime? popularityRefreshedAt)?  $default,) {final _that = this;
+switch (_that) {
+case _FeedOverview() when $default != null:
+return $default(_that.popularOutfits,_that.popularityRefreshedAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _FeedOverview implements FeedOverview {
+  const _FeedOverview({required this.popularOutfits, this.popularityRefreshedAt});
+  
+
+/// Outfits with enough likes lately to count as popular.
+@override final  int popularOutfits;
+/// When they were last counted. Null before the first count.
+@override final  DateTime? popularityRefreshedAt;
+
+/// Create a copy of FeedOverview
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$FeedOverviewCopyWith<_FeedOverview> get copyWith => __$FeedOverviewCopyWithImpl<_FeedOverview>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FeedOverview&&(identical(other.popularOutfits, popularOutfits) || other.popularOutfits == popularOutfits)&&(identical(other.popularityRefreshedAt, popularityRefreshedAt) || other.popularityRefreshedAt == popularityRefreshedAt));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,popularOutfits,popularityRefreshedAt);
+}
+
+@override
+String toString() {
+    return 'FeedOverview(popularOutfits: $popularOutfits, popularityRefreshedAt: $popularityRefreshedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$FeedOverviewCopyWith<$Res> implements $FeedOverviewCopyWith<$Res> {
+  factory _$FeedOverviewCopyWith(_FeedOverview value, $Res Function(_FeedOverview) _then) = __$FeedOverviewCopyWithImpl;
+@override @useResult
+$Res call({
+ int popularOutfits, DateTime? popularityRefreshedAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$FeedOverviewCopyWithImpl<$Res>
+    implements _$FeedOverviewCopyWith<$Res> {
+  __$FeedOverviewCopyWithImpl(this._self, this._then);
+
+  final _FeedOverview _self;
+  final $Res Function(_FeedOverview) _then;
+
+/// Create a copy of FeedOverview
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? popularOutfits = null,Object? popularityRefreshedAt = freezed,}) {
+  return _then(_FeedOverview(
+popularOutfits: null == popularOutfits ? _self.popularOutfits : popularOutfits // ignore: cast_nullable_to_non_nullable
+as int,popularityRefreshedAt: freezed == popularityRefreshedAt ? _self.popularityRefreshedAt : popularityRefreshedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$AdminOverview {
 
- CatalogHealth get catalog; AdminModels get models; List<AdminJob> get jobs; SystemHealth get health;
+ CatalogHealth get catalog; FeedOverview get feed; AdminModels get models; List<AdminJob> get jobs; SystemHealth get health;
 /// Create a copy of AdminOverview
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -591,20 +862,20 @@ $AdminOverviewCopyWith<AdminOverview> get copyWith => _$AdminOverviewCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as AdminOverview;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdminOverview&&(identical(other.catalog, _this.catalog) || other.catalog == _this.catalog)&&(identical(other.models, _this.models) || other.models == _this.models)&&const DeepCollectionEquality().equals(other.jobs, _this.jobs)&&(identical(other.health, _this.health) || other.health == _this.health));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdminOverview&&(identical(other.catalog, _this.catalog) || other.catalog == _this.catalog)&&(identical(other.feed, _this.feed) || other.feed == _this.feed)&&(identical(other.models, _this.models) || other.models == _this.models)&&const DeepCollectionEquality().equals(other.jobs, _this.jobs)&&(identical(other.health, _this.health) || other.health == _this.health));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AdminOverview;
-  return Object.hash(runtimeType,_this.catalog,_this.models,const DeepCollectionEquality().hash(_this.jobs),_this.health);
+  return Object.hash(runtimeType,_this.catalog,_this.feed,_this.models,const DeepCollectionEquality().hash(_this.jobs),_this.health);
 }
 
 @override
 String toString() {
   final _this = this as AdminOverview;
-  return 'AdminOverview(catalog: ${_this.catalog}, models: ${_this.models}, jobs: ${_this.jobs}, health: ${_this.health})';
+  return 'AdminOverview(catalog: ${_this.catalog}, feed: ${_this.feed}, models: ${_this.models}, jobs: ${_this.jobs}, health: ${_this.health})';
 }
 
 
@@ -615,11 +886,11 @@ abstract mixin class $AdminOverviewCopyWith<$Res>  {
   factory $AdminOverviewCopyWith(AdminOverview value, $Res Function(AdminOverview) _then) = _$AdminOverviewCopyWithImpl;
 @useResult
 $Res call({
- CatalogHealth catalog, AdminModels models, List<AdminJob> jobs, SystemHealth health
+ CatalogHealth catalog, FeedOverview feed, AdminModels models, List<AdminJob> jobs, SystemHealth health
 });
 
 
-$CatalogHealthCopyWith<$Res> get catalog;$AdminModelsCopyWith<$Res> get models;$SystemHealthCopyWith<$Res> get health;
+$CatalogHealthCopyWith<$Res> get catalog;$FeedOverviewCopyWith<$Res> get feed;$AdminModelsCopyWith<$Res> get models;$SystemHealthCopyWith<$Res> get health;
 
 }
 /// @nodoc
@@ -632,10 +903,11 @@ class _$AdminOverviewCopyWithImpl<$Res>
 
 /// Create a copy of AdminOverview
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? catalog = null,Object? models = null,Object? jobs = null,Object? health = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? catalog = null,Object? feed = null,Object? models = null,Object? jobs = null,Object? health = null,}) {
   return _then(AdminOverview(
 catalog: null == catalog ? _self.catalog : catalog // ignore: cast_nullable_to_non_nullable
-as CatalogHealth,models: null == models ? _self.models : models // ignore: cast_nullable_to_non_nullable
+as CatalogHealth,feed: null == feed ? _self.feed : feed // ignore: cast_nullable_to_non_nullable
+as FeedOverview,models: null == models ? _self.models : models // ignore: cast_nullable_to_non_nullable
 as AdminModels,jobs: null == jobs ? _self.jobs : jobs // ignore: cast_nullable_to_non_nullable
 as List<AdminJob>,health: null == health ? _self.health : health // ignore: cast_nullable_to_non_nullable
 as SystemHealth,
@@ -649,6 +921,15 @@ $CatalogHealthCopyWith<$Res> get catalog {
   
   return $CatalogHealthCopyWith<$Res>(_self.catalog, (value) {
     return _then(_self.copyWith(catalog: value));
+  });
+}/// Create a copy of AdminOverview
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$FeedOverviewCopyWith<$Res> get feed {
+  
+  return $FeedOverviewCopyWith<$Res>(_self.feed, (value) {
+    return _then(_self.copyWith(feed: value));
   });
 }/// Create a copy of AdminOverview
 /// with the given fields replaced by the non-null parameter values.
@@ -750,10 +1031,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CatalogHealth catalog,  AdminModels models,  List<AdminJob> jobs,  SystemHealth health)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CatalogHealth catalog,  FeedOverview feed,  AdminModels models,  List<AdminJob> jobs,  SystemHealth health)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AdminOverview() when $default != null:
-return $default(_that.catalog,_that.models,_that.jobs,_that.health);case _:
+return $default(_that.catalog,_that.feed,_that.models,_that.jobs,_that.health);case _:
   return orElse();
 
 }
@@ -771,10 +1052,10 @@ return $default(_that.catalog,_that.models,_that.jobs,_that.health);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CatalogHealth catalog,  AdminModels models,  List<AdminJob> jobs,  SystemHealth health)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CatalogHealth catalog,  FeedOverview feed,  AdminModels models,  List<AdminJob> jobs,  SystemHealth health)  $default,) {final _that = this;
 switch (_that) {
 case _AdminOverview():
-return $default(_that.catalog,_that.models,_that.jobs,_that.health);case _:
+return $default(_that.catalog,_that.feed,_that.models,_that.jobs,_that.health);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -791,10 +1072,10 @@ return $default(_that.catalog,_that.models,_that.jobs,_that.health);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CatalogHealth catalog,  AdminModels models,  List<AdminJob> jobs,  SystemHealth health)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CatalogHealth catalog,  FeedOverview feed,  AdminModels models,  List<AdminJob> jobs,  SystemHealth health)?  $default,) {final _that = this;
 switch (_that) {
 case _AdminOverview() when $default != null:
-return $default(_that.catalog,_that.models,_that.jobs,_that.health);case _:
+return $default(_that.catalog,_that.feed,_that.models,_that.jobs,_that.health);case _:
   return null;
 
 }
@@ -806,10 +1087,11 @@ return $default(_that.catalog,_that.models,_that.jobs,_that.health);case _:
 
 
 class _AdminOverview implements AdminOverview {
-  const _AdminOverview({required this.catalog, required this.models, required  List<AdminJob> jobs, required this.health}): _jobs = jobs;
+  const _AdminOverview({required this.catalog, required this.feed, required this.models, required  List<AdminJob> jobs, required this.health}): _jobs = jobs;
   
 
 @override final  CatalogHealth catalog;
+@override final  FeedOverview feed;
 @override final  AdminModels models;
  final  List<AdminJob> _jobs;
 @override List<AdminJob> get jobs {
@@ -830,18 +1112,18 @@ _$AdminOverviewCopyWith<_AdminOverview> get copyWith => __$AdminOverviewCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AdminOverview&&(identical(other.catalog, catalog) || other.catalog == catalog)&&(identical(other.models, models) || other.models == models)&&const DeepCollectionEquality().equals(other.jobs, _jobs)&&(identical(other.health, health) || other.health == health));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AdminOverview&&(identical(other.catalog, catalog) || other.catalog == catalog)&&(identical(other.feed, feed) || other.feed == feed)&&(identical(other.models, models) || other.models == models)&&const DeepCollectionEquality().equals(other.jobs, _jobs)&&(identical(other.health, health) || other.health == health));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,catalog,models,const DeepCollectionEquality().hash(_jobs),health);
+    return Object.hash(runtimeType,catalog,feed,models,const DeepCollectionEquality().hash(_jobs),health);
 }
 
 @override
 String toString() {
-    return 'AdminOverview(catalog: $catalog, models: $models, jobs: $jobs, health: $health)';
+    return 'AdminOverview(catalog: $catalog, feed: $feed, models: $models, jobs: $jobs, health: $health)';
 }
 
 
@@ -852,11 +1134,11 @@ abstract mixin class _$AdminOverviewCopyWith<$Res> implements $AdminOverviewCopy
   factory _$AdminOverviewCopyWith(_AdminOverview value, $Res Function(_AdminOverview) _then) = __$AdminOverviewCopyWithImpl;
 @override @useResult
 $Res call({
- CatalogHealth catalog, AdminModels models, List<AdminJob> jobs, SystemHealth health
+ CatalogHealth catalog, FeedOverview feed, AdminModels models, List<AdminJob> jobs, SystemHealth health
 });
 
 
-@override $CatalogHealthCopyWith<$Res> get catalog;@override $AdminModelsCopyWith<$Res> get models;@override $SystemHealthCopyWith<$Res> get health;
+@override $CatalogHealthCopyWith<$Res> get catalog;@override $FeedOverviewCopyWith<$Res> get feed;@override $AdminModelsCopyWith<$Res> get models;@override $SystemHealthCopyWith<$Res> get health;
 
 }
 /// @nodoc
@@ -869,10 +1151,11 @@ class __$AdminOverviewCopyWithImpl<$Res>
 
 /// Create a copy of AdminOverview
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? catalog = null,Object? models = null,Object? jobs = null,Object? health = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? catalog = null,Object? feed = null,Object? models = null,Object? jobs = null,Object? health = null,}) {
   return _then(_AdminOverview(
 catalog: null == catalog ? _self.catalog : catalog // ignore: cast_nullable_to_non_nullable
-as CatalogHealth,models: null == models ? _self.models : models // ignore: cast_nullable_to_non_nullable
+as CatalogHealth,feed: null == feed ? _self.feed : feed // ignore: cast_nullable_to_non_nullable
+as FeedOverview,models: null == models ? _self.models : models // ignore: cast_nullable_to_non_nullable
 as AdminModels,jobs: null == jobs ? _self._jobs : jobs // ignore: cast_nullable_to_non_nullable
 as List<AdminJob>,health: null == health ? _self.health : health // ignore: cast_nullable_to_non_nullable
 as SystemHealth,
@@ -887,6 +1170,15 @@ $CatalogHealthCopyWith<$Res> get catalog {
   
   return $CatalogHealthCopyWith<$Res>(_self.catalog, (value) {
     return _then(_self.copyWith(catalog: value));
+  });
+}/// Create a copy of AdminOverview
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$FeedOverviewCopyWith<$Res> get feed {
+  
+  return $FeedOverviewCopyWith<$Res>(_self.feed, (value) {
+    return _then(_self.copyWith(feed: value));
   });
 }/// Create a copy of AdminOverview
 /// with the given fields replaced by the non-null parameter values.

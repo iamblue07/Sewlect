@@ -105,11 +105,10 @@ void main() {
   });
 
   test('a body that cannot be parsed is an unexpected failure', () async {
-    adapter.handler = (_) async =>
-        FakeHttpAdapter.json(200, {
-          'outfits': <Object>[],
-          'relaxedRules': <Object>[],
-        });
+    adapter.handler = (_) async => FakeHttpAdapter.json(200, {
+      'outfits': <Object>[],
+      'relaxedRules': <Object>[],
+    });
 
     await expectLater(
       repository.search('x', forSomeoneElse: false),

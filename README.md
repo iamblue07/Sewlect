@@ -18,7 +18,9 @@ The repository holds both halves:
   - **Rules:** compatibility rules on each piece's wear profile (warmth, formality, tradition, pattern, layer type, length) keep out combinations like a hoodie over a shirt, a vest over a dress or a party dress with flip-flops.
   - **Variety:** pieces are picked at random among the best few. Outfits differ from each other and from what the user saw recently.
   - **Score:** weighs description similarity against colour, formality, pattern and layering.
-- **Personalized feed:** an infinite-scroll feed of outfit recommendations ranked for each user. It follows the current season unless the user switches that off.
+- **Personalized feed:** an infinite-scroll feed of outfit recommendations for each user. It follows the current season unless the user switches that off.
+  - **Three kinds of outfit:** each card is labelled "For you" (the user's styles), "New styles" (styles they didn't pick) or "Liked by others" (outfits other people liked recently).
+  - **Ready early:** the feed starts building as soon as onboarding ends, and rebuilds itself when the budget, styles or season change.
 - **Prompt search:** describe an outfit in plain text and get a batch of matching outfits, either for yourself or for someone else. An explicit request can mix warmth or formality ("shorts with a blazer"), and the results say so.
 - **Stylist chat:** an AI stylist asks clarifying questions, shows a summary of what it will search for, and runs the search once you confirm. Every message and reply is checked by a content-safety model.
 - **Outfit editing:** swap, remove or add individual garments. Alternatives are only pieces that keep the outfit within the rules, ranked by how well they fit the rest of it. One call returns every garment's alternatives for the outfit page. Each product has a detail view with its enriched attributes.
@@ -144,4 +146,4 @@ Once the repository variable `DEPLOY_ENABLED` is `true`, the `deploy` job then r
 
 - **Backend:** complete and deployed at `https://sewlect.duckdns.org`. Orders and checkout come after the Flutter frontend.
 - **Frontend:** the Android app is feature-complete: the feed, outfit editing, try-on, the stylist, saved outfits, profile, shared links and the admin console.
-- **Next:** batch 15.18 (a mixed feed with "For you", "New styles" and "Liked by others", and outfit popularity), then the iOS phase.
+- **Next:** the iOS phase.

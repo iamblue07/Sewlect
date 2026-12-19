@@ -130,8 +130,13 @@ public class OutfitAssemblyEngine {
         int exposureMax = request.variety() == VarietyProfile.FEED
                 ? properties.feed().exposureMax()
                 : Integer.MAX_VALUE;
-        return new BatchVariety(request.history(), properties.minDifferingPieces(),
+        BatchVariety variety = new BatchVariety(request.history(), properties.minDifferingPieces(),
                 diversityProperties.maxProductRepetitions(), exposureMax);
+        FeedAssembly feed = request.feed();
+        if (feed != null) {
+            feed.batchItemSets().forEach(variety::record);
+        }
+        return variety;
     }
 
     private SlotPicker.PickingSettings pickingSettings(VarietyProfile variety) {

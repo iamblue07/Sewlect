@@ -3,6 +3,7 @@ package com.sewlect.feed.support;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.feed.dto.FeedItemResponse;
 import com.sewlect.feed.entity.FeedEntry;
+import com.sewlect.feed.enums.FeedSource;
 import com.sewlect.outfit.domain.CompatibilityScoreBreakdown;
 import com.sewlect.outfit.domain.OutfitEngagement;
 import com.sewlect.outfit.domain.OutfitItemView;
@@ -57,6 +58,18 @@ class FeedResponseAssemblerTest {
         assertThat(response.compatibilityBreakdown().structuredScore()).isEqualByComparingTo("0.85");
         assertThat(response.compatibilityBreakdown().embeddingScore()).isEqualByComparingTo("0.7000");
         assertThat(response.compatibilityBreakdown().finalScore()).isEqualByComparingTo("0.8200");
+    }
+
+    @Test
+    void toResponses_sourceComesFromTheEntry() {
+        Outfit outfit = outfitWithId();
+        CompatibilityScoreBreakdown breakdown = new CompatibilityScoreBreakdown(
+                BigDecimal.ONE, null, null, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE);
+        FeedEntry entry = FeedEntry.builder().outfit(outfit).rankScore(BigDecimal.ONE)
+                .source(FeedSource.LIKED_BY_OTHERS).build();
+        stubResponse(outfit, breakdown, BigDecimal.ZERO, List.of());
+
+        assertThat(single(entry).source()).isEqualTo(FeedSource.LIKED_BY_OTHERS);
     }
 
     @Test

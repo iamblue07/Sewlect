@@ -139,13 +139,15 @@ class ProfileStepController extends _$ProfileStepController {
     }
     _update((current) => current.copyWith(saving: true));
     try {
-      final profile = await ref
-          .read(profileRepositoryProvider)
-          .updateProfile(
-            current.details.toChanges(
-              sex: current.sexLocked ? null : current.choice,
-            ),
-          );
+      final profile =
+          (await ref
+                  .read(profileRepositoryProvider)
+                  .updateProfile(
+                    current.details.toChanges(
+                      sex: current.sexLocked ? null : current.choice,
+                    ),
+                  ))
+              .profile;
       if (!ref.mounted) {
         return false;
       }

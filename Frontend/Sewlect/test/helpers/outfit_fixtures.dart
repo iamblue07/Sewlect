@@ -1,3 +1,4 @@
+import 'package:sewlect/features/feed/domain/enums/feed_source.dart';
 import 'package:sewlect/features/feed/domain/models/feed_item.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/social/social.dart';
@@ -126,7 +127,9 @@ FeedItem testFeedItem(
   List<GarmentRole> roles = threePieces,
   Engagement engagement = testEngagement,
   ScoreBreakdown score = testScore,
+  FeedSource? source,
 }) => FeedItem(
   outfit: testOutfit(id, roles: roles, engagement: engagement, score: score),
   rankScore: 0.5,
+  source: source,
 );

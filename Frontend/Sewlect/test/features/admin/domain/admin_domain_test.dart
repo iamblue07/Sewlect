@@ -77,10 +77,7 @@ void main() {
     });
 
     test('the new types land in their sections', () {
-      expect(
-        AdminSection.of(AdminJobKind.auditPinRepair),
-        AdminSection.audit,
-      );
+      expect(AdminSection.of(AdminJobKind.auditPinRepair), AdminSection.audit);
       expect(
         AdminSection.of(AdminJobKind.wearProfile),
         AdminSection.outfitFacts,
@@ -90,8 +87,10 @@ void main() {
     test('Users has no jobs, and the console ends with it', () {
       expect(AdminSection.users.kinds, isEmpty);
       expect(AdminSection.values.last, AdminSection.users);
-      expect(AdminSection.values.indexOf(AdminSection.outfitFacts),
-          AdminSection.values.indexOf(AdminSection.audit) + 1);
+      expect(
+        AdminSection.values.indexOf(AdminSection.outfitFacts),
+        AdminSection.values.indexOf(AdminSection.audit) + 1,
+      );
     });
 
     test('a list of wire types finds its section', () {
@@ -99,8 +98,10 @@ void main() {
         AdminSection.fromWireTypes(AdminSection.audit.wireTypes),
         AdminSection.audit,
       );
-      expect(AdminSection.fromWireTypes('WEAR_PROFILE'),
-          AdminSection.outfitFacts);
+      expect(
+        AdminSection.fromWireTypes('WEAR_PROFILE'),
+        AdminSection.outfitFacts,
+      );
     });
 
     test('the new types read from the wire, and wear profiling uses AI', () {

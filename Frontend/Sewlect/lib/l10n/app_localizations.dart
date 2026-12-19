@@ -4683,6 +4683,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only pieces the audit has passed'**
   String get adminWearAuditNote;
+
+  /// Chip on a feed card: the outfit comes from the person's own styles.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get feedSourceForYou;
+
+  /// Chip on a feed card: the outfit comes from styles the person didn't pick.
+  ///
+  /// In en, this message translates to:
+  /// **'New styles'**
+  String get feedSourceNewStyles;
+
+  /// Chip on a feed card: other people liked the outfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked by others'**
+  String get feedSourceLikedByOthers;
+
+  /// What a screen reader says for a feed card that has a source: the source first, then the usual summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}. {summary}'**
+  String feedCardWithSource(String source, String summary);
+
+  /// Toast after the budget was saved and the unseen feed started again.
+  ///
+  /// In en, this message translates to:
+  /// **'Your feed will follow your new budget'**
+  String get profileBudgetFeedRestarted;
+
+  /// Toast after the budget was saved but the feed was kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. New outfits will follow your new budget'**
+  String get profileBudgetFeedLater;
+
+  /// Toast after the styles were saved and the unseen feed started again.
+  ///
+  /// In en, this message translates to:
+  /// **'Your feed will follow your new styles'**
+  String get profileStylesFeedRestarted;
+
+  /// Second line of the building view, shown when the wait is longer than a few seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost there. Picking pieces that go together.'**
+  String get feedBuildingHint;
+
+  /// Console, Feed and outfits: how many outfits the Liked by others mix can draw on.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 popular outfit (2+ likes in 30 days)} other{{formatted} popular outfits (2+ likes in 30 days)}}'**
+  String adminPopularOutfits(int count, String formatted);
+
+  /// After the popular count: when it was counted.
+  ///
+  /// In en, this message translates to:
+  /// **'· refreshed {when}'**
+  String adminPopularityRefreshed(String when);
+
+  /// Console, Feed and outfits: the popular outfits haven't been counted yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Popularity not counted yet'**
+  String get adminPopularityPending;
 }
 
 class _AppLocalizationsDelegate

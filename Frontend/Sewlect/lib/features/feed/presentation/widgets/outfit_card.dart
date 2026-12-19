@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/images/product_image_factory.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/feed/domain/enums/feed_source.dart';
+import 'package:sewlect/features/feed/presentation/state/feed_source_labels.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_tag_sway.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_tuning.dart';
+import 'package:sewlect/features/feed/presentation/widgets/engagement_source_row.dart';
 import 'package:sewlect/features/feed/presentation/widgets/outfit_item_photo.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -17,6 +20,7 @@ class OutfitCard extends ConsumerStatefulWidget {
     required this.onToggleLike,
     required this.onToggleSave,
     required this.onShare,
+    this.source,
     this.swingPending = false,
     this.onSwung,
     super.key,
@@ -28,6 +32,9 @@ class OutfitCard extends ConsumerStatefulWidget {
   final VoidCallback onToggleLike;
   final VoidCallback onToggleSave;
   final VoidCallback onShare;
+
+  /// Where the outfit came from. Null shows no chip: search results, lists.
+  final FeedSource? source;
   final bool swingPending;
   final VoidCallback? onSwung;
 
@@ -105,16 +112,31 @@ class _OutfitCardState extends ConsumerState<OutfitCard> {
     final percent = outfit.matchPercent;
     final price = SewlectPrice.format(outfit.totalPrice);
     final engagement = outfit.engagement;
+    final source = widget.source;
+    final summary = switch (percent) {
+      final percent? => l10n.feedCardSummaryMatch(count, price, percent),
+      null => l10n.feedCardSummary(count, price),
+    };
+    final bar = EngagementBar(
+      liked: engagement.likedByViewer,
+      saved: engagement.savedByViewer,
+      likeCount: engagement.likeCount,
+      likeLabel: engagement.likedByViewer ? l10n.feedUnlike : l10n.feedLike,
+      saveLabel: engagement.savedByViewer ? l10n.feedUnsave : l10n.feedSave,
+      onLike: widget.onToggleLike,
+      onSave: widget.onToggleSave,
+      shareLabel: l10n.outfitShare,
+      onShare: widget.onShare,
+    );
 
     return Semantics(
       container: true,
       explicitChildNodes: true,
       button: true,
       onTap: widget.onOpen,
-      label: switch (percent) {
-        final percent? => l10n.feedCardSummaryMatch(count, price, percent),
-        null => l10n.feedCardSummary(count, price),
-      },
+      label: source == null
+          ? summary
+          : l10n.feedCardWithSource(l10n.feedSourceLabel(source), summary),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onOpen,
@@ -150,29 +172,31 @@ class _OutfitCardState extends ConsumerState<OutfitCard> {
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.only(
-                    left: spacing.s8,
+                  padding: EdgeInsetsDirectional.only(
+                    start: spacing.s8,
+                    end: spacing.s8,
                     top: spacing.s4,
                     bottom: spacing.s4,
                   ),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: EngagementBar(
-                      liked: engagement.likedByViewer,
-                      saved: engagement.savedByViewer,
-                      likeCount: engagement.likeCount,
-                      likeLabel: engagement.likedByViewer
-                          ? l10n.feedUnlike
-                          : l10n.feedLike,
-                      saveLabel: engagement.savedByViewer
-                          ? l10n.feedUnsave
-                          : l10n.feedSave,
-                      onLike: widget.onToggleLike,
-                      onSave: widget.onToggleSave,
-                      shareLabel: l10n.outfitShare,
-                      onShare: widget.onShare,
-                    ),
-                  ),
+                  child: source == null
+                      ? Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: bar,
+                        )
+                      // The chip sits at the end of the row; when the row is
+                      // too narrow (large text), it moves under the bar, at
+                      // the end, and is never cut off.
+                      : EngagementSourceRow(
+                          spacing: spacing.s8,
+                          runSpacing: spacing.s4,
+                          leading: bar,
+                          // The card's summary already starts with it.
+                          trailing: ExcludeSemantics(
+                            child: SewlectChip.display(
+                              label: l10n.feedSourceLabel(source),
+                            ),
+                          ),
+                        ),
                 ),
               ],
             ),

@@ -11,6 +11,7 @@ import com.sewlect.identity.entity.User;
 import com.sewlect.identity.entity.UserProfile;
 import com.sewlect.identity.entity.UserStylePreference;
 import com.sewlect.identity.enums.ClearableProfileField;
+import com.sewlect.identity.enums.FeedPreferenceChange;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.identity.repository.*;
 import lombok.AllArgsConstructor;
@@ -18,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -38,7 +40,7 @@ public class ProfileService {
    private final UserProfileRepository userProfileRepository;
    private final StyleTagRepository styleTagRepository;
    private final UserStylePreferenceRepository userStylePreferenceRepository;
-   private final List<SeasonPreferenceListener> seasonPreferenceListeners;
+   private final List<FeedPreferenceListener> feedPreferenceListeners;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID userId) {
@@ -51,6 +53,7 @@ public class ProfileService {
         Set<ClearableProfileField> cleared = clearedFields(request);
         rejectFieldsBothClearedAndSet(request, cleared);
         UserProfile profile = loadProfile(userId);
+        BigDecimal previousBudget = profile.getAverageBudgetPerOutfit();
 
         if (request.displayName() != null) {
             profile.setDisplayName(request.displayName());
@@ -84,7 +87,13 @@ public class ProfileService {
         }
 
         userProfileRepository.save(profile);
-        boolean feedCleared = seasonChanged && clearUnseenFeed(userId);
+        boolean budgetChanged = !sameAmount(previousBudget, profile.getAverageBudgetPerOutfit());
+        boolean feedCleared = false;
+        if (seasonChanged) {
+            feedCleared = announce(userId, FeedPreferenceChange.SEASON);
+        } else if (budgetChanged) {
+            feedCleared = announce(userId, FeedPreferenceChange.BUDGET);
+        }
 
         return toResponse(profile, currentStyleTags(userId), feedCleared);
     }
@@ -101,6 +110,10 @@ public class ProfileService {
             throw new BadRequestException("Unknown style tag ids: " + missingIds);
         }
 
+        Set<UUID> previousIds = userStylePreferenceRepository.findStyleTagsByUserId(userId).stream()
+                .map(StyleTag::getId)
+                .collect(Collectors.toSet());
+
         userStylePreferenceRepository.deleteAllByUserId(userId);
 
         User userRef = userRepository.getReferenceById(userId);
@@ -108,6 +121,12 @@ public class ProfileService {
                 .map(tag -> toPreference(userRef, tag))
                 .toList();
         userStylePreferenceRepository.saveAll(preferences);
+
+        if (!previousIds.equals(requestedIds)) {
+            announce(userId, previousIds.isEmpty()
+                    ? FeedPreferenceChange.FIRST_STYLES
+                    : FeedPreferenceChange.STYLES);
+        }
 
         return foundTags.stream()
                 .map(tag -> new StyleTagResponse(tag.getId(), tag.getName()))
@@ -184,12 +203,16 @@ public class ProfileService {
                 .toList();
     }
 
-    private boolean clearUnseenFeed(UUID userId) {
+    private boolean announce(UUID userId, FeedPreferenceChange change) {
         boolean cleared = false;
-        for (SeasonPreferenceListener listener : seasonPreferenceListeners) {
-            cleared |= listener.seasonPreferenceChanged(userId);
+        for (FeedPreferenceListener listener : feedPreferenceListeners) {
+            cleared |= listener.feedPreferencesChanged(userId, change);
         }
         return cleared;
+    }
+
+    private static boolean sameAmount(@Nullable BigDecimal first, @Nullable BigDecimal second) {
+        return first == null || second == null ? first == second : first.compareTo(second) == 0;
     }
 
     private UserProfileResponse toResponse(UserProfile profile, List<StyleTagResponse> styleTags,

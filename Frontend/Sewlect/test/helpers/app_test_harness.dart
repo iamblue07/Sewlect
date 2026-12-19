@@ -203,6 +203,10 @@ Widget pageHarness(
   ProviderContainer container,
   Widget page, {
   bool disableAnimations = false,
+
+  /// Wraps the shell in a transparent Material, as the app does, so a toast
+  /// has a text style. Off by default so the older goldens stay as they are.
+  bool appShell = false,
 }) {
   VisibilityDetectorController.instance.updateInterval = Duration.zero;
   return UncontrolledProviderScope(
@@ -215,9 +219,16 @@ Widget pageHarness(
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(disableAnimations: disableAnimations),
-        child: LightField(
-          child: BackdropGroup(child: ToastHost(child: child!)),
-        ),
+        child: appShell
+            ? Material(
+                type: MaterialType.transparency,
+                child: LightField(
+                  child: BackdropGroup(child: ToastHost(child: child!)),
+                ),
+              )
+            : LightField(
+                child: BackdropGroup(child: ToastHost(child: child!)),
+              ),
       ),
       home: page,
     ),

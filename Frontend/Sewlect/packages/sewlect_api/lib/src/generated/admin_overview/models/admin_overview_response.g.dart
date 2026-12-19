@@ -11,8 +11,8 @@ AdminOverviewResponse _$AdminOverviewResponseFromJson(
 ) {
   $checkKeys(
     json,
-    requiredKeys: const ['catalog', 'models', 'jobs', 'health'],
-    disallowNullValues: const ['catalog', 'models', 'jobs', 'health'],
+    requiredKeys: const ['catalog', 'models', 'jobs', 'health', 'feed'],
+    disallowNullValues: const ['catalog', 'models', 'jobs', 'health', 'feed'],
   );
   return AdminOverviewResponse(
     catalog: CatalogOverviewResponse.fromJson(
@@ -25,6 +25,7 @@ AdminOverviewResponse _$AdminOverviewResponseFromJson(
         .map((e) => AdminJobResponse.fromJson(e as Map<String, dynamic>))
         .toList(),
     health: HealthResponse.fromJson(json['health'] as Map<String, dynamic>),
+    feed: FeedOverviewResponse.fromJson(json['feed'] as Map<String, dynamic>),
     additionalProperties:
         AdminOverviewResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -41,4 +42,5 @@ Map<String, dynamic> _$AdminOverviewResponseToJson(
   'models': instance.models.toJson(),
   'jobs': instance.jobs.map((e) => e.toJson()).toList(),
   'health': instance.health.toJson(),
+  'feed': instance.feed.toJson(),
 };

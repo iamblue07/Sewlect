@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/features/feed/data/repositories/api_feed_repository.dart';
+import 'package:sewlect/features/feed/domain/enums/feed_source.dart' as domain;
 import 'package:sewlect_api/sewlect_api.dart';
 
 import '../../../../helpers/fake_http_adapter.dart';
@@ -36,6 +37,7 @@ void main() {
           'likedByViewer': false,
           'savedByViewer': true,
         },
+        'source': 'NEW_STYLES',
       },
     ],
     'nextCursor': 'cursor-2',
@@ -61,6 +63,7 @@ void main() {
     expect(batch.nextCursor, 'cursor-2');
     expect(batch.items.single.outfit.outfitId, 'outfit-1');
     expect(batch.items.single.outfit.engagement.savedByViewer, isTrue);
+    expect(batch.items.single.source, domain.FeedSource.newStyles);
   });
 
   test('a later page sends the cursor', () async {

@@ -182,7 +182,8 @@ class ConsoleSection extends ConsumerWidget {
       onReview: onOpenAudit,
     ),
     AdminSection.outfitFacts => _WearNumbers(catalog: overview.catalog),
-    AdminSection.feed || AdminSection.stylist || AdminSection.users => null,
+    AdminSection.feed => _FeedNumbers(feed: overview.feed),
+    AdminSection.stylist || AdminSection.users => null,
   };
 
   Widget? _settings(BuildContext context) {
@@ -394,10 +395,8 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         switch (section) {
-          AdminSection.feed || AdminSection.outfitFacts => _glyph(
-            theme,
-            SewlectIconName.hanger,
-          ),
+          AdminSection.feed ||
+          AdminSection.outfitFacts => _glyph(theme, SewlectIconName.hanger),
           AdminSection.users => _glyph(theme, SewlectIconName.user),
           AdminSection.embeddings ||
           AdminSection.audit ||
@@ -439,6 +438,37 @@ class _Header extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// One read-only line: how many outfits "Liked by others" can draw on. The
+/// "2+ likes in 30 days" is the backend's default, written here by hand.
+class _FeedNumbers extends StatelessWidget {
+  const new({required this.feed});
+
+  final FeedOverview feed;
+
+  static String _when(DateTime at) =>
+      DateFormat.MMMd().add_Hm().format(at.toLocal());
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.sewlect;
+    final l10n = context.l10n;
+    final format = NumberFormat.decimalPattern(l10n.localeName);
+    final count = l10n.adminPopularOutfits(
+      feed.popularOutfits,
+      format.format(feed.popularOutfits),
+    );
+    final text = switch (feed.popularityRefreshedAt) {
+      final at? => '$count ${l10n.adminPopularityRefreshed(_when(at))}',
+      null => l10n.adminPopularityPending,
+    };
+    return Text(
+      text,
+      style: theme.text.labelMuted,
+      textAlign: TextAlign.center,
     );
   }
 }

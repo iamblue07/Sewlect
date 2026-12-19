@@ -11,9 +11,8 @@ final class ApiAdminWearFactsRepository implements AdminWearFactsRepository {
   final AdminWearFactsClient _client;
 
   @override
-  Future<WearProfile> get(String productId) async => (await guardApiCall(
-    () => _client.get2(productId: productId),
-  )).toDomain();
+  Future<WearProfile> get(String productId) async =>
+      (await guardApiCall(() => _client.get2(productId: productId))).toDomain();
 
   @override
   Future<WearProfile> set(

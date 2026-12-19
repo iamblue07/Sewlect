@@ -38,7 +38,7 @@ public class FeedResponseAssembler {
                 .map(this::toItemResponse)
                 .toList();
         return new FeedItemResponse(outfit.outfitId(), toBreakdownResponse(outfit.compatibilityBreakdown()),
-                entry.getRankScore(), outfit.totalPrice(), items, outfit.engagement());
+                entry.getRankScore(), outfit.totalPrice(), items, outfit.engagement(), entry.getSource());
     }
 
     private CompatibilityBreakdownResponse toBreakdownResponse(CompatibilityScoreBreakdown breakdown) {

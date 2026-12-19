@@ -34,6 +34,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -296,6 +297,45 @@ class OutfitAssemblyEngineTest {
     }
 
     @Test
+    void feed_startsOnlyFromThePreferredPieces_neverFallsBackToTheRest() {
+        Set<UUID> preferred = catalog.all().stream()
+                .filter(piece -> piece.getGarmentRole() == GarmentRole.TOP)
+                .limit(3)
+                .map(Product::getId)
+                .collect(Collectors.toSet());
+
+        List<PersistenceCandidate> outfits = engine.assemble(AssemblyRequest.forFeed(ALL_GENDERS, CEILING, 20,
+                new FeedAssembly(UUID.randomUUID(), preferred, true, Set.of(), FeedHistory.NONE, List.of())))
+                .outfits();
+
+        assertThat(outfits).isNotEmpty().hasSizeLessThanOrEqualTo(preferred.size() * MAX_REPETITIONS);
+        assertThat(outfits).allSatisfy(candidate -> assertThat(candidate.products())
+                .extracting(Product::getId).containsAnyElementsOf(preferred));
+    }
+
+    @Test
+    void feed_outfitsAlreadyBuiltInThisBatchCountForDifferenceAndRepetition() {
+        List<PersistenceCandidate> first = engine.assemble(feed(ALL_GENDERS, Set.of(), FeedHistory.NONE, 20))
+                .outfits();
+        List<Set<UUID>> built = first.stream()
+                .map(candidate -> candidate.products().stream().map(Product::getId).collect(Collectors.toSet()))
+                .toList();
+
+        List<PersistenceCandidate> second = engine.assemble(AssemblyRequest.forFeed(ALL_GENDERS, CEILING, 20,
+                new FeedAssembly(UUID.randomUUID(), Set.of(), false, Set.of(), FeedHistory.NONE, built))).outfits();
+
+        assertThat(second).isNotEmpty();
+        for (PersistenceCandidate candidate : second) {
+            for (PersistenceCandidate earlier : first) {
+                assertThat(differing(candidate.products(), earlier.products()))
+                        .isGreaterThanOrEqualTo(MIN_DIFFERING);
+            }
+        }
+        List<PersistenceCandidate> both = Stream.concat(first.stream(), second.stream()).toList();
+        assertThat(uses(both).values()).allSatisfy(count -> assertThat(count).isLessThanOrEqualTo(MAX_REPETITIONS));
+    }
+
+    @Test
     void search_noBlueprints_buildsNothing() {
         AssemblyResult result = engine.assemble(AssemblyRequest.forSearch(ALL_GENDERS, CEILING, 10, List.of(),
                 Set.of()));
@@ -306,7 +346,7 @@ class OutfitAssemblyEngineTest {
 
     private AssemblyRequest feed(Set<String> genders, Set<Warmth> startWarmth, FeedHistory history, int batchSize) {
         return AssemblyRequest.forFeed(genders, CEILING, batchSize,
-                new FeedAssembly(UUID.randomUUID(), Set.of(), startWarmth, history));
+                new FeedAssembly(UUID.randomUUID(), Set.of(), false, startWarmth, history, List.of()));
     }
 
     private static List<PlannedSlot> topBottomPlan() {

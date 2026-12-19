@@ -241,16 +241,12 @@ void main() {
         findsOneWidget,
       );
       expect(
-        inSection(
-          AdminSection.outfitFacts,
-          find.text(testL10n.adminWearScope),
-        ),
+        inSection(AdminSection.outfitFacts, find.text(testL10n.adminWearScope)),
         findsOneWidget,
       );
-      expect(
-        mainButtons(tester, AdminSection.outfitFacts),
-        [testL10n.adminActionWearProfile],
-      );
+      expect(mainButtons(tester, AdminSection.outfitFacts), [
+        testL10n.adminActionWearProfile,
+      ]);
       // The classifier is read only here: shown, never switched.
       expect(
         inSection(AdminSection.outfitFacts, find.byType(SewlectListRow)),
@@ -861,10 +857,7 @@ void main() {
         findsOneWidget,
       );
       // A fact with no counts has no line.
-      expect(
-        find.textContaining(testL10n.adminWearFormality),
-        findsNothing,
-      );
+      expect(find.textContaining(testL10n.adminWearFormality), findsNothing);
       await expectScreenGolden('admin_job_wear_profile');
     }, tags: goldenTag);
 
@@ -892,9 +885,7 @@ void main() {
       await expectScreenGolden('admin_job_rescore');
     }, tags: goldenTag);
 
-    testWidgets('a feed cleanup lists what it removed and why', (
-      tester,
-    ) async {
+    testWidgets('a feed cleanup lists what it removed and why', (tester) async {
       jobs.jobs.add(
         testJob(
           id: 'clean-1',

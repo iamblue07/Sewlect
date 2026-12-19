@@ -1,5 +1,6 @@
 package com.sewlect.feed.dto;
 
+import com.sewlect.feed.enums.FeedSource;
 import com.sewlect.outfit.domain.OutfitEngagement;
 
 import java.math.BigDecimal;
@@ -12,6 +13,7 @@ public record FeedItemResponse(
         BigDecimal rankScore,
         BigDecimal totalPrice,
         List<FeedOutfitItemResponse> items,
-        OutfitEngagement engagement
+        OutfitEngagement engagement,
+        FeedSource source
 ) {
 }

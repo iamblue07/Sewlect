@@ -3326,5 +3326,44 @@
   "adminSummaryChanged": "Changed",
   "@adminSummaryChanged": {"description": "Job details: products whose wear facts changed in a rules only run."},
   "adminWearAuditNote": "Only pieces the audit has passed",
-  "@adminWearAuditNote": {"description": "Under the profiled count: which pieces are counted."}
+  "@adminWearAuditNote": {"description": "Under the profiled count: which pieces are counted."},
+  "feedSourceForYou": "For you",
+  "@feedSourceForYou": {"description": "Chip on a feed card: the outfit comes from the person's own styles."},
+  "feedSourceNewStyles": "New styles",
+  "@feedSourceNewStyles": {"description": "Chip on a feed card: the outfit comes from styles the person didn't pick."},
+  "feedSourceLikedByOthers": "Liked by others",
+  "@feedSourceLikedByOthers": {"description": "Chip on a feed card: other people liked the outfit."},
+  "feedCardWithSource": "{source}. {summary}",
+  "@feedCardWithSource": {
+    "description": "What a screen reader says for a feed card that has a source: the source first, then the usual summary.",
+    "placeholders": {
+      "source": {"type": "String", "example": "New styles"},
+      "summary": {"type": "String", "example": "Outfit, 187 euros, 3 pieces"}
+    }
+  },
+  "profileBudgetFeedRestarted": "Your feed will follow your new budget",
+  "@profileBudgetFeedRestarted": {"description": "Toast after the budget was saved and the unseen feed started again."},
+  "profileBudgetFeedLater": "Saved. New outfits will follow your new budget",
+  "@profileBudgetFeedLater": {"description": "Toast after the budget was saved but the feed was kept."},
+  "profileStylesFeedRestarted": "Your feed will follow your new styles",
+  "@profileStylesFeedRestarted": {"description": "Toast after the styles were saved and the unseen feed started again."},
+  "feedBuildingHint": "Almost there. Picking pieces that go together.",
+  "@feedBuildingHint": {"description": "Second line of the building view, shown when the wait is longer than a few seconds."},
+  "adminPopularOutfits": "{count, plural, =1{1 popular outfit (2+ likes in 30 days)} other{{formatted} popular outfits (2+ likes in 30 days)}}",
+  "@adminPopularOutfits": {
+    "description": "Console, Feed and outfits: how many outfits the Liked by others mix can draw on.",
+    "placeholders": {
+      "count": {"type": "int", "example": "1200"},
+      "formatted": {"type": "String", "example": "1,200"}
+    }
+  },
+  "adminPopularityRefreshed": "· refreshed {when}",
+  "@adminPopularityRefreshed": {
+    "description": "After the popular count: when it was counted.",
+    "placeholders": {
+      "when": {"type": "String", "example": "Dec 19, 14:05"}
+    }
+  },
+  "adminPopularityPending": "Popularity not counted yet",
+  "@adminPopularityPending": {"description": "Console, Feed and outfits: the popular outfits haven't been counted yet."}
 }

@@ -5,6 +5,7 @@ import 'package:json_annotation/json_annotation.dart';
 import '../../outfit_editing/models/outfit_engagement.dart';
 import 'compatibility_breakdown_response.dart';
 import 'feed_outfit_item_response.dart';
+import 'feed_source.dart';
 
 part 'feed_item_response.g.dart';
 
@@ -21,6 +22,7 @@ class FeedItemResponse {
     required this.totalPrice,
     required this.items,
     required this.engagement,
+    required this.source,
     this.additionalProperties = const {},
   });
 
@@ -45,6 +47,14 @@ class FeedItemResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final OutfitEngagement engagement;
 
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: FeedItemResponse._read_source,
+    toJson: FeedItemResponse._write_source,
+  )
+  final FeedSource source;
+
   static const _knownKeys = <String>{
     "outfitId",
     "compatibilityBreakdown",
@@ -52,6 +62,7 @@ class FeedItemResponse {
     "totalPrice",
     "items",
     "engagement",
+    "source",
   };
 
   @JsonKey(
@@ -60,6 +71,10 @@ class FeedItemResponse {
     includeToJson: false,
   )
   final Map<String, Object?> additionalProperties;
+
+  static FeedSource _read_source(Object? value) => FeedSource.fromJson(value);
+
+  static Object? _write_source(FeedSource value) => value.toJson();
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

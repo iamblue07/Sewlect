@@ -39,9 +39,12 @@ final class FeedOutfitBuilder implements OutfitBuilder {
         this.properties = properties;
         this.random = random;
         double preferredProbability = properties.feed().preferredStyleProbability();
-        this.tops = new StartPieceSampler(startPieces(startPool, GarmentRole.TOP, feed.startWarmth()),
+        List<StartPiece> pool = feed.preferredStartsOnly()
+                ? startPool.stream().filter(piece -> feed.preferredProductIds().contains(piece.id())).toList()
+                : startPool;
+        this.tops = new StartPieceSampler(startPieces(pool, GarmentRole.TOP, feed.startWarmth()),
                 feed.preferredProductIds(), preferredProbability, random);
-        this.fullBodies = new StartPieceSampler(startPieces(startPool, GarmentRole.FULL_BODY, feed.startWarmth()),
+        this.fullBodies = new StartPieceSampler(startPieces(pool, GarmentRole.FULL_BODY, feed.startWarmth()),
                 feed.preferredProductIds(), preferredProbability, random);
     }
 

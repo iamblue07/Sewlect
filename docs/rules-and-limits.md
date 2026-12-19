@@ -100,9 +100,14 @@ Fields left out of `PUT /users/me/profile` are not changed. To remove a value, l
 - Pages hold 20 outfits; an outfit is never shown to the same user twice.
 - The feed is a queue: outfits generated later always come after the ones already waiting, so none is skipped.
 - When fewer than 30 unseen outfits remain, 50 more are generated in the background. When fewer than a page is waiting, the request generates more before answering, up to 60 times an hour per user; after that, or while Redis is down, it serves only what is waiting.
+- **The mix:** each batch of 50 aims for 30 "For you", 15 "New styles" and 5 "Liked by others", spread evenly. Any share that can't be filled goes to "For you". The three count as one batch for the variety limits.
+  - **New styles:** the same gender, budget, season and rules, but the starting piece comes from 2 random style tags the user didn't pick. Its rank ignores the style match. With every tag picked, it falls back to "For you".
+  - **Liked by others:** outfits with at least 2 likes in the last 30 days, most-liked first, of any gender. Every piece must be usable in outfits and within the user's per-item ceiling, and the outfit must pass the rules. Outfits the user liked or was already given are left out. Likes are counted every 10 minutes, so a new like counts within 10 minutes.
+- **Background builds:** the feed starts building as soon as onboarding completes (the first style save), and after a budget, style or season change. A first page that finds nothing waiting while a build runs waits up to 10 seconds. If the feed is still empty after that, the page serves "Liked by others" outfits; if there are none, it generates on the spot.
+- **Preference changes:** changing the budget (once onboarding is complete), the style set or the season discards the unseen outfits, within the reset budget (20 an hour), and starts a new build. With the budget spent, nothing is discarded and new outfits queue after the waiting ones. Saving the same values does nothing. A build already running when a preference changes is rebuilt from the new preferences, at most twice.
 - `nextCursor` is `null` only on an empty page: nothing more could be produced right now.
 - **Reset** discards only outfits not yet shown.
-- **Season** (on by default): starting pieces lean to the month's warmth in the Europe/Bucharest time zone. December to February is medium or heavy, June to August is light, and the other months are light or medium. Outerwear is added to about 35% of medium outfits and 80% of heavy ones, never to light ones. Changing the setting discards the unseen outfits, within the reset budget; when that is spent, the setting applies from the next refill.
+- **Season** (on by default): starting pieces lean to the month's warmth in the Europe/Bucharest time zone. December to February is medium or heavy, June to August is light, and the other months are light or medium. Outerwear is added to about 35% of medium outfits and 80% of heavy ones, never to light ones. Changing the setting is a preference change (below).
 - A cursor the API can't read is treated as no cursor (the first page).
 
 ## Prompt search

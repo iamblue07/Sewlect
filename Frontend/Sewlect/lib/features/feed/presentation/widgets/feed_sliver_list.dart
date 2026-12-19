@@ -64,6 +64,7 @@ class FeedSliverList extends StatelessWidget {
           return OutfitCard(
             key: ValueKey(outfitId),
             outfit: entry.outfit,
+            source: entry.source,
             layout: entry.layout,
             onOpen: () => onOpen(entry),
             swingPending: !hasSwung(outfitId),

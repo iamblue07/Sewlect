@@ -46,14 +46,15 @@ public interface FeedEntryRepository extends JpaRepository<FeedEntry, UUID> {
 
     @Modifying(flushAutomatically = true)
     @Query(value = """
-            INSERT INTO feed_entries (id, user_id, outfit_id, rank_score, created_at)
-            VALUES (:id, :userId, :outfitId, :rankScore, :createdAt)
+            INSERT INTO feed_entries (id, user_id, outfit_id, rank_score, source, created_at)
+            VALUES (:id, :userId, :outfitId, :rankScore, :source, :createdAt)
             ON CONFLICT ON CONSTRAINT uq_feed_entries_user_outfit DO NOTHING
             """, nativeQuery = true)
     int insertIfAbsent(@Param("id") UUID id,
                        @Param("userId") UUID userId,
                        @Param("outfitId") UUID outfitId,
                        @Param("rankScore") BigDecimal rankScore,
+                       @Param("source") String source,
                        @Param("createdAt") LocalDateTime createdAt);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)

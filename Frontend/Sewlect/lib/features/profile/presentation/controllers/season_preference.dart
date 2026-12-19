@@ -14,8 +14,7 @@ class SeasonPreference extends _$SeasonPreference {
   bool _saving = false;
 
   @override
-  bool? build() =>
-      ref.watch(currentProfileProvider).value?.matchCurrentSeason;
+  bool? build() => ref.watch(currentProfileProvider).value?.matchCurrentSeason;
 
   /// Switches the setting. The value changes at once and goes back if the
   /// server refuses, with the usual error toast. Anything asked while a
@@ -35,15 +34,11 @@ class SeasonPreference extends _$SeasonPreference {
           .setMatchCurrentSeason(value: on);
       final latest = ref.read(currentProfileProvider).value ?? current;
       profiles.apply(
-        latest.copyWith(
-          matchCurrentSeason: update.profile.matchCurrentSeason,
-        ),
+        latest.copyWith(matchCurrentSeason: update.profile.matchCurrentSeason),
       );
       if (update.feedCleared) {
-        ref.read(seasonFeedClearsProvider.notifier).cleared();
-        toasts.show(
-          (l10n) => on ? l10n.seasonToastOn : l10n.seasonToastOff,
-        );
+        ref.read(feedRestartsProvider.notifier).restarted();
+        toasts.show((l10n) => on ? l10n.seasonToastOn : l10n.seasonToastOff);
       } else {
         toasts.show((l10n) => l10n.seasonToastSaved);
       }
@@ -59,12 +54,13 @@ class SeasonPreference extends _$SeasonPreference {
   }
 }
 
-/// Counts the times a change of the season setting threw the unseen feed
-/// away. The feed watches it and starts again from the top.
+/// Counts the times a change of the person's preferences (the season, the
+/// budget, the styles) threw the unseen feed away. The feed watches it and
+/// starts again from the top.
 @Riverpod(keepAlive: true)
-class SeasonFeedClears extends _$SeasonFeedClears {
+class FeedRestarts extends _$FeedRestarts {
   @override
   int build() => 0;
 
-  void cleared() => state++;
+  void restarted() => state++;
 }

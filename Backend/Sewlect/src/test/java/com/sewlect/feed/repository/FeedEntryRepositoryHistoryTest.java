@@ -2,6 +2,7 @@ package com.sewlect.feed.repository;
 
 import com.sewlect.common.config.CommonBeansConfig;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
+import com.sewlect.feed.enums.FeedSource;
 import com.sewlect.feed.repository.FeedEntryRepository.RecentFeedItem;
 import com.sewlect.feed.service.FeedEntryPersistenceService;
 import com.sewlect.outfit.entity.Outfit;
@@ -38,6 +39,7 @@ class FeedEntryRepositoryHistoryTest extends AbstractPostgresIntegrationTest {
     private EntityManager entityManager;
 
     private final Map<UUID, BigDecimal> scores = new HashMap<>();
+    private final Map<UUID, FeedSource> sources = new HashMap<>();
     private UUID userId;
 
     @BeforeEach
@@ -54,8 +56,8 @@ class FeedEntryRepositoryHistoryTest extends AbstractPostgresIntegrationTest {
         Outfit oldest = outfit(shirt, jeans);
         Outfit middle = outfit(dress, boots);
         Outfit newest = outfit(shirt, boots);
-        persistenceService.enqueue(userId, List.of(oldest, middle), scores);
-        persistenceService.enqueue(userId, List.of(newest), scores);
+        persistenceService.enqueue(userId, List.of(oldest, middle), scores, sources);
+        persistenceService.enqueue(userId, List.of(newest), scores, sources);
 
         List<RecentFeedItem> items = repository.findRecentItems(userId, 2);
 
@@ -70,9 +72,9 @@ class FeedEntryRepositoryHistoryTest extends AbstractPostgresIntegrationTest {
         UUID shirt = insertProduct();
         UUID jeans = insertProduct();
         Outfit shown = outfit(shirt, jeans);
-        persistenceService.enqueue(userId, List.of(shown), scores);
+        persistenceService.enqueue(userId, List.of(shown), scores, sources);
         persistenceService.takePage(userId, null, 1);
-        persistenceService.enqueue(insertUser(), List.of(outfit(jeans, shirt)), scores);
+        persistenceService.enqueue(insertUser(), List.of(outfit(jeans, shirt)), scores, sources);
 
         assertThat(repository.findRecentItems(userId, 10)).extracting(RecentFeedItem::getOutfitId)
                 .containsOnly(shown.getId());
@@ -84,9 +86,9 @@ class FeedEntryRepositoryHistoryTest extends AbstractPostgresIntegrationTest {
         Outfit shown = outfit();
         Outfit queuedTwice = outfit();
         Outfit queuedOnce = outfit();
-        persistenceService.enqueue(userId, List.of(shown, queuedTwice), scores);
+        persistenceService.enqueue(userId, List.of(shown, queuedTwice), scores, sources);
         persistenceService.takePage(userId, null, 1);
-        persistenceService.enqueue(other, List.of(queuedTwice, queuedOnce), scores);
+        persistenceService.enqueue(other, List.of(queuedTwice, queuedOnce), scores, sources);
         List<UUID> expected = List.of(queuedTwice.getId(), queuedOnce.getId()).stream()
                 .sorted(Comparator.comparing(UUID::toString)).toList();
 
@@ -104,9 +106,9 @@ class FeedEntryRepositoryHistoryTest extends AbstractPostgresIntegrationTest {
         UUID other = insertUser();
         Outfit broken = outfit();
         Outfit fine = outfit();
-        persistenceService.enqueue(userId, List.of(broken, fine), scores);
+        persistenceService.enqueue(userId, List.of(broken, fine), scores, sources);
         persistenceService.takePage(userId, null, 1);
-        persistenceService.enqueue(other, List.of(broken, fine), scores);
+        persistenceService.enqueue(other, List.of(broken, fine), scores, sources);
         interact(userId, broken, "LIKE");
         interact(other, broken, "SAVE");
 
@@ -161,6 +163,8 @@ class FeedEntryRepositoryHistoryTest extends AbstractPostgresIntegrationTest {
                     .executeUpdate();
         }
         scores.put(id, new BigDecimal("0.5000"));
+        sources.put(id, FeedSource.FOR_YOU);
+        sources.put(id, FeedSource.FOR_YOU);
         return entityManager.find(Outfit.class, id);
     }
 

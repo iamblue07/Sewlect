@@ -3,7 +3,7 @@
 // ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-part of 'season_update.dart';
+part of 'profile_update.dart';
 
 // **************************************************************************
 // FreezedGenerator
@@ -13,44 +13,44 @@ part of 'season_update.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
-mixin _$SeasonUpdate {
+mixin _$ProfileUpdate {
 
  UserProfile get profile;/// Whether the person's unseen feed was thrown away. False when the reset
-/// budget was spent: the setting is saved and the feed stays as it is.
+/// budget was spent: the change is saved and the feed stays as it is.
  bool get feedCleared;
-/// Create a copy of SeasonUpdate
+/// Create a copy of ProfileUpdate
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$SeasonUpdateCopyWith<SeasonUpdate> get copyWith => _$SeasonUpdateCopyWithImpl<SeasonUpdate>(this as SeasonUpdate, _$identity);
+$ProfileUpdateCopyWith<ProfileUpdate> get copyWith => _$ProfileUpdateCopyWithImpl<ProfileUpdate>(this as ProfileUpdate, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-  final _this = this as SeasonUpdate;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SeasonUpdate&&(identical(other.profile, _this.profile) || other.profile == _this.profile)&&(identical(other.feedCleared, _this.feedCleared) || other.feedCleared == _this.feedCleared));
+  final _this = this as ProfileUpdate;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileUpdate&&(identical(other.profile, _this.profile) || other.profile == _this.profile)&&(identical(other.feedCleared, _this.feedCleared) || other.feedCleared == _this.feedCleared));
 }
 
 
 @override
 int get hashCode {
-  final _this = this as SeasonUpdate;
+  final _this = this as ProfileUpdate;
   return Object.hash(runtimeType,_this.profile,_this.feedCleared);
 }
 
 @override
 String toString() {
-  final _this = this as SeasonUpdate;
-  return 'SeasonUpdate(profile: ${_this.profile}, feedCleared: ${_this.feedCleared})';
+  final _this = this as ProfileUpdate;
+  return 'ProfileUpdate(profile: ${_this.profile}, feedCleared: ${_this.feedCleared})';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $SeasonUpdateCopyWith<$Res>  {
-  factory $SeasonUpdateCopyWith(SeasonUpdate value, $Res Function(SeasonUpdate) _then) = _$SeasonUpdateCopyWithImpl;
+abstract mixin class $ProfileUpdateCopyWith<$Res>  {
+  factory $ProfileUpdateCopyWith(ProfileUpdate value, $Res Function(ProfileUpdate) _then) = _$ProfileUpdateCopyWithImpl;
 @useResult
 $Res call({
  UserProfile profile, bool feedCleared
@@ -61,23 +61,23 @@ $UserProfileCopyWith<$Res> get profile;
 
 }
 /// @nodoc
-class _$SeasonUpdateCopyWithImpl<$Res>
-    implements $SeasonUpdateCopyWith<$Res> {
-  _$SeasonUpdateCopyWithImpl(this._self, this._then);
+class _$ProfileUpdateCopyWithImpl<$Res>
+    implements $ProfileUpdateCopyWith<$Res> {
+  _$ProfileUpdateCopyWithImpl(this._self, this._then);
 
-  final SeasonUpdate _self;
-  final $Res Function(SeasonUpdate) _then;
+  final ProfileUpdate _self;
+  final $Res Function(ProfileUpdate) _then;
 
-/// Create a copy of SeasonUpdate
+/// Create a copy of ProfileUpdate
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? profile = null,Object? feedCleared = null,}) {
-  return _then(SeasonUpdate(
+  return _then(ProfileUpdate(
 profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
 as UserProfile,feedCleared: null == feedCleared ? _self.feedCleared : feedCleared // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
-/// Create a copy of SeasonUpdate
+/// Create a copy of ProfileUpdate
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
@@ -90,8 +90,8 @@ $UserProfileCopyWith<$Res> get profile {
 }
 
 
-/// Adds pattern-matching-related methods to [SeasonUpdate].
-extension SeasonUpdatePatterns on SeasonUpdate {
+/// Adds pattern-matching-related methods to [ProfileUpdate].
+extension ProfileUpdatePatterns on ProfileUpdate {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:
@@ -104,10 +104,10 @@ extension SeasonUpdatePatterns on SeasonUpdate {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SeasonUpdate value)?  $default,{required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ProfileUpdate value)?  $default,{required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case _SeasonUpdate() when $default != null:
+case _ProfileUpdate() when $default != null:
 return $default(_that);case _:
   return orElse();
 
@@ -126,10 +126,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SeasonUpdate value)  $default,){
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ProfileUpdate value)  $default,){
 final _that = this;
 switch (_that) {
-case _SeasonUpdate():
+case _ProfileUpdate():
 return $default(_that);case _:
   throw StateError('Unexpected subclass');
 
@@ -147,10 +147,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SeasonUpdate value)?  $default,){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ProfileUpdate value)?  $default,){
 final _that = this;
 switch (_that) {
-case _SeasonUpdate() when $default != null:
+case _ProfileUpdate() when $default != null:
 return $default(_that);case _:
   return null;
 
@@ -170,7 +170,7 @@ return $default(_that);case _:
 
 @optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( UserProfile profile,  bool feedCleared)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case _SeasonUpdate() when $default != null:
+case _ProfileUpdate() when $default != null:
 return $default(_that.profile,_that.feedCleared);case _:
   return orElse();
 
@@ -191,7 +191,7 @@ return $default(_that.profile,_that.feedCleared);case _:
 
 @optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( UserProfile profile,  bool feedCleared)  $default,) {final _that = this;
 switch (_that) {
-case _SeasonUpdate():
+case _ProfileUpdate():
 return $default(_that.profile,_that.feedCleared);case _:
   throw StateError('Unexpected subclass');
 
@@ -211,7 +211,7 @@ return $default(_that.profile,_that.feedCleared);case _:
 
 @optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( UserProfile profile,  bool feedCleared)?  $default,) {final _that = this;
 switch (_that) {
-case _SeasonUpdate() when $default != null:
+case _ProfileUpdate() when $default != null:
 return $default(_that.profile,_that.feedCleared);case _:
   return null;
 
@@ -223,26 +223,26 @@ return $default(_that.profile,_that.feedCleared);case _:
 /// @nodoc
 
 
-class _SeasonUpdate implements SeasonUpdate {
-  const _SeasonUpdate({required this.profile, required this.feedCleared});
+class _ProfileUpdate implements ProfileUpdate {
+  const _ProfileUpdate({required this.profile, required this.feedCleared});
   
 
 @override final  UserProfile profile;
 /// Whether the person's unseen feed was thrown away. False when the reset
-/// budget was spent: the setting is saved and the feed stays as it is.
+/// budget was spent: the change is saved and the feed stays as it is.
 @override final  bool feedCleared;
 
-/// Create a copy of SeasonUpdate
+/// Create a copy of ProfileUpdate
 /// with the given fields replaced by the non-null parameter values.
 @override @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-_$SeasonUpdateCopyWith<_SeasonUpdate> get copyWith => __$SeasonUpdateCopyWithImpl<_SeasonUpdate>(this, _$identity);
+_$ProfileUpdateCopyWith<_ProfileUpdate> get copyWith => __$ProfileUpdateCopyWithImpl<_ProfileUpdate>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SeasonUpdate&&(identical(other.profile, profile) || other.profile == profile)&&(identical(other.feedCleared, feedCleared) || other.feedCleared == feedCleared));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProfileUpdate&&(identical(other.profile, profile) || other.profile == profile)&&(identical(other.feedCleared, feedCleared) || other.feedCleared == feedCleared));
 }
 
 
@@ -253,15 +253,15 @@ int get hashCode {
 
 @override
 String toString() {
-    return 'SeasonUpdate(profile: $profile, feedCleared: $feedCleared)';
+    return 'ProfileUpdate(profile: $profile, feedCleared: $feedCleared)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class _$SeasonUpdateCopyWith<$Res> implements $SeasonUpdateCopyWith<$Res> {
-  factory _$SeasonUpdateCopyWith(_SeasonUpdate value, $Res Function(_SeasonUpdate) _then) = __$SeasonUpdateCopyWithImpl;
+abstract mixin class _$ProfileUpdateCopyWith<$Res> implements $ProfileUpdateCopyWith<$Res> {
+  factory _$ProfileUpdateCopyWith(_ProfileUpdate value, $Res Function(_ProfileUpdate) _then) = __$ProfileUpdateCopyWithImpl;
 @override @useResult
 $Res call({
  UserProfile profile, bool feedCleared
@@ -272,24 +272,24 @@ $Res call({
 
 }
 /// @nodoc
-class __$SeasonUpdateCopyWithImpl<$Res>
-    implements _$SeasonUpdateCopyWith<$Res> {
-  __$SeasonUpdateCopyWithImpl(this._self, this._then);
+class __$ProfileUpdateCopyWithImpl<$Res>
+    implements _$ProfileUpdateCopyWith<$Res> {
+  __$ProfileUpdateCopyWithImpl(this._self, this._then);
 
-  final _SeasonUpdate _self;
-  final $Res Function(_SeasonUpdate) _then;
+  final _ProfileUpdate _self;
+  final $Res Function(_ProfileUpdate) _then;
 
-/// Create a copy of SeasonUpdate
+/// Create a copy of ProfileUpdate
 /// with the given fields replaced by the non-null parameter values.
 @override @pragma('vm:prefer-inline') $Res call({Object? profile = null,Object? feedCleared = null,}) {
-  return _then(_SeasonUpdate(
+  return _then(_ProfileUpdate(
 profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
 as UserProfile,feedCleared: null == feedCleared ? _self.feedCleared : feedCleared // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
 
-/// Create a copy of SeasonUpdate
+/// Create a copy of ProfileUpdate
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')

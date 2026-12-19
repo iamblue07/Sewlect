@@ -4,7 +4,7 @@ import com.sewlect.catalog.service.ProductStyleTagQueryService;
 import com.sewlect.common.taxonomy.enums.Warmth;
 import com.sewlect.identity.entity.UserProfile;
 import com.sewlect.identity.enums.Sex;
-import com.sewlect.identity.service.UserStylePreferenceQueryService;
+import com.sewlect.outfit.domain.FeedBatch;
 import com.sewlect.outfit.domain.GeneratedOutfits;
 import com.sewlect.outfit.engine.AssemblyRequest;
 import com.sewlect.outfit.engine.AssemblyResult;
@@ -58,8 +58,6 @@ class OutfitCandidateGeneratorTest {
     @Mock
     private ProductStyleTagQueryService productStyleTagQueryService;
     @Mock
-    private UserStylePreferenceQueryService userStylePreferenceQueryService;
-    @Mock
     private OutfitPersistenceService outfitPersistenceService;
 
     private OutfitCandidateGenerator generator;
@@ -76,9 +74,9 @@ class OutfitCandidateGeneratorTest {
                 new OutfitEngineProperties.Season(ZoneId.of("Europe/Bucharest"), List.of(12, 1, 2),
                         List.of(6, 7, 8)));
         generator = new OutfitCandidateGenerator(engine, seasonBias, feedHistorySource, productStyleTagQueryService,
-                userStylePreferenceQueryService, new OutfitBatchPersistenceService(outfitPersistenceService),
+                new OutfitBatchPersistenceService(outfitPersistenceService),
                 new OutfitGenderFilterResolver(), new BudgetCeilingResolver(generationProperties),
-                generationProperties, engineProperties);
+                engineProperties);
         lenient().when(seasonBias.startWarmth(any(Boolean.class))).thenReturn(Set.of());
     }
 
@@ -87,7 +85,7 @@ class OutfitCandidateGeneratorTest {
         UserProfile profile = profile(Sex.FEMALE, new BigDecimal("100"));
         when(engine.assemble(any())).thenReturn(new AssemblyResult(List.of(), new AssemblyStats(0, 0, 0, 0)));
 
-        generator.generate(profile);
+        generator.generate(profile, batch(Set.of()));
 
         AssemblyRequest request = capturedRequest();
         assertThat(request.variety()).isEqualTo(VarietyProfile.FEED);
@@ -109,8 +107,8 @@ class OutfitCandidateGeneratorTest {
         when(seasonBias.startWarmth(true)).thenReturn(EnumSet.of(Warmth.MEDIUM, Warmth.HEAVY));
         when(engine.assemble(any())).thenReturn(new AssemblyResult(List.of(), new AssemblyStats(0, 0, 0, 0)));
 
-        generator.generate(profile);
-        generator.generate(seasonal);
+        generator.generate(profile, batch(Set.of()));
+        generator.generate(seasonal, batch(Set.of()));
 
         ArgumentCaptor<AssemblyRequest> captor = ArgumentCaptor.forClass(AssemblyRequest.class);
         verify(engine, times(2)).assemble(captor.capture());
@@ -120,25 +118,24 @@ class OutfitCandidateGeneratorTest {
     }
 
     @Test
-    void generate_preferredProductsComeFromTheShoppersStyleTags() {
+    void generate_preferredProductsComeFromTheBatchesStyleTags() {
         UUID minimalist = UUID.randomUUID();
         UUID productId = UUID.randomUUID();
-        when(userStylePreferenceQueryService.findPreferredStyleTagIds(userId)).thenReturn(Set.of(minimalist));
         when(productStyleTagQueryService.findProductIdsByStyleTagIds(Set.of(minimalist)))
                 .thenReturn(List.of(productId));
         when(engine.assemble(any())).thenReturn(new AssemblyResult(List.of(), new AssemblyStats(0, 0, 0, 0)));
 
-        generator.generate(profile(Sex.OTHER, null));
+        generator.generate(profile(Sex.OTHER, null), batch(Set.of(minimalist)));
 
         assertThat(capturedRequest().feed().preferredProductIds()).containsExactly(productId);
+        assertThat(capturedRequest().feed().preferredStartsOnly()).isFalse();
     }
 
     @Test
     void generate_noStylePreferences_neverLooksUpProducts() {
-        when(userStylePreferenceQueryService.findPreferredStyleTagIds(userId)).thenReturn(Set.of());
         when(engine.assemble(any())).thenReturn(new AssemblyResult(List.of(), new AssemblyStats(0, 0, 0, 0)));
 
-        generator.generate(profile(Sex.OTHER, null));
+        generator.generate(profile(Sex.OTHER, null), batch(Set.of()));
 
         assertThat(capturedRequest().feed().preferredProductIds()).isEmpty();
         verifyNoInteractions(productStyleTagQueryService);
@@ -152,7 +149,7 @@ class OutfitCandidateGeneratorTest {
         when(feedHistorySource.recentItemSets(userId, EXPOSURE_WINDOW)).thenReturn(newestFirst);
         when(engine.assemble(any())).thenReturn(new AssemblyResult(List.of(), new AssemblyStats(0, 0, 0, 0)));
 
-        generator.generate(profile(Sex.OTHER, null));
+        generator.generate(profile(Sex.OTHER, null), batch(Set.of()));
 
         FeedAssembly feed = capturedRequest().feed();
         assertThat(feed.history().recentItemSets()).containsExactly(newestFirst.get(0), newestFirst.get(1));
@@ -168,10 +165,43 @@ class OutfitCandidateGeneratorTest {
         Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
         when(outfitPersistenceService.saveOrReuseBatch(List.of(candidate))).thenReturn(List.of(outfit));
 
-        GeneratedOutfits generated = generator.generate(profile(Sex.OTHER, null));
+        GeneratedOutfits generated = generator.generate(profile(Sex.OTHER, null), batch(Set.of()));
 
         assertThat(generated.outfits()).containsExactly(outfit);
+        assertThat(generated.itemSets()).containsExactly(Set.of());
         assertThat(generated.stats()).isEqualTo(stats);
+    }
+
+    @Test
+    void generate_aNewStylesBatch_startsOnlyFromItsTagsAndCountsTheShownOutfitsAsExposure() {
+        UUID tag = UUID.randomUUID();
+        UUID shoes = UUID.randomUUID();
+        when(feedHistorySource.recentItemSets(userId, EXPOSURE_WINDOW)).thenReturn(List.of(Set.of(shoes)));
+        when(engine.assemble(any())).thenReturn(new AssemblyResult(List.of(), new AssemblyStats(0, 0, 0, 0)));
+
+        generator.generate(profile(Sex.OTHER, null), FeedBatch.newStyles(7, Set.of(tag), List.of(Set.of(shoes))));
+
+        AssemblyRequest request = capturedRequest();
+        assertThat(request.batchSize()).isEqualTo(7);
+        assertThat(request.feed().preferredStartsOnly()).isTrue();
+        assertThat(request.feed().batchItemSets()).isEmpty();
+        assertThat(request.feed().history().exposureCounts()).containsEntry(shoes, 2);
+        assertThat(request.feed().history().recentItemSets()).containsExactly(Set.of(shoes));
+    }
+
+    @Test
+    void generate_aForYouBatch_handsTheEngineWhatTheRefillAlreadyBuilt() {
+        Set<UUID> built = Set.of(UUID.randomUUID(), UUID.randomUUID());
+        when(engine.assemble(any())).thenReturn(new AssemblyResult(List.of(), new AssemblyStats(0, 0, 0, 0)));
+
+        generator.generate(profile(Sex.OTHER, null), FeedBatch.forYou(3, Set.of(), List.of(built), List.of()));
+
+        assertThat(capturedRequest().feed().batchItemSets()).containsExactly(built);
+        assertThat(capturedRequest().feed().history().exposureCounts()).isEmpty();
+    }
+
+    private static FeedBatch batch(Set<UUID> styleTagIds) {
+        return FeedBatch.forYou(BATCH_SIZE, styleTagIds, List.of(), List.of());
     }
 
     private AssemblyRequest capturedRequest() {

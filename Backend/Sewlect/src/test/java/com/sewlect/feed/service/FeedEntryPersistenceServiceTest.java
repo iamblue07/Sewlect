@@ -2,6 +2,7 @@ package com.sewlect.feed.service;
 
 import com.sewlect.feed.dto.FeedCursor;
 import com.sewlect.feed.entity.FeedEntry;
+import com.sewlect.feed.enums.FeedSource;
 import com.sewlect.feed.repository.FeedEntryRepository;
 import com.sewlect.outfit.entity.Outfit;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,23 +54,26 @@ class FeedEntryPersistenceServiceTest {
         Outfit second = Outfit.builder().id(UUID.randomUUID()).build();
         Map<UUID, BigDecimal> scores = Map.of(first.getId(), new BigDecimal("0.9000"),
                 second.getId(), new BigDecimal("0.4000"));
-        when(feedEntryRepository.insertIfAbsent(any(), eq(userId), eq(first.getId()), any(), any())).thenReturn(1);
-        when(feedEntryRepository.insertIfAbsent(any(), eq(userId), eq(second.getId()), any(), any())).thenReturn(0);
+        when(feedEntryRepository.insertIfAbsent(any(), eq(userId), eq(first.getId()), any(), any(), any())).thenReturn(1);
+        when(feedEntryRepository.insertIfAbsent(any(), eq(userId), eq(second.getId()), any(), any(), any())).thenReturn(0);
 
-        int saved = service.enqueue(userId, List.of(first, second), scores);
+        Map<UUID, FeedSource> sources = Map.of(first.getId(), FeedSource.NEW_STYLES,
+                second.getId(), FeedSource.LIKED_BY_OTHERS);
+
+        int saved = service.enqueue(userId, List.of(first, second), scores, sources);
 
         assertThat(saved).isEqualTo(1);
         InOrder order = inOrder(feedEntryRepository);
         order.verify(feedEntryRepository).lockQueue(userId);
         order.verify(feedEntryRepository).insertIfAbsent(any(), eq(userId), eq(first.getId()),
-                eq(new BigDecimal("0.9000")), eq(NOW));
+                eq(new BigDecimal("0.9000")), eq("NEW_STYLES"), eq(NOW));
         order.verify(feedEntryRepository).insertIfAbsent(any(), eq(userId), eq(second.getId()),
-                eq(new BigDecimal("0.4000")), eq(NOW));
+                eq(new BigDecimal("0.4000")), eq("LIKED_BY_OTHERS"), eq(NOW));
     }
 
     @Test
     void enqueue_nothingToQueue_takesNoLock() {
-        assertThat(service.enqueue(userId, List.of(), Map.of())).isZero();
+        assertThat(service.enqueue(userId, List.of(), Map.of(), Map.of())).isZero();
 
         verifyNoInteractions(feedEntryRepository);
     }

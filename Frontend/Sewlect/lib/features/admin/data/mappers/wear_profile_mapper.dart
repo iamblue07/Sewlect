@@ -13,10 +13,7 @@ extension WearProfileMapper on api.AdminWearProfileResponse {
     profiledAt: profiledAt?.toUtc(),
     // A fact this app doesn't know is left out, so the sheet shows only what
     // it can change.
-    facts: [
-      for (final fact in facts)
-        ?_fact(fact),
-    ],
+    facts: [for (final fact in facts) ?_fact(fact)],
   );
 
   static WearFact? _fact(api.WearFactResponse fact) {

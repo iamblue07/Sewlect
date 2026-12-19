@@ -6,6 +6,7 @@ import com.sewlect.identity.dto.StyleTagResponse;
 import com.sewlect.identity.dto.UserProfileResponse;
 import com.sewlect.identity.dto.UserProfileUpdateRequest;
 import com.sewlect.identity.enums.ClearableProfileField;
+import com.sewlect.identity.enums.FeedPreferenceChange;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.common.taxonomy.entity.StyleTag;
 import com.sewlect.identity.entity.User;
@@ -37,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -56,14 +58,14 @@ class ProfileServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private SeasonPreferenceListener seasonPreferenceListener;
+    private FeedPreferenceListener feedPreferenceListener;
 
     private ProfileService profileService;
 
     @BeforeEach
     void setUp() {
         profileService = new ProfileService(userRepository, userProfileRepository, styleTagRepository,
-                userStylePreferenceRepository, List.of(seasonPreferenceListener));
+                userStylePreferenceRepository, List.of(feedPreferenceListener));
     }
 
     @Test
@@ -507,16 +509,16 @@ class ProfileServiceTest {
         UUID userId = UUID.randomUUID();
         UserProfile profile = UserProfile.builder().userId(userId).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
-        when(seasonPreferenceListener.seasonPreferenceChanged(userId)).thenReturn(true);
+        when(feedPreferenceListener.feedPreferencesChanged(userId, FeedPreferenceChange.SEASON)).thenReturn(true);
 
         UserProfileResponse response = profileService.updateProfile(userId, season(false));
 
         assertThat(profile.isMatchCurrentSeason()).isFalse();
         assertThat(response.matchCurrentSeason()).isFalse();
         assertThat(response.feedCleared()).isTrue();
-        InOrder order = inOrder(userProfileRepository, seasonPreferenceListener);
+        InOrder order = inOrder(userProfileRepository, feedPreferenceListener);
         order.verify(userProfileRepository).save(profile);
-        order.verify(seasonPreferenceListener).seasonPreferenceChanged(userId);
+        order.verify(feedPreferenceListener).feedPreferencesChanged(userId, FeedPreferenceChange.SEASON);
     }
 
     @Test
@@ -524,7 +526,7 @@ class ProfileServiceTest {
         UUID userId = UUID.randomUUID();
         UserProfile profile = UserProfile.builder().userId(userId).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
-        when(seasonPreferenceListener.seasonPreferenceChanged(userId)).thenReturn(false);
+        when(feedPreferenceListener.feedPreferencesChanged(userId, FeedPreferenceChange.SEASON)).thenReturn(false);
 
         UserProfileResponse response = profileService.updateProfile(userId, season(false));
 
@@ -545,7 +547,102 @@ class ProfileServiceTest {
         assertThat(unchanged.feedCleared()).isFalse();
         assertThat(absent.feedCleared()).isFalse();
         assertThat(profile.isMatchCurrentSeason()).isTrue();
-        verify(seasonPreferenceListener, never()).seasonPreferenceChanged(any());
+        verify(feedPreferenceListener, never()).feedPreferencesChanged(any(), any());
+    }
+
+    @Test
+    void updateProfile_setChangedOrClearedBudget_announcesTheBudgetAndReportsTheClear() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = UserProfile.builder().userId(userId).build();
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
+        when(feedPreferenceListener.feedPreferencesChanged(userId, FeedPreferenceChange.BUDGET)).thenReturn(true);
+
+        UserProfileResponse set = profileService.updateProfile(userId, budget("100", null, null));
+        UserProfileResponse changed = profileService.updateProfile(userId, budget("120", null, null));
+        UserProfileResponse cleared = profileService.updateProfile(userId,
+                budget(null, null, List.of(ClearableProfileField.AVERAGE_BUDGET_PER_OUTFIT)));
+
+        assertThat(List.of(set.feedCleared(), changed.feedCleared(), cleared.feedCleared()))
+                .containsExactly(true, true, true);
+        verify(feedPreferenceListener, times(3)).feedPreferencesChanged(userId, FeedPreferenceChange.BUDGET);
+    }
+
+    @Test
+    void updateProfile_theSameBudgetInAnotherScale_announcesNothing() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = UserProfile.builder().userId(userId)
+                .averageBudgetPerOutfit(new BigDecimal("100.00")).build();
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
+
+        UserProfileResponse response = profileService.updateProfile(userId, budget("100", null, null));
+
+        assertThat(response.feedCleared()).isFalse();
+        verify(feedPreferenceListener, never()).feedPreferencesChanged(any(), any());
+    }
+
+    @Test
+    void updateProfile_seasonAndBudgetTogether_announcesOnce() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = UserProfile.builder().userId(userId).build();
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
+        when(feedPreferenceListener.feedPreferencesChanged(userId, FeedPreferenceChange.SEASON)).thenReturn(true);
+
+        UserProfileResponse response = profileService.updateProfile(userId, budget("80", false, null));
+
+        assertThat(response.feedCleared()).isTrue();
+        verify(feedPreferenceListener).feedPreferencesChanged(any(), any());
+    }
+
+    @Test
+    void updateStylePreferences_theFirstSave_announcesFirstStyles() {
+        UUID userId = UUID.randomUUID();
+        StyleTag tag = stubTags(userId, List.of());
+
+        profileService.updateStylePreferences(userId, List.of(tag.getId()));
+
+        verify(feedPreferenceListener).feedPreferencesChanged(userId, FeedPreferenceChange.FIRST_STYLES);
+    }
+
+    @Test
+    void updateStylePreferences_aDifferentSet_announcesStyles() {
+        UUID userId = UUID.randomUUID();
+        StyleTag old = StyleTag.builder().id(UUID.randomUUID()).name("vintage").build();
+        StyleTag tag = stubTags(userId, List.of(old));
+
+        profileService.updateStylePreferences(userId, List.of(tag.getId()));
+
+        verify(feedPreferenceListener).feedPreferencesChanged(userId, FeedPreferenceChange.STYLES);
+    }
+
+    @Test
+    void updateStylePreferences_theSameSet_announcesNothing() {
+        UUID userId = UUID.randomUUID();
+        StyleTag tag = StyleTag.builder().id(UUID.randomUUID()).name("casual").build();
+        stubTags(userId, tag, List.of(tag));
+
+        profileService.updateStylePreferences(userId, List.of(tag.getId()));
+
+        verify(feedPreferenceListener, never()).feedPreferencesChanged(any(), any());
+    }
+
+    private StyleTag stubTags(UUID userId, List<StyleTag> current) {
+        StyleTag tag = StyleTag.builder().id(UUID.randomUUID()).name("casual").build();
+        stubTags(userId, tag, current);
+        return tag;
+    }
+
+    private void stubTags(UUID userId, StyleTag requested, List<StyleTag> current) {
+        when(styleTagRepository.findAllById(Set.of(requested.getId()))).thenReturn(List.of(requested));
+        when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(current);
+    }
+
+    private static UserProfileUpdateRequest budget(String budget, Boolean matchCurrentSeason,
+                                                   List<ClearableProfileField> clear) {
+        return new UserProfileUpdateRequest(null, null, null, null, null, null,
+                budget == null ? null : new BigDecimal(budget), null, matchCurrentSeason, clear);
     }
 
     private static UserProfileUpdateRequest season(Boolean matchCurrentSeason) {

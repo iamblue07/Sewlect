@@ -9,11 +9,18 @@ import com.sewlect.catalog.service.ProductStyleTagQueryService;
 import com.sewlect.common.config.CommonBeansConfig;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.feed.domain.FeedRefill;
+import com.sewlect.feed.service.FeedEntryPersistenceService;
 import com.sewlect.feed.service.FeedHistoryService;
+import com.sewlect.feed.service.FeedRankingService;
+import com.sewlect.feed.service.FeedRefillComposer;
+import com.sewlect.feed.service.PopularFeedService;
+import com.sewlect.feed.support.FeedMix;
 import com.sewlect.identity.entity.UserProfile;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.identity.service.UserProfileQueryService;
 import com.sewlect.identity.service.UserStylePreferenceQueryService;
+import com.sewlect.outfit.domain.FeedBatch;
 import com.sewlect.outfit.domain.OutfitBlueprint;
 import com.sewlect.outfit.domain.SlotDescription;
 import com.sewlect.outfit.engine.AssemblyRequest;
@@ -23,13 +30,18 @@ import com.sewlect.outfit.engine.FeedHistory;
 import com.sewlect.outfit.engine.OutfitAssemblyEngine;
 import com.sewlect.outfit.engine.PlannedSlot;
 import com.sewlect.outfit.engine.SeasonBias;
+import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.rules.OutfitRules;
 import com.sewlect.outfit.support.BudgetCeilingResolver;
 import com.sewlect.outfit.support.OutfitGenderFilterResolver;
 import com.sewlect.outfit.support.OutfitItemAssembler;
 import com.sewlect.outfit.support.OutfitItemSetHasher;
+import com.sewlect.outfit.support.OutfitShapeValidator;
+import com.sewlect.social.service.OutfitPopularityService;
+import com.sewlect.social.service.PopularOutfitQueryService;
 import com.sewlect.support.AbstractPostgresIntegrationTest;
 import com.sewlect.support.EngineCatalogSeed;
+import com.sewlect.support.MixedFeedSeed;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -68,7 +80,10 @@ import static org.mockito.Mockito.when;
         OutfitAssemblyEngine.class, SeasonBias.class, FeedHistoryService.class, ProductStyleTagQueryService.class,
         UserStylePreferenceQueryService.class, OutfitBatchPersistenceService.class, OutfitPersistenceService.class,
         OutfitInsertService.class, OutfitItemAssembler.class, OutfitGenderFilterResolver.class,
-        BudgetCeilingResolver.class, OutfitCandidateGenerator.class, PromptOutfitGenerationService.class})
+        BudgetCeilingResolver.class, OutfitCandidateGenerator.class, PromptOutfitGenerationService.class,
+        OutfitDefectService.class, OutfitItemQueryService.class, OutfitShapeValidator.class,
+        OutfitPopularityService.class, PopularOutfitQueryService.class, PopularFeedService.class,
+        FeedRankingService.class, FeedMix.class, FeedRefillComposer.class, FeedEntryPersistenceService.class})
 class OutfitGenerationTimingCheck extends AbstractPostgresIntegrationTest {
 
     private static final int PER_ROLE = 1_000;
@@ -88,6 +103,15 @@ class OutfitGenerationTimingCheck extends AbstractPostgresIntegrationTest {
 
     @Autowired
     private OutfitCandidateGenerator generator;
+
+    @Autowired
+    private FeedRefillComposer composer;
+
+    @Autowired
+    private FeedEntryPersistenceService persistenceService;
+
+    @Autowired
+    private OutfitPopularityService popularityService;
 
     @Autowired
     private PromptOutfitGenerationService promptOutfitGenerationService;
@@ -120,11 +144,22 @@ class OutfitGenerationTimingCheck extends AbstractPostgresIntegrationTest {
         try {
             List<String> lines = new ArrayList<>();
             lines.add(measure("feed refill (" + PER_ROLE * 6 + " products, batch 50)",
-                    () -> generator.generate(profile()).outfits().size()));
+                    () -> generator.generate(profile(),
+                            FeedBatch.forYou(50, Set.of(), List.of(), List.of())).outfits().size()));
             lines.add(measure("two-blueprint search (batch 50)", () -> promptOutfitGenerationService
                     .buildOutfits(blueprints, ALL_GENDERS, CEILING, List.of())
                     .map(List::size).orElse(0)));
-            FeedAssembly freshFeed = new FeedAssembly(UUID.randomUUID(), Set.of(), Set.of(), FeedHistory.NONE);
+            transaction.executeWithoutResult(status -> MixedFeedSeed.tagSeededProducts(entityManager));
+            List<UUID> popular = generator.generate(profile(), FeedBatch.forYou(20, Set.of(), List.of(), List.of()))
+                    .outfits().stream().map(Outfit::getId).toList();
+            transaction.executeWithoutResult(status -> MixedFeedSeed.likeByTwoOthers(entityManager, popular));
+            popularityService.refresh();
+            lines.add(measure("mixed refill for a new shopper, composed and queued (batch 50)", () -> {
+                UUID shopper = transaction.execute(status -> MixedFeedSeed.shopper(entityManager));
+                FeedRefill refill = composer.compose(profile(shopper));
+                return persistenceService.enqueue(shopper, refill.outfits(), refill.rankScores(), refill.sources());
+            }));
+            FeedAssembly freshFeed = new FeedAssembly(UUID.randomUUID(), Set.of(), false, Set.of(), FeedHistory.NONE, List.of());
             lines.add(measure("feed assembly only, nothing saved", () -> engine.assemble(
                     AssemblyRequest.forFeed(ALL_GENDERS, CEILING, 50, freshFeed)).outfits().size()));
             List<List<PlannedSlot>> plans = List.of(
@@ -143,7 +178,8 @@ class OutfitGenerationTimingCheck extends AbstractPostgresIntegrationTest {
             Files.createDirectories(RESULT_FILE.getParent());
             Files.writeString(RESULT_FILE, String.join(System.lineSeparator(), lines));
         } finally {
-            transaction.executeWithoutResult(status -> EngineCatalogSeed.clear(entityManager));
+            transaction.executeWithoutResult(status -> MixedFeedSeed.clear(entityManager));
+            popularityService.refresh();
         }
     }
 
@@ -163,7 +199,11 @@ class OutfitGenerationTimingCheck extends AbstractPostgresIntegrationTest {
     }
 
     private static UserProfile profile() {
-        return UserProfile.builder().userId(UUID.randomUUID()).sex(Sex.OTHER)
+        return profile(UUID.randomUUID());
+    }
+
+    private static UserProfile profile(UUID userId) {
+        return UserProfile.builder().userId(userId).sex(Sex.OTHER)
                 .averageBudgetPerOutfit(new BigDecimal("300")).build();
     }
 

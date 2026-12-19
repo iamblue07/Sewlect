@@ -7,8 +7,10 @@ import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/profile/data/repositories/profile_repository_provider.dart';
 import 'package:sewlect/features/profile/domain/enums/profile_section.dart';
 import 'package:sewlect/features/profile/domain/models/style_tag.dart';
+import 'package:sewlect/features/profile/domain/models/user_profile.dart';
 import 'package:sewlect/features/profile/presentation/controllers/current_account.dart';
 import 'package:sewlect/features/profile/presentation/controllers/current_profile.dart';
+import 'package:sewlect/features/profile/presentation/controllers/season_preference.dart';
 import 'package:sewlect/features/profile/presentation/state/profile_draft.dart';
 import 'package:sewlect/features/profile/presentation/state/profile_edit_state.dart';
 
@@ -63,19 +65,43 @@ class ProfileEditController extends _$ProfileEditController {
     final profiles = ref.read(currentProfileProvider.notifier);
     final account = ref.read(currentAccountProvider.notifier);
     final toasts = ref.read(toastControllerProvider.notifier);
+    final restarts = ref.read(feedRestartsProvider.notifier);
     try {
-      final updated = draft is StylesDraft
-          ? current.profile.copyWith(
-              styleTags: await repository.replaceStylePreferences(
-                draft.picked.toList(),
-              ),
-            )
-          : await repository.updateProfile(draft.changesFrom(current.profile));
+      final UserProfile updated;
+      var feedCleared = false;
+      if (draft is StylesDraft) {
+        updated = current.profile.copyWith(
+          styleTags: await repository.replaceStylePreferences(
+            draft.picked.toList(),
+          ),
+        );
+        // Against what the profile holds now, which another screen may have
+        // changed since this one opened.
+        final latest = ref.read(currentProfileProvider).value;
+        feedCleared = !_sameStyles(latest ?? current.profile, draft.picked);
+      } else {
+        final update = await repository.updateProfile(
+          draft.changesFrom(current.profile),
+        );
+        updated = update.profile;
+        feedCleared = update.feedCleared;
+      }
       profiles.apply(updated);
       if (draft is DetailsDraft) {
         unawaited(account.refresh());
       }
-      toasts.show((l10n) => l10n.profileSaved);
+      switch (draft) {
+        case BudgetDraft() when feedCleared:
+          restarts.restarted();
+          toasts.show((l10n) => l10n.profileBudgetFeedRestarted);
+        case BudgetDraft():
+          toasts.show((l10n) => l10n.profileBudgetFeedLater);
+        case StylesDraft() when feedCleared:
+          restarts.restarted();
+          toasts.show((l10n) => l10n.profileStylesFeedRestarted);
+        case _:
+          toasts.show((l10n) => l10n.profileSaved);
+      }
       if (ref.mounted) {
         state = AsyncData(
           saving.copyWith(profile: updated, saved: draft, saving: false),
@@ -88,5 +114,10 @@ class ProfileEditController extends _$ProfileEditController {
       }
       return false;
     }
+  }
+
+  static bool _sameStyles(UserProfile profile, Set<String> picked) {
+    final before = {for (final tag in profile.styleTags) tag.id};
+    return before.length == picked.length && before.containsAll(picked);
   }
 }

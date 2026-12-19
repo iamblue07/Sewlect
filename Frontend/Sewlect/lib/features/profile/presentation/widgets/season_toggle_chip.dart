@@ -23,9 +23,8 @@ class SeasonToggleChip extends ConsumerWidget {
       label: l10n.seasonChipLabel,
       semanticLabel: l10n.seasonChipSemantics,
       selected: on,
-      onChanged: (value) => unawaited(
-        ref.read(seasonPreferenceProvider.notifier).set(on: value),
-      ),
+      onChanged: (value) =>
+          unawaited(ref.read(seasonPreferenceProvider.notifier).set(on: value)),
     );
   }
 }

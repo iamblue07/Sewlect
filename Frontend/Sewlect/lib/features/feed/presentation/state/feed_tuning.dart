@@ -1,6 +1,9 @@
 abstract final class FeedTuning {
   static const buildingDelay = Duration(milliseconds: 1500);
-  static const buildingFill = Duration(seconds: 30);
+  static const buildingFill = Duration(seconds: 12);
+
+  /// How long the building view is up before it adds its second line.
+  static const buildingHint = Duration(seconds: 4);
   static const buildingFillCap = 0.92;
   static const loadMoreLookahead = 5;
   static const skeletonCards = 2;

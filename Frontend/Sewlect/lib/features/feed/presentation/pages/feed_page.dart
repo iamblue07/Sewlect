@@ -139,7 +139,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
     // The season setting was changed and the server threw the unseen feed
     // away: start again from the top, with the same building view as a pull
     // to refresh. The reset already happened, so it isn't asked for again.
-    ref.listen(seasonFeedClearsProvider, (_, _) {
+    ref.listen(feedRestartsProvider, (_, _) {
       if (_rebuilding) {
         return;
       }
@@ -160,9 +160,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
       onShare: (id) =>
           unawaited(ref.read(outfitSharerProvider).share(id, l10n)),
       footer:
-          state.loadingMore ||
-              state.loadMoreFailure != null ||
-              state.exhausted
+          state.loadingMore || state.loadMoreFailure != null || state.exhausted
           ? FeedEnd(
               loading: state.loadingMore,
               failure: state.loadMoreFailure,
