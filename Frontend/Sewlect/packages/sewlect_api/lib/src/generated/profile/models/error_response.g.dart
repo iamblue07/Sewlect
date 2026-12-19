@@ -28,6 +28,7 @@ ErrorResponse _$ErrorResponseFromJson(Map<String, dynamic> json) {
     fieldErrors: (json['fieldErrors'] as Map<String, dynamic>?)?.map(
       (k, e) => MapEntry(k, e as String),
     ),
+    code: json['code'] as String?,
     additionalProperties:
         ErrorResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -46,4 +47,5 @@ Map<String, dynamic> _$ErrorResponseToJson(ErrorResponse instance) =>
       'path': instance.path,
       'correlationId': ?instance.correlationId,
       'fieldErrors': ?instance.fieldErrors,
+      'code': ?instance.code,
     };

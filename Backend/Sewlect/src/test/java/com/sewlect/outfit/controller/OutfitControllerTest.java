@@ -57,7 +57,7 @@ class OutfitControllerTest {
         UUID productId = UUID.randomUUID();
         Outfit outfit = Outfit.builder().id(outfitId).build();
         OutfitResponse mockResponse = new OutfitResponse(outfitId,
-                new CompatibilityScoreBreakdown(new BigDecimal("0.9"), new BigDecimal("0.8"),
+                new CompatibilityScoreBreakdown(new BigDecimal("0.9"), null, null, new BigDecimal("0.8"),
                         new BigDecimal("0.85"), new BigDecimal("0.7"), new BigDecimal("0.82")),
                 new BigDecimal("129.99"),
                 List.of(new OutfitItemView(itemId, productId, "Slim Fit Tee", "https://example.com/tee.jpg",

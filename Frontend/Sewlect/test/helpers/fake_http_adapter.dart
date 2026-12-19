@@ -33,6 +33,7 @@ final class FakeHttpAdapter implements HttpClientAdapter {
     String correlationId = 'body-correlation',
     String message = 'Server message',
     Map<String, String>? fieldErrors,
+    String? code,
   }) => json(status, {
     'timestamp': '2026-11-30T13:16:20.731233119Z',
     'status': status,
@@ -41,6 +42,7 @@ final class FakeHttpAdapter implements HttpClientAdapter {
     'path': '/api/v1/test',
     'correlationId': correlationId,
     'fieldErrors': fieldErrors,
+    'code': ?code,
   });
 
   @override

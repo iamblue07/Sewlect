@@ -1,20 +1,21 @@
 package com.sewlect.outfit.service;
 
 import com.sewlect.catalog.entity.Product;
-import com.sewlect.catalog.service.ProductSearchService;
 import com.sewlect.common.ai.util.EmbeddingVectorCentroid;
 import com.sewlect.outfit.domain.SlotEditTarget;
 import com.sewlect.outfit.dto.AlternativeCandidateResponse;
+import com.sewlect.outfit.engine.CompatibleSlotSearch;
 import com.sewlect.outfit.properties.OutfitSwapProperties;
+import com.sewlect.outfit.rules.OutfitRules;
 import com.sewlect.outfit.support.AlternativeCandidateRanker;
 import com.sewlect.outfit.support.SlotPriceCeilingResolver;
 import lombok.AllArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.data.domain.Vector;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -22,7 +23,8 @@ import java.util.UUID;
 @EnableConfigurationProperties(OutfitSwapProperties.class)
 public class GarmentAlternativesService {
 
-    private final ProductSearchService productSearchService;
+    private final CompatibleSlotSearch compatibleSlotSearch;
+    private final OutfitRules outfitRules;
     private final SlotPriceCeilingResolver slotPriceCeilingResolver;
     private final AlternativeCandidateRanker alternativeCandidateRanker;
     private final OutfitSwapProperties swapProperties;
@@ -34,18 +36,12 @@ public class GarmentAlternativesService {
 
     public List<AlternativeCandidateResponse> listAlternatives(SlotEditTarget target, BigDecimal priceCeiling,
                                                                int limit) {
-        Vector reference = Vector.of(EmbeddingVectorCentroid.compute(target.otherEmbeddings()));
-        return alternativeCandidateRanker.rank(target.otherProducts(),
-                findCandidates(target, priceCeiling, reference, limit));
-    }
-
-    private List<Product> findCandidates(SlotEditTarget target, BigDecimal priceCeiling, Vector reference, int limit) {
-        if (target.hasCurrent()) {
-            Product current = target.currentProduct();
-            return productSearchService.findNearestOfArticleType(
-                    current.getArticleType(), target.eligibleGenders(), priceCeiling, current.getId(), reference, limit);
-        }
-        return productSearchService.findNearest(
-                target.role(), target.eligibleGenders(), priceCeiling, reference, limit);
+        float[] reference = EmbeddingVectorCentroid.compute(target.otherEmbeddings());
+        Product current = target.hasCurrent() ? target.currentProduct() : null;
+        List<Product> candidates = compatibleSlotSearch.find(
+                outfitRules.allowedFor(target.role(), target.otherProducts(), Set.of()), target.eligibleGenders(),
+                priceCeiling, current != null ? current.getArticleType() : null, reference,
+                current != null ? Set.of(current.getId()) : Set.of(), limit);
+        return alternativeCandidateRanker.rank(target.otherProducts(), candidates);
     }
 }

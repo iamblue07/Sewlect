@@ -74,6 +74,10 @@
       "description": "Free-text prompt to a batch of outfits, and prompt-driven refinement of one garment slot"
     },
     {
+      "name": "Admin - wear facts",
+      "description": "Read and fix a piece's wear facts by hand; requires the ADMIN role"
+    },
+    {
       "name": "Body photos",
       "description": "Front and back body photos used as the base image for virtual try-on"
     },
@@ -467,6 +471,179 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminModelsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/products/{productId}/wear-profile": {
+      "get": {
+        "tags": [
+          "Admin - wear facts"
+        ],
+        "summary": "A piece's wear facts, with each value's source and the options for its garment role",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The wear facts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminWearProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was malformed, or failed validation - see fieldErrors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token was supplied, or it was expired, malformed or minted elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token is valid but lacks the role this endpoint requires",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The referenced resource does not exist, or does not belong to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin - wear facts"
+        ],
+        "summary": "Fix some of a piece's wear facts by hand",
+        "description": "Only the attributes sent change. Each is stored with source MANUAL, and no wear-profile job overwrites it. profiledAt is unchanged. 400 when a value is not one of the attribute's options or the attribute does not apply to the garment role.",
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WearProfileUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The wear facts after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminWearProfileResponse"
                 }
               }
             }
@@ -4623,7 +4800,7 @@
           "Stylist"
         ],
         "summary": "Get one of the caller's chats with its full message history",
-        "operationId": "get",
+        "operationId": "get_1",
         "parameters": [
           {
             "name": "conversationId",
@@ -5964,7 +6141,7 @@
           "Admin - models"
         ],
         "summary": "The active model per role, the allow-lists, the guard model and the embedding shadow's progress",
-        "operationId": "get_1",
+        "operationId": "get_2",
         "responses": {
           "200": {
             "description": "The model settings",
@@ -6035,7 +6212,7 @@
           "Admin - jobs"
         ],
         "summary": "Get one job with its progress, rate and estimated finish",
-        "operationId": "get_2",
+        "operationId": "get_3",
         "parameters": [
           {
             "name": "id",
@@ -6417,7 +6594,7 @@
           "Admin - catalog audit"
         ],
         "summary": "Get one audit with its product snapshot, scores and suggestions",
-        "operationId": "get_3",
+        "operationId": "get_4",
         "parameters": [
           {
             "name": "id",
@@ -6846,6 +7023,13 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A stable machine-readable code for errors the app handles specially, such as OUTFIT_RULE_VIOLATION; null for the rest"
           }
         },
         "required": [
@@ -6914,6 +7098,10 @@
           "currency": {
             "type": "string",
             "pattern": "[A-Z]{3}"
+          },
+          "matchCurrentSeason": {
+            "type": "boolean",
+            "description": "Whether the feed follows the current season; null leaves it unchanged. A change clears the unseen feed"
           },
           "clear": {
             "type": "array",
@@ -6994,9 +7182,21 @@
             "items": {
               "$ref": "#/components/schemas/StyleTagResponse"
             }
+          },
+          "matchCurrentSeason": {
+            "type": "boolean",
+            "description": "Whether the feed follows the current season (Northern hemisphere)"
+          },
+          "feedCleared": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Set only on PUT: true when this update changed matchCurrentSeason and the unseen feed was cleared, so the app should reload the feed; false when nothing was cleared"
           }
         },
         "required": [
+          "matchCurrentSeason",
           "styleTags"
         ]
       },
@@ -7161,6 +7361,131 @@
           "allowedModels",
           "role",
           "selectable"
+        ]
+      },
+      "WearProfileUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "facts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Only the attributes sent change; each is stored as MANUAL and no job overwrites it",
+            "minProperties": 1
+          }
+        },
+        "required": [
+          "facts"
+        ]
+      },
+      "AdminWearProfileResponse": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "articleType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "garmentRole": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "TOP",
+              "BOTTOM",
+              "FULL_BODY",
+              "FOOTWEAR",
+              "OUTERWEAR",
+              "ACCESSORY",
+              null
+            ]
+          },
+          "profiledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the wear-profile job last profiled the product; null until it has been profiled"
+          },
+          "facts": {
+            "type": "array",
+            "description": "One entry per wear attribute that applies to the garment role",
+            "items": {
+              "$ref": "#/components/schemas/WearFactResponse"
+            }
+          }
+        },
+        "required": [
+          "facts",
+          "productId"
+        ]
+      },
+      "WearFactResponse": {
+        "type": "object",
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "enum": [
+              "WARMTH",
+              "FORMALITY_LEVEL",
+              "TRADITION",
+              "PATTERN_LEVEL",
+              "LAYER_TYPE",
+              "GARMENT_LENGTH"
+            ]
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "RULE",
+              "KEYWORD",
+              "JUDGE",
+              "MANUAL",
+              null
+            ]
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The judge's confidence; null for RULE, KEYWORD and MANUAL values"
+          },
+          "options": {
+            "type": "array",
+            "description": "The values allowed for this product's garment role",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "attribute",
+          "options"
         ]
       },
       "PresignedUploadRequest": {
@@ -7577,6 +7902,18 @@
           "colorScore": {
             "type": "number"
           },
+          "formalityScore": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "patternScore": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "layeringScore": {
             "type": "number"
           },
@@ -7758,11 +8095,23 @@
           },
           "fallback": {
             "type": "boolean"
+          },
+          "relaxedRules": {
+            "type": "array",
+            "description": "The compatibility rules the search was asked to bend (WARMTH, FORMALITY). Empty unless the results answer the request itself and it explicitly asked to mix warmth or formality",
+            "items": {
+              "type": "string",
+              "enum": [
+                "WARMTH",
+                "FORMALITY"
+              ]
+            }
           }
         },
         "required": [
           "fallback",
-          "outfits"
+          "outfits",
+          "relaxedRules"
         ]
       },
       "RegisterRequest": {
@@ -7862,9 +8211,14 @@
             "type": "boolean",
             "description": "AUDIT_PIN_REPAIR only: count what would change and write nothing; default false"
           },
-          "reprofile": {
-            "type": "boolean",
-            "description": "WEAR_PROFILE only: profile already profiled products again; default false"
+          "mode": {
+            "type": "string",
+            "description": "WEAR_PROFILE only: NEW profiles eligible products not yet profiled (the default), RULES applies the rules again to profiled products without the judge, ALL profiles every eligible product again; manual values are always kept",
+            "enum": [
+              "NEW",
+              "RULES",
+              "ALL"
+            ]
           }
         },
         "required": [
@@ -8074,9 +8428,9 @@
               "null"
             ]
           },
-          "reprofile": {
+          "mode": {
             "type": [
-              "boolean",
+              "string",
               "null"
             ]
           }

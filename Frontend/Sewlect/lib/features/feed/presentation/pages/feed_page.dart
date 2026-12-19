@@ -18,12 +18,22 @@ import 'package:sewlect/features/feed/presentation/widgets/feed_search_results.d
 import 'package:sewlect/features/feed/presentation/widgets/feed_sliver_list.dart';
 import 'package:sewlect/features/feed/presentation/widgets/feed_status_scrim.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
+import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 class FeedPage extends ConsumerStatefulWidget {
-  const new({required this.onOpenOutfit, this.accountAction, super.key});
+  const new({
+    required this.onOpenOutfit,
+    this.seasonAction,
+    this.accountAction,
+    super.key,
+  });
 
   final ValueChanged<Outfit> onOpenOutfit;
+
+  /// The season switch in the header. The app provides it so the header does
+  /// not depend on how the setting is stored.
+  final Widget? seasonAction;
 
   /// The person's avatar in the brand row. The app provides it so this feature
   /// does not import the profile feature.
@@ -126,6 +136,16 @@ class _FeedPageState extends ConsumerState<FeedPage> {
         setState(() => _rebuilding = false);
       }
     });
+    // The season setting was changed and the server threw the unseen feed
+    // away: start again from the top, with the same building view as a pull
+    // to refresh. The reset already happened, so it isn't asked for again.
+    ref.listen(seasonFeedClearsProvider, (_, _) {
+      if (_rebuilding) {
+        return;
+      }
+      setState(() => _rebuilding = true);
+      ref.invalidate(feedControllerProvider);
+    });
 
     void reload() => ref.invalidate(feedControllerProvider);
 
@@ -156,6 +176,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
     );
 
     return FeedScrollView(
+      seasonAction: widget.seasonAction,
       accountAction: widget.accountAction,
       onRefresh: () => unawaited(_reset()),
       onSearch: (prompt, {required forSomeoneElse}) => unawaited(

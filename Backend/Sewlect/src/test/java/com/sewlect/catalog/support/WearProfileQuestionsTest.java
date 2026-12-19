@@ -44,7 +44,7 @@ class WearProfileQuestionsTest {
     @Test
     void build_aMissingNameAndArticleType_areLeftOutOfTheState() {
         WearProfileSubject subject = new WearProfileSubject(UUID.randomUUID(), "A plain top.", null, null, null,
-                GarmentRole.TOP, null, null, null, null);
+                GarmentRole.TOP, null, null, null, null, Map.of());
 
         DecisionRequest request = questions.build(subject, List.of(WearAttribute.PATTERN_LEVEL));
 
@@ -115,6 +115,6 @@ class WearProfileQuestionsTest {
 
     private WearProfileSubject subject(GarmentRole role) {
         return new WearProfileSubject(UUID.randomUUID(), "A thick grey hoodie with a kangaroo pocket.", "Grey Hoodie",
-                "Sweatshirts", "Casual", role, "casual", null, "solid", "fleece");
+                "Sweatshirts", "Casual", role, "casual", null, "solid", "fleece", Map.of());
     }
 }

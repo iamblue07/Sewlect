@@ -74,6 +74,21 @@ class GlobalExceptionHandlerTest {
         assertThat(body.path()).isEqualTo(REQUEST_URI);
         assertThat(body.timestamp()).isEqualTo(FIXED_INSTANT);
         assertThat(body.fieldErrors()).isNull();
+        assertThat(body.code()).isNull();
+    }
+
+    @Test
+    void handleAppException_aRuleViolation_returns422WithItsMachineReadableCode() {
+        when(request.getRequestURI()).thenReturn(REQUEST_URI);
+
+        ResponseEntity<ErrorResponse> response = handler.handleAppException(new OutfitRuleViolationException(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        ErrorResponse body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.status()).isEqualTo(422);
+        assertThat(body.code()).isEqualTo("OUTFIT_RULE_VIOLATION");
+        assertThat(body.message()).isEqualTo("This piece doesn't go with the rest of the outfit");
     }
 
     @Test

@@ -42,7 +42,7 @@ final class FeedSearchControllerProvider
 }
 
 String _$feedSearchControllerHash() =>
-    r'7905de00bfbe99aa5d39617b747051650861e368';
+    r'b9e60195c92bdb29ce46b29ddcb454f527aa600e';
 
 abstract class _$FeedSearchController extends $Notifier<FeedSearchState> {
   FeedSearchState build();

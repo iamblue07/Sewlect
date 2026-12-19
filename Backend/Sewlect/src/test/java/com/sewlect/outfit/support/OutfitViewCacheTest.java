@@ -131,7 +131,7 @@ class OutfitViewCacheTest extends AbstractRedisIntegrationTest {
 
     private static OutfitView response(UUID outfitId, String totalPrice) {
         CompatibilityScoreBreakdown breakdown = new CompatibilityScoreBreakdown(
-                new BigDecimal("0.9100"), new BigDecimal("0.8200"), new BigDecimal("0.8650"),
+                new BigDecimal("0.9100"), null, null, new BigDecimal("0.8200"), new BigDecimal("0.8650"),
                 new BigDecimal("0.7300"), new BigDecimal("0.7975"));
         OutfitItemView item = new OutfitItemView(
                 UUID.randomUUID(), UUID.randomUUID(), "Linen shirt", "https://img.test/linen.jpg",

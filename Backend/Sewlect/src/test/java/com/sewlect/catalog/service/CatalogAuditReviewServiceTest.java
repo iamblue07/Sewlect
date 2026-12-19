@@ -87,7 +87,7 @@ class CatalogAuditReviewServiceTest {
         ProductAttributeEditor editor = new ProductAttributeEditor(productRepository, new GarmentRoleResolver(), pins);
         service = new CatalogAuditReviewService(catalogAuditRepository, vocabularyQueryService, editor,
                 productRetirementService, productChangeNotifier, codec, new CatalogAuditResponseAssembler(codec),
-                securityEventLogger, pins, Clock.systemUTC());
+                securityEventLogger, pins, Clock.systemUTC(), productRepository);
         product = Product.builder().id(UUID.randomUUID()).productDisplayName("Navy Tee").gender("Men")
                 .articleType("Shirts").masterCategory("Apparel").subCategory("Topwear").garmentRole(GarmentRole.TOP)
                 .baseColour("Navy Blue").usage("Casual").build();

@@ -45,7 +45,7 @@ class FeedResponseAssemblerTest {
     void toResponses_mapsOutfitBreakdownFieldsOneToOne() {
         Outfit outfit = outfitWithId();
         CompatibilityScoreBreakdown breakdown = new CompatibilityScoreBreakdown(
-                new BigDecimal("0.9000"), new BigDecimal("0.8000"), new BigDecimal("0.85"),
+                new BigDecimal("0.9000"), null, null, new BigDecimal("0.8000"), new BigDecimal("0.85"),
                 new BigDecimal("0.7000"), new BigDecimal("0.8200"));
         FeedEntry entry = FeedEntry.builder().outfit(outfit).rankScore(new BigDecimal("0.9500")).build();
         stubResponse(outfit, breakdown, BigDecimal.ZERO, List.of());
@@ -63,7 +63,7 @@ class FeedResponseAssemblerTest {
     void toResponses_rankScoreComesFromEntryNotOutfit_neverConflatedWithCompatibilityScore() {
         Outfit outfit = outfitWithId();
         CompatibilityScoreBreakdown breakdown = new CompatibilityScoreBreakdown(
-                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, new BigDecimal("0.5000"));
+                BigDecimal.ONE, null, null, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, new BigDecimal("0.5000"));
         FeedEntry entry = FeedEntry.builder().outfit(outfit).rankScore(new BigDecimal("0.9999")).build();
         stubResponse(outfit, breakdown, BigDecimal.ZERO, List.of());
 
@@ -148,7 +148,8 @@ class FeedResponseAssemblerTest {
 
     private CompatibilityScoreBreakdown fullBreakdown() {
         return new CompatibilityScoreBreakdown(
-                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE);
+                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE,
+                BigDecimal.ONE);
     }
 
     private Outfit outfitWithId() {

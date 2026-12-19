@@ -7,6 +7,7 @@ enum SewlectIconName {
   share('share'),
   hanger('hanger'),
   filter('filter'),
+  tune('tune'),
   back('back'),
   cam('cam'),
   chev('chev'),

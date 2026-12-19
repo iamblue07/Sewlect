@@ -51,7 +51,7 @@ final class ApiStylistRepository implements StylistRepository {
 
   @override
   Future<Conversation> conversation(String conversationId) async =>
-      (await guardApiCall(() => _client.get2(conversationId: conversationId)))
+      (await guardApiCall(() => _client.get1(conversationId: conversationId)))
           .toDomain();
 
   @override

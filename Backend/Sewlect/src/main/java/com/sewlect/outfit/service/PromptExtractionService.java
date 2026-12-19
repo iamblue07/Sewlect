@@ -12,6 +12,7 @@ import com.sewlect.outfit.domain.SlotDescription;
 import com.sewlect.outfit.domain.StructuredPromptQuery;
 import com.sewlect.outfit.enums.OutfitShapeViolation;
 import com.sewlect.outfit.properties.OutfitPromptProperties;
+import com.sewlect.outfit.rules.OutfitRulesInPlainWords;
 import com.sewlect.outfit.support.OutfitGenderFilterResolver;
 import com.sewlect.outfit.support.OutfitShapeValidator;
 import lombok.AllArgsConstructor;
@@ -72,6 +73,15 @@ public class PromptExtractionService {
             - Each role may appear at most once per blueprint
             """;
 
+    private static final String RELAXATION = """
+            relaxedRules: a list of the rules the user explicitly asks to break, using only WARMTH and FORMALITY. \
+            Set it only for an explicit request to mix them, for example:
+            - "shorts with a blazer" gives ["FORMALITY"]
+            - "a summer dress with a wool coat" gives ["WARMTH"]
+            - "something for a party" gives []
+            When in doubt, use an empty list. Never relax layering, tradition or pattern.
+            """;
+
     private final OpenAiChatModel chatModel;
     private final OutfitPromptProperties properties;
     private final ExternalCallLogger externalCallLogger;
@@ -97,19 +107,21 @@ public class PromptExtractionService {
 
     public Optional<StructuredPromptQuery> tryExtract(String rawPrompt) {
         return tryCall(OPERATION_EXTRACT, buildPrompt(rawPrompt), StructuredPromptQuery.class)
-                .flatMap(query -> withValidBlueprints(query.blueprints(), query.generic()));
+                .flatMap(query -> validBlueprints(query.blueprints())
+                        .map(valid -> new StructuredPromptQuery(valid, query.generic(), query.relaxedRules())));
     }
 
     public Optional<PromptInferredQuery> tryExtractWithInferredFilters(String rawPrompt) {
         return tryCall(OPERATION_EXTRACT_INFERRED, buildInferredFiltersPrompt(rawPrompt), PromptInferredQuery.class)
-                .flatMap(query -> withValidBlueprints(query.blueprints(), query.generic())
-                        .map(valid -> new PromptInferredQuery(valid.blueprints(), validGendersOrAll(query.genders()),
-                                query.budget(), query.generic())));
+                .flatMap(query -> validBlueprints(query.blueprints())
+                        .map(valid -> new PromptInferredQuery(valid, validGendersOrAll(query.genders()),
+                                query.budget(), query.generic(), query.relaxedRules())));
     }
 
     public Optional<StructuredPromptQuery> tryExtractGeneric(Set<String> genders, @Nullable BigDecimal budget) {
         return tryCall(OPERATION_EXTRACT_GENERIC, buildGenericPrompt(genders, budget), StructuredPromptQuery.class)
-                .flatMap(query -> withValidBlueprints(query.blueprints(), true));
+                .flatMap(query -> validBlueprints(query.blueprints()))
+                .map(valid -> StructuredPromptQuery.unrelaxed(valid, true));
     }
 
     public String extractSingleSlot(String rawPrompt, GarmentRole role) {
@@ -151,8 +163,7 @@ public class PromptExtractionService {
         }
     }
 
-    private Optional<StructuredPromptQuery> withValidBlueprints(@Nullable List<OutfitBlueprint> blueprints,
-                                                                boolean generic) {
+    private Optional<List<OutfitBlueprint>> validBlueprints(@Nullable List<OutfitBlueprint> blueprints) {
         if (blueprints == null) {
             return Optional.empty();
         }
@@ -164,7 +175,7 @@ public class PromptExtractionService {
             log.warn("Prompt extraction dropped {} of {} blueprints that broke the shape rules",
                     blueprints.size() - valid.size(), blueprints.size());
         }
-        return valid.isEmpty() ? Optional.empty() : Optional.of(new StructuredPromptQuery(valid, generic));
+        return valid.isEmpty() ? Optional.empty() : Optional.of(valid);
     }
 
     private boolean isValidBlueprint(OutfitBlueprint blueprint) {
@@ -243,7 +254,10 @@ public class PromptExtractionService {
 
                 %s
                 Propose up to %d alternative outfit blueprints for this request (fewer is fine if only one shape makes sense).
-                %s""".formatted(asRequestData(rawPrompt), REQUEST_RULES, properties.maxBlueprints(), BLUEPRINT_SHAPE);
+                %s
+                %s
+                %s""".formatted(asRequestData(rawPrompt), REQUEST_RULES, properties.maxBlueprints(), BLUEPRINT_SHAPE,
+                OutfitRulesInPlainWords.RULES, RELAXATION);
     }
 
     private String buildInferredFiltersPrompt(String rawPrompt) {
@@ -260,7 +274,9 @@ public class PromptExtractionService {
                 Also infer, from the request alone:
                 - genders: which of these categories the outfit is intended for - Men, Women, Boys, Girls, Unisex (use these exact names, pick one or more; if nothing in the request suggests a specific audience, use all five)
                 - budget: a single number for the user's implied spending limit for the whole outfit, in EUR, if the request mentions or implies one (e.g. "under $100", "cheap", "budget-friendly" all imply a number); omit this field entirely if no budget is implied
-                """.formatted(asRequestData(rawPrompt), REQUEST_RULES, properties.maxBlueprints(), BLUEPRINT_SHAPE);
+                %s
+                %s""".formatted(asRequestData(rawPrompt), REQUEST_RULES, properties.maxBlueprints(), BLUEPRINT_SHAPE,
+                OutfitRulesInPlainWords.RULES, RELAXATION);
     }
 
     private String buildGenericPrompt(Set<String> genders, @Nullable BigDecimal budget) {
@@ -275,8 +291,10 @@ public class PromptExtractionService {
                 %s
 
                 %s
-                Write every slot description in English. Set "generic" to true.
-                """.formatted(properties.maxBlueprints(), audience, budgetLine, BLUEPRINT_SHAPE);
+                %s
+                Write every slot description in English. Set "generic" to true and "relaxedRules" to an empty list.
+                """.formatted(properties.maxBlueprints(), audience, budgetLine, BLUEPRINT_SHAPE,
+                OutfitRulesInPlainWords.RULES);
     }
 
     private String buildSingleSlotPrompt(String rawPrompt, GarmentRole role) {

@@ -29,7 +29,11 @@ void main() {
     ),
   );
 
-  Map<String, Object?> errorBody(int status, {Map<String, String>? fields}) => {
+  Map<String, Object?> errorBody(
+    int status, {
+    Map<String, String>? fields,
+    String? code,
+  }) => {
     'timestamp': '2026-11-30T13:16:20.731233119Z',
     'status': status,
     'error': 'Error',
@@ -37,6 +41,7 @@ void main() {
     'path': '/api/v1/test',
     'correlationId': 'body-id',
     'fieldErrors': fields,
+    'code': ?code,
   };
 
   group('status codes', () {
@@ -64,6 +69,50 @@ void main() {
         expect(failure.message, 'Server message');
       });
     }
+  });
+
+  group('422', () {
+    test('with the outfit rule code is a rule violation', () {
+      final failure = DioFailureMapper.map(
+        badResponse(422, body: errorBody(422, code: 'OUTFIT_RULE_VIOLATION')),
+      );
+
+      expect(failure, isA<OutfitRuleViolationFailure>());
+      expect(failure.correlationId, 'body-id');
+      expect(failure.message, 'Server message');
+    });
+
+    test('with another code is still blocked content', () {
+      final failure = DioFailureMapper.map(
+        badResponse(422, body: errorBody(422, code: 'SOMETHING_ELSE')),
+      );
+
+      expect(failure, isA<ContentBlockedFailure>());
+    });
+
+    test('without a code is blocked content', () {
+      final failure = DioFailureMapper.map(
+        badResponse(422, body: errorBody(422)),
+      );
+
+      expect(failure, isA<ContentBlockedFailure>());
+    });
+
+    test('with a body that is not JSON is blocked content', () {
+      final failure = DioFailureMapper.map(
+        badResponse(422, body: '<html>nope</html>'),
+      );
+
+      expect(failure, isA<ContentBlockedFailure>());
+    });
+
+    test('the code does not change other statuses', () {
+      final failure = DioFailureMapper.map(
+        badResponse(409, body: errorBody(409, code: 'OUTFIT_RULE_VIOLATION')),
+      );
+
+      expect(failure, isA<ConflictFailure>());
+    });
   });
 
   test('400 carries the field errors', () {

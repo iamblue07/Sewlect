@@ -1,5 +1,6 @@
 export 'data/repositories/feed_repository_provider.dart';
 export 'data/repositories/feed_search_repository_provider.dart';
+export 'domain/enums/relaxed_rule.dart';
 export 'domain/models/feed_batch.dart';
 export 'domain/models/feed_item.dart';
 export 'domain/models/feed_search_result.dart';

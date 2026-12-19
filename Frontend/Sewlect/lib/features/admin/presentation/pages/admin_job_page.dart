@@ -268,6 +268,12 @@ class AdminJobPage extends ConsumerWidget {
                 value: l10n.adminAtMostPercent((score * 100).round()),
                 trailing: SewlectListRowTrailing.none,
               ),
+            for (final (label, count) in JobSummaries.counts(l10n, job))
+              SewlectListRow(
+                label: label,
+                value: '$count',
+                trailing: SewlectListRowTrailing.none,
+              ),
             for (final verdict in [
               AuditVerdict.fix,
               AuditVerdict.review,

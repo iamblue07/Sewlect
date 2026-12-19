@@ -2,6 +2,8 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'start_job_request_mode.dart';
+
 part 'start_job_request.g.dart';
 
 @JsonSerializable(
@@ -19,7 +21,7 @@ class StartJobRequest {
     this.reaudit,
     this.maxScore,
     this.dryRun,
-    this.reprofile,
+    this.mode,
     this.additionalProperties = const {},
   });
 
@@ -55,8 +57,13 @@ class StartJobRequest {
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final bool? dryRun;
 
-  @JsonKey(disallowNullValue: true, includeIfNull: false)
-  final bool? reprofile;
+  @JsonKey(
+    disallowNullValue: true,
+    includeIfNull: false,
+    fromJson: StartJobRequest._read_mode,
+    toJson: StartJobRequest._write_mode,
+  )
+  final StartJobRequestMode? mode;
 
   static const _knownKeys = <String>{
     "type",
@@ -67,7 +74,7 @@ class StartJobRequest {
     "reaudit",
     "maxScore",
     "dryRun",
-    "reprofile",
+    "mode",
   };
 
   @JsonKey(
@@ -80,6 +87,11 @@ class StartJobRequest {
   static int? _read_limit(Object? value) => value == null ? null : value as int;
 
   static Object? _write_limit(int? value) => value;
+
+  static StartJobRequestMode? _read_mode(Object? value) =>
+      value == null ? null : StartJobRequestMode.fromJson(value);
+
+  static Object? _write_mode(StartJobRequestMode? value) => value?.toJson();
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

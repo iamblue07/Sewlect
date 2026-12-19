@@ -25,6 +25,11 @@ sealed class AppFailure with _$AppFailure implements Exception {
   const factory contentBlocked({String? correlationId, String? message}) =
       ContentBlockedFailure;
 
+  /// A swap or an added piece doesn't go with the rest of the outfit (422
+  /// `OUTFIT_RULE_VIOLATION`). Only a stale list of pieces can cause it.
+  const factory outfitRuleViolation({String? correlationId, String? message}) =
+      OutfitRuleViolationFailure;
+
   const factory rateLimited({String? correlationId, String? message}) =
       RateLimitedFailure;
 

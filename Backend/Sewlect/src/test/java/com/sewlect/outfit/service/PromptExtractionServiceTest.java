@@ -50,7 +50,7 @@ class PromptExtractionServiceTest {
 
     @BeforeEach
     void setUp() {
-        OutfitPromptProperties properties = new OutfitPromptProperties(2, 3, 200, 200, 50, "simple everyday outfit");
+        OutfitPromptProperties properties = new OutfitPromptProperties(2, 200, 50, "simple everyday outfit");
         service = new PromptExtractionService(
                 chatModel, properties,
                 externalCallLogger, new OutfitShapeValidator(), aiModelSelection);

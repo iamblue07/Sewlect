@@ -36,7 +36,7 @@ class FeedRankingServiceTest {
     private OutfitItemQueryService outfitItemQueryService;
 
     private final OutfitGenerationProperties generationProperties =
-            new OutfitGenerationProperties(50, 500, new BigDecimal("0.10"), 15, 3);
+            new OutfitGenerationProperties(50, 500, new BigDecimal("0.10"));
     private final FeedRankingProperties rankingProperties =
             new FeedRankingProperties(new BigDecimal("0.15"), new BigDecimal("0.5"), new BigDecimal("0.5"));
 

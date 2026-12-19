@@ -13,7 +13,7 @@ Every check the API makes, the limits it enforces, and the status code you get w
 | `405` | The endpoint doesn't support that HTTP method |
 | `409` | The request conflicts with the current state, e.g. a filled slot, a closed chat or an already-registered email |
 | `415` | The body isn't JSON |
-| `422` | The stylist's safety check blocked the message |
+| `422` | The stylist's safety check blocked the message, or a swap or add would break a compatibility rule (`code: "OUTFIT_RULE_VIOLATION"`) |
 | `429` | A rate limit or daily limit was reached, or the stylist is paused for the account |
 | `502` | An external AI or storage service failed or returned something unusable |
 | `503` | The stylist's safety check, its search queue or the try-on queue is unavailable; try again shortly |
@@ -66,7 +66,20 @@ Fields left out of `PUT /users/me/profile` are not changed. To remove a value, l
 
 - **Shape:** an outfit has either a top and a bottom, or one full-body piece; always footwear; and optionally outerwear and an accessory. Each role appears at most once.
 - **Outfits never change.** Swapping, removing or adding returns a different outfit; if the same combination already exists, that outfit is returned.
-- **Variety:** within one batch (a feed refill or a prompt search), a product appears in at most 3 outfits.
+- **Eligible pieces:** generated outfits use only products that are described, have a garment role, a colour and an embedding, are audited, aren't retired, have no open `RETIRE` finding and have a wear profile. Edits and alternatives use the same products, except that a piece already in the outfit stays.
+- **Compatibility rules** on the pieces' wear facts. Clothing means tops, bottoms, full-body pieces and outerwear; an accessory's `ANY` warmth never counts.
+  - **Warmth:** no light piece with a heavy one, across clothing and footwear.
+  - **Short hems:** with short bottoms or a short full-body piece, no heavy piece, and the only outerwear is a light open layer.
+  - **Hoods:** hooded outerwear only over a tee or vest top, never over a full-body piece.
+  - **Bulky tops:** a bulky top takes no outerwear, or an open layer or a coat.
+  - **Vests:** no vest over a full-body piece.
+  - **Draped ethnic pieces:** a long ethnic full-body piece takes no outerwear.
+  - **Tradition:** clothing that isn't universal shares one tradition. Ethnic outfits take only ethnic outerwear, and ethnic footwear or accessories go only with an ethnic core.
+  - **Formality:** clothing and footwear are at most one step apart on active < casual < smart < formal.
+  - **Pattern:** at most one bold piece.
+- **Where they apply:** the feed always applies the rules. A prompt search or stylist search may relax only the warmth rules (warmth and short hems) or the formality rule, and only when the prompt explicitly asks to mix them. Alternatives, rails and refinements offer only pieces that keep the rest of the outfit valid. Swap and add are `422` when the result breaks a rule.
+- **Variety:** each piece is picked at random among the best 5 candidates for the feed, and among the best 2 for search and the stylist. Every outfit differs by at least 2 pieces from the others in its batch; a feed outfit also differs from the user's last 100. A product appears at most twice per batch, and at most twice in a user's last 60 feed outfits.
+- **Score** (version 2): description similarity 0.45 (near-duplicate pieces lower it), colour 0.20, formality 0.15, pattern 0.10, layering 0.10.
 - **Retired products** never appear in new outfits, alternatives, rails, refinements or search results. Existing outfits keep them, with `available: false`; unseen feed entries holding them are dropped.
 
 ### Editing
@@ -89,6 +102,7 @@ Fields left out of `PUT /users/me/profile` are not changed. To remove a value, l
 - When fewer than 30 unseen outfits remain, 50 more are generated in the background. When fewer than a page is waiting, the request generates more before answering, up to 60 times an hour per user; after that, or while Redis is down, it serves only what is waiting.
 - `nextCursor` is `null` only on an empty page: nothing more could be produced right now.
 - **Reset** discards only outfits not yet shown.
+- **Season** (on by default): starting pieces lean to the month's warmth in the Europe/Bucharest time zone. December to February is medium or heavy, June to August is light, and the other months are light or medium. Outerwear is added to about 35% of medium outfits and 80% of heavy ones, never to light ones. Changing the setting discards the unseen outfits, within the reset budget; when that is spent, the setting applies from the next refill.
 - A cursor the API can't read is treated as no cursor (the first page).
 
 ## Prompt search
@@ -102,7 +116,8 @@ Fields left out of `PUT /users/me/profile` are not changed. To remove a value, l
   4. If no usable shape is left, the AI failed, or nothing matches, the prompt's own words are searched as a top + bottom + shoes outfit and as a one-piece + shoes outfit. A flagged prompt uses a built-in neutral phrase ("simple everyday outfit") instead.
   5. Then general everyday outfits for your profile.
 - **Who fallback outfits are for:** your profile's sex and budget (all genders and no price limit if they aren't set), also when `matchProfile` is `false`.
-- **Response:** `fallback` is `true` whenever the answer didn't come from the prompt as asked.
+- **Response:** `fallback` is `true` whenever the answer didn't come from the prompt as asked. `relaxedRules` lists `WARMTH` and/or `FORMALITY` when the prompt explicitly asked to mix them.
+- **Size:** up to 50 outfits, built by the same engine as the feed.
 - **Failures:** `502` only if none of these finds a single outfit. Every search is logged with how it was answered (tailored, general, prompt text or built-in phrase), failed ones included.
 - **Budget:** 1 unit per request, whatever path answers it.
 - **Refinement** returns at most 20 candidates and changes nothing until a swap or add is made. If the AI can't read the refine prompt, your own words are searched as they are, so refine doesn't fail with `502` because of the AI.
@@ -215,7 +230,8 @@ Each blocked message, and each request the stylist declines as off-topic, is a s
 - **Bulk retire:** retires only audits that are still `OPEN`, still `RETIRE` and at or below `maxScore` when their turn comes; the rest are skipped. Each product can be restored by reopening its audit.
 - **Re-auditing** never redoes a product whose latest audit an admin applied, retired or dismissed.
 - **Pinned values:** Kurtas, Kurtis, Kurta Sets, Sarees, Lehenga Choli, Salwar, Salwar and Dupatta, Churidar, Patiala, Dupatta and Nehru Jackets are always `usage` Ethnic. The audit never asks about it, applying another value is `400`, bulk apply skips it, and changing a product to one of these types sets it. `AUDIT_PIN_REPAIR` restores it where it was lost; with `dryRun` it only counts.
-- **Wear profile:** `WEAR_PROFILE` covers described, live products with a garment role that have no profile (`reprofile`: all of them). Rules settle what they can; the judge answers the rest, at most 6 questions per product. An unusable answer fails the product, which stays pending. A product edited during the run is skipped. Changing a product's article type, usage or role clears its profile, so the next run redoes it.
+- **Wear profile:** `WEAR_PROFILE` covers only outfit-eligible products (audited, no open `RETIRE` finding, with a colour and an embedding). `mode` `NEW` does those with no profile, `RULES` re-applies the rules with no judge calls, and `ALL` redoes everything. Party and evening words (party, evening, festive, cocktail, wedding, reception) and the Party usage make a piece smart. A value set by hand (`MANUAL`, from the admin wear-facts screen) is never overwritten. Rules settle what they can; the judge answers the rest, at most 6 questions per product. An unusable answer fails the product, which stays pending. A product edited during the run is skipped. Changing a product's article type, usage or role clears its profile, so the next run redoes it.
+- **Re-score and clean:** `OUTFIT_RESCORE` moves older outfits to score version 2, skipping those with an unprofiled piece. "Clean the feed" (`DROP_RETIRED_FEED_ENTRIES`) removes unseen feed entries whose outfit has a retired or unprofiled piece or breaks a rule. Run it after fixing facts by hand.
 - **Users:** an admin can set an account to `USER` or `PREMIUM` only; `ADMIN` is `400`, and changing an `ADMIN` account or your own is `409`. Search pages hold at most 50 users.
 
 ## Security

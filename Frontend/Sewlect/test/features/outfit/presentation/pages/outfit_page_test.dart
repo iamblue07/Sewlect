@@ -6,12 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
+import 'package:sewlect/core/feedback/toast_tone.dart';
+import 'package:sewlect/core/session/session_controller.dart';
 import 'package:sewlect/core/share/share_sheet_provider.dart';
+import 'package:sewlect/features/admin/presentation/widgets/wear_facts_sheet.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/outfit/presentation/widgets/piece_sheet.dart';
+import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 import '../../../../helpers/app_test_harness.dart';
+import '../../../../helpers/fake_account_repository.dart';
+import '../../../../helpers/fake_admin.dart';
 import '../../../../helpers/fake_interaction_repository.dart';
 import '../../../../helpers/fake_outfit_repository.dart';
 import '../../../../helpers/fake_share_sheet.dart';
@@ -33,6 +39,8 @@ void main() {
     Outfit? outfit,
     FakeOutfitRepository? repository,
     bool disableAnimations = true,
+    AccountRole? role,
+    FakeAdminWearFactsRepository? wearFacts,
   }) async {
     usePhoneView(tester);
     outfits = repository ?? FakeOutfitRepository();
@@ -42,7 +50,18 @@ void main() {
     container = await testContainer(
       outfits: outfits,
       interactions: interactions,
+      adminWearFacts: wearFacts,
+      accounts: role == null
+          ? null
+          : FakeAccountRepository(() async => testAccount(role: role)),
     );
+    if (role != null) {
+      await tester.runAsync(
+        () => container
+            .read(sessionControllerProvider.notifier)
+            .establish(storedPair),
+      );
+    }
     await tester.pumpWidget(
       pageHarness(
         container,
@@ -843,6 +862,86 @@ void main() {
       expect(find.text(testL10n.outfitSwapIn), findsOneWidget);
       expect(replaced, isEmpty);
       expect(container.read(toastControllerProvider), hasLength(1));
+    });
+
+    for (final (role, shown) in [
+      (AccountRole.admin, true),
+      (AccountRole.premium, false),
+      (AccountRole.user, false),
+    ]) {
+      testWidgets('Fix facts is ${shown ? '' : 'not '}offered to a '
+          '${role.name}', (tester) async {
+        await pumpPage(tester, outfit: initial, role: role);
+
+        await openFirstTile(tester, index: 1);
+
+        expect(
+          find.text(testL10n.wearFactsAction),
+          shown ? findsOneWidget : findsNothing,
+        );
+      });
+    }
+
+    testWidgets('Fix facts is not offered while signed out', (tester) async {
+      await pumpPage(tester, outfit: initial);
+
+      await openFirstTile(tester, index: 1);
+
+      expect(find.text(testL10n.wearFactsAction), findsNothing);
+    });
+
+    testWidgets('Fix facts opens the facts of that piece above the piece '
+        'sheet', (tester) async {
+      final wear = FakeAdminWearFactsRepository();
+      await pumpPage(
+        tester,
+        outfit: initial,
+        role: AccountRole.admin,
+        wearFacts: wear,
+      );
+      await openFirstTile(tester, index: 1);
+
+      await tester.ensureVisible(find.text(testL10n.wearFactsAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(testL10n.wearFactsAction));
+      await settleAssets(tester, animating: true);
+      await tester.pump(sheetMotion);
+
+      expect(wear.reads, hasLength(1));
+      expect(find.byType(WearFactsSheet), findsOneWidget);
+      expect(find.byType(PieceSheet), findsOneWidget);
+      expect(find.text('Navy shirt'), findsOneWidget);
+    });
+
+    testWidgets('golden: the piece sheet of an admin', tags: goldenTag, (
+      tester,
+    ) async {
+      await pumpPage(tester, outfit: initial, role: AccountRole.admin);
+      await openFirstTile(tester, index: 1);
+      await tester.ensureVisible(find.text(testL10n.wearFactsAction));
+      await tester.pumpAndSettle();
+
+      await expectScreenGolden('piece_sheet_fix_facts');
+    });
+
+    testWidgets('a swap that breaks an outfit rule says so, and the sheet '
+        'stays open', (tester) async {
+      final failing = FakeOutfitRepository()
+        ..swapHandler = (_, _, _) async =>
+            throw const AppFailure.outfitRuleViolation();
+      await pumpPage(tester, outfit: initial, repository: failing);
+
+      await openFirstTile(tester, index: 1);
+      await tester.tap(find.text(testL10n.outfitSwapIn));
+      await settleAssets(tester, animating: true);
+      await tester.pump(sheetMotion);
+
+      expect(find.byType(SewlectSheet), findsOneWidget);
+      expect(replaced, isEmpty);
+      final toast = container.read(toastControllerProvider).single;
+      expect(toast.tone, ToastTone.error);
+      expect(toast.message(testL10n), testL10n.failureOutfitRuleViolation);
+      expect(find.text(testL10n.failureOutfitRuleViolation), findsOneWidget);
     });
 
     testWidgets('a product detail failure shows an error inside the sheet', (

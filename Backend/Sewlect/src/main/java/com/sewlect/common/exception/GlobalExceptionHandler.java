@@ -34,7 +34,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AppException.class)
     public ResponseEntity<ErrorResponse> handleAppException(AppException ex, HttpServletRequest request) {
-        return buildResponse(ex.getStatus(), ex.getMessage(), request);
+        return ResponseEntity.status(ex.getStatus()).body(errorResponseFactory.build(
+                ex.getStatus(), ex.getMessage(), request.getRequestURI(), null, ex.getCode()));
     }
 
     @ExceptionHandler(FieldValidationException.class)

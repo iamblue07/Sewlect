@@ -21,6 +21,7 @@ abstract final class ErrorBodyParser {
       json['message'] is String? &&
       json['path'] is String? &&
       json['correlationId'] is String? &&
+      json['code'] is String? &&
       switch (json['fieldErrors']) {
         null => true,
         final Map<String, Object?> fieldErrors => fieldErrors.values.every(

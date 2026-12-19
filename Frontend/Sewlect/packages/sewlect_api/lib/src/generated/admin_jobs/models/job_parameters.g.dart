@@ -17,7 +17,7 @@ JobParameters _$JobParametersFromJson(Map<String, dynamic> json) =>
       reaudit: json['reaudit'] as bool?,
       maxScore: json['maxScore'] as num?,
       dryRun: json['dryRun'] as bool?,
-      reprofile: json['reprofile'] as bool?,
+      mode: json['mode'] as String?,
       additionalProperties:
           JobParameters._extras(json, 'additionalProperties') == null
           ? const {}
@@ -35,5 +35,5 @@ Map<String, dynamic> _$JobParametersToJson(JobParameters instance) =>
       'reaudit': ?instance.reaudit,
       'maxScore': ?instance.maxScore,
       'dryRun': ?instance.dryRun,
-      'reprofile': ?instance.reprofile,
+      'mode': ?instance.mode,
     };

@@ -17,7 +17,10 @@ public record StartJobRequest(
         @Nullable Double maxScore,
         @Schema(description = "AUDIT_PIN_REPAIR only: count what would change and write nothing; default false")
         @Nullable Boolean dryRun,
-        @Schema(description = "WEAR_PROFILE only: profile already profiled products again; default false")
-        @Nullable Boolean reprofile
+        @Schema(description = "WEAR_PROFILE only: NEW profiles eligible products not yet profiled (the default), "
+                + "RULES applies the rules again to profiled products without the judge, "
+                + "ALL profiles every eligible product again; manual values are always kept",
+                allowableValues = {"NEW", "RULES", "ALL"})
+        @Nullable String mode
 ) {
 }

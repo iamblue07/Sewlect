@@ -12,6 +12,8 @@ import com.sewlect.feed.support.FeedRefillGuard;
 import com.sewlect.identity.entity.UserProfile;
 import com.sewlect.identity.service.UserProfileQueryService;
 import com.sewlect.identity.service.UserStylePreferenceQueryService;
+import com.sewlect.outfit.domain.GeneratedOutfits;
+import com.sewlect.outfit.engine.AssemblyStats;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitCandidateGenerator;
 import lombok.AllArgsConstructor;
@@ -40,7 +42,7 @@ import java.util.UUID;
 @EnableConfigurationProperties(FeedProperties.class)
 public class FeedGenerationService {
 
-    private static final String RESET_OPERATION_KEY = "feed-reset";
+    static final String RESET_OPERATION_KEY = "feed-reset";
     private static final String TOP_UP_OPERATION_KEY = "feed-top-up";
 
     private final UserProfileQueryService userProfileQueryService;
@@ -60,15 +62,19 @@ public class FeedGenerationService {
 
     public int refillFor(UUID userId) {
         UserProfile profile = userProfileQueryService.getById(userId);
-        List<Outfit> candidates = outfitCandidateGenerator.generate(profile);
+        GeneratedOutfits generated = outfitCandidateGenerator.generate(profile);
+        List<Outfit> candidates = generated.outfits();
         Set<UUID> preferredStyleTagIds = userStylePreferenceQueryService.findPreferredStyleTagIds(userId);
         List<Outfit> unqueued = excludeAlreadyQueued(userId, candidates);
         Map<UUID, BigDecimal> rankScores = feedRankingService.rankScores(profile, unqueued, preferredStyleTagIds);
 
         int saved = feedEntryPersistenceService.enqueue(userId, inRankOrder(unqueued, rankScores), rankScores);
 
-        log.debug("Feed refill for user {}: {} candidates generated, {} new entries queued",
-                userId, candidates.size(), saved);
+        AssemblyStats stats = generated.stats();
+        log.debug("Feed refill for user {}: {} candidates generated, {} new entries queued; {} attempts, {} failed "
+                        + "the rules, {} failed the difference check, {} slot queries came back empty",
+                userId, candidates.size(), saved, stats.attempts(), stats.ruleFailures(), stats.differenceFailures(),
+                stats.emptySlotQueries());
         return saved;
     }
 

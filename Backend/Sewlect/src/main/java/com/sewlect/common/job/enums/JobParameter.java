@@ -8,7 +8,7 @@ public enum JobParameter {
     REAUDIT("reaudit"),
     MAX_SCORE("maxScore"),
     DRY_RUN("dryRun"),
-    REPROFILE("reprofile");
+    MODE("mode");
 
     private final String fieldName;
 

@@ -1,3 +1,4 @@
+import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 
@@ -14,6 +15,30 @@ abstract final class JobSummaries {
   ];
 
   static int _of(AdminJob job, String key) => job.summary[key] ?? 0;
+
+  /// The counts the job page lists in its details, as label and number. Only
+  /// counts the job reported appear, so an older run that never knew a count
+  /// doesn't show a false zero.
+  static List<(String, int)> counts(AppLocalizations l10n, AdminJob job) {
+    final labelled = switch (job.kind) {
+      AdminJobKind.outfitRescore => [
+        ('rescored', l10n.adminSummaryRescored),
+        ('skipped', l10n.adminSummarySkippedNoFacts),
+      ],
+      AdminJobKind.dropRetiredFeedEntries => [
+        ('dropped', l10n.adminSummaryRemoved),
+        ('droppedRetired', l10n.adminSummaryRetiredPiece),
+        ('droppedUnprofiled', l10n.adminSummaryNoWearFacts),
+        ('droppedRuleBreaking', l10n.adminSummaryBreaksRule),
+      ],
+      AdminJobKind.wearProfile => [('changed', l10n.adminSummaryChanged)],
+      _ => const <(String, String)>[],
+    };
+    return [
+      for (final (key, label) in labelled)
+        if (job.summary.containsKey(key)) (label, _of(job, key)),
+    ];
+  }
 
   /// What the pin repair did, or would do with a dry run.
   static String pinRepair(AppLocalizations l10n, AdminJob job) {

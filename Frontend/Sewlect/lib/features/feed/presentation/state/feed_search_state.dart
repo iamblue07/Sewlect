@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/features/feed/domain/enums/relaxed_rule.dart';
 import 'package:sewlect/features/feed/domain/models/search_prompt.dart';
 import 'package:sewlect/features/feed/presentation/state/feed_entry.dart';
 import 'package:sewlect/features/feed/presentation/state/search_stage.dart';
@@ -23,6 +24,7 @@ sealed class FeedSearchState with _$FeedSearchState {
     required bool forSomeoneElse,
     required List<FeedEntry> entries,
     required bool fallback,
+    @Default(<RelaxedRule>{}) Set<RelaxedRule> relaxedRules,
   }) = FeedSearchLoaded;
 
   const factory failed({

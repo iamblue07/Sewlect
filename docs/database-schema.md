@@ -335,6 +335,7 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `currency` | text | *nullable*; ISO 4217 code |
 | `avatar_storage_key` | text | *nullable*; the profile picture's object key in Cloudflare R2 (`avatars/{userId}.jpg`), set on confirm |
 | `avatar_updated_at` | timestamp | *nullable*; changes on every new picture, so clients can refresh their cached copy |
+| `match_current_season` | boolean | Default `true`; the feed's starting pieces follow the month's warmth |
 | `updated_at` | timestamp | *nullable* |
 
 **`refresh_tokens`**: one row per issued refresh token.
@@ -395,7 +396,8 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `layer_type` | text | *nullable*; tops `UNDERLAYER`, `COLLARED` or `BULKY`; outerwear `OPEN`, `VEST`, `HOODED` or `COAT`; null for other roles |
 | `garment_length` | text | *nullable*; `SHORT`, `KNEE` or `LONG` for bottoms and full-body pieces; null for other roles |
 | `wear_profiled_at` | timestamp | *nullable*; set when the wear-profile job saves the six values above. Cleared when the article type, usage or role changes, so the next run redoes the product |
-| `wear_profile_meta` | jsonb | *nullable*; per wear attribute, where the value came from (`RULE`, `KEYWORD` or `JUDGE`) and, for the judge, its confidence |
+| `wear_profile_meta` | jsonb | *nullable*; per wear attribute, where the value came from (`RULE`, `KEYWORD`, `JUDGE` or `MANUAL`) and, for the judge, its confidence. No job overwrites a `MANUAL` value |
+| `open_retire` | boolean | `true` while the product's latest audit is an open `RETIRE` finding; kept in step by the audit code, so outfit queries never read `catalog_audits`. A product is **outfit-eligible** when it is described, has a role, a colour and an embedding, is audited, isn't retired and `open_retire` is false; generated outfits use only eligible products that are also profiled |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 
 **`product_style_tags`**: `product_id` → `products` (deleted with the product), `style_tag_id` → `style_tags`; the pair is unique.
@@ -421,6 +423,8 @@ Columns are `NOT NULL` unless marked *nullable*.
 | `item_set_hash` | text | Unique hash of the sorted product ids |
 | `compatibility_score` | numeric(6,4) | *nullable*; the overall score |
 | `color_score`, `layering_score`, `structured_score`, `embedding_score` | numeric(6,4) | Score components |
+| `formality_score`, `pattern_score` | numeric(6,4) | *nullable*; score components since score version 2 |
+| `score_version` | smallint | `1` for outfits scored before 15.17, `2` for the current score (similarity 0.45, colour 0.20, formality 0.15, pattern 0.10, layering 0.10); the re-score job moves old outfits to 2 |
 | `created_at`, `updated_at` | timestamp | `updated_at` nullable |
 
 **`outfit_items`**
@@ -594,6 +598,9 @@ Besides primary keys and the unique constraints above:
 |---|---|---|
 | `idx_products_text_embedding_hnsw` | HNSW on `(text_embedding::halfvec(2000)) halfvec_cosine_ops`, `m = 16`, `ef_construction = 64` | Nearest-neighbour product search |
 | `idx_feed_entries_user_position_unseen` | `feed_entries (user_id, position) WHERE shown_at IS NULL` | Feed pagination |
+| `idx_feed_entries_user_position` | `feed_entries (user_id, position)` | The outfit engine's recent window and per-product exposure |
+| `idx_feed_entries_unseen_outfit` | `feed_entries (outfit_id) WHERE shown_at IS NULL` | Cleaning the feed |
+| `idx_outfits_score_version_pending` | `outfits (id) WHERE score_version < 2` | The re-score job |
 | `uq_users_free_tryon_request_id` | Unique `users (free_tryon_request_id) WHERE free_tryon_request_id IS NOT NULL` | One free try-on per request |
 | `idx_users_email_prefix` | `users (email text_pattern_ops)` | Admin user search by email prefix |
 | `idx_products_wear_profile_pending` | `products (id) WHERE wear_profiled_at IS NULL AND retired_at IS NULL AND description IS NOT NULL AND garment_role IS NOT NULL` | The wear-profile job's default scope |
@@ -681,3 +688,4 @@ Redis holds only short-lived data that can be rebuilt: rate-limit counters, a lo
 | V28 | Audited marker on products (backfilled), its index, and removal of Jev judge settings |
 | V29 | Watches become accessories; the pending-audit index requires a garment role |
 | V30 | Feed queue positions; Premium's free try-on and the email-prefix index; the wear-profile columns, checks and index; removal of the retired Drex Max selection |
+| V31 | The season setting on profiles; score version 2 columns on outfits; `products.open_retire` (backfilled); feed and re-score indexes |

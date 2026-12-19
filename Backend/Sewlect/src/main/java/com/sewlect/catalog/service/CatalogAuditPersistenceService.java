@@ -44,7 +44,9 @@ public class CatalogAuditPersistenceService {
                 .verdict(outcome.verdict())
                 .reviewStatus(outcome.verdict() == AuditVerdict.OK ? AuditReviewStatus.DISMISSED : AuditReviewStatus.OPEN)
                 .build();
-        return catalogAuditRepository.save(audit);
+        CatalogAudit saved = catalogAuditRepository.save(audit);
+        productRepository.refreshOpenRetire(productId);
+        return saved;
     }
 
     private Map<AuditCheck, Double> effectiveThresholds(AuditRunSettings settings) {

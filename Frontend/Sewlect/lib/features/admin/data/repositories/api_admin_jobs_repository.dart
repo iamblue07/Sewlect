@@ -42,7 +42,7 @@ final class ApiAdminJobsRepository implements AdminJobsRepository {
 
   @override
   Future<AdminJob> get(String id) async =>
-      (await guardApiCall(() => _client.get2(id: id))).toDomain();
+      (await guardApiCall(() => _client.get3(id: id))).toDomain();
 
   @override
   Future<AdminJob> start(AdminJobKind kind, JobParameters parameters) async =>

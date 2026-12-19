@@ -3,6 +3,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../outfit_editing/models/outfit_response.dart';
+import 'prompt_search_response_relaxed_rules_item.dart';
 
 part 'prompt_search_response.g.dart';
 
@@ -15,6 +16,7 @@ class PromptSearchResponse {
   const PromptSearchResponse({
     required this.outfits,
     required this.fallback,
+    required this.relaxedRules,
     this.additionalProperties = const {},
   });
 
@@ -27,7 +29,15 @@ class PromptSearchResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final bool fallback;
 
-  static const _knownKeys = <String>{"outfits", "fallback"};
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: PromptSearchResponse._read_relaxedRules,
+    toJson: PromptSearchResponse._write_relaxedRules,
+  )
+  final List<PromptSearchResponseRelaxedRulesItem> relaxedRules;
+
+  static const _knownKeys = <String>{"outfits", "fallback", "relaxedRules"};
 
   @JsonKey(
     readValue: PromptSearchResponse._extras,
@@ -35,6 +45,16 @@ class PromptSearchResponse {
     includeToJson: false,
   )
   final Map<String, Object?> additionalProperties;
+
+  static List<PromptSearchResponseRelaxedRulesItem> _read_relaxedRules(
+    Object? value,
+  ) => (value as List<Object?>)
+      .map((item) => PromptSearchResponseRelaxedRulesItem.fromJson(item))
+      .toList();
+
+  static Object? _write_relaxedRules(
+    List<PromptSearchResponseRelaxedRulesItem> value,
+  ) => value.map((item) => item.toJson()).toList();
 
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)

@@ -14,6 +14,7 @@ import com.sewlect.identity.enums.ClearableProfileField;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.identity.repository.*;
 import lombok.AllArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,11 +38,12 @@ public class ProfileService {
    private final UserProfileRepository userProfileRepository;
    private final StyleTagRepository styleTagRepository;
    private final UserStylePreferenceRepository userStylePreferenceRepository;
+   private final List<SeasonPreferenceListener> seasonPreferenceListeners;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID userId) {
         UserProfile profile = loadProfile(userId);
-        return toResponse(profile, currentStyleTags(userId));
+        return toResponse(profile, currentStyleTags(userId), null);
     }
 
     @Transactional
@@ -75,10 +77,16 @@ public class ProfileService {
             profile.setCurrency(request.currency());
         }
         cleared.forEach(field -> clear(profile, field));
+        boolean seasonChanged = request.matchCurrentSeason() != null
+                && request.matchCurrentSeason() != profile.isMatchCurrentSeason();
+        if (seasonChanged) {
+            profile.setMatchCurrentSeason(request.matchCurrentSeason());
+        }
 
         userProfileRepository.save(profile);
+        boolean feedCleared = seasonChanged && clearUnseenFeed(userId);
 
-        return toResponse(profile, currentStyleTags(userId));
+        return toResponse(profile, currentStyleTags(userId), feedCleared);
     }
 
     @Transactional
@@ -176,7 +184,16 @@ public class ProfileService {
                 .toList();
     }
 
-    private UserProfileResponse toResponse(UserProfile profile, List<StyleTagResponse> styleTags) {
+    private boolean clearUnseenFeed(UUID userId) {
+        boolean cleared = false;
+        for (SeasonPreferenceListener listener : seasonPreferenceListeners) {
+            cleared |= listener.seasonPreferenceChanged(userId);
+        }
+        return cleared;
+    }
+
+    private UserProfileResponse toResponse(UserProfile profile, List<StyleTagResponse> styleTags,
+                                           @Nullable Boolean feedCleared) {
         return new UserProfileResponse(
                 profile.getDisplayName(),
                 profile.getBirthDate(),
@@ -186,7 +203,9 @@ public class ProfileService {
                 profile.getFootLengthCm(),
                 profile.getAverageBudgetPerOutfit(),
                 profile.getCurrency(),
-                styleTags
+                styleTags,
+                profile.isMatchCurrentSeason(),
+                feedCleared
         );
     }
 

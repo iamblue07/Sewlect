@@ -36,7 +36,6 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -170,8 +169,10 @@ class EmbeddingSwapIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     private UUID nearestTo(float[] reference) {
-        return productRepository.findNearestByRole(GarmentRole.TOP.name(), Set.of("Men"), new BigDecimal("100.00"),
-                VectorLiteralFormatter.format(reference), 1).getFirst().getId();
+        return jdbcTemplate.queryForObject("SELECT p.id FROM products p WHERE p.garment_role = 'TOP' "
+                        + "ORDER BY CAST(p.text_embedding AS " + ProductRepository.HALFVEC_TYPE + ")"
+                        + " <=> CAST(? AS " + ProductRepository.HALFVEC_TYPE + ") LIMIT 1",
+                UUID.class, VectorLiteralFormatter.format(reference));
     }
 
     private void assertIndexesFollowTheirColumns() {

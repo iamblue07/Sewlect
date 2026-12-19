@@ -372,6 +372,7 @@ class FeedRoute extends GoRouteData with $FeedRoute {
   Widget build(BuildContext context, GoRouterState state) => FeedPage(
     onOpenOutfit: (outfit) =>
         unawaited(OutfitRoute(outfit.outfitId, $extra: outfit).push(context)),
+    seasonAction: const SeasonToggleChip(),
     accountAction: AccountAvatarButton(
       onPressed: () => const ProfileRoute().go(context),
     ),

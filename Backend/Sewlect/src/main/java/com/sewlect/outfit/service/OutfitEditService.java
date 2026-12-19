@@ -3,11 +3,13 @@ package com.sewlect.outfit.service;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.service.ProductSearchService;
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.common.exception.OutfitRuleViolationException;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.outfit.domain.SlotEditTarget;
 import com.sewlect.outfit.dto.OutfitResponse;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.enums.OutfitSource;
+import com.sewlect.outfit.rules.OutfitRules;
 import com.sewlect.outfit.support.OutfitResponseAssembler;
 import com.sewlect.outfit.support.OutfitShapeValidator;
 import com.sewlect.outfit.support.SlotPriceCeilingResolver;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -27,6 +30,7 @@ public class OutfitEditService {
     private final OutfitShapeValidator shapeValidator;
     private final OutfitVariantService outfitVariantService;
     private final OutfitResponseAssembler outfitResponseAssembler;
+    private final OutfitRules outfitRules;
 
     public OutfitResponse swap(SlotEditTarget target, UUID productId, UUID userId) {
         return commit(target, productId, userId, OutfitSource.MANUAL_SWAP);
@@ -54,6 +58,9 @@ public class OutfitEditService {
 
         List<Product> products = new ArrayList<>(target.otherProducts());
         products.add(candidate);
+        if (!outfitRules.passes(products, Set.of())) {
+            throw new OutfitRuleViolationException();
+        }
 
         Outfit outfit = outfitVariantService.createVariant(products, source);
         return outfitResponseAssembler.toResponse(outfit, userId);

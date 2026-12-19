@@ -13,6 +13,8 @@ import com.sewlect.identity.entity.User;
 import com.sewlect.identity.entity.UserProfile;
 import com.sewlect.identity.service.UserProfileQueryService;
 import com.sewlect.identity.service.UserStylePreferenceQueryService;
+import com.sewlect.outfit.domain.GeneratedOutfits;
+import com.sewlect.outfit.engine.AssemblyStats;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitCandidateGenerator;
 import org.junit.jupiter.api.BeforeEach;
@@ -102,7 +104,7 @@ class FeedGenerationServiceTest {
         Outfit low = outfitWithId();
         Outfit high = outfitWithId();
         Outfit middle = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(low, high, middle));
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(low, high, middle));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
         Map<UUID, BigDecimal> scores = Map.of(low.getId(), new BigDecimal("0.3000"),
                 high.getId(), new BigDecimal("0.9000"), middle.getId(), new BigDecimal("0.6000"));
@@ -120,7 +122,7 @@ class FeedGenerationServiceTest {
         Outfit first = outfitWithId();
         Outfit unscored = outfitWithId();
         Outfit second = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(unscored, first, second));
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(unscored, first, second));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
         Map<UUID, BigDecimal> scores = new HashMap<>();
         scores.put(first.getId(), new BigDecimal("0.5000"));
@@ -136,7 +138,7 @@ class FeedGenerationServiceTest {
     void refillFor_candidatesAlreadyQueuedOrShown_areLeftOut() {
         Outfit alreadyPresent = outfitWithId();
         Outfit brandNew = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(alreadyPresent, brandNew));
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(alreadyPresent, brandNew));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(userId,
                 List.of(alreadyPresent.getId(), brandNew.getId()))).thenReturn(List.of(alreadyPresent.getId()));
         Map<UUID, BigDecimal> scores = Map.of(brandNew.getId(), new BigDecimal("0.6000"));
@@ -150,7 +152,7 @@ class FeedGenerationServiceTest {
     @Test
     void refillFor_theSameOutfitTwice_isRankedAndQueuedOnce() {
         Outfit reused = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(reused, reused));
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(reused, reused));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
         Map<UUID, BigDecimal> scores = Map.of(reused.getId(), new BigDecimal("0.4000"));
         when(feedRankingService.rankScores(eq(profile), eq(List.of(reused)), any())).thenReturn(scores);
@@ -162,7 +164,7 @@ class FeedGenerationServiceTest {
 
     @Test
     void refillFor_noCandidates_neverQueriesTheQueueAndQueuesNothing() {
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of());
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated());
         when(feedRankingService.rankScores(any(), any(), any())).thenReturn(Map.of());
 
         assertThat(service.refillFor(userId)).isZero();
@@ -440,7 +442,7 @@ class FeedGenerationServiceTest {
 
     private void stubRefill() {
         Outfit outfit = outfitWithId();
-        when(outfitCandidateGenerator.generate(profile)).thenReturn(List.of(outfit));
+        when(outfitCandidateGenerator.generate(profile)).thenReturn(generated(outfit));
         when(feedEntryRepository.findOutfitIdsByUserIdAndOutfitIdIn(eq(userId), any())).thenReturn(List.of());
         when(feedRankingService.rankScores(any(), any(), any()))
                 .thenReturn(Map.of(outfit.getId(), new BigDecimal("0.5000")));
@@ -457,5 +459,9 @@ class FeedGenerationServiceTest {
 
     private FeedEntry entryAt(long position) {
         return FeedEntry.builder().id(UUID.randomUUID()).rankScore(new BigDecimal("0.6500")).position(position).build();
+    }
+
+    private static GeneratedOutfits generated(Outfit... outfits) {
+        return new GeneratedOutfits(List.of(outfits), new AssemblyStats(outfits.length, 0, 0, 0));
     }
 }

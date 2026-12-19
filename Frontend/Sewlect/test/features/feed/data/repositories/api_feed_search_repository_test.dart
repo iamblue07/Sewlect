@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/features/feed/data/repositories/api_feed_search_repository.dart';
+import 'package:sewlect/features/feed/domain/enums/relaxed_rule.dart';
 import 'package:sewlect_api/sewlect_api.dart';
 
 import '../../../../helpers/fake_http_adapter.dart';
@@ -9,6 +10,7 @@ import '../../../../helpers/fake_http_adapter.dart';
 void main() {
   const body = {
     'fallback': true,
+    'relaxedRules': <Object>[],
     'outfits': [
       {
         'outfitId': 'outfit-1',
@@ -74,6 +76,24 @@ void main() {
     expect(result.outfits.single.engagement.savedByViewer, isTrue);
   });
 
+  test('a search without relaxed rules has none', () async {
+    final result = await repository.search('x', forSomeoneElse: false);
+
+    expect(result.relaxedRules, isEmpty);
+  });
+
+  test('the relaxed rules are mapped, and one it does not know is left '
+      'out', () async {
+    adapter.handler = (_) async => FakeHttpAdapter.json(200, {
+      ...body,
+      'relaxedRules': ['FORMALITY', 'WARMTH', 'SOMETHING_NEW'],
+    });
+
+    final result = await repository.search('x', forSomeoneElse: false);
+
+    expect(result.relaxedRules, {RelaxedRule.formality, RelaxedRule.warmth});
+  });
+
   test('a failure maps to AppFailure and is not retried', () async {
     adapter.handler = (_) async => FakeHttpAdapter.errorBody(502);
 
@@ -86,7 +106,10 @@ void main() {
 
   test('a body that cannot be parsed is an unexpected failure', () async {
     adapter.handler = (_) async =>
-        FakeHttpAdapter.json(200, {'outfits': <Object>[]});
+        FakeHttpAdapter.json(200, {
+          'outfits': <Object>[],
+          'relaxedRules': <Object>[],
+        });
 
     await expectLater(
       repository.search('x', forSomeoneElse: false),

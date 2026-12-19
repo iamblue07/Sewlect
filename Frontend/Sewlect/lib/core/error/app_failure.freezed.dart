@@ -93,7 +93,7 @@ extension AppFailurePatterns on AppFailure {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ValidationFailure value)?  validation,TResult Function( UnauthenticatedFailure value)?  unauthenticated,TResult Function( ForbiddenFailure value)?  forbidden,TResult Function( NotFoundFailure value)?  notFound,TResult Function( ConflictFailure value)?  conflict,TResult Function( ContentBlockedFailure value)?  contentBlocked,TResult Function( RateLimitedFailure value)?  rateLimited,TResult Function( UpstreamFailure value)?  upstream,TResult Function( UnavailableFailure value)?  unavailable,TResult Function( NetworkFailure value)?  network,TResult Function( TimedOutFailure value)?  timedOut,TResult Function( UnexpectedFailure value)?  unexpected,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ValidationFailure value)?  validation,TResult Function( UnauthenticatedFailure value)?  unauthenticated,TResult Function( ForbiddenFailure value)?  forbidden,TResult Function( NotFoundFailure value)?  notFound,TResult Function( ConflictFailure value)?  conflict,TResult Function( ContentBlockedFailure value)?  contentBlocked,TResult Function( OutfitRuleViolationFailure value)?  outfitRuleViolation,TResult Function( RateLimitedFailure value)?  rateLimited,TResult Function( UpstreamFailure value)?  upstream,TResult Function( UnavailableFailure value)?  unavailable,TResult Function( NetworkFailure value)?  network,TResult Function( TimedOutFailure value)?  timedOut,TResult Function( UnexpectedFailure value)?  unexpected,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ValidationFailure() when validation != null:
@@ -102,7 +102,8 @@ return unauthenticated(_that);case ForbiddenFailure() when forbidden != null:
 return forbidden(_that);case NotFoundFailure() when notFound != null:
 return notFound(_that);case ConflictFailure() when conflict != null:
 return conflict(_that);case ContentBlockedFailure() when contentBlocked != null:
-return contentBlocked(_that);case RateLimitedFailure() when rateLimited != null:
+return contentBlocked(_that);case OutfitRuleViolationFailure() when outfitRuleViolation != null:
+return outfitRuleViolation(_that);case RateLimitedFailure() when rateLimited != null:
 return rateLimited(_that);case UpstreamFailure() when upstream != null:
 return upstream(_that);case UnavailableFailure() when unavailable != null:
 return unavailable(_that);case NetworkFailure() when network != null:
@@ -126,7 +127,7 @@ return unexpected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ValidationFailure value)  validation,required TResult Function( UnauthenticatedFailure value)  unauthenticated,required TResult Function( ForbiddenFailure value)  forbidden,required TResult Function( NotFoundFailure value)  notFound,required TResult Function( ConflictFailure value)  conflict,required TResult Function( ContentBlockedFailure value)  contentBlocked,required TResult Function( RateLimitedFailure value)  rateLimited,required TResult Function( UpstreamFailure value)  upstream,required TResult Function( UnavailableFailure value)  unavailable,required TResult Function( NetworkFailure value)  network,required TResult Function( TimedOutFailure value)  timedOut,required TResult Function( UnexpectedFailure value)  unexpected,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ValidationFailure value)  validation,required TResult Function( UnauthenticatedFailure value)  unauthenticated,required TResult Function( ForbiddenFailure value)  forbidden,required TResult Function( NotFoundFailure value)  notFound,required TResult Function( ConflictFailure value)  conflict,required TResult Function( ContentBlockedFailure value)  contentBlocked,required TResult Function( OutfitRuleViolationFailure value)  outfitRuleViolation,required TResult Function( RateLimitedFailure value)  rateLimited,required TResult Function( UpstreamFailure value)  upstream,required TResult Function( UnavailableFailure value)  unavailable,required TResult Function( NetworkFailure value)  network,required TResult Function( TimedOutFailure value)  timedOut,required TResult Function( UnexpectedFailure value)  unexpected,}){
 final _that = this;
 switch (_that) {
 case ValidationFailure():
@@ -135,7 +136,8 @@ return unauthenticated(_that);case ForbiddenFailure():
 return forbidden(_that);case NotFoundFailure():
 return notFound(_that);case ConflictFailure():
 return conflict(_that);case ContentBlockedFailure():
-return contentBlocked(_that);case RateLimitedFailure():
+return contentBlocked(_that);case OutfitRuleViolationFailure():
+return outfitRuleViolation(_that);case RateLimitedFailure():
 return rateLimited(_that);case UpstreamFailure():
 return upstream(_that);case UnavailableFailure():
 return unavailable(_that);case NetworkFailure():
@@ -155,7 +157,7 @@ return unexpected(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ValidationFailure value)?  validation,TResult? Function( UnauthenticatedFailure value)?  unauthenticated,TResult? Function( ForbiddenFailure value)?  forbidden,TResult? Function( NotFoundFailure value)?  notFound,TResult? Function( ConflictFailure value)?  conflict,TResult? Function( ContentBlockedFailure value)?  contentBlocked,TResult? Function( RateLimitedFailure value)?  rateLimited,TResult? Function( UpstreamFailure value)?  upstream,TResult? Function( UnavailableFailure value)?  unavailable,TResult? Function( NetworkFailure value)?  network,TResult? Function( TimedOutFailure value)?  timedOut,TResult? Function( UnexpectedFailure value)?  unexpected,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ValidationFailure value)?  validation,TResult? Function( UnauthenticatedFailure value)?  unauthenticated,TResult? Function( ForbiddenFailure value)?  forbidden,TResult? Function( NotFoundFailure value)?  notFound,TResult? Function( ConflictFailure value)?  conflict,TResult? Function( ContentBlockedFailure value)?  contentBlocked,TResult? Function( OutfitRuleViolationFailure value)?  outfitRuleViolation,TResult? Function( RateLimitedFailure value)?  rateLimited,TResult? Function( UpstreamFailure value)?  upstream,TResult? Function( UnavailableFailure value)?  unavailable,TResult? Function( NetworkFailure value)?  network,TResult? Function( TimedOutFailure value)?  timedOut,TResult? Function( UnexpectedFailure value)?  unexpected,}){
 final _that = this;
 switch (_that) {
 case ValidationFailure() when validation != null:
@@ -164,7 +166,8 @@ return unauthenticated(_that);case ForbiddenFailure() when forbidden != null:
 return forbidden(_that);case NotFoundFailure() when notFound != null:
 return notFound(_that);case ConflictFailure() when conflict != null:
 return conflict(_that);case ContentBlockedFailure() when contentBlocked != null:
-return contentBlocked(_that);case RateLimitedFailure() when rateLimited != null:
+return contentBlocked(_that);case OutfitRuleViolationFailure() when outfitRuleViolation != null:
+return outfitRuleViolation(_that);case RateLimitedFailure() when rateLimited != null:
 return rateLimited(_that);case UpstreamFailure() when upstream != null:
 return upstream(_that);case UnavailableFailure() when unavailable != null:
 return unavailable(_that);case NetworkFailure() when network != null:
@@ -187,7 +190,7 @@ return unexpected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? correlationId,  String? message,  Map<String, String> fieldErrors)?  validation,TResult Function( String? correlationId,  String? message)?  unauthenticated,TResult Function( String? correlationId,  String? message)?  forbidden,TResult Function( String? correlationId,  String? message)?  notFound,TResult Function( String? correlationId,  String? message)?  conflict,TResult Function( String? correlationId,  String? message)?  contentBlocked,TResult Function( String? correlationId,  String? message)?  rateLimited,TResult Function( String? correlationId,  String? message)?  upstream,TResult Function( String? correlationId,  String? message)?  unavailable,TResult Function( String? correlationId,  String? message)?  network,TResult Function( String? correlationId,  String? message)?  timedOut,TResult Function( String? correlationId,  String? message)?  unexpected,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? correlationId,  String? message,  Map<String, String> fieldErrors)?  validation,TResult Function( String? correlationId,  String? message)?  unauthenticated,TResult Function( String? correlationId,  String? message)?  forbidden,TResult Function( String? correlationId,  String? message)?  notFound,TResult Function( String? correlationId,  String? message)?  conflict,TResult Function( String? correlationId,  String? message)?  contentBlocked,TResult Function( String? correlationId,  String? message)?  outfitRuleViolation,TResult Function( String? correlationId,  String? message)?  rateLimited,TResult Function( String? correlationId,  String? message)?  upstream,TResult Function( String? correlationId,  String? message)?  unavailable,TResult Function( String? correlationId,  String? message)?  network,TResult Function( String? correlationId,  String? message)?  timedOut,TResult Function( String? correlationId,  String? message)?  unexpected,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ValidationFailure() when validation != null:
 return validation(_that.correlationId,_that.message,_that.fieldErrors);case UnauthenticatedFailure() when unauthenticated != null:
@@ -195,7 +198,8 @@ return unauthenticated(_that.correlationId,_that.message);case ForbiddenFailure(
 return forbidden(_that.correlationId,_that.message);case NotFoundFailure() when notFound != null:
 return notFound(_that.correlationId,_that.message);case ConflictFailure() when conflict != null:
 return conflict(_that.correlationId,_that.message);case ContentBlockedFailure() when contentBlocked != null:
-return contentBlocked(_that.correlationId,_that.message);case RateLimitedFailure() when rateLimited != null:
+return contentBlocked(_that.correlationId,_that.message);case OutfitRuleViolationFailure() when outfitRuleViolation != null:
+return outfitRuleViolation(_that.correlationId,_that.message);case RateLimitedFailure() when rateLimited != null:
 return rateLimited(_that.correlationId,_that.message);case UpstreamFailure() when upstream != null:
 return upstream(_that.correlationId,_that.message);case UnavailableFailure() when unavailable != null:
 return unavailable(_that.correlationId,_that.message);case NetworkFailure() when network != null:
@@ -219,7 +223,7 @@ return unexpected(_that.correlationId,_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? correlationId,  String? message,  Map<String, String> fieldErrors)  validation,required TResult Function( String? correlationId,  String? message)  unauthenticated,required TResult Function( String? correlationId,  String? message)  forbidden,required TResult Function( String? correlationId,  String? message)  notFound,required TResult Function( String? correlationId,  String? message)  conflict,required TResult Function( String? correlationId,  String? message)  contentBlocked,required TResult Function( String? correlationId,  String? message)  rateLimited,required TResult Function( String? correlationId,  String? message)  upstream,required TResult Function( String? correlationId,  String? message)  unavailable,required TResult Function( String? correlationId,  String? message)  network,required TResult Function( String? correlationId,  String? message)  timedOut,required TResult Function( String? correlationId,  String? message)  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? correlationId,  String? message,  Map<String, String> fieldErrors)  validation,required TResult Function( String? correlationId,  String? message)  unauthenticated,required TResult Function( String? correlationId,  String? message)  forbidden,required TResult Function( String? correlationId,  String? message)  notFound,required TResult Function( String? correlationId,  String? message)  conflict,required TResult Function( String? correlationId,  String? message)  contentBlocked,required TResult Function( String? correlationId,  String? message)  outfitRuleViolation,required TResult Function( String? correlationId,  String? message)  rateLimited,required TResult Function( String? correlationId,  String? message)  upstream,required TResult Function( String? correlationId,  String? message)  unavailable,required TResult Function( String? correlationId,  String? message)  network,required TResult Function( String? correlationId,  String? message)  timedOut,required TResult Function( String? correlationId,  String? message)  unexpected,}) {final _that = this;
 switch (_that) {
 case ValidationFailure():
 return validation(_that.correlationId,_that.message,_that.fieldErrors);case UnauthenticatedFailure():
@@ -227,7 +231,8 @@ return unauthenticated(_that.correlationId,_that.message);case ForbiddenFailure(
 return forbidden(_that.correlationId,_that.message);case NotFoundFailure():
 return notFound(_that.correlationId,_that.message);case ConflictFailure():
 return conflict(_that.correlationId,_that.message);case ContentBlockedFailure():
-return contentBlocked(_that.correlationId,_that.message);case RateLimitedFailure():
+return contentBlocked(_that.correlationId,_that.message);case OutfitRuleViolationFailure():
+return outfitRuleViolation(_that.correlationId,_that.message);case RateLimitedFailure():
 return rateLimited(_that.correlationId,_that.message);case UpstreamFailure():
 return upstream(_that.correlationId,_that.message);case UnavailableFailure():
 return unavailable(_that.correlationId,_that.message);case NetworkFailure():
@@ -247,7 +252,7 @@ return unexpected(_that.correlationId,_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? correlationId,  String? message,  Map<String, String> fieldErrors)?  validation,TResult? Function( String? correlationId,  String? message)?  unauthenticated,TResult? Function( String? correlationId,  String? message)?  forbidden,TResult? Function( String? correlationId,  String? message)?  notFound,TResult? Function( String? correlationId,  String? message)?  conflict,TResult? Function( String? correlationId,  String? message)?  contentBlocked,TResult? Function( String? correlationId,  String? message)?  rateLimited,TResult? Function( String? correlationId,  String? message)?  upstream,TResult? Function( String? correlationId,  String? message)?  unavailable,TResult? Function( String? correlationId,  String? message)?  network,TResult? Function( String? correlationId,  String? message)?  timedOut,TResult? Function( String? correlationId,  String? message)?  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? correlationId,  String? message,  Map<String, String> fieldErrors)?  validation,TResult? Function( String? correlationId,  String? message)?  unauthenticated,TResult? Function( String? correlationId,  String? message)?  forbidden,TResult? Function( String? correlationId,  String? message)?  notFound,TResult? Function( String? correlationId,  String? message)?  conflict,TResult? Function( String? correlationId,  String? message)?  contentBlocked,TResult? Function( String? correlationId,  String? message)?  outfitRuleViolation,TResult? Function( String? correlationId,  String? message)?  rateLimited,TResult? Function( String? correlationId,  String? message)?  upstream,TResult? Function( String? correlationId,  String? message)?  unavailable,TResult? Function( String? correlationId,  String? message)?  network,TResult? Function( String? correlationId,  String? message)?  timedOut,TResult? Function( String? correlationId,  String? message)?  unexpected,}) {final _that = this;
 switch (_that) {
 case ValidationFailure() when validation != null:
 return validation(_that.correlationId,_that.message,_that.fieldErrors);case UnauthenticatedFailure() when unauthenticated != null:
@@ -255,7 +260,8 @@ return unauthenticated(_that.correlationId,_that.message);case ForbiddenFailure(
 return forbidden(_that.correlationId,_that.message);case NotFoundFailure() when notFound != null:
 return notFound(_that.correlationId,_that.message);case ConflictFailure() when conflict != null:
 return conflict(_that.correlationId,_that.message);case ContentBlockedFailure() when contentBlocked != null:
-return contentBlocked(_that.correlationId,_that.message);case RateLimitedFailure() when rateLimited != null:
+return contentBlocked(_that.correlationId,_that.message);case OutfitRuleViolationFailure() when outfitRuleViolation != null:
+return outfitRuleViolation(_that.correlationId,_that.message);case RateLimitedFailure() when rateLimited != null:
 return rateLimited(_that.correlationId,_that.message);case UpstreamFailure() when upstream != null:
 return upstream(_that.correlationId,_that.message);case UnavailableFailure() when unavailable != null:
 return unavailable(_that.correlationId,_that.message);case NetworkFailure() when network != null:
@@ -688,6 +694,76 @@ class _$ContentBlockedFailureCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @override @pragma('vm:prefer-inline') $Res call({Object? correlationId = freezed,Object? message = freezed,}) {
   return _then(ContentBlockedFailure(
+correlationId: freezed == correlationId ? _self.correlationId : correlationId // ignore: cast_nullable_to_non_nullable
+as String?,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class OutfitRuleViolationFailure implements AppFailure {
+  const OutfitRuleViolationFailure({this.correlationId, this.message});
+  
+
+@override final  String? correlationId;
+@override final  String? message;
+
+/// Create a copy of AppFailure
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OutfitRuleViolationFailureCopyWith<OutfitRuleViolationFailure> get copyWith => _$OutfitRuleViolationFailureCopyWithImpl<OutfitRuleViolationFailure>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is OutfitRuleViolationFailure&&(identical(other.correlationId, correlationId) || other.correlationId == correlationId)&&(identical(other.message, message) || other.message == message));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,correlationId,message);
+}
+
+@override
+String toString() {
+    return 'AppFailure.outfitRuleViolation(correlationId: $correlationId, message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OutfitRuleViolationFailureCopyWith<$Res> implements $AppFailureCopyWith<$Res> {
+  factory $OutfitRuleViolationFailureCopyWith(OutfitRuleViolationFailure value, $Res Function(OutfitRuleViolationFailure) _then) = _$OutfitRuleViolationFailureCopyWithImpl;
+@override @useResult
+$Res call({
+ String? correlationId, String? message
+});
+
+
+
+
+}
+/// @nodoc
+class _$OutfitRuleViolationFailureCopyWithImpl<$Res>
+    implements $OutfitRuleViolationFailureCopyWith<$Res> {
+  _$OutfitRuleViolationFailureCopyWithImpl(this._self, this._then);
+
+  final OutfitRuleViolationFailure _self;
+  final $Res Function(OutfitRuleViolationFailure) _then;
+
+/// Create a copy of AppFailure
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? correlationId = freezed,Object? message = freezed,}) {
+  return _then(OutfitRuleViolationFailure(
 correlationId: freezed == correlationId ? _self.correlationId : correlationId // ignore: cast_nullable_to_non_nullable
 as String?,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String?,

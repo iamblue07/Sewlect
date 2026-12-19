@@ -77,7 +77,7 @@ class PromptControllerSecurityTest {
         UUID userId = UUID.randomUUID();
         UUID outfitId = UUID.randomUUID();
         when(promptSearchService.search(any(), any(), anyBoolean()))
-                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(outfitId, null, new BigDecimal("99.99"), List.of(), null)), false));
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(outfitId, null, new BigDecimal("99.99"), List.of(), null)), false, List.of()));
 
         mockMvc.perform(post("/api/v1/outfits/prompt")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))
@@ -94,7 +94,7 @@ class PromptControllerSecurityTest {
         UUID userId = UUID.randomUUID();
         UUID outfitId = UUID.randomUUID();
         when(promptSearchService.search(userId, "asdfgh", true))
-                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(outfitId, null, null, List.of(), null)), true));
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(outfitId, null, null, List.of(), null)), true, List.of()));
 
         mockMvc.perform(post("/api/v1/outfits/prompt")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))
@@ -208,6 +208,6 @@ class PromptControllerSecurityTest {
 
     private CompatibilityScoreBreakdown breakdown(String finalScore) {
         BigDecimal score = new BigDecimal(finalScore);
-        return new CompatibilityScoreBreakdown(score, score, score, score, score);
+        return new CompatibilityScoreBreakdown(score, score, score, score, score, score, score);
     }
 }

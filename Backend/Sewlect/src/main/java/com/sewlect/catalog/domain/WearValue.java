@@ -20,4 +20,12 @@ public record WearValue(
     public static WearValue judge(Enum<?> value, @Nullable Double confidence) {
         return new WearValue(value, WearSource.JUDGE, confidence);
     }
+
+    public static WearValue manual(Enum<?> value) {
+        return new WearValue(value, WearSource.MANUAL, null);
+    }
+
+    public boolean manual() {
+        return source == WearSource.MANUAL;
+    }
 }

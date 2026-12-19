@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$FeedSearchResult {
 
- List<Outfit> get outfits; bool get fallback;
+ List<Outfit> get outfits; bool get fallback;/// The rules the search bent, which the results say so. Empty for almost
+/// every search.
+ Set<RelaxedRule> get relaxedRules;
 /// Create a copy of FeedSearchResult
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +29,20 @@ $FeedSearchResultCopyWith<FeedSearchResult> get copyWith => _$FeedSearchResultCo
 @override
 bool operator ==(Object other) {
   final _this = this as FeedSearchResult;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FeedSearchResult&&const DeepCollectionEquality().equals(other.outfits, _this.outfits)&&(identical(other.fallback, _this.fallback) || other.fallback == _this.fallback));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FeedSearchResult&&const DeepCollectionEquality().equals(other.outfits, _this.outfits)&&(identical(other.fallback, _this.fallback) || other.fallback == _this.fallback)&&const DeepCollectionEquality().equals(other.relaxedRules, _this.relaxedRules));
 }
 
 
 @override
 int get hashCode {
   final _this = this as FeedSearchResult;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.outfits),_this.fallback);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.outfits),_this.fallback,const DeepCollectionEquality().hash(_this.relaxedRules));
 }
 
 @override
 String toString() {
   final _this = this as FeedSearchResult;
-  return 'FeedSearchResult(outfits: ${_this.outfits}, fallback: ${_this.fallback})';
+  return 'FeedSearchResult(outfits: ${_this.outfits}, fallback: ${_this.fallback}, relaxedRules: ${_this.relaxedRules})';
 }
 
 
@@ -51,7 +53,7 @@ abstract mixin class $FeedSearchResultCopyWith<$Res>  {
   factory $FeedSearchResultCopyWith(FeedSearchResult value, $Res Function(FeedSearchResult) _then) = _$FeedSearchResultCopyWithImpl;
 @useResult
 $Res call({
- List<Outfit> outfits, bool fallback
+ List<Outfit> outfits, bool fallback, Set<RelaxedRule> relaxedRules
 });
 
 
@@ -68,11 +70,12 @@ class _$FeedSearchResultCopyWithImpl<$Res>
 
 /// Create a copy of FeedSearchResult
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? outfits = null,Object? fallback = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? outfits = null,Object? fallback = null,Object? relaxedRules = null,}) {
   return _then(FeedSearchResult(
 outfits: null == outfits ? _self.outfits : outfits // ignore: cast_nullable_to_non_nullable
 as List<Outfit>,fallback: null == fallback ? _self.fallback : fallback // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,relaxedRules: null == relaxedRules ? _self.relaxedRules : relaxedRules // ignore: cast_nullable_to_non_nullable
+as Set<RelaxedRule>,
   ));
 }
 
@@ -157,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Outfit> outfits,  bool fallback)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Outfit> outfits,  bool fallback,  Set<RelaxedRule> relaxedRules)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FeedSearchResult() when $default != null:
-return $default(_that.outfits,_that.fallback);case _:
+return $default(_that.outfits,_that.fallback,_that.relaxedRules);case _:
   return orElse();
 
 }
@@ -178,10 +181,10 @@ return $default(_that.outfits,_that.fallback);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Outfit> outfits,  bool fallback)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Outfit> outfits,  bool fallback,  Set<RelaxedRule> relaxedRules)  $default,) {final _that = this;
 switch (_that) {
 case _FeedSearchResult():
-return $default(_that.outfits,_that.fallback);case _:
+return $default(_that.outfits,_that.fallback,_that.relaxedRules);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +201,10 @@ return $default(_that.outfits,_that.fallback);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Outfit> outfits,  bool fallback)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Outfit> outfits,  bool fallback,  Set<RelaxedRule> relaxedRules)?  $default,) {final _that = this;
 switch (_that) {
 case _FeedSearchResult() when $default != null:
-return $default(_that.outfits,_that.fallback);case _:
+return $default(_that.outfits,_that.fallback,_that.relaxedRules);case _:
   return null;
 
 }
@@ -213,7 +216,7 @@ return $default(_that.outfits,_that.fallback);case _:
 
 
 class _FeedSearchResult implements FeedSearchResult {
-  const _FeedSearchResult({required  List<Outfit> outfits, required this.fallback}): _outfits = outfits;
+  const _FeedSearchResult({required  List<Outfit> outfits, required this.fallback,  Set<RelaxedRule> relaxedRules = const <RelaxedRule>{}}): _outfits = outfits,_relaxedRules = relaxedRules;
   
 
  final  List<Outfit> _outfits;
@@ -224,6 +227,17 @@ class _FeedSearchResult implements FeedSearchResult {
 }
 
 @override final  bool fallback;
+/// The rules the search bent, which the results say so. Empty for almost
+/// every search.
+ final  Set<RelaxedRule> _relaxedRules;
+/// The rules the search bent, which the results say so. Empty for almost
+/// every search.
+@override@JsonKey() Set<RelaxedRule> get relaxedRules {
+  if (_relaxedRules is EqualUnmodifiableSetView) return _relaxedRules;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_relaxedRules);
+}
+
 
 /// Create a copy of FeedSearchResult
 /// with the given fields replaced by the non-null parameter values.
@@ -235,18 +249,18 @@ _$FeedSearchResultCopyWith<_FeedSearchResult> get copyWith => __$FeedSearchResul
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FeedSearchResult&&const DeepCollectionEquality().equals(other.outfits, _outfits)&&(identical(other.fallback, fallback) || other.fallback == fallback));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FeedSearchResult&&const DeepCollectionEquality().equals(other.outfits, _outfits)&&(identical(other.fallback, fallback) || other.fallback == fallback)&&const DeepCollectionEquality().equals(other.relaxedRules, _relaxedRules));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_outfits),fallback);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_outfits),fallback,const DeepCollectionEquality().hash(_relaxedRules));
 }
 
 @override
 String toString() {
-    return 'FeedSearchResult(outfits: $outfits, fallback: $fallback)';
+    return 'FeedSearchResult(outfits: $outfits, fallback: $fallback, relaxedRules: $relaxedRules)';
 }
 
 
@@ -257,7 +271,7 @@ abstract mixin class _$FeedSearchResultCopyWith<$Res> implements $FeedSearchResu
   factory _$FeedSearchResultCopyWith(_FeedSearchResult value, $Res Function(_FeedSearchResult) _then) = __$FeedSearchResultCopyWithImpl;
 @override @useResult
 $Res call({
- List<Outfit> outfits, bool fallback
+ List<Outfit> outfits, bool fallback, Set<RelaxedRule> relaxedRules
 });
 
 
@@ -274,11 +288,12 @@ class __$FeedSearchResultCopyWithImpl<$Res>
 
 /// Create a copy of FeedSearchResult
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? outfits = null,Object? fallback = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? outfits = null,Object? fallback = null,Object? relaxedRules = null,}) {
   return _then(_FeedSearchResult(
 outfits: null == outfits ? _self._outfits : outfits // ignore: cast_nullable_to_non_nullable
 as List<Outfit>,fallback: null == fallback ? _self.fallback : fallback // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,relaxedRules: null == relaxedRules ? _self._relaxedRules : relaxedRules // ignore: cast_nullable_to_non_nullable
+as Set<RelaxedRule>,
   ));
 }
 

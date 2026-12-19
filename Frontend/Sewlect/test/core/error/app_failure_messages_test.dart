@@ -13,6 +13,7 @@ void main() {
       AppFailure.notFound(),
       AppFailure.conflict(),
       AppFailure.contentBlocked(),
+      AppFailure.outfitRuleViolation(),
       AppFailure.rateLimited(),
       AppFailure.upstream(),
       AppFailure.unavailable(),
@@ -27,6 +28,13 @@ void main() {
 
     expect(messages, everyElement(isNotEmpty));
     expect(messages.toSet(), hasLength(failures.length));
+  });
+
+  test('a rule violation says the piece does not go with the outfit', () {
+    expect(
+      const AppFailure.outfitRuleViolation().userMessage(testL10n),
+      testL10n.failureOutfitRuleViolation,
+    );
   });
 
   test('the generic message ignores the server message', () {

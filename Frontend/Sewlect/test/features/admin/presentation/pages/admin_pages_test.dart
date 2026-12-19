@@ -6,6 +6,7 @@ import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
+import 'package:sewlect/features/admin/domain/enums/wear_profile_mode.dart';
 import 'package:sewlect/features/admin/domain/models/job_error.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/presentation/pages/admin_console_page.dart';
@@ -261,6 +262,68 @@ void main() {
       );
     });
 
+    testWidgets('the outfit facts say which pieces the count covers', (
+      tester,
+    ) async {
+      await pump(tester, console(), size: tall);
+
+      expect(
+        inSection(
+          AdminSection.outfitFacts,
+          find.text(testL10n.adminWearAuditNote),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the feed section offers re-scoring, then the cache, then '
+        'the cleanup', (tester) async {
+      await pump(tester, console(), size: tall);
+
+      final labels = [
+        for (final kind in [
+          AdminJobKind.outfitRescore,
+          AdminJobKind.clearOutfitCache,
+          AdminJobKind.dropRetiredFeedEntries,
+        ])
+          testL10n.jobActionLabel(kind),
+      ];
+      expect(labels, [
+        testL10n.adminActionRescore,
+        testL10n.adminActionClearCache,
+        testL10n.adminActionDropRetired,
+      ]);
+      final tops = [
+        for (final label in labels)
+          tester.getTopLeft(button(AdminSection.feed, label)).dy,
+      ];
+      expect(tops, [...tops]..sort());
+      expect(AdminSection.feed.kinds, [
+        AdminJobKind.outfitRescore,
+        AdminJobKind.clearOutfitCache,
+        AdminJobKind.dropRetiredFeedEntries,
+      ]);
+    });
+
+    testWidgets('re-scoring outfits starts after the pop-up', (tester) async {
+      await pump(tester, console(), size: tall);
+
+      await tapVisible(
+        tester,
+        button(
+          AdminSection.feed,
+          testL10n.jobActionLabel(AdminJobKind.outfitRescore),
+        ),
+      );
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+      expect(jobs.started, isEmpty);
+      await tester.tap(find.text(testL10n.adminJobStartConfirm));
+      await settleAssets(tester);
+
+      expect(jobs.started.single.$1, AdminJobKind.outfitRescore);
+    });
+
     testWidgets('once every product is profiled, profiling is not the main '
         'button', (tester) async {
       overview.current = testOverview().copyWith(
@@ -302,7 +365,10 @@ void main() {
       await settleAssets(tester);
 
       expect(jobs.started, [
-        (AdminJobKind.wearProfile, const JobParameters(limit: 100)),
+        (
+          AdminJobKind.wearProfile,
+          const JobParameters(limit: 100, mode: WearProfileMode.newPieces),
+        ),
       ]);
     });
 
@@ -801,6 +867,113 @@ void main() {
       );
       await expectScreenGolden('admin_job_wear_profile');
     }, tags: goldenTag);
+
+    testWidgets('a re-score lists what it re-scored and skipped', (
+      tester,
+    ) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'rescore-1',
+          kind: AdminJobKind.outfitRescore,
+          status: AdminJobStatus.succeeded,
+          summary: const {'rescored': 41200, 'skipped': 310},
+        ),
+      );
+      await pump(tester, page('rescore-1'));
+
+      expect(
+        find.text(testL10n.jobKindLabel(AdminJobKind.outfitRescore)),
+        findsWidgets,
+      );
+      expect(find.text(testL10n.adminSummaryRescored), findsOneWidget);
+      expect(find.text('41200'), findsOneWidget);
+      expect(find.text(testL10n.adminSummarySkippedNoFacts), findsOneWidget);
+      expect(find.text('310'), findsOneWidget);
+      await expectScreenGolden('admin_job_rescore');
+    }, tags: goldenTag);
+
+    testWidgets('a feed cleanup lists what it removed and why', (
+      tester,
+    ) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'clean-1',
+          kind: AdminJobKind.dropRetiredFeedEntries,
+          status: AdminJobStatus.succeeded,
+          summary: const {
+            'dropped': 90,
+            'droppedRetired': 12,
+            'droppedUnprofiled': 8,
+            'droppedRuleBreaking': 70,
+          },
+        ),
+      );
+      await pump(tester, page('clean-1'));
+
+      for (final (label, count) in [
+        (testL10n.adminSummaryRemoved, '90'),
+        (testL10n.adminSummaryRetiredPiece, '12'),
+        (testL10n.adminSummaryNoWearFacts, '8'),
+        (testL10n.adminSummaryBreaksRule, '70'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(count), findsOneWidget, reason: label);
+      }
+      await expectScreenGolden('admin_job_feed_cleanup');
+    }, tags: goldenTag);
+
+    testWidgets('an older cleanup run lists only what it counted', (
+      tester,
+    ) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'clean-2',
+          kind: AdminJobKind.dropRetiredFeedEntries,
+          status: AdminJobStatus.succeeded,
+          summary: const {'dropped': 5},
+        ),
+      );
+      await pump(tester, page('clean-2'));
+
+      expect(find.text(testL10n.adminSummaryRemoved), findsOneWidget);
+      expect(find.text(testL10n.adminSummaryRetiredPiece), findsNothing);
+      expect(find.text(testL10n.adminSummaryNoWearFacts), findsNothing);
+      expect(find.text(testL10n.adminSummaryBreaksRule), findsNothing);
+    });
+
+    testWidgets('a rules only wear run shows how many facts changed', (
+      tester,
+    ) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'wear-2',
+          kind: AdminJobKind.wearProfile,
+          status: AdminJobStatus.succeeded,
+          parameters: const JobParameters(mode: WearProfileMode.rulesOnly),
+          summary: const {'profiled': 900, 'judgeCalls': 0, 'changed': 37},
+        ),
+      );
+      await pump(tester, page('wear-2'), size: const Size(390, 1200));
+
+      expect(find.text(testL10n.adminSummaryChanged), findsOneWidget);
+      expect(find.text('37'), findsOneWidget);
+    });
+
+    testWidgets('a wear run that never counted changes shows no zero', (
+      tester,
+    ) async {
+      jobs.jobs.add(
+        testJob(
+          id: 'wear-3',
+          kind: AdminJobKind.wearProfile,
+          status: AdminJobStatus.succeeded,
+          summary: const {'profiled': 900, 'judgeCalls': 120},
+        ),
+      );
+      await pump(tester, page('wear-3'), size: const Size(390, 1200));
+
+      expect(find.text(testL10n.adminSummaryChanged), findsNothing);
+    });
 
     testWidgets('cancelling asks first', (tester) async {
       await pump(tester, page('job-1'));

@@ -57,13 +57,14 @@ class ProfileControllerSecurityTest {
         UserProfileResponse mockResponse = new UserProfileResponse(
                 null, LocalDate.of(1998, 4, 12), Sex.FEMALE, BigDecimal.valueOf(170), BigDecimal.valueOf(62),
                 BigDecimal.valueOf(24.5), BigDecimal.valueOf(150), "RON",
-                List.of(new StyleTagResponse(UUID.randomUUID(), "minimalist")));
+                List.of(new StyleTagResponse(UUID.randomUUID(), "minimalist")), true, null);
         when(profileService.getProfile(any())).thenReturn(mockResponse);
 
         mockMvc.perform(get("/api/v1/users/me/profile")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currency").value("RON"))
+                .andExpect(jsonPath("$.matchCurrentSeason").value(true))
                 .andExpect(jsonPath("$.styleTags[0].name").value("minimalist"));
     }
 
@@ -71,7 +72,7 @@ class ProfileControllerSecurityTest {
     void updateProfile_clearList_isBoundToTheEnumAndPassedToTheService() throws Exception {
         UUID userId = UUID.randomUUID();
         when(profileService.updateProfile(eq(userId), any())).thenReturn(new UserProfileResponse(
-                null, null, Sex.FEMALE, BigDecimal.valueOf(181), null, null, null, "EUR", List.of()));
+                null, null, Sex.FEMALE, BigDecimal.valueOf(181), null, null, null, "EUR", List.of(), true, false));
 
         mockMvc.perform(put("/api/v1/users/me/profile")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken(userId))

@@ -16,7 +16,11 @@ import '../../../../helpers/fake_http_adapter.dart';
 
 void main() {
   const uploadUrl = 'https://r2.test/bucket/front.jpg?signature=x';
-  const profileBody = {'styleTags': <Object>[], 'sex': 'FEMALE'};
+  const profileBody = {
+    'styleTags': <Object>[],
+    'sex': 'FEMALE',
+    'matchCurrentSeason': true,
+  };
 
   late FakeHttpAdapter adapter;
   late Dio api;
@@ -60,6 +64,63 @@ void main() {
         'heightCm': 182.5,
       });
       expect(profile.sex, Sex.female);
+    });
+
+    test('the season setting is read from the profile', () async {
+      adapter.handler = (_) async => FakeHttpAdapter.json(200, {
+        ...profileBody,
+        'matchCurrentSeason': false,
+      });
+
+      final profile = await repository.getProfile();
+
+      expect(profile.matchCurrentSeason, isFalse);
+    });
+
+    test('the season setting goes out alone, and says if the feed was '
+        'cleared', () async {
+      adapter.handler = (_) async => FakeHttpAdapter.json(200, {
+        ...profileBody,
+        'matchCurrentSeason': false,
+        'feedCleared': true,
+      });
+
+      final update = await repository.setMatchCurrentSeason(value: false);
+
+      final request = adapter.requests.single;
+      expect(request.method, 'PUT');
+      expect(request.path, '/api/v1/users/me/profile');
+      expect(jsonDecode(request.data as String), {
+        'matchCurrentSeason': false,
+      });
+      expect(update.profile.matchCurrentSeason, isFalse);
+      expect(update.feedCleared, isTrue);
+    });
+
+    test('a saved season setting that kept the feed says so', () async {
+      adapter.handler = (_) async => FakeHttpAdapter.json(200, {
+        ...profileBody,
+        'feedCleared': false,
+      });
+
+      final update = await repository.setMatchCurrentSeason(value: true);
+
+      expect(update.feedCleared, isFalse);
+    });
+
+    test('an answer that does not mention the feed counts as kept', () async {
+      final update = await repository.setMatchCurrentSeason(value: true);
+
+      expect(update.feedCleared, isFalse);
+    });
+
+    test('a refused season change is a failure', () async {
+      adapter.handler = (_) async => FakeHttpAdapter.errorBody(429);
+
+      await expectLater(
+        repository.setMatchCurrentSeason(value: false),
+        throwsA(isA<RateLimitedFailure>()),
+      );
     });
 
     for (final field in ClearableProfileField.values) {

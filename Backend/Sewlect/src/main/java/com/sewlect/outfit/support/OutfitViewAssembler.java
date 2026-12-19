@@ -81,6 +81,8 @@ public class OutfitViewAssembler {
     private CompatibilityScoreBreakdown toBreakdown(Outfit outfit) {
         return new CompatibilityScoreBreakdown(
                 outfit.getColorScore(),
+                outfit.getFormalityScore(),
+                outfit.getPatternScore(),
                 outfit.getLayeringScore(),
                 outfit.getStructuredScore(),
                 outfit.getEmbeddingScore(),

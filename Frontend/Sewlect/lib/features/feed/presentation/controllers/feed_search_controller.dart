@@ -61,6 +61,7 @@ class FeedSearchController extends _$FeedSearchController {
         forSomeoneElse: forSomeoneElse,
         entries: FeedEntries.append(const [], outfits.values),
         fallback: result.fallback,
+        relaxedRules: result.relaxedRules,
       );
     } on AppFailure catch (error) {
       if (!_isCurrent(run)) {

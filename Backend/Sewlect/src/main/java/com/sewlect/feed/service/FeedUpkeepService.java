@@ -2,9 +2,11 @@ package com.sewlect.feed.service;
 
 import com.sewlect.catalog.enums.ProductChangeKind;
 import com.sewlect.catalog.service.ProductChangeListener;
+import com.sewlect.feed.repository.FeedEntryRepository;
 import com.sewlect.outfit.service.OutfitItemQueryService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -18,8 +20,11 @@ public class FeedUpkeepService implements ProductChangeListener {
 
     public static final int DELETE_CHUNK = 500;
 
+    private static final UUID BEFORE_FIRST = new UUID(0L, 0L);
+
     private final OutfitItemQueryService outfitItemQueryService;
     private final FeedEntryPersistenceService feedEntryPersistenceService;
+    private final FeedEntryRepository feedEntryRepository;
 
     @Override
     public void productsChanged(Collection<UUID> productIds, ProductChangeKind kind) {
@@ -32,8 +37,12 @@ public class FeedUpkeepService implements ProductChangeListener {
                 outfitIds.size(), productIds.size());
     }
 
-    public List<UUID> findOutfitIdsHoldingProducts(Collection<UUID> productIds) {
-        return outfitItemQueryService.findOutfitIdsHoldingProducts(productIds).stream().sorted().toList();
+    public long countQueuedOutfits() {
+        return feedEntryRepository.countUnseenOutfits();
+    }
+
+    public List<UUID> findQueuedOutfitIdsAfter(@Nullable UUID after, int limit) {
+        return feedEntryRepository.findUnseenOutfitIdsAfter(after != null ? after : BEFORE_FIRST, limit);
     }
 
     public long dropUnseenEntries(List<UUID> outfitIds) {

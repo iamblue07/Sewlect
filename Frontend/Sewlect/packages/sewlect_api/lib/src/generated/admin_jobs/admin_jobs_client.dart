@@ -188,7 +188,7 @@ class AdminJobsClient {
     );
   }
 
-  Future<models.AdminJobResponse> get2({
+  Future<models.AdminJobResponse> get3({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost:8080", "description": "Generated server url"},

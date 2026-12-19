@@ -12,6 +12,7 @@ class FeedSearchHeader extends StatefulWidget {
     this.forSomeoneElse = false,
     this.busy = false,
     this.onReset,
+    this.seasonAction,
     this.accountAction,
     super.key,
   });
@@ -23,6 +24,7 @@ class FeedSearchHeader extends StatefulWidget {
   final bool forSomeoneElse;
   final bool busy;
   final VoidCallback? onReset;
+  final Widget? seasonAction;
   final Widget? accountAction;
 
   @override
@@ -120,6 +122,7 @@ class _FeedSearchHeaderState extends State<FeedSearchHeader>
             children: [
               FeedHeader(
                 showTitle: widget.prompt == null,
+                seasonAction: widget.seasonAction,
                 accountAction: widget.accountAction,
               ),
               SizedBox(height: spacing.s12),

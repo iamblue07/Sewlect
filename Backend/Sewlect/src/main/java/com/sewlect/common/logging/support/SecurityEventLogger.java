@@ -126,4 +126,8 @@ public class SecurityEventLogger {
         log.info("event=user_role_changed adminId={} userId={} previousRole={} newRole={}", adminId, userId,
                 previousRole, newRole);
     }
+
+    public void wearProfileEdited(UUID adminId, UUID productId, String changes) {
+        log.info("event=wear_profile_edited adminId={} productId={} changes={}", adminId, productId, changes);
+    }
 }

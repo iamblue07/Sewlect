@@ -132,7 +132,7 @@ class OutfitResponseAssemblerTest {
 
     private OutfitView view(UUID outfitId, String totalPrice) {
         BigDecimal score = new BigDecimal("0.8");
-        return new OutfitView(outfitId, new CompatibilityScoreBreakdown(score, score, score, score, score),
+        return new OutfitView(outfitId, new CompatibilityScoreBreakdown(score, score, score, score, score, score, score),
                 new BigDecimal(totalPrice), List.of());
     }
 }

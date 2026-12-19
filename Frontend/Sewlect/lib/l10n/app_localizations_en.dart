@@ -1658,7 +1658,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminActionClearCache => 'Clear outfit cache';
 
   @override
-  String get adminActionDropRetired => 'Drop retired feed entries';
+  String get adminActionDropRetired => 'Clean the feed';
 
   @override
   String get adminJobsEmpty => 'No jobs yet.';
@@ -1679,7 +1679,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminJobClearCache => 'Clear outfit cache';
 
   @override
-  String get adminJobDropRetired => 'Drop retired feed entries';
+  String get adminJobDropRetired => 'Clean the feed';
 
   @override
   String get adminJobUnknown => 'Other job';
@@ -1832,7 +1832,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminJobStartDropRetiredBody =>
-      'Retired products are removed from everyone\'s feed.';
+      'Removes unseen outfits that have a retired piece, a piece without wear facts, or a combination the rules don\'t allow. Likes, saves and seen outfits stay.';
 
   @override
   String adminJobResumeTitle(String job) {
@@ -2377,13 +2377,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Counts what would change, without changing anything.';
 
   @override
-  String get adminParamReprofile => 'Profile again';
-
-  @override
-  String get adminParamReprofileNote =>
-      'Redoes every product, including the ones already done.';
-
-  @override
   String adminPinRepairSummary(int restored, int undone, int cleared) {
     return '$restored restored · $undone applied fixes undone · $cleared open findings cleared';
   }
@@ -2523,4 +2516,249 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adminUsersRoleConflict =>
       'This account\'s role can\'t be changed here.';
+
+  @override
+  String get seasonChipLabel => 'In season';
+
+  @override
+  String get seasonChipSemantics => 'Match the current season';
+
+  @override
+  String get seasonToastOn => 'Showing outfits for this season';
+
+  @override
+  String get seasonToastOff => 'Showing outfits for any season';
+
+  @override
+  String get seasonToastSaved => 'Saved. New outfits will follow it';
+
+  @override
+  String get profileSeasonTitle => 'Match the current season';
+
+  @override
+  String get profileSeasonNote =>
+      'Starting pieces follow the season: warmer in winter, lighter in summer.';
+
+  @override
+  String get feedSearchRelaxedWarmth =>
+      'Mixing warm and light pieces, as you asked';
+
+  @override
+  String get feedSearchRelaxedFormality =>
+      'Mixing dressy and casual pieces, as you asked';
+
+  @override
+  String get feedSearchRelaxedBoth =>
+      'Mixing warmth and formality, as you asked';
+
+  @override
+  String get failureOutfitRuleViolation =>
+      'This piece doesn\'t go with the rest of the outfit';
+
+  @override
+  String get wearFactsAction => 'Fix facts';
+
+  @override
+  String get wearFactsTitle => 'Fix facts';
+
+  @override
+  String wearFactsSave(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Save $count changes',
+      one: 'Save 1 change',
+      zero: 'Save changes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wearFactsSaving => 'Saving…';
+
+  @override
+  String get wearFactsSaved => 'Facts saved';
+
+  @override
+  String wearFactsProfiledOn(String date) {
+    return 'Profiled on $date';
+  }
+
+  @override
+  String get wearFactsNotProfiled => 'Not profiled yet';
+
+  @override
+  String wearFactGroupLabel(String label, String source) {
+    return '$label, $source';
+  }
+
+  @override
+  String get wearSourceRule => 'Rule';
+
+  @override
+  String get wearSourceKeyword => 'Keyword';
+
+  @override
+  String wearSourceJudge(int percent) {
+    return 'Judge · $percent%';
+  }
+
+  @override
+  String get wearSourceJudgeBare => 'Judge';
+
+  @override
+  String get wearSourceManual => 'Manual';
+
+  @override
+  String get wearSpokenRule => 'from a rule';
+
+  @override
+  String get wearSpokenKeyword => 'from a keyword';
+
+  @override
+  String wearSpokenJudge(int percent) {
+    return 'from the judge, $percent%';
+  }
+
+  @override
+  String get wearSpokenJudgeBare => 'from the judge';
+
+  @override
+  String get wearSpokenManual => 'set by hand';
+
+  @override
+  String get wearSpokenPending => 'changed by hand, not saved yet';
+
+  @override
+  String get wearValueLight => 'Light';
+
+  @override
+  String get wearValueMedium => 'Medium';
+
+  @override
+  String get wearValueHeavy => 'Heavy';
+
+  @override
+  String get wearValueAny => 'Any';
+
+  @override
+  String get wearValueActive => 'Active';
+
+  @override
+  String get wearValueCasual => 'Casual';
+
+  @override
+  String get wearValueSmart => 'Smart';
+
+  @override
+  String get wearValueFormal => 'Formal';
+
+  @override
+  String get wearValueWestern => 'Western';
+
+  @override
+  String get wearValueEthnic => 'Ethnic';
+
+  @override
+  String get wearValueUniversal => 'Universal';
+
+  @override
+  String get wearValuePlain => 'Plain';
+
+  @override
+  String get wearValueSubtle => 'Subtle';
+
+  @override
+  String get wearValueBold => 'Bold';
+
+  @override
+  String get wearValueUnderlayer => 'Tee or vest top';
+
+  @override
+  String get wearValueCollared => 'Shirt or blouse';
+
+  @override
+  String get wearValueBulky => 'Sweater or kurta';
+
+  @override
+  String get wearValueOpen => 'Open jacket';
+
+  @override
+  String get wearValueVest => 'Vest';
+
+  @override
+  String get wearValueHooded => 'Hooded';
+
+  @override
+  String get wearValueCoat => 'Coat';
+
+  @override
+  String get wearValueShort => 'Short';
+
+  @override
+  String get wearValueKnee => 'Knee';
+
+  @override
+  String get wearValueLong => 'Long';
+
+  @override
+  String get adminParamMode => 'Mode';
+
+  @override
+  String get wearModeNew => 'New';
+
+  @override
+  String get wearModeRules => 'Rules only';
+
+  @override
+  String get wearModeAll => 'Everything';
+
+  @override
+  String get wearModeNewNote => 'Profiles pieces that aren\'t done yet.';
+
+  @override
+  String get wearModeRulesNote =>
+      'Re-applies the rules to profiled pieces. Free: no judge calls. Values from the judge or set by hand stay.';
+
+  @override
+  String get wearModeAllNote =>
+      'Profiles every piece again with the judge. Values set by hand stay. Each piece costs another call.';
+
+  @override
+  String get adminJobStartWearRulesBody =>
+      'The rules are applied again to the profiled pieces. Nothing is sent to the judge.';
+
+  @override
+  String get adminJobRescore => 'Re-score outfits';
+
+  @override
+  String get adminActionRescore => 'Re-score outfits';
+
+  @override
+  String get adminJobStartRescoreBody =>
+      'Re-scores existing outfits with the new score. The feed order doesn\'t change.';
+
+  @override
+  String get adminSummaryRescored => 'Re-scored';
+
+  @override
+  String get adminSummarySkippedNoFacts => 'Skipped (piece without facts)';
+
+  @override
+  String get adminSummaryRemoved => 'Removed';
+
+  @override
+  String get adminSummaryRetiredPiece => 'Retired piece';
+
+  @override
+  String get adminSummaryNoWearFacts => 'No wear facts';
+
+  @override
+  String get adminSummaryBreaksRule => 'Breaks a rule';
+
+  @override
+  String get adminSummaryChanged => 'Changed';
+
+  @override
+  String get adminWearAuditNote => 'Only pieces the audit has passed';
 }

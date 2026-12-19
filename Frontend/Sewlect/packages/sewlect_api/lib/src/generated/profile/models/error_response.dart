@@ -18,6 +18,7 @@ class ErrorResponse {
     required this.path,
     this.correlationId,
     this.fieldErrors,
+    this.code,
     this.additionalProperties = const {},
   });
 
@@ -55,6 +56,9 @@ class ErrorResponse {
   @JsonKey(includeIfNull: false)
   final Map<String, String>? fieldErrors;
 
+  @JsonKey(includeIfNull: false)
+  final String? code;
+
   static const _knownKeys = <String>{
     "timestamp",
     "status",
@@ -63,6 +67,7 @@ class ErrorResponse {
     "path",
     "correlationId",
     "fieldErrors",
+    "code",
   };
 
   @JsonKey(

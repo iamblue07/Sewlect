@@ -26,6 +26,8 @@ CompatibilityScoreBreakdown _$CompatibilityScoreBreakdownFromJson(
   );
   return CompatibilityScoreBreakdown(
     colorScore: json['colorScore'] as num,
+    formalityScore: json['formalityScore'] as num?,
+    patternScore: json['patternScore'] as num?,
     layeringScore: json['layeringScore'] as num,
     structuredScore: json['structuredScore'] as num,
     embeddingScore: json['embeddingScore'] as num,
@@ -44,6 +46,8 @@ Map<String, dynamic> _$CompatibilityScoreBreakdownToJson(
   CompatibilityScoreBreakdown instance,
 ) => <String, dynamic>{
   'colorScore': instance.colorScore,
+  'formalityScore': ?instance.formalityScore,
+  'patternScore': ?instance.patternScore,
   'layeringScore': instance.layeringScore,
   'structuredScore': instance.structuredScore,
   'embeddingScore': instance.embeddingScore,

@@ -3,8 +3,11 @@ package com.sewlect.outfit.service;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.service.ProductSearchService;
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.common.exception.OutfitRuleViolationException;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.common.taxonomy.enums.PatternLevel;
+import com.sewlect.common.taxonomy.enums.Warmth;
 import com.sewlect.identity.entity.UserProfile;
 import com.sewlect.identity.service.UserProfileQueryService;
 import com.sewlect.outfit.domain.OutfitEngagement;
@@ -14,6 +17,7 @@ import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.enums.OutfitSource;
 import com.sewlect.outfit.properties.OutfitGenerationProperties;
 import com.sewlect.outfit.support.BudgetCeilingResolver;
+import com.sewlect.outfit.rules.OutfitRules;
 import com.sewlect.outfit.support.OutfitResponseAssembler;
 import com.sewlect.outfit.support.OutfitShapeValidator;
 import com.sewlect.outfit.support.SlotPriceCeilingResolver;
@@ -23,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -71,11 +76,11 @@ class OutfitEditServiceTest {
     @BeforeEach
     void setUp() {
         BudgetCeilingResolver budgetCeilingResolver = new BudgetCeilingResolver(
-                new OutfitGenerationProperties(50, 500, new BigDecimal("0.10"), 15, 3));
+                new OutfitGenerationProperties(50, 500, new BigDecimal("0.10")));
         SlotPriceCeilingResolver slotPriceCeilingResolver = new SlotPriceCeilingResolver(
                 userProfileQueryService, outfitItemQueryService, budgetCeilingResolver);
         service = new OutfitEditService(productSearchService, slotPriceCeilingResolver, new OutfitShapeValidator(),
-                outfitVariantService, outfitResponseAssembler);
+                outfitVariantService, outfitResponseAssembler, new OutfitRules());
 
         top = product(GarmentRole.TOP, "Men", "40");
         bottom = product(GarmentRole.BOTTOM, "Men", "50");
@@ -241,6 +246,53 @@ class OutfitEditServiceTest {
     }
 
     @Test
+    void swap_aPieceThatBreaksARule_isRejectedWithTheRuleViolationCode() {
+        Product heavyShoes = product(GarmentRole.FOOTWEAR, "Men", "30");
+        heavyShoes.setWarmth(Warmth.HEAVY);
+        top.setWarmth(Warmth.LIGHT);
+        stubFound(heavyShoes);
+        stubBudget(null, new BigDecimal("140"));
+        SlotEditTarget shoesTarget = new SlotEditTarget(outfitId, GarmentRole.FOOTWEAR, shoes,
+                List.of(top, bottom, scarf), MEN_AND_UNISEX);
+
+        assertThatThrownBy(() -> service.swap(shoesTarget, heavyShoes.getId(), userId))
+                .isInstanceOfSatisfying(OutfitRuleViolationException.class, exception -> {
+                    assertThat(exception.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    assertThat(exception.getCode()).isEqualTo("OUTFIT_RULE_VIOLATION");
+                    assertThat(exception.getMessage()).isEqualTo("This piece doesn't go with the rest of the outfit");
+                });
+        verifyNoInteractions(outfitVariantService);
+    }
+
+    @Test
+    void add_aSecondBoldPiece_isRejectedWithTheRuleViolation() {
+        top.setPatternLevel(PatternLevel.BOLD);
+        Product boldScarf = product(GarmentRole.ACCESSORY, "Men", "20");
+        boldScarf.setPatternLevel(PatternLevel.BOLD);
+        stubFound(boldScarf);
+        stubBudget(null, new BigDecimal("120"));
+
+        assertThatThrownBy(() -> service.add(emptyAccessoryTarget(), boldScarf.getId(), userId))
+                .isInstanceOf(OutfitRuleViolationException.class);
+        verifyNoInteractions(outfitVariantService);
+    }
+
+    @Test
+    void swap_aPieceWithoutWearFacts_isNotHeldBackByTheRules() {
+        top.setWarmth(Warmth.LIGHT);
+        Product plainShoes = product(GarmentRole.FOOTWEAR, "Men", "30");
+        stubFound(plainShoes);
+        stubBudget(null, new BigDecimal("140"));
+        stubVariant(OutfitSource.MANUAL_SWAP);
+        SlotEditTarget shoesTarget = new SlotEditTarget(outfitId, GarmentRole.FOOTWEAR, shoes,
+                List.of(top, bottom, scarf), MEN_AND_UNISEX);
+
+        service.swap(shoesTarget, plainShoes.getId(), userId);
+
+        verify(outfitVariantService).createVariant(any(), eq(OutfitSource.MANUAL_SWAP));
+    }
+
+    @Test
     void remove_optionalItem_createsAManualRemovalVariantOfTheOthers() {
         Outfit variant = stubVariant(OutfitSource.MANUAL_REMOVAL);
 
@@ -252,6 +304,17 @@ class OutfitEditServiceTest {
         verify(outfitResponseAssembler).toResponse(variant, userId);
         assertThat(response.outfitId()).isEqualTo(variant.getId());
         verifyNoInteractions(productSearchService, userProfileQueryService);
+    }
+
+    @Test
+    void remove_isNeverBlockedByARule_evenWhenTheRemainingPiecesBreakOne() {
+        top.setPatternLevel(PatternLevel.BOLD);
+        bottom.setPatternLevel(PatternLevel.BOLD);
+        stubVariant(OutfitSource.MANUAL_REMOVAL);
+
+        service.remove(scarfTarget(), userId);
+
+        verify(outfitVariantService).createVariant(List.of(top, bottom, shoes), OutfitSource.MANUAL_REMOVAL);
     }
 
     @Test

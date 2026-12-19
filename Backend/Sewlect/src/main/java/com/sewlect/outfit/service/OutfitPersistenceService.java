@@ -83,16 +83,8 @@ public class OutfitPersistenceService {
     }
 
     private Outfit saveNewOutfitRow(PersistenceCandidate candidate) {
-        Outfit outfit = Outfit.builder()
-                .source(candidate.source())
-                .compatibilityScore(candidate.breakdown().finalScore())
-                .colorScore(candidate.breakdown().colorScore())
-                .layeringScore(candidate.breakdown().layeringScore())
-                .structuredScore(candidate.breakdown().structuredScore())
-                .embeddingScore(candidate.breakdown().embeddingScore())
-                .itemSetHash(candidate.itemSetHash())
-                .build();
-        return outfitRepository.saveAndFlush(outfit);
+        return outfitRepository.saveAndFlush(Outfit.scored(candidate.source(), candidate.breakdown(),
+                candidate.itemSetHash(), OutfitCompatibilityScorer.SCORE_VERSION));
     }
 
     public record PersistenceCandidate(List<Product> products, CompatibilityScoreBreakdown breakdown,

@@ -32,6 +32,9 @@ final class FakeProfileRepository implements ProfileRepository {
   final List<Object> calls = [];
   AppFailure? Function(Object call)? failWith;
 
+  /// Whether turning the season setting over clears the unseen feed.
+  bool seasonClearsFeed = true;
+
   void _record(Object call) {
     calls.add(call);
     if (failWith?.call(call) case final failure?) {
@@ -83,6 +86,13 @@ final class FakeProfileRepository implements ProfileRepository {
       ),
       currency: changes.currency ?? profile.currency,
     );
+  }
+
+  @override
+  Future<SeasonUpdate> setMatchCurrentSeason({required bool value}) async {
+    _record(('season', value));
+    profile = profile.copyWith(matchCurrentSeason: value);
+    return SeasonUpdate(profile: profile, feedCleared: seasonClearsFeed);
   }
 
   @override

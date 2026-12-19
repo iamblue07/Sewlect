@@ -68,4 +68,34 @@ public interface FeedEntryRepository extends JpaRepository<FeedEntry, UUID> {
     @Query("UPDATE FeedEntry f SET f.shownAt = :shownAt WHERE f.id IN :ids")
     void markShown(@Param("ids") List<UUID> ids, @Param("shownAt") LocalDateTime shownAt);
 
+    @Query(value = """
+            SELECT DISTINCT f.outfit_id
+            FROM feed_entries f
+            WHERE f.shown_at IS NULL AND f.outfit_id > :after
+            ORDER BY f.outfit_id
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<UUID> findUnseenOutfitIdsAfter(@Param("after") UUID after, @Param("limit") int limit);
+
+    @Query(value = "SELECT count(DISTINCT f.outfit_id) FROM feed_entries f WHERE f.shown_at IS NULL", nativeQuery = true)
+    long countUnseenOutfits();
+
+    @Query(value = """
+            SELECT recent.outfit_id AS "outfitId", oi.product_id AS "productId"
+            FROM (SELECT f.outfit_id, f.position
+                  FROM feed_entries f
+                  WHERE f.user_id = :userId
+                  ORDER BY f.position DESC
+                  LIMIT :limit) recent
+            JOIN outfit_items oi ON oi.outfit_id = recent.outfit_id
+            ORDER BY recent.position DESC
+            """, nativeQuery = true)
+    List<RecentFeedItem> findRecentItems(@Param("userId") UUID userId, @Param("limit") int limit);
+
+    interface RecentFeedItem {
+
+        UUID getOutfitId();
+
+        UUID getProductId();
+    }
 }

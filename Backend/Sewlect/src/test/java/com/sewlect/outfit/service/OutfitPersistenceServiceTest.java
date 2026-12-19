@@ -66,7 +66,7 @@ class OutfitPersistenceServiceTest {
         Product footwear = Product.builder().id(UUID.randomUUID()).garmentRole(GarmentRole.FOOTWEAR).build();
         List<Product> products = List.of(top, footwear);
         CompatibilityScoreBreakdown breakdown = new CompatibilityScoreBreakdown(
-                new BigDecimal("0.9"), new BigDecimal("0.8"), new BigDecimal("0.85"),
+                new BigDecimal("0.9"), null, null, new BigDecimal("0.8"), new BigDecimal("0.85"),
                 new BigDecimal("0.9"), new BigDecimal("0.8765"));
         Outfit inserted = outfitWithHash("abc123");
         when(outfitInsertService.insert(products, breakdown, "abc123", OutfitSource.MANUAL_SWAP))
@@ -245,6 +245,6 @@ class OutfitPersistenceServiceTest {
 
     private CompatibilityScoreBreakdown breakdownOf(String score) {
         BigDecimal value = new BigDecimal(score);
-        return new CompatibilityScoreBreakdown(value, value, value, value, value);
+        return new CompatibilityScoreBreakdown(value, value, value, value, value, value, value);
     }
 }

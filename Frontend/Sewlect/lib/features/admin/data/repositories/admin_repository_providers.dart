@@ -5,11 +5,13 @@ import 'package:sewlect/features/admin/data/repositories/api_admin_jobs_reposito
 import 'package:sewlect/features/admin/data/repositories/api_admin_models_repository.dart';
 import 'package:sewlect/features/admin/data/repositories/api_admin_overview_repository.dart';
 import 'package:sewlect/features/admin/data/repositories/api_admin_users_repository.dart';
+import 'package:sewlect/features/admin/data/repositories/api_admin_wear_facts_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_audit_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_jobs_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_models_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_overview_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_users_repository.dart';
+import 'package:sewlect/features/admin/domain/repositories/admin_wear_facts_repository.dart';
 
 part 'admin_repository_providers.g.dart';
 
@@ -35,3 +37,9 @@ AdminAuditRepository adminAuditRepository(Ref ref) => ApiAdminAuditRepository(
 @Riverpod(keepAlive: true)
 AdminUsersRepository adminUsersRepository(Ref ref) =>
     ApiAdminUsersRepository(client: ref.watch(sewlectApiProvider).adminUsers);
+
+@Riverpod(keepAlive: true)
+AdminWearFactsRepository adminWearFactsRepository(Ref ref) =>
+    ApiAdminWearFactsRepository(
+      client: ref.watch(sewlectApiProvider).adminWearFacts,
+    );

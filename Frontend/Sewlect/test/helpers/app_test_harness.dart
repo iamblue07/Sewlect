@@ -91,6 +91,7 @@ Future<ProviderContainer> testContainer({
   FakeAdminModelsRepository? adminModels,
   FakeAdminAuditRepository? adminAudit,
   FakeAdminUsersRepository? adminUsers,
+  FakeAdminWearFactsRepository? adminWearFacts,
   DateTime Function()? feedNow,
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
@@ -165,6 +166,9 @@ Future<ProviderContainer> testContainer({
       ),
       adminUsersRepositoryProvider.overrideWithValue(
         adminUsers ?? FakeAdminUsersRepository(),
+      ),
+      adminWearFactsRepositoryProvider.overrideWithValue(
+        adminWearFacts ?? FakeAdminWearFactsRepository(),
       ),
       profileRepositoryProvider.overrideWithValue(
         profile ?? FakeProfileRepository(),

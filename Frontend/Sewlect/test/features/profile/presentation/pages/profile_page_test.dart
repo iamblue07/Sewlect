@@ -46,6 +46,7 @@ void main() {
   late FakeBodyPhotoRepository photos;
   late FakePhotoPicker picker;
   late FakeAvatarRepository avatars;
+  late FakeProfileRepository profiles;
   late List<Object> events;
   final withPicture = Avatar(
     url: Uri.parse('https://r2.test/avatar'),
@@ -81,8 +82,9 @@ void main() {
               completedAt: DateTime(2026, 11, 12 - index, 10),
             ),
         ];
+    profiles = FakeProfileRepository(profile: profile ?? complete);
     container = await testContainer(
-      profile: FakeProfileRepository(profile: profile ?? complete),
+      profile: profiles,
       accounts: FakeAccountRepository(
         () async => testAccount(avatar: avatar, role: role),
       ),
@@ -170,6 +172,51 @@ void main() {
       await pumpPage(tester, role: AccountRole.premium, size: tall);
 
       await expectScreenGolden('profile_premium');
+    });
+  });
+
+  group('the season row', () {
+    Finder chip() =>
+        find.widgetWithText(SewlectChip, testL10n.seasonChipLabel);
+
+    testWidgets('explains the setting and shows it on', (tester) async {
+      await pumpPage(tester, size: tall);
+
+      expect(find.text(testL10n.profileSeasonTitle), findsOneWidget);
+      expect(find.text(testL10n.profileSeasonNote), findsOneWidget);
+      expect(tester.widget<SewlectChip>(chip()).selected, isTrue);
+    });
+
+    testWidgets('shows it off when the profile says so', (tester) async {
+      await pumpPage(
+        tester,
+        profile: complete.copyWith(matchCurrentSeason: false),
+        size: tall,
+      );
+
+      expect(tester.widget<SewlectChip>(chip()).selected, isFalse);
+    });
+
+    testWidgets('turning it off saves it and says so', (tester) async {
+      await pumpPage(tester, size: tall);
+
+      await tap(tester, chip());
+
+      expect(profiles.calls.last, ('season', false));
+      expect(tester.widget<SewlectChip>(chip()).selected, isFalse);
+      expect(find.text(testL10n.seasonToastOff), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('golden: off', tags: goldenTag, (tester) async {
+      await pumpPage(
+        tester,
+        profile: complete.copyWith(matchCurrentSeason: false),
+        size: tall,
+      );
+
+      await expectScreenGolden('profile_season_off');
     });
   });
 

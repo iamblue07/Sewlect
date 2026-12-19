@@ -23,14 +23,15 @@ class SewlectChip extends StatelessWidget {
        _kind = _ChipKind.selectable;
 
   /// Something switched on or off. On shows a check; the caller's [label]
-  /// says which state it is in.
+  /// says which state it is in. A [semanticLabel] replaces the label for a
+  /// screen reader, which hears the state as well.
   const new toggle({
     required this.label,
     required this.selected,
     required this.onChanged,
+    this.semanticLabel,
     super.key,
   }) : onPressed = null,
-       semanticLabel = null,
        _kind = _ChipKind.toggle;
 
   const new action({required this.label, required this.onPressed, super.key})
@@ -190,7 +191,9 @@ class SewlectChip extends StatelessWidget {
         _ChipKind.toggle => SewlectHapticAction.toggle.feedback,
         _ChipKind.action || _ChipKind.display => SewlectHapticFeedback.none,
       },
-      child: body,
+      child: semanticLabel == null
+          ? body
+          : ExcludeSemantics(child: body),
     );
   }
 }

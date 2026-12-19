@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,8 +44,12 @@ class WearProfileResolverTest {
             "dressy, SMART",
             "office, SMART",
             "informal, CASUAL",
-            "party, CASUAL",
-            "evening, CASUAL",
+            "party, SMART",
+            "evening, SMART",
+            "festive, SMART",
+            "cocktail, SMART",
+            "wedding guest, SMART",
+            "reception, SMART",
             "relaxed, CASUAL"
     })
     void formality_mapsTheEnrichmentText(String formality, String expected) {
@@ -83,6 +88,25 @@ class WearProfileResolverTest {
     void formality_sportsUsage_isActiveByRuleEvenWithoutFormality() {
         assertResolved(resolve(subject("Tshirts", "Sports").formality(null)), WearAttribute.FORMALITY_LEVEL,
                 "ACTIVE", WearSource.RULE);
+    }
+
+    @Test
+    void formality_partyUsage_isSmartByRuleOverACasualFormality() {
+        assertResolved(resolve(subject("Dresses", "Party").formality("casual")), WearAttribute.FORMALITY_LEVEL,
+                "SMART", WearSource.RULE);
+    }
+
+    @Test
+    void formality_partyUsage_neverLowersAFormalPiece() {
+        assertResolved(resolve(subject("Dresses", "Party").formality("formal")), WearAttribute.FORMALITY_LEVEL,
+                "FORMAL", WearSource.KEYWORD);
+    }
+
+    @ParameterizedTest(name = "occasion \"{0}\" -> SMART")
+    @CsvSource({"evening out", "a wedding", "festive season", "cocktail party", "office"})
+    void formality_aDressyOccasion_isSmartByKeyword(String occasion) {
+        assertResolved(resolve(subject("Shirts", "Casual").formality("casual").occasion(occasion)),
+                WearAttribute.FORMALITY_LEVEL, "SMART", WearSource.KEYWORD);
     }
 
     @ParameterizedTest
@@ -349,7 +373,7 @@ class WearProfileResolverTest {
 
         WearProfileSubject build() {
             return new WearProfileSubject(UUID.randomUUID(), "A product", "Name", articleType, usage, role,
-                    formality, occasion, pattern, material);
+                    formality, occasion, pattern, material, Map.of());
         }
     }
 }

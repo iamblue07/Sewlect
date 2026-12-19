@@ -19,7 +19,7 @@ StartJobRequest _$StartJobRequestFromJson(Map<String, dynamic> json) {
       'reaudit',
       'maxScore',
       'dryRun',
-      'reprofile',
+      'mode',
     ],
   );
   return StartJobRequest(
@@ -33,7 +33,7 @@ StartJobRequest _$StartJobRequestFromJson(Map<String, dynamic> json) {
     reaudit: json['reaudit'] as bool?,
     maxScore: json['maxScore'] as num?,
     dryRun: json['dryRun'] as bool?,
-    reprofile: json['reprofile'] as bool?,
+    mode: StartJobRequest._read_mode(json['mode']),
     additionalProperties:
         StartJobRequest._extras(json, 'additionalProperties') == null
         ? const {}
@@ -53,5 +53,5 @@ Map<String, dynamic> _$StartJobRequestToJson(StartJobRequest instance) =>
       'reaudit': ?instance.reaudit,
       'maxScore': ?instance.maxScore,
       'dryRun': ?instance.dryRun,
-      'reprofile': ?instance.reprofile,
+      'mode': ?StartJobRequest._write_mode(instance.mode),
     };

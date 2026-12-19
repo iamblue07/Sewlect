@@ -30,7 +30,7 @@ Every error has the same shape:
 }
 ```
 
-`fieldErrors` is only present for body-validation errors. For what each status code means and every rule that triggers it, see [rules-and-limits.md](rules-and-limits.md).
+`fieldErrors` is only present for body-validation errors. `code` is present only on errors a client handles specially; today that's `OUTFIT_RULE_VIOLATION` (a `422` on swap and add). For what each status code means and every rule that triggers it, see [rules-and-limits.md](rules-and-limits.md).
 
 ### Shared objects
 
@@ -153,12 +153,17 @@ Response `200`:
   "footLengthCm": null,
   "averageBudgetPerOutfit": 150.0,
   "currency": "EUR",
-  "styleTags": [ { "id": "f8958d26-379e-474e-897b-62eac3ba20bc", "name": "minimalist" } ]
+  "styleTags": [ { "id": "f8958d26-379e-474e-897b-62eac3ba20bc", "name": "minimalist" } ],
+  "matchCurrentSeason": true,
+  "feedCleared": null
 }
 ```
+`matchCurrentSeason` (default `true`): the feed's starting pieces follow the month's warmth. Winter (December–February) is medium or heavy, summer (June–August) is light, and spring and autumn are light or medium. `feedCleared` is `null` except in a `PUT` response.
 
 ### `PUT /users/me/profile`
-Partial update: fields you leave out stay as they are. Body: any of `displayName`, `birthDate`, `sex` (`MALE`, `FEMALE`, `OTHER`), `heightCm`, `weightKg`, `footLengthCm`, `averageBudgetPerOutfit`, `currency`.
+Partial update: fields you leave out stay as they are. Body: any of `displayName`, `birthDate`, `sex` (`MALE`, `FEMALE`, `OTHER`), `heightCm`, `weightKg`, `footLengthCm`, `averageBudgetPerOutfit`, `currency`, `matchCurrentSeason`.
+
+Changing `matchCurrentSeason` deletes the user's unseen feed entries, so the feed starts again under the new setting. It uses the same hourly budget as `POST /feed/reset`. The response's `feedCleared` is `true` when the feed was cleared. It is `false` when the setting is saved but the budget is spent, in which case it applies from the next refill.
 
 To remove a stored value, list it in `clear`: `{ "clear": ["averageBudgetPerOutfit", "heightCm"] }`. Clearable: `averageBudgetPerOutfit` (a cleared budget means no limit), `heightCm`, `weightKg`, `footLengthCm`, `birthDate`. `displayName`, `sex` and `currency` can't be cleared. Sending `null` for a field doesn't clear it. A field that is both cleared and given a value is `400` with a `fieldErrors` entry for it, and nothing is saved; an unknown `clear` value is `400` too.
 
@@ -293,8 +298,9 @@ Request: `{ "prompt": "black jeans, white sneakers and a denim jacket for the we
 
 Response `200`, about 10–20 seconds:
 ```json
-{ "outfits": [ /* up to 50 OutfitResponse, best first */ ], "fallback": false }
+{ "outfits": [ /* up to 50 OutfitResponse, best first */ ], "fallback": false, "relaxedRules": [] }
 ```
+- `relaxedRules`: `WARMTH` and/or `FORMALITY` when the prompt explicitly asked to mix them ("shorts with a blazer", "a summer dress with a wool coat"). Those outfits may then break that rule; every other compatibility rule still holds. It's empty for fallback answers.
 - `fallback: false`: the outfits follow the prompt.
 - `fallback: true`: the prompt couldn't be used as asked (off-topic, nonsense, unsafe, or nothing matched it), so these are general outfits, or outfits matched to the prompt's own words. Show them with a short note that they are suggestions rather than an exact match.
 
@@ -342,12 +348,12 @@ Response `200`:
 Rails come in the order `OUTERWEAR`, `TOP` or `FULL_BODY`, `BOTTOM`, `FOOTWEAR`, `ACCESSORY`. Each has up to 8 alternatives, ranked the same way as the endpoints below; use those for the longer list.
 
 ### `GET /outfits/{outfitId}/items/{itemId}/alternatives`
-Response `200`: up to 20 alternatives of the same article type, ranked by how well they fit the rest of the outfit.
+Response `200`: up to 20 alternatives of the same article type that keep the outfit within the compatibility rules, ranked by how well they fit the rest of the outfit.
 
 ### `POST /outfits/{outfitId}/items/{itemId}/swap`
 Request: `{ "productId": "..." }`. The product must have the same garment role as the item.
 
-Response `200`: the new outfit.
+Response `200`: the new outfit. `422` with `code: "OUTFIT_RULE_VIOLATION"` ("This piece doesn't go with the rest of the outfit") when the result would break a compatibility rule.
 
 ### `POST /outfits/{outfitId}/items/{itemId}/remove`
 No body. Only `OUTERWEAR` and `ACCESSORY` items can be removed. Response `200`: the new outfit.
@@ -356,7 +362,7 @@ No body. Only `OUTERWEAR` and `ACCESSORY` items can be removed. Response `200`: 
 `role` is `OUTERWEAR` or `ACCESSORY` (uppercase), and the slot must be empty. Response `200`: up to 20 alternatives.
 
 ### `POST /outfits/{outfitId}/slots/{role}/add`
-Request: `{ "productId": "..." }`. Response `200`: the new outfit. `409` if the slot is already filled.
+Request: `{ "productId": "..." }`. Response `200`: the new outfit. `409` if the slot is already filled. `422` `OUTFIT_RULE_VIOLATION` when the result would break a compatibility rule.
 
 ## Likes and saves
 
@@ -593,7 +599,7 @@ Response `200`: one screen's worth of state.
 }
 ```
 
-`auditable` counts described products that aren't retired and have a garment role (only those can appear in outfits); `audited` counts those of them with an audited marker, so the app can show "audited X of Y". `wearProfilable` counts the same products, and `wearProfiled` those with a wear profile.
+`auditable` counts described products that aren't retired and have a garment role (only those can appear in outfits); `audited` counts those of them with an audited marker, so the app can show "audited X of Y". `wearProfilable` counts the outfit-eligible ones (also audited, with no open `RETIRE` finding, a colour and an embedding), and `wearProfiled` those with a wear profile. Only profiled, outfit-eligible products appear in generated outfits.
 
 ### Jobs
 
@@ -607,9 +613,10 @@ Long operations run as background jobs. Only one job of each type runs at a time
 | `AUDIT_BULK_APPLY` | Applies every open `FIX` audit whose suggestions all reach `minConfidence` | `minConfidence` (0–1) |
 | `AUDIT_BULK_RETIRE` | Retires the product of every open `RETIRE` audit whose `single_item` score is at or below `maxScore`, oldest first; summary `retired` and `skipped` | `maxScore` (0–1) |
 | `AUDIT_PIN_REPAIR` | Puts back the pinned `usage` (Ethnic) on every traditional piece that lost it (kurtas, sarees, salwars and the like): undoes the applied audit changes that moved it, sets dataset-only mistakes, and removes the suggestions to change it from open audits, dismissing those left with nothing to review. Summary `productsRestored`, `appliedRowsTrimmed`, `appliedRowsDismissed`, `openRowsTrimmed`, `openRowsDismissed` | `dryRun` (counts only) |
-| `WEAR_PROFILE` | Fills each product's wear profile (see [`GET /products/{productId}`](#get-productsproductid)): rules first, the judge for what they leave open. Summary `profiled`, `skipped`, `judgeCalls`, `inputTokens`, `outputTokens`, `bySource.<attribute>.<rule|keyword|judge>` | `limit`, `reprofile` (also redo products already profiled) |
+| `WEAR_PROFILE` | Fills each product's wear profile (see [`GET /products/{productId}`](#get-productsproductid)): rules first, the judge for what they leave open. Covers only outfit-eligible products (audited, no open `RETIRE` finding, with a colour and an embedding). `mode` `NEW` (default) does unprofiled products; `RULES` re-applies the rules to profiled ones with no judge calls, overwriting only rule and keyword values, and adds `changed` to the summary; `ALL` profiles everything again. Values set by hand are never overwritten. Summary `profiled`, `skipped`, `judgeCalls`, `inputTokens`, `outputTokens`, `bySource.<attribute>.<rule|keyword|judge>` | `limit`, `mode` |
+| `OUTFIT_RESCORE` | Re-scores outfits saved before the current score version. Outfits with a piece that has no wear profile are skipped. Summary `rescored`, `skipped` | none |
 | `CLEAR_OUTFIT_CACHE` | Empties the cached outfit views | none |
-| `DROP_RETIRED_FEED_ENTRIES` | Removes unseen feed entries that hold a retired product | none |
+| `DROP_RETIRED_FEED_ENTRIES` | Cleans the feed: removes unseen feed entries whose outfit has a retired piece, a piece without a wear profile, or breaks a compatibility rule. Seen entries, likes and saves stay. Summary `dropped`, `droppedRetired`, `droppedUnprofiled`, `droppedRuleBreaking` | none |
 
 #### `GET /admin/jobs/types`
 Response `200`: `[{ "type": "CATALOG_AUDIT", "labelKey": "admin.job.catalogAudit", "conflictGroup": "CATALOG_AUDIT", "parameters": ["limit", "reaudit", "thresholds"], "available": true, "unavailableReason": null }, ...]`
@@ -739,6 +746,28 @@ Response `200`: `{ "maxScore": 0.2, "audits": 8 }`: how many open `RETIRE` audit
 
 #### `POST /admin/catalog/products/{id}/restore`
 Makes a retired product available again. Response `204`.
+
+### Wear facts
+
+#### `GET /admin/catalog/products/{productId}/wear-profile`
+Response `200`:
+
+```json
+{
+  "productId": "...", "name": "Navy shirt", "articleType": "Shirts", "garmentRole": "TOP", "profiledAt": "2026-12-19T10:00:00",
+  "facts": [ { "attribute": "WARMTH", "value": "MEDIUM", "source": "JUDGE", "confidence": 0.87, "options": ["LIGHT", "MEDIUM", "HEAVY"] } ]
+}
+```
+- **`facts`:** one entry per attribute that applies to the role. `LAYER_TYPE` is listed only for tops and outerwear, `GARMENT_LENGTH` only for bottoms and full-body pieces, and `ANY` is a warmth option only for accessories.
+- **`source`:** `RULE`, `KEYWORD`, `JUDGE` or `MANUAL`.
+- **Errors:** `404` for an unknown product.
+
+#### `PUT /admin/catalog/products/{productId}/wear-profile`
+Request: `{ "facts": { "WARMTH": "HEAVY", "LAYER_TYPE": "COAT" } }`, with at least one fact.
+- **What changes:** only the facts sent. They are stored as `MANUAL`, and no wear-profile job overwrites them.
+- **Response `200`:** the same shape as the `GET`.
+- **Errors:** a value outside the options, or a fact that doesn't apply to the role, is `400` with `fieldErrors` keyed `facts.<ATTRIBUTE>`.
+- **Logging:** the change is written to the security audit log (`wear_profile_edited`).
 
 ### Users
 

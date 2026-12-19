@@ -1,11 +1,14 @@
 package com.sewlect.catalog.repository;
 
 import com.sewlect.catalog.entity.Product;
+import com.sewlect.catalog.enums.WearProfileMode;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,12 +34,31 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               AND p.audited_at IS NULL
             """;
 
-    String WEAR_PROFILE_SCOPE = """
-            WHERE p.description IS NOT NULL
-              AND p.retired_at IS NULL
+    String OUTFIT_ELIGIBLE = """
+             p.description IS NOT NULL
               AND p.garment_role IS NOT NULL
-              AND (p.wear_profiled_at IS NULL OR (:reprofile AND p.wear_profiled_at < :cutoff))
+              AND p.primary_color IS NOT NULL
+              AND p.text_embedding IS NOT NULL
+              AND p.retired_at IS NULL
+              AND p.audited_at IS NOT NULL
+              AND NOT p.open_retire
             """;
+
+    String OUTFIT_READY = OUTFIT_ELIGIBLE + " AND p.wear_profiled_at IS NOT NULL ";
+
+    String WEAR_PROFILE_SCOPE = " WHERE " + OUTFIT_ELIGIBLE + """
+              AND ((:unprofiled AND p.wear_profiled_at IS NULL) OR (:profiled AND p.wear_profiled_at < :cutoff))
+            """;
+
+    String MANUAL_WARMTH = " warmth IS NOT NULL AND wear_profile_meta -> 'warmth' ->> 'source' = 'MANUAL' ";
+    String MANUAL_FORMALITY =
+            " formality_level IS NOT NULL AND wear_profile_meta -> 'formalityLevel' ->> 'source' = 'MANUAL' ";
+    String MANUAL_TRADITION = " tradition IS NOT NULL AND wear_profile_meta -> 'tradition' ->> 'source' = 'MANUAL' ";
+    String MANUAL_PATTERN =
+            " pattern_level IS NOT NULL AND wear_profile_meta -> 'patternLevel' ->> 'source' = 'MANUAL' ";
+    String MANUAL_LAYER = " layer_type IS NOT NULL AND wear_profile_meta -> 'layerType' ->> 'source' = 'MANUAL' ";
+    String MANUAL_LENGTH =
+            " garment_length IS NOT NULL AND wear_profile_meta -> 'garmentLength' ->> 'source' = 'MANUAL' ";
 
     String REAUDIT_SCOPE = """
             WHERE p.description IS NOT NULL
@@ -81,66 +103,20 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("UPDATE Product p SET p.garmentRole = :role WHERE p.id IN :ids")
     int updateGarmentRoleByIdIn(@Param("role") GarmentRole role, @Param("ids") Collection<UUID> ids);
 
-    @Query("""
-            SELECT p.id FROM Product p
-            WHERE p.garmentRole = :role
-              AND p.gender IN :genders
-              AND p.basePrice <= :priceCeiling
-              AND p.primaryColor IS NOT NULL
-              AND p.textEmbedding IS NOT NULL
-              AND p.retiredAt IS NULL
-            """)
-    List<UUID> findEligibleIds(@Param("role") GarmentRole role, @Param("genders") Collection<String> genders,
-                               @Param("priceCeiling") BigDecimal priceCeiling);
-
     @Query(value = """
-            SELECT p.* FROM products p
-            WHERE p.garment_role = :role
+            SELECT p.id AS id, p.garment_role AS "garmentRole", p.article_type AS "articleType",
+                   p.primary_color AS "primaryColor", p.warmth AS warmth,
+                   (SELECT pst.style_tag_id FROM product_style_tags pst
+                    WHERE pst.product_id = p.id ORDER BY pst.style_tag_id LIMIT 1) AS "firstStyleTagId"
+            FROM products p
+            WHERE """ + OUTFIT_READY + """
+              AND p.garment_role IN (:roles)
               AND p.gender IN (:genders)
               AND p.base_price <= :priceCeiling
-              AND p.text_embedding IS NOT NULL
-              AND p.primary_color IS NOT NULL
-              AND p.retired_at IS NULL
-            """ + NEAREST_TO_REFERENCE, nativeQuery = true)
-    List<Product> findNearestByRole(@Param("role") String role,
-                                    @Param("genders") Collection<String> genders,
-                                    @Param("priceCeiling") BigDecimal priceCeiling,
-                                    @Param("reference") String reference,
-                                    @Param("limit") int limit);
-
-    @Query(value = """
-            SELECT p.* FROM products p
-            WHERE p.garment_role = :role
-              AND p.gender IN (:genders)
-              AND p.base_price <= :priceCeiling
-              AND p.occasion = :occasion
-              AND p.text_embedding IS NOT NULL
-              AND p.primary_color IS NOT NULL
-              AND p.retired_at IS NULL
-            """ + NEAREST_TO_REFERENCE, nativeQuery = true)
-    List<Product> findNearestByRoleAndOccasion(@Param("role") String role,
-                                               @Param("genders") Collection<String> genders,
-                                               @Param("priceCeiling") BigDecimal priceCeiling,
-                                               @Param("occasion") String occasion,
-                                               @Param("reference") String reference,
-                                               @Param("limit") int limit);
-
-    @Query(value = """
-            SELECT p.* FROM products p
-            WHERE p.article_type = :articleType
-              AND p.gender IN (:genders)
-              AND p.base_price <= :priceCeiling
-              AND p.id <> :excludedProductId
-              AND p.text_embedding IS NOT NULL
-              AND p.primary_color IS NOT NULL
-              AND p.retired_at IS NULL
-            """ + NEAREST_TO_REFERENCE, nativeQuery = true)
-    List<Product> findNearestOfArticleType(@Param("articleType") String articleType,
-                                           @Param("genders") Collection<String> genders,
-                                           @Param("priceCeiling") BigDecimal priceCeiling,
-                                           @Param("excludedProductId") UUID excludedProductId,
-                                           @Param("reference") String reference,
-                                           @Param("limit") int limit);
+            """, nativeQuery = true)
+    List<StartPieceRow> findStartPieces(@Param("roles") Collection<String> roles,
+                                        @Param("genders") Collection<String> genders,
+                                        @Param("priceCeiling") BigDecimal priceCeiling);
 
     @Query(value = """
             SELECT count(*) AS products,
@@ -152,13 +128,17 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                                     AND garment_role IS NOT NULL) AS auditable,
                    count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
                                     AND garment_role IS NOT NULL AND audited_at IS NOT NULL) AS audited,
-                   count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
-                                    AND garment_role IS NOT NULL) AS "wearProfilable",
-                   count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
-                                    AND garment_role IS NOT NULL AND wear_profiled_at IS NOT NULL) AS "wearProfiled"
-            FROM products
+                   count(*) FILTER (WHERE """ + OUTFIT_ELIGIBLE + """
+                   ) AS "wearProfilable",
+                   count(*) FILTER (WHERE """ + OUTFIT_READY + """
+                   ) AS "wearProfiled"
+            FROM products p
             """, nativeQuery = true)
     ProductCounts countProductStates();
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Product p WHERE p.id = :id")
+    Optional<Product> findForUpdate(@Param("id") UUID id);
 
     @Query("SELECT p.id FROM Product p WHERE p.retiredAt IS NOT NULL")
     List<UUID> findRetiredIds();
@@ -208,19 +188,64 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query(value = "SELECT p.* FROM products p " + WEAR_PROFILE_SCOPE + " AND p.id > :after ORDER BY p.id LIMIT :limit",
             nativeQuery = true)
     List<Product> findWearProfilableAfter(@Param("after") UUID after, @Param("limit") int limit,
-                                          @Param("reprofile") boolean reprofile,
+                                          @Param("unprofiled") boolean unprofiled,
+                                          @Param("profiled") boolean profiled,
                                           @Param("cutoff") LocalDateTime cutoff);
 
     @Query(value = "SELECT count(*) FROM products p " + WEAR_PROFILE_SCOPE, nativeQuery = true)
-    long countWearProfilable(@Param("reprofile") boolean reprofile, @Param("cutoff") LocalDateTime cutoff);
+    long countWearProfilable(@Param("unprofiled") boolean unprofiled, @Param("profiled") boolean profiled,
+                             @Param("cutoff") LocalDateTime cutoff);
+
+    default List<Product> findWearProfilableAfter(UUID after, int limit, WearProfileMode mode, LocalDateTime cutoff) {
+        return findWearProfilableAfter(after, limit, mode.includesUnprofiled(), mode.includesProfiled(), cutoff);
+    }
+
+    default long countWearProfilable(WearProfileMode mode, LocalDateTime cutoff) {
+        return countWearProfilable(mode.includesUnprofiled(), mode.includesProfiled(), cutoff);
+    }
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE products p
+            SET open_retire = latest.is_open
+            FROM (SELECT COALESCE((
+                      SELECT a.verdict = 'RETIRE' AND a.review_status = 'OPEN' FROM catalog_audits a
+                      WHERE a.product_id = :productId
+                      ORDER BY a.created_at DESC, a.id DESC
+                      LIMIT 1), false) AS is_open) latest
+            WHERE p.id = :productId AND p.open_retire <> latest.is_open
+            """, nativeQuery = true)
+    int refreshOpenRetire(@Param("productId") UUID productId);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
             UPDATE products
-            SET warmth = CAST(:warmth AS text), formality_level = CAST(:formalityLevel AS text),
-                tradition = CAST(:tradition AS text), pattern_level = CAST(:patternLevel AS text),
-                layer_type = CAST(:layerType AS text), garment_length = CAST(:garmentLength AS text),
-                wear_profile_meta = CAST(:meta AS jsonb), wear_profiled_at = :profiledAt
+            SET warmth = CASE WHEN """ + MANUAL_WARMTH + """
+                         THEN warmth ELSE CAST(:warmth AS text) END,
+                formality_level = CASE WHEN """ + MANUAL_FORMALITY + """
+                                  THEN formality_level ELSE CAST(:formalityLevel AS text) END,
+                tradition = CASE WHEN """ + MANUAL_TRADITION + """
+                            THEN tradition ELSE CAST(:tradition AS text) END,
+                pattern_level = CASE WHEN """ + MANUAL_PATTERN + """
+                                THEN pattern_level ELSE CAST(:patternLevel AS text) END,
+                layer_type = CASE WHEN """ + MANUAL_LAYER + """
+                             THEN layer_type ELSE CAST(:layerType AS text) END,
+                garment_length = CASE WHEN """ + MANUAL_LENGTH + """
+                                 THEN garment_length ELSE CAST(:garmentLength AS text) END,
+                wear_profile_meta = CAST(:meta AS jsonb) || jsonb_strip_nulls(jsonb_build_object(
+                        'warmth', CASE WHEN """ + MANUAL_WARMTH + """
+                                  THEN wear_profile_meta -> 'warmth' END,
+                        'formalityLevel', CASE WHEN """ + MANUAL_FORMALITY + """
+                                          THEN wear_profile_meta -> 'formalityLevel' END,
+                        'tradition', CASE WHEN """ + MANUAL_TRADITION + """
+                                     THEN wear_profile_meta -> 'tradition' END,
+                        'patternLevel', CASE WHEN """ + MANUAL_PATTERN + """
+                                        THEN wear_profile_meta -> 'patternLevel' END,
+                        'layerType', CASE WHEN """ + MANUAL_LAYER + """
+                                     THEN wear_profile_meta -> 'layerType' END,
+                        'garmentLength', CASE WHEN """ + MANUAL_LENGTH + """
+                                         THEN wear_profile_meta -> 'garmentLength' END)),
+                wear_profiled_at = :profiledAt
             WHERE id = :id
               AND article_type IS NOT DISTINCT FROM CAST(:articleType AS text)
               AND usage IS NOT DISTINCT FROM CAST(:usage AS text)
@@ -298,6 +323,21 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
         long getWearProfilable();
 
         long getWearProfiled();
+    }
+
+    interface StartPieceRow {
+
+        UUID getId();
+
+        String getGarmentRole();
+
+        @Nullable String getArticleType();
+
+        String getPrimaryColor();
+
+        @Nullable String getWarmth();
+
+        @Nullable UUID getFirstStyleTagId();
     }
 
     interface ValueFrequency {

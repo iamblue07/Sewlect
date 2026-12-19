@@ -289,7 +289,7 @@ class StylistClient {
     );
   }
 
-  Future<models.ConversationResponse> get2({
+  Future<models.ConversationResponse> get1({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost:8080", "description": "Generated server url"},

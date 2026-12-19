@@ -1,7 +1,6 @@
 package com.sewlect.outfit.service;
 
 import com.sewlect.catalog.entity.Product;
-import com.sewlect.catalog.service.ProductSearchService;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.identity.enums.Sex;
@@ -11,6 +10,9 @@ import com.sewlect.outfit.domain.SlotEditTarget;
 import com.sewlect.outfit.properties.OutfitGenerationProperties;
 import com.sewlect.outfit.properties.OutfitRefinementProperties;
 import com.sewlect.outfit.dto.AlternativeCandidateResponse;
+import com.sewlect.outfit.engine.CompatibleSlotSearch;
+import com.sewlect.outfit.rules.OutfitRules;
+import com.sewlect.outfit.rules.SlotConstraints;
 import com.sewlect.outfit.domain.CompatibilityScoreBreakdown;
 import com.sewlect.outfit.support.AlternativeCandidateRanker;
 import com.sewlect.outfit.support.BudgetCeilingResolver;
@@ -32,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -47,7 +50,7 @@ class PromptRefinementServiceTest {
     private PromptQueryEmbeddingService promptQueryEmbeddingService;
 
     @Mock
-    private ProductSearchService productSearchService;
+    private CompatibleSlotSearch compatibleSlotSearch;
 
     @Mock
     private OutfitCompatibilityScorer outfitCompatibilityScorer;
@@ -66,10 +69,10 @@ class PromptRefinementServiceTest {
     @BeforeEach
     void setUp() {
         OutfitGenerationProperties generationProperties = new OutfitGenerationProperties(
-                50, 500, new BigDecimal("0.10"), 15, 3);
+                50, 500, new BigDecimal("0.10"));
         BudgetCeilingResolver budgetCeilingResolver = new BudgetCeilingResolver(generationProperties);
         service = new PromptRefinementService(
-                promptExtractionService, promptQueryEmbeddingService, productSearchService,
+                promptExtractionService, promptQueryEmbeddingService, compatibleSlotSearch, new OutfitRules(),
                 new SlotPriceCeilingResolver(userProfileQueryService, outfitItemQueryService, budgetCeilingResolver),
                 new AlternativeCandidateRanker(outfitCompatibilityScorer), new OutfitRefinementProperties(20));
     }
@@ -85,7 +88,7 @@ class PromptRefinementServiceTest {
         when(outfitItemQueryService.sumBasePrice(outfitId)).thenReturn(new BigDecimal("100"));
 
         Product differentArticleTypeSameRole = productWith(GarmentRole.TOP, "Blazers", "Men", new BigDecimal("55"));
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
+        when(compatibleSlotSearch.find(any(), any(), any(), any(), any(), any(), anyInt()))
                 .thenReturn(resultsOf(differentArticleTypeSameRole));
         when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.7"));
 
@@ -96,18 +99,22 @@ class PromptRefinementServiceTest {
     }
 
     @Test
-    void refine_candidateSameAsTargetProduct_isExcludedFromResults() {
+    void refine_searchesTheTargetsSlotWithoutTheCurrentProductAndWithoutRelaxing() {
         Product target = productWith(GarmentRole.TOP, "Tshirts", "Men", new BigDecimal("40"));
         Product other = productWith(GarmentRole.BOTTOM, "Jeans", "Men", new BigDecimal("60"));
         when(promptExtractionService.extractSingleSlot(any(), eq(GarmentRole.TOP))).thenReturn("something");
         when(promptQueryEmbeddingService.embed(any())).thenReturn(Vector.of(new float[]{1f, 0f, 0f}));
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.MALE, null));
         when(outfitItemQueryService.sumBasePrice(outfitId)).thenReturn(new BigDecimal("100"));
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
-                .thenReturn(resultsOf(target));
+        when(compatibleSlotSearch.find(any(), any(), any(), any(), any(), any(), anyInt())).thenReturn(List.of());
 
         List<AlternativeCandidateResponse> results = service.refine(targetOf(target, other), userId, "something");
 
+        ArgumentCaptor<SlotConstraints> constraints = ArgumentCaptor.forClass(SlotConstraints.class);
+        verify(compatibleSlotSearch).find(constraints.capture(), any(), any(), isNull(),
+                eq(new float[]{1f, 0f, 0f}), eq(Set.of(target.getId())), eq(20));
+        assertThat(constraints.getValue().role()).isEqualTo(GarmentRole.TOP);
+        assertThat(constraints.getValue().blocked()).isFalse();
         assertThat(results).isEmpty();
     }
 
@@ -119,12 +126,12 @@ class PromptRefinementServiceTest {
         when(promptQueryEmbeddingService.embed(any())).thenReturn(Vector.of(new float[]{1f, 0f, 0f}));
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.MALE, new BigDecimal("100")));
         when(outfitItemQueryService.sumBasePrice(outfitId)).thenReturn(new BigDecimal("100"));
-        when(productSearchService.findNearest(any(), any(), any(), any(), anyInt())).thenReturn(resultsOf());
+        when(compatibleSlotSearch.find(any(), any(), any(), any(), any(), any(), anyInt())).thenReturn(resultsOf());
 
         service.refine(targetOf(target, other), userId, "something pricier");
 
         ArgumentCaptor<BigDecimal> ceilingCaptor = ArgumentCaptor.forClass(BigDecimal.class);
-        verify(productSearchService).findNearest(eq(GarmentRole.TOP), any(), ceilingCaptor.capture(), any(), anyInt());
+        verify(compatibleSlotSearch).find(any(), any(), ceilingCaptor.capture(), any(), any(), any(), anyInt());
         assertThat(ceilingCaptor.getValue()).isEqualByComparingTo("50");
     }
 
@@ -136,12 +143,12 @@ class PromptRefinementServiceTest {
         when(promptQueryEmbeddingService.embed(any())).thenReturn(Vector.of(new float[]{1f, 0f, 0f}));
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.FEMALE, null));
         when(outfitItemQueryService.sumBasePrice(outfitId)).thenReturn(new BigDecimal("100"));
-        when(productSearchService.findNearest(any(), any(), any(), any(), anyInt())).thenReturn(resultsOf());
+        when(compatibleSlotSearch.find(any(), any(), any(), any(), any(), any(), anyInt())).thenReturn(resultsOf());
 
         service.refine(targetOf(target, other), userId, "something");
 
         ArgumentCaptor<Set<String>> gendersCaptor = ArgumentCaptor.forClass(Set.class);
-        verify(productSearchService).findNearest(eq(GarmentRole.TOP), gendersCaptor.capture(), any(), any(), anyInt());
+        verify(compatibleSlotSearch).find(any(), gendersCaptor.capture(), any(), any(), any(), any(), anyInt());
         assertThat(gendersCaptor.getValue()).containsExactlyInAnyOrder("Men", "Unisex");
     }
 
@@ -156,7 +163,7 @@ class PromptRefinementServiceTest {
 
         Product lowScore = productWith(GarmentRole.TOP, "Tshirts", "Men", new BigDecimal("35"));
         Product highScore = productWith(GarmentRole.TOP, "Tshirts", "Men", new BigDecimal("38"));
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
+        when(compatibleSlotSearch.find(any(), any(), any(), any(), any(), any(), anyInt()))
                 .thenReturn(resultsOf(lowScore, highScore));
         when(outfitCompatibilityScorer.score(any()))
                 .thenReturn(breakdown("0.4"))
@@ -178,7 +185,7 @@ class PromptRefinementServiceTest {
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.MALE, null));
         when(outfitItemQueryService.sumBasePrice(outfitId)).thenReturn(new BigDecimal("100"));
         Product candidate = productWith(GarmentRole.TOP, "Shirts", "Men", new BigDecimal("45"));
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
+        when(compatibleSlotSearch.find(any(), any(), any(), any(), any(), any(), anyInt()))
                 .thenReturn(resultsOf(candidate));
         when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.6"));
 
@@ -215,6 +222,6 @@ class PromptRefinementServiceTest {
 
     private CompatibilityScoreBreakdown breakdown(String finalScore) {
         BigDecimal score = new BigDecimal(finalScore);
-        return new CompatibilityScoreBreakdown(score, score, score, score, score);
+        return new CompatibilityScoreBreakdown(score, score, score, score, score, score, score);
     }
 }

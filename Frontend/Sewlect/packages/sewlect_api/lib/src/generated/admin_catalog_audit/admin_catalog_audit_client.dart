@@ -364,7 +364,7 @@ class AdminCatalogAuditClient {
     );
   }
 
-  Future<models.CatalogAuditResponse> get3({
+  Future<models.CatalogAuditResponse> get4({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost:8080", "description": "Generated server url"},

@@ -6,6 +6,8 @@ import 'package:sewlect/core/error/error_body_parser.dart';
 import 'package:sewlect/core/network/api_headers.dart';
 
 abstract final class DioFailureMapper {
+  static const _outfitRuleViolation = 'OUTFIT_RULE_VIOLATION';
+
   static AppFailure map(DioException exception) {
     if (exception.error case final AppFailure failure) {
       return failure;
@@ -33,6 +35,7 @@ abstract final class DioFailureMapper {
         correlationId: correlationId,
         message: message,
         fieldErrors: body?.fieldErrors ?? const {},
+        code: body?.code,
       ),
       DioExceptionType.badCertificate ||
       DioExceptionType.transformTimeout ||
@@ -49,6 +52,7 @@ abstract final class DioFailureMapper {
     required String? correlationId,
     required String? message,
     required Map<String, String> fieldErrors,
+    required String? code,
   }) => switch (status) {
     HttpStatus.badRequest => AppFailure.validation(
       correlationId: correlationId,
@@ -71,6 +75,11 @@ abstract final class DioFailureMapper {
       correlationId: correlationId,
       message: message,
     ),
+    HttpStatus.unprocessableEntity when code == _outfitRuleViolation =>
+      AppFailure.outfitRuleViolation(
+        correlationId: correlationId,
+        message: message,
+      ),
     HttpStatus.unprocessableEntity => AppFailure.contentBlocked(
       correlationId: correlationId,
       message: message,

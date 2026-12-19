@@ -22,6 +22,7 @@ class UserProfileUpdateRequest {
     this.footLengthCm,
     this.averageBudgetPerOutfit,
     this.currency,
+    this.matchCurrentSeason,
     this.clear,
     this.additionalProperties = const {},
   });
@@ -58,6 +59,9 @@ class UserProfileUpdateRequest {
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final String? currency;
 
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? matchCurrentSeason;
+
   @JsonKey(
     disallowNullValue: true,
     includeIfNull: false,
@@ -75,6 +79,7 @@ class UserProfileUpdateRequest {
     "footLengthCm",
     "averageBudgetPerOutfit",
     "currency",
+    "matchCurrentSeason",
     "clear",
   };
 

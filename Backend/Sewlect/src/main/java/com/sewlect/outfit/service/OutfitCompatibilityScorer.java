@@ -2,97 +2,84 @@ package com.sewlect.outfit.service;
 
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.common.taxonomy.enums.FormalityLevel;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
-import com.sewlect.outfit.properties.OutfitCompatibilityProperties;
+import com.sewlect.common.taxonomy.enums.LayerType;
+import com.sewlect.common.taxonomy.enums.PatternLevel;
 import com.sewlect.outfit.domain.CompatibilityScoreBreakdown;
+import com.sewlect.outfit.properties.OutfitScoreProperties;
+import com.sewlect.outfit.support.ColorFamily;
 import lombok.AllArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
+import java.util.IntSummaryStatistics;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiFunction;
+import java.util.function.ToDoubleBiFunction;
 
 @Service
 @AllArgsConstructor
-@EnableConfigurationProperties(OutfitCompatibilityProperties.class)
+@EnableConfigurationProperties(OutfitScoreProperties.class)
 public class OutfitCompatibilityScorer {
 
-    private static final int INTERNAL_SCALE = 10;
+    public static final short SCORE_VERSION = 2;
 
-    private static final BigDecimal COLOR_SAME_FAMILY_SCORE = BigDecimal.ONE;
-    private static final BigDecimal COLOR_EITHER_NEUTRAL_SCORE = new BigDecimal("0.9");
-    private static final BigDecimal COLOR_OTHERWISE_SCORE = new BigDecimal("0.5");
-    private static final BigDecimal LAYERING_OK_SCORE = BigDecimal.ONE;
-    private static final BigDecimal LAYERING_CONFLICT_SCORE = new BigDecimal("0.4");
+    private static final int SCALE = 4;
+    private static final double FORMALITY_STEPS = FormalityLevel.values().length - 1;
 
-    private final OutfitCompatibilityProperties properties;
+    private static final double COLOR_SAME_FAMILY = 1.0;
+    private static final double COLOR_EITHER_NEUTRAL = 0.9;
+    private static final double COLOR_OTHERWISE = 0.5;
+
+    private static final double PATTERN_CALM = 1.0;
+    private static final double PATTERN_TWO_SUBTLE = 0.85;
+    private static final double PATTERN_BOLD_WITH_SUBTLE = 0.7;
+    private static final double PATTERN_BUSY = 0.6;
+
+    private static final double LAYERING_CLASSIC = 1.0;
+    private static final double LAYERING_ALLOWED = 0.85;
+    private static final Map<LayerType, Set<LayerType>> CLASSIC_LAYERS = Map.of(
+            LayerType.UNDERLAYER, Set.of(LayerType.OPEN, LayerType.COAT),
+            LayerType.COLLARED, Set.of(LayerType.OPEN, LayerType.COAT),
+            LayerType.BULKY, Set.of(LayerType.COAT));
+
+    private final OutfitScoreProperties properties;
 
     public CompatibilityScoreBreakdown score(List<Product> products) {
+        Components components = components(products);
+        return new CompatibilityScoreBreakdown(decimal(components.color()), decimal(components.formality()),
+                decimal(components.pattern()), decimal(components.layering()), decimal(components.structured()),
+                decimal(components.embedding()), decimal(components.finalScore()));
+    }
+
+    public double finalScore(List<Product> products) {
+        return components(products).finalScore();
+    }
+
+    private Components components(List<Product> products) {
         if (products.size() < 2) {
             throw new BadRequestException(
                     "An outfit compatibility score requires at least 2 products, got " + products.size());
         }
-
-        BigDecimal colorScore = average(pairwiseScores(products, this::colorPairScore));
-        BigDecimal layeringScore = layeringScore(products);
-        BigDecimal structuredScore = average(List.of(colorScore, layeringScore));
-        BigDecimal embeddingScore = average(pairwiseScores(products, this::embeddingPairScore));
-
-        BigDecimal rawFinal = properties.structuredWeight().multiply(structuredScore)
-                .add(properties.embeddingWeight().multiply(embeddingScore));
-        BigDecimal finalScore = rawFinal.max(BigDecimal.ZERO).min(BigDecimal.ONE)
-                .setScale(4, RoundingMode.HALF_UP);
-
-        return new CompatibilityScoreBreakdown(colorScore, layeringScore, structuredScore, embeddingScore, finalScore);
+        OutfitScoreProperties.Weights weights = properties.weights();
+        double color = pairwiseAverage(products, OutfitCompatibilityScorer::colorPair);
+        double formality = formality(products);
+        double pattern = pattern(products);
+        double layering = layering(products);
+        double embedding = pairwiseAverage(products, this::embeddingPair);
+        double structuredWeighted = weights.color() * color + weights.formality() * formality
+                + weights.pattern() * pattern + weights.layering() * layering;
+        double structured = weights.structured() > 0 ? structuredWeighted / weights.structured() : 1.0;
+        double finalScore = Math.clamp(weights.embedding() * embedding + structuredWeighted, 0.0, 1.0);
+        return new Components(color, formality, pattern, layering, structured, embedding, finalScore);
     }
 
-    private List<BigDecimal> pairwiseScores(List<Product> products, BiFunction<Product, Product, BigDecimal> scorer) {
-        List<BigDecimal> scores = new ArrayList<>();
-        for (int i = 0; i < products.size(); i++) {
-            for (int j = i + 1; j < products.size(); j++) {
-                scores.add(scorer.apply(products.get(i), products.get(j)));
-            }
-        }
-        return scores;
-    }
-
-    private BigDecimal average(List<BigDecimal> values) {
-        BigDecimal sum = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        return sum.divide(BigDecimal.valueOf(values.size()), INTERNAL_SCALE, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal colorPairScore(Product a, Product b) {
-        ColorClassification classificationA = ColorFamily.classify(a.getPrimaryColor());
-        ColorClassification classificationB = ColorFamily.classify(b.getPrimaryColor());
-
-        if (classificationA.sameFamilyAs(classificationB)) {
-            return COLOR_SAME_FAMILY_SCORE;
-        }
-        if (classificationA.isNeutral() || classificationB.isNeutral()) {
-            return COLOR_EITHER_NEUTRAL_SCORE;
-        }
-        return COLOR_OTHERWISE_SCORE;
-    }
-
-    private BigDecimal layeringScore(List<Product> products) {
-        long outerCount = products.stream()
-                .filter(p -> p.getGarmentRole() == GarmentRole.TOP || p.getGarmentRole() == GarmentRole.OUTERWEAR)
-                .map(Product::getLayeringRole)
-                .filter(role -> role != null && "outer".equalsIgnoreCase(role.trim()))
-                .count();
-        return outerCount <= 1 ? LAYERING_OK_SCORE : LAYERING_CONFLICT_SCORE;
-    }
-
-    private BigDecimal embeddingPairScore(Product a, Product b) {
-        double similarity = dotProduct(a.getTextEmbedding(), b.getTextEmbedding());
-        return BigDecimal.valueOf((similarity + 1.0) / 2.0);
-    }
-
-    private double dotProduct(float[] a, float[] b) {
+    public double similarity(float[] a, float[] b) {
         double sum = 0.0;
         for (int i = 0; i < a.length; i++) {
             sum += (double) a[i] * b[i];
@@ -100,49 +87,82 @@ public class OutfitCompatibilityScorer {
         return sum;
     }
 
-    private enum ColorFamily {
-        NEUTRAL("black", "white", "grey", "gray", "navy", "beige", "cream", "ivory", "tan", "brown", "khaki", "denim",
-                "charcoal", "silver", "gold", "taupe", "bronze", "copper", "clear", "nude", "camel", "gunmetal", "caramel"),
-        RED("red", "maroon", "burgundy", "crimson", "wine"),
-        ORANGE("orange", "rust", "coral", "peach", "apricot", "amber", "terracotta"),
-        YELLOW("yellow", "mustard", "lemon"),
-        GREEN("green", "olive", "sage", "mint", "emerald"),
-        BLUE("blue", "teal", "turquoise", "indigo", "cobalt"),
-        PURPLE("purple", "lavender", "violet", "plum", "mauve", "mulberry"),
-        PINK("pink", "rose", "blush", "fuchsia", "magenta", "berry", "raspberry");
-
-        private final Set<String> keywords;
-
-        ColorFamily(String... keywords) {
-            this.keywords = Set.of(keywords);
-        }
-
-        private boolean matches(List<String> tokens) {
-            return tokens.stream().anyMatch(keywords::contains);
-        }
-
-        static ColorClassification classify(String primaryColor) {
-            String normalized = primaryColor.strip().toLowerCase();
-            List<String> tokens = List.of(normalized.split("[\\s-]+"));
-            for (ColorFamily family : values()) {
-                if (family.matches(tokens)) {
-                    return new ColorClassification(family, normalized);
-                }
-            }
-            return new ColorClassification(null, normalized);
-        }
+    private double embeddingPair(Product a, Product b) {
+        double similarity = similarity(a.getTextEmbedding(), b.getTextEmbedding());
+        double score = (similarity + 1.0) / 2.0;
+        return similarity >= properties.duplicateSimilarity() ? score * properties.duplicateFactor() : score;
     }
 
-    private record ColorClassification(ColorFamily family, String normalizedColor) {
-        boolean sameFamilyAs(ColorClassification other) {
-            if (family != null && family == other.family) {
-                return true;
-            }
-            return family == null && other.family == null && normalizedColor.equals(other.normalizedColor);
+    private static double colorPair(Product a, Product b) {
+        ColorFamily.Classification first = ColorFamily.classify(a.getPrimaryColor());
+        ColorFamily.Classification second = ColorFamily.classify(b.getPrimaryColor());
+        if (first.sameFamilyAs(second)) {
+            return COLOR_SAME_FAMILY;
         }
+        return first.isNeutral() || second.isNeutral() ? COLOR_EITHER_NEUTRAL : COLOR_OTHERWISE;
+    }
 
-        boolean isNeutral() {
-            return family == ColorFamily.NEUTRAL;
+    private static double formality(List<Product> products) {
+        IntSummaryStatistics steps = products.stream()
+                .filter(product -> product.getGarmentRole() != GarmentRole.ACCESSORY)
+                .map(Product::getFormalityLevel)
+                .filter(level -> level != null)
+                .mapToInt(Enum::ordinal)
+                .summaryStatistics();
+        return steps.getCount() == 0 ? 1.0 : 1.0 - (steps.getMax() - steps.getMin()) / FORMALITY_STEPS;
+    }
+
+    private static double pattern(List<Product> products) {
+        long bold = products.stream().filter(product -> product.getPatternLevel() == PatternLevel.BOLD).count();
+        long subtle = products.stream().filter(product -> product.getPatternLevel() == PatternLevel.SUBTLE).count();
+        if (bold + subtle <= 1) {
+            return PATTERN_CALM;
         }
+        if (bold == 0 && subtle == 2) {
+            return PATTERN_TWO_SUBTLE;
+        }
+        return bold == 1 ? PATTERN_BOLD_WITH_SUBTLE : PATTERN_BUSY;
+    }
+
+    private static double layering(List<Product> products) {
+        Optional<Product> outerwear = firstWithRole(products, GarmentRole.OUTERWEAR);
+        if (outerwear.isEmpty() || outerwear.get().getLayerType() == null) {
+            return LAYERING_CLASSIC;
+        }
+        Optional<Product> top = firstWithRole(products, GarmentRole.TOP);
+        if (top.isEmpty()) {
+            return LAYERING_ALLOWED;
+        }
+        LayerType under = top.get().getLayerType();
+        if (under == null) {
+            return LAYERING_CLASSIC;
+        }
+        return CLASSIC_LAYERS.getOrDefault(under, Set.of()).contains(outerwear.get().getLayerType())
+                ? LAYERING_CLASSIC
+                : LAYERING_ALLOWED;
+    }
+
+    private static Optional<Product> firstWithRole(List<Product> products, GarmentRole role) {
+        return products.stream().filter(product -> product.getGarmentRole() == role).findFirst();
+    }
+
+    private static double pairwiseAverage(List<Product> products, ToDoubleBiFunction<Product, Product> pairScore) {
+        double sum = 0.0;
+        int pairs = 0;
+        for (int i = 0; i < products.size(); i++) {
+            for (int j = i + 1; j < products.size(); j++) {
+                sum += pairScore.applyAsDouble(products.get(i), products.get(j));
+                pairs++;
+            }
+        }
+        return sum / pairs;
+    }
+
+    private static BigDecimal decimal(double value) {
+        return BigDecimal.valueOf(value).setScale(SCALE, RoundingMode.HALF_UP);
+    }
+
+    private record Components(double color, double formality, double pattern, double layering, double structured,
+                              double embedding, double finalScore) {
     }
 }

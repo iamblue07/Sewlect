@@ -1,6 +1,7 @@
 package com.sewlect.stylist.support;
 
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.outfit.rules.OutfitRulesInPlainWords;
 import com.sewlect.stylist.domain.StylistPromptContext;
 import com.sewlect.stylist.properties.StylistGuardrailProperties;
 import lombok.AllArgsConstructor;
@@ -21,6 +22,7 @@ public class StylistSystemPromptComposer {
         StringBuilder prompt = new StringBuilder();
         appendRules(prompt, canary);
         appendWorkingInstructions(prompt);
+        appendOutfitRules(prompt);
         appendProfile(prompt, context);
         appendCatalog(prompt, context);
         appendAnswerFormat(prompt);
@@ -87,6 +89,16 @@ public class StylistSystemPromptComposer {
                 .append(" characters long.\n");
         prompt.append("- Keep every reply under ").append(guardrailProperties.maxReplyLength())
                 .append(" characters.\n\n");
+    }
+
+    private void appendOutfitRules(StringBuilder prompt) {
+        prompt.append(OutfitRulesInPlainWords.RULES);
+        prompt.append("""
+                - Never plan an outfit that breaks these rules. When the user explicitly asks to mix warmth or \
+                formality (for example shorts with a blazer), keep the user's own wording for it in the search prompt, \
+                so the search can tell the request was explicit.
+
+                """);
     }
 
     private void appendProfile(StringBuilder prompt, StylistPromptContext context) {

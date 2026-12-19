@@ -25,16 +25,8 @@ public class OutfitInsertService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Outfit insert(List<Product> selected, CompatibilityScoreBreakdown breakdown, String itemSetHash,
                          OutfitSource source) {
-        Outfit outfit = Outfit.builder()
-                .source(source)
-                .compatibilityScore(breakdown.finalScore())
-                .colorScore(breakdown.colorScore())
-                .layeringScore(breakdown.layeringScore())
-                .structuredScore(breakdown.structuredScore())
-                .embeddingScore(breakdown.embeddingScore())
-                .itemSetHash(itemSetHash)
-                .build();
-        outfit = outfitRepository.saveAndFlush(outfit);
+        Outfit outfit = outfitRepository.saveAndFlush(Outfit.scored(source, breakdown, itemSetHash,
+                OutfitCompatibilityScorer.SCORE_VERSION));
 
         outfitItemRepository.saveAll(outfitItemAssembler.toOutfitItems(outfit, selected));
 

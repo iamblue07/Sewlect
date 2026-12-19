@@ -6,7 +6,7 @@ enum JobParameter {
   minConfidence('minConfidence'),
   maxScore('maxScore'),
   dryRun('dryRun'),
-  reprofile('reprofile');
+  mode('mode');
 
   new(this.wire);
 

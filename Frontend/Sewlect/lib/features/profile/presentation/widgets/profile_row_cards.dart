@@ -8,6 +8,7 @@ import 'package:sewlect/features/profile/domain/models/body_measurement.dart';
 import 'package:sewlect/features/profile/domain/models/user_profile.dart';
 import 'package:sewlect/features/profile/presentation/controllers/current_profile.dart';
 import 'package:sewlect/features/profile/presentation/widgets/catalog_picker.dart';
+import 'package:sewlect/features/profile/presentation/widgets/season_row.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -96,6 +97,7 @@ class _ProfilePreferencesCardState extends State<ProfilePreferencesCard> {
           value: _styles(profile, l10n),
           onPressed: () => widget.onEdit(ProfileSection.styles),
         ),
+        const SeasonRow(),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

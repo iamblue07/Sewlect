@@ -50,7 +50,7 @@ class OutfitInsertServiceTest {
         when(outfitRepository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         CompatibilityScoreBreakdown breakdown = new CompatibilityScoreBreakdown(
-                new BigDecimal("0.9100"), new BigDecimal("0.8200"), new BigDecimal("0.8650"),
+                new BigDecimal("0.9100"), null, null, new BigDecimal("0.8200"), new BigDecimal("0.8650"),
                 new BigDecimal("0.7300"), new BigDecimal("0.7975"));
 
         Outfit result = service.insert(List.of(product(GarmentRole.TOP)), breakdown, "hash-abc",
@@ -141,6 +141,6 @@ class OutfitInsertServiceTest {
 
     private CompatibilityScoreBreakdown breakdownOf(String score) {
         BigDecimal value = new BigDecimal(score);
-        return new CompatibilityScoreBreakdown(value, value, value, value, value);
+        return new CompatibilityScoreBreakdown(value, value, value, value, value, value, value);
     }
 }

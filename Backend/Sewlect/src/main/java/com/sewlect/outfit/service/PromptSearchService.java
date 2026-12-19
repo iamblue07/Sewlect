@@ -18,6 +18,7 @@ import com.sewlect.outfit.dto.PromptSearchResponse;
 import com.sewlect.outfit.entity.AiPromptQuery;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.enums.PromptSearchBasis;
+import com.sewlect.outfit.enums.RelaxableRule;
 import com.sewlect.outfit.properties.OutfitPromptProperties;
 import com.sewlect.outfit.support.BudgetCeilingResolver;
 import com.sewlect.outfit.support.OutfitGenderFilterResolver;
@@ -79,7 +80,7 @@ public class PromptSearchService {
         }
         PromptSearchResult found = result.get();
         return new PromptSearchResponse(outfitResponseAssembler.toResponses(found.outfits(), userId),
-                found.basis() != PromptSearchBasis.TAILORED);
+                found.basis() != PromptSearchBasis.TAILORED, found.relaxedRules());
     }
 
     private Optional<PromptSearchResult> run(UUID userId, String rawPrompt, boolean matchProfile) {
@@ -119,7 +120,7 @@ public class PromptSearchService {
                     .flatMap(query -> build(request, query.blueprints(),
                             outfitGenderFilterResolver.allowedGenders(profile.getSex()),
                             budgetCeilingResolver.resolve(profile.getAverageBudgetPerOutfit()), query,
-                            basisOf(query.generic())));
+                            basisOf(query.generic()), query.relaxedRules()));
         }
         return withEnglishSlots(() -> promptExtractionService.tryExtractWithInferredFilters(request.rawPrompt()),
                 PromptInferredQuery::blueprints)
@@ -127,7 +128,7 @@ public class PromptSearchService {
                         budgetCeilingResolver.resolve(request.matchProfile()
                                 ? profile.getAverageBudgetPerOutfit()
                                 : query.budget()),
-                        query, basisOf(query.generic())));
+                        query, basisOf(query.generic()), query.relaxedRules()));
     }
 
     private Optional<PromptSearchResult> searchText(SearchRequest request, String text, PromptSearchBasis basis,
@@ -137,29 +138,31 @@ public class PromptSearchService {
                         .map(role -> new SlotDescription(role, text))
                         .toList()))
                 .toList();
-        StructuredPromptQuery loggedQuery = new StructuredPromptQuery(blueprints,
+        StructuredPromptQuery loggedQuery = StructuredPromptQuery.unrelaxed(blueprints,
                 basis == PromptSearchBasis.GENERIC_PHRASE);
         return build(request, blueprints, audience.genders(), budgetCeilingResolver.resolve(audience.budget()),
-                loggedQuery, basis);
+                loggedQuery, basis, List.of());
     }
 
     private Optional<PromptSearchResult> searchGeneric(SearchRequest request, Audience audience) {
         return promptExtractionService.tryExtractGeneric(audience.genders(), audience.budget())
                 .flatMap(query -> build(request, query.blueprints(), audience.genders(),
-                        budgetCeilingResolver.resolve(audience.budget()), query, PromptSearchBasis.GENERIC));
+                        budgetCeilingResolver.resolve(audience.budget()), query, PromptSearchBasis.GENERIC,
+                        List.of()));
     }
 
     private Optional<PromptSearchResult> build(SearchRequest request, List<OutfitBlueprint> blueprints,
                                                Set<String> genders, BigDecimal priceCeiling, Object loggedQuery,
-                                               PromptSearchBasis basis) {
-        return promptOutfitGenerationService.buildOutfits(blueprints, genders, priceCeiling)
+                                               PromptSearchBasis basis, List<RelaxableRule> requestedRelaxation) {
+        List<RelaxableRule> relaxedRules = basis == PromptSearchBasis.TAILORED ? requestedRelaxation : List.of();
+        return promptOutfitGenerationService.buildOutfits(blueprints, genders, priceCeiling, relaxedRules)
                 .map(outfits -> {
                     List<UUID> outfitIds = outfits.stream().map(Outfit::getId).toList();
                     AiPromptQuery row = aiPromptQueryService.logSuccess(request.userId(), request.rawPrompt(),
                             loggedQuery, request.matchProfile(), basis, outfitIds);
-                    log.info("Prompt search for user {} answered from basis {} with {} outfits",
-                            request.userId(), basis, outfits.size());
-                    return new PromptSearchResult(row.getId(), basis, outfits);
+                    log.info("Prompt search for user {} answered from basis {} with {} outfits, relaxed rules {}",
+                            request.userId(), basis, outfits.size(), relaxedRules);
+                    return new PromptSearchResult(row.getId(), basis, outfits, relaxedRules);
                 });
     }
 

@@ -2902,10 +2902,10 @@ abstract class AppLocalizations {
   /// **'Clear outfit cache'**
   String get adminActionClearCache;
 
-  /// Starts the job that removes retired products from feeds.
+  /// Starts the job that removes unseen outfits that retired products or the rules rule out from feeds.
   ///
   /// In en, this message translates to:
-  /// **'Drop retired feed entries'**
+  /// **'Clean the feed'**
   String get adminActionDropRetired;
 
   /// Jobs list text when there are none.
@@ -2944,10 +2944,10 @@ abstract class AppLocalizations {
   /// **'Clear outfit cache'**
   String get adminJobClearCache;
 
-  /// Job type: removes retired products from feeds.
+  /// Job type: removes unseen outfits that retired products or the rules rule out from feeds.
   ///
   /// In en, this message translates to:
-  /// **'Drop retired feed entries'**
+  /// **'Clean the feed'**
   String get adminJobDropRetired;
 
   /// A job type or verdict this app version does not know.
@@ -3196,10 +3196,10 @@ abstract class AppLocalizations {
   /// **'The cached outfits are removed for everyone.'**
   String get adminJobStartClearCacheBody;
 
-  /// What dropping retired feed entries does.
+  /// What cleaning the feed does.
   ///
   /// In en, this message translates to:
-  /// **'Retired products are removed from everyone\'s feed.'**
+  /// **'Removes unseen outfits that have a retired piece, a piece without wear facts, or a combination the rules don\'t allow. Likes, saves and seen outfits stay.'**
   String get adminJobStartDropRetiredBody;
 
   /// Title of the confirmation before a job resumes.
@@ -4036,18 +4036,6 @@ abstract class AppLocalizations {
   /// **'Counts what would change, without changing anything.'**
   String get adminParamDryRunNote;
 
-  /// Job parameter: profile products that were profiled before.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile again'**
-  String get adminParamReprofile;
-
-  /// Explains the profile again switch.
-  ///
-  /// In en, this message translates to:
-  /// **'Redoes every product, including the ones already done.'**
-  String get adminParamReprofileNote;
-
   /// What a pin repair did.
   ///
   /// In en, this message translates to:
@@ -4257,6 +4245,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This account\'s role can\'t be changed here.'**
   String get adminUsersRoleConflict;
+
+  /// Label of the switch that makes the feed follow the current season. Selected means on.
+  ///
+  /// In en, this message translates to:
+  /// **'In season'**
+  String get seasonChipLabel;
+
+  /// What a screen reader calls the season switch. It adds on or off by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Match the current season'**
+  String get seasonChipSemantics;
+
+  /// Toast after the season setting is turned on and the feed started again.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing outfits for this season'**
+  String get seasonToastOn;
+
+  /// Toast after the season setting is turned off and the feed started again.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing outfits for any season'**
+  String get seasonToastOff;
+
+  /// Toast after the season setting is saved but the feed was kept, because the reset limit was spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. New outfits will follow it'**
+  String get seasonToastSaved;
+
+  /// Profile preferences row: whether outfits follow the season.
+  ///
+  /// In en, this message translates to:
+  /// **'Match the current season'**
+  String get profileSeasonTitle;
+
+  /// Explains the season row on the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting pieces follow the season: warmer in winter, lighter in summer.'**
+  String get profileSeasonNote;
+
+  /// Under the search result count when the search was allowed to mix warm and light pieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixing warm and light pieces, as you asked'**
+  String get feedSearchRelaxedWarmth;
+
+  /// Under the search result count when the search was allowed to mix dressy and casual pieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixing dressy and casual pieces, as you asked'**
+  String get feedSearchRelaxedFormality;
+
+  /// Under the search result count when the search was allowed to mix both.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixing warmth and formality, as you asked'**
+  String get feedSearchRelaxedBoth;
+
+  /// Toast when a swap or an added piece breaks an outfit rule.
+  ///
+  /// In en, this message translates to:
+  /// **'This piece doesn\'t go with the rest of the outfit'**
+  String get failureOutfitRuleViolation;
+
+  /// Admin-only button on a piece that opens its wear facts.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix facts'**
+  String get wearFactsAction;
+
+  /// Title of the wear facts sheet while the piece loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix facts'**
+  String get wearFactsTitle;
+
+  /// Main button of the wear facts sheet. It counts the facts changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Save changes} =1{Save 1 change} other{Save {count} changes}}'**
+  String wearFactsSave(int count);
+
+  /// Main button of the wear facts sheet while it saves.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get wearFactsSaving;
+
+  /// Toast after the wear facts of a piece were saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Facts saved'**
+  String get wearFactsSaved;
+
+  /// When the piece's wear facts were worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiled on {date}'**
+  String wearFactsProfiledOn(String date);
+
+  /// Shown when the piece has no wear profile yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not profiled yet'**
+  String get wearFactsNotProfiled;
+
+  /// What a screen reader says for one fact's row: its name, then where the value came from.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {source}'**
+  String wearFactGroupLabel(String label, String source);
+
+  /// Tag: the value was set by a rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule'**
+  String get wearSourceRule;
+
+  /// Tag: the value was set by a keyword in the description.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyword'**
+  String get wearSourceKeyword;
+
+  /// Tag: the value came from the judge, with its confidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Judge · {percent}%'**
+  String wearSourceJudge(int percent);
+
+  /// Tag: the value came from the judge, with no confidence known.
+  ///
+  /// In en, this message translates to:
+  /// **'Judge'**
+  String get wearSourceJudgeBare;
+
+  /// Tag: the value was set by hand, or is about to be.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get wearSourceManual;
+
+  /// Read after a fact's name.
+  ///
+  /// In en, this message translates to:
+  /// **'from a rule'**
+  String get wearSpokenRule;
+
+  /// Read after a fact's name.
+  ///
+  /// In en, this message translates to:
+  /// **'from a keyword'**
+  String get wearSpokenKeyword;
+
+  /// Read after a fact's name.
+  ///
+  /// In en, this message translates to:
+  /// **'from the judge, {percent}%'**
+  String wearSpokenJudge(int percent);
+
+  /// Read after a fact's name.
+  ///
+  /// In en, this message translates to:
+  /// **'from the judge'**
+  String get wearSpokenJudgeBare;
+
+  /// Read after a fact's name.
+  ///
+  /// In en, this message translates to:
+  /// **'set by hand'**
+  String get wearSpokenManual;
+
+  /// Read after a fact's name when a new value is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'changed by hand, not saved yet'**
+  String get wearSpokenPending;
+
+  /// Warmth value.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get wearValueLight;
+
+  /// Warmth value.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get wearValueMedium;
+
+  /// Warmth value.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy'**
+  String get wearValueHeavy;
+
+  /// Warmth value of an accessory: it goes in any weather.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get wearValueAny;
+
+  /// Formality value.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get wearValueActive;
+
+  /// Formality value.
+  ///
+  /// In en, this message translates to:
+  /// **'Casual'**
+  String get wearValueCasual;
+
+  /// Formality value.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart'**
+  String get wearValueSmart;
+
+  /// Formality value.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get wearValueFormal;
+
+  /// Tradition value.
+  ///
+  /// In en, this message translates to:
+  /// **'Western'**
+  String get wearValueWestern;
+
+  /// Tradition value.
+  ///
+  /// In en, this message translates to:
+  /// **'Ethnic'**
+  String get wearValueEthnic;
+
+  /// Tradition value.
+  ///
+  /// In en, this message translates to:
+  /// **'Universal'**
+  String get wearValueUniversal;
+
+  /// Pattern value.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get wearValuePlain;
+
+  /// Pattern value.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtle'**
+  String get wearValueSubtle;
+
+  /// Pattern value.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get wearValueBold;
+
+  /// Layer value of a top that goes under others.
+  ///
+  /// In en, this message translates to:
+  /// **'Tee or vest top'**
+  String get wearValueUnderlayer;
+
+  /// Layer value of a collared top.
+  ///
+  /// In en, this message translates to:
+  /// **'Shirt or blouse'**
+  String get wearValueCollared;
+
+  /// Layer value of a bulky top.
+  ///
+  /// In en, this message translates to:
+  /// **'Sweater or kurta'**
+  String get wearValueBulky;
+
+  /// Layer value of outerwear worn open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open jacket'**
+  String get wearValueOpen;
+
+  /// Layer value of a vest.
+  ///
+  /// In en, this message translates to:
+  /// **'Vest'**
+  String get wearValueVest;
+
+  /// Layer value of hooded outerwear.
+  ///
+  /// In en, this message translates to:
+  /// **'Hooded'**
+  String get wearValueHooded;
+
+  /// Layer value of a coat.
+  ///
+  /// In en, this message translates to:
+  /// **'Coat'**
+  String get wearValueCoat;
+
+  /// Length value.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get wearValueShort;
+
+  /// Length value.
+  ///
+  /// In en, this message translates to:
+  /// **'Knee'**
+  String get wearValueKnee;
+
+  /// Length value.
+  ///
+  /// In en, this message translates to:
+  /// **'Long'**
+  String get wearValueLong;
+
+  /// Job parameter: which pieces the wear profile covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get adminParamMode;
+
+  /// Wear profile mode: pieces not profiled yet.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get wearModeNew;
+
+  /// Wear profile mode: the rules again, no judge.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules only'**
+  String get wearModeRules;
+
+  /// Wear profile mode: every piece again, with the judge.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get wearModeAll;
+
+  /// Explains the New mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles pieces that aren\'t done yet.'**
+  String get wearModeNewNote;
+
+  /// Explains the Rules only mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-applies the rules to profiled pieces. Free: no judge calls. Values from the judge or set by hand stay.'**
+  String get wearModeRulesNote;
+
+  /// Explains the Everything mode, which costs money.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles every piece again with the judge. Values set by hand stay. Each piece costs another call.'**
+  String get wearModeAllNote;
+
+  /// What a rules only wear profile run does.
+  ///
+  /// In en, this message translates to:
+  /// **'The rules are applied again to the profiled pieces. Nothing is sent to the judge.'**
+  String get adminJobStartWearRulesBody;
+
+  /// Job type: scores existing outfits again with the current score.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-score outfits'**
+  String get adminJobRescore;
+
+  /// Starts the job that scores existing outfits again.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-score outfits'**
+  String get adminActionRescore;
+
+  /// What re-scoring outfits does.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-scores existing outfits with the new score. The feed order doesn\'t change.'**
+  String get adminJobStartRescoreBody;
+
+  /// Job details: outfits scored again.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-scored'**
+  String get adminSummaryRescored;
+
+  /// Job details: outfits the re-score left out because a piece has no wear facts.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped (piece without facts)'**
+  String get adminSummarySkippedNoFacts;
+
+  /// Job details: feed entries the cleanup removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get adminSummaryRemoved;
+
+  /// Job details: entries removed for a retired piece.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired piece'**
+  String get adminSummaryRetiredPiece;
+
+  /// Job details: entries removed for a piece without wear facts.
+  ///
+  /// In en, this message translates to:
+  /// **'No wear facts'**
+  String get adminSummaryNoWearFacts;
+
+  /// Job details: entries removed for a combination the rules don't allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Breaks a rule'**
+  String get adminSummaryBreaksRule;
+
+  /// Job details: products whose wear facts changed in a rules only run.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get adminSummaryChanged;
+
+  /// Under the profiled count: which pieces are counted.
+  ///
+  /// In en, this message translates to:
+  /// **'Only pieces the audit has passed'**
+  String get adminWearAuditNote;
 }
 
 class _AppLocalizationsDelegate

@@ -23,6 +23,8 @@ class UserProfileResponse {
     this.averageBudgetPerOutfit,
     this.currency,
     required this.styleTags,
+    required this.matchCurrentSeason,
+    this.feedCleared,
     this.additionalProperties = const {},
   });
 
@@ -60,6 +62,12 @@ class UserProfileResponse {
   @JsonKey(required: true, disallowNullValue: true)
   final List<StyleTagResponse> styleTags;
 
+  @JsonKey(required: true, disallowNullValue: true)
+  final bool matchCurrentSeason;
+
+  @JsonKey(includeIfNull: false)
+  final bool? feedCleared;
+
   static const _knownKeys = <String>{
     "displayName",
     "birthDate",
@@ -70,6 +78,8 @@ class UserProfileResponse {
     "averageBudgetPerOutfit",
     "currency",
     "styleTags",
+    "matchCurrentSeason",
+    "feedCleared",
   };
 
   @JsonKey(

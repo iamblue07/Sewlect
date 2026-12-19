@@ -16,5 +16,9 @@ abstract class UserProfile with _$UserProfile {
     double? footLengthCm,
     double? averageBudgetPerOutfit,
     String? currency,
+
+    /// Whether the feed's starting pieces follow the current season. On unless
+    /// the person turned it off, and for a server that doesn't say.
+    @Default(true) bool matchCurrentSeason,
   }) = _UserProfile;
 }

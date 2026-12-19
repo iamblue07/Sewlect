@@ -25,7 +25,7 @@ import java.util.UUID;
 public class OutfitViewCache {
 
     public static final String KEY_PATTERN = "sewlect:outfit:view:*";
-    private static final String KEY_PREFIX = "sewlect:outfit:view:v5:";
+    private static final String KEY_PREFIX = "sewlect:outfit:view:v6:";
     private static final int SCAN_BATCH = 500;
 
     private final RedisTemplate<String, OutfitView> outfitViewRedisTemplate;

@@ -9,6 +9,7 @@ extension AppFailureMessages on AppFailure {
     NotFoundFailure() => l10n.failureNotFound,
     ConflictFailure() => l10n.failureConflict,
     ContentBlockedFailure() => l10n.failureContentBlocked,
+    OutfitRuleViolationFailure() => l10n.failureOutfitRuleViolation,
     RateLimitedFailure() => l10n.failureRateLimited,
     UpstreamFailure() => l10n.failureUpstream,
     UnavailableFailure() => l10n.failureUnavailable,

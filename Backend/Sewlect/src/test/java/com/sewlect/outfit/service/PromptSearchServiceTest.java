@@ -18,6 +18,7 @@ import com.sewlect.outfit.dto.PromptSearchResponse;
 import com.sewlect.outfit.entity.AiPromptQuery;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.enums.PromptSearchBasis;
+import com.sewlect.outfit.enums.RelaxableRule;
 import com.sewlect.outfit.properties.OutfitGenerationProperties;
 import com.sewlect.outfit.properties.OutfitPromptProperties;
 import com.sewlect.outfit.support.BudgetCeilingResolver;
@@ -82,11 +83,11 @@ class PromptSearchServiceTest {
     @BeforeEach
     void setUp() {
         BudgetCeilingResolver budgetCeilingResolver = new BudgetCeilingResolver(
-                new OutfitGenerationProperties(50, 500, new BigDecimal("0.10"), 15, 3));
+                new OutfitGenerationProperties(50, 500, new BigDecimal("0.10")));
         service = new PromptSearchService(contentSafetyService, securityEventLogger, promptExtractionService,
                 promptOutfitGenerationService, LanguageDetectors.production(), userProfileQueryService,
                 new OutfitGenderFilterResolver(), budgetCeilingResolver, aiPromptQueryService, outfitResponseAssembler,
-                new OutfitPromptProperties(2, 3, 200, 200, 50, GENERIC_PHRASE));
+                new OutfitPromptProperties(2, 200, 50, GENERIC_PHRASE));
 
         lenient().when(contentSafetyService.checkUserMessage(any())).thenReturn(SafetyVerdict.SAFE);
         lenient().when(userProfileQueryService.getById(userId)).thenReturn(profile(Sex.FEMALE, new BigDecimal("200")));
@@ -97,26 +98,56 @@ class PromptSearchServiceTest {
 
     @Test
     void search_tailoredAnswer_isNotAFallbackAndUsesTheProfileAudience() {
-        StructuredPromptQuery query = new StructuredPromptQuery(englishBlueprints(), false);
+        StructuredPromptQuery query = StructuredPromptQuery.unrelaxed(englishBlueprints(), false);
         when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.of(query));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, PROMPT, true);
 
         assertThat(result.fallback()).isFalse();
         assertThat(result.outfits()).containsExactly(response);
         verify(promptOutfitGenerationService).buildOutfits(englishBlueprints(), Set.of("Women", "Unisex"),
-                new BigDecimal("220.00"));
+                new BigDecimal("220.00"), List.of());
         verify(aiPromptQueryService).logSuccess(userId, PROMPT, query, true, PromptSearchBasis.TAILORED,
                 List.of(outfit.getId()));
         verify(securityEventLogger, never()).promptSearchFlagged(any(), any(), any());
     }
 
     @Test
-    void search_extractionMarkedTheRequestGeneric_isAFallbackLoggedAsGeneric() {
-        StructuredPromptQuery query = new StructuredPromptQuery(englishBlueprints(), true);
+    void search_tailoredAnswerWithWaivedRules_relaxesThemAndSaysSo() {
+        StructuredPromptQuery query = new StructuredPromptQuery(englishBlueprints(), false,
+                List.of(RelaxableRule.WARMTH));
         when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.of(query));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+
+        PromptSearchResponse result = service.search(userId, PROMPT, true);
+
+        assertThat(result.relaxedRules()).containsExactly(RelaxableRule.WARMTH);
+        verify(promptOutfitGenerationService).buildOutfits(englishBlueprints(), Set.of("Women", "Unisex"),
+                new BigDecimal("220.00"), List.of(RelaxableRule.WARMTH));
+    }
+
+    @Test
+    void search_waivedRulesOnAGenericOrRawTextAnswer_areNeverRelaxed() {
+        StructuredPromptQuery generic = new StructuredPromptQuery(englishBlueprints(), true,
+                List.of(RelaxableRule.FORMALITY));
+        when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.of(generic));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any()))
+                .thenReturn(Optional.empty(), Optional.of(List.of(outfit)));
+
+        PromptSearchResponse result = service.search(userId, PROMPT, true);
+
+        assertThat(result.fallback()).isTrue();
+        assertThat(result.relaxedRules()).isEmpty();
+        verify(promptOutfitGenerationService, never()).buildOutfits(any(), any(), any(),
+                eq(List.of(RelaxableRule.FORMALITY)));
+    }
+
+    @Test
+    void search_extractionMarkedTheRequestGeneric_isAFallbackLoggedAsGeneric() {
+        StructuredPromptQuery query = StructuredPromptQuery.unrelaxed(englishBlueprints(), true);
+        when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.of(query));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, PROMPT, true);
 
@@ -128,15 +159,15 @@ class PromptSearchServiceTest {
     @Test
     void search_notMatchingTheProfile_usesTheInferredGendersAndBudget() {
         PromptInferredQuery query = new PromptInferredQuery(englishBlueprints(), Set.of("Men", "Unisex"),
-                new BigDecimal("100"), false);
+                new BigDecimal("100"), false, List.of());
         when(promptExtractionService.tryExtractWithInferredFilters(PROMPT)).thenReturn(Optional.of(query));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, PROMPT, false);
 
         assertThat(result.fallback()).isFalse();
         verify(promptOutfitGenerationService).buildOutfits(englishBlueprints(), Set.of("Men", "Unisex"),
-                new BigDecimal("110.00"));
+                new BigDecimal("110.00"), List.of());
         verify(aiPromptQueryService).logSuccess(userId, PROMPT, query, false, PromptSearchBasis.TAILORED,
                 List.of(outfit.getId()));
     }
@@ -144,31 +175,31 @@ class PromptSearchServiceTest {
     @Test
     void search_matchingAProfileWithoutSex_infersGendersButKeepsTheProfileBudget() {
         when(userProfileQueryService.getById(userId)).thenReturn(profile(null, new BigDecimal("200")));
-        PromptInferredQuery query = new PromptInferredQuery(englishBlueprints(), Set.of("Women"), null, false);
+        PromptInferredQuery query = new PromptInferredQuery(englishBlueprints(), Set.of("Women"), null, false, List.of());
         when(promptExtractionService.tryExtractWithInferredFilters(PROMPT)).thenReturn(Optional.of(query));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         service.search(userId, PROMPT, true);
 
         verify(promptOutfitGenerationService).buildOutfits(englishBlueprints(), Set.of("Women"),
-                new BigDecimal("220.00"));
+                new BigDecimal("220.00"), List.of());
     }
 
     @Test
     void search_tailoredFindsNothing_fallsBackToTheRawTextWithTheProfileAudience() {
-        PromptInferredQuery query = new PromptInferredQuery(englishBlueprints(), Set.of("Men"), null, false);
+        PromptInferredQuery query = new PromptInferredQuery(englishBlueprints(), Set.of("Men"), null, false, List.of());
         when(promptExtractionService.tryExtractWithInferredFilters(PROMPT)).thenReturn(Optional.of(query));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any()))
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any()))
                 .thenReturn(Optional.empty(), Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, PROMPT, false);
 
         assertThat(result.fallback()).isTrue();
         ArgumentCaptor<List<OutfitBlueprint>> blueprints = ArgumentCaptor.forClass(List.class);
-        verify(promptOutfitGenerationService, times(2)).buildOutfits(blueprints.capture(), any(), any());
+        verify(promptOutfitGenerationService, times(2)).buildOutfits(blueprints.capture(), any(), any(), any());
         assertThat(blueprints.getAllValues().get(1)).isEqualTo(textBlueprints(PROMPT));
         verify(promptOutfitGenerationService).buildOutfits(textBlueprints(PROMPT), Set.of("Women", "Unisex"),
-                new BigDecimal("220.00"));
+                new BigDecimal("220.00"), List.of());
         verify(aiPromptQueryService).logSuccess(eq(userId), eq(PROMPT), any(), eq(false),
                 eq(PromptSearchBasis.RAW_TEXT), eq(List.of(outfit.getId())));
         verify(promptExtractionService, never()).tryExtractGeneric(any(), any());
@@ -177,12 +208,12 @@ class PromptSearchServiceTest {
     @Test
     void search_extractionUnusable_fallsBackToTheRawText() {
         when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.empty());
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, PROMPT, true);
 
         assertThat(result.fallback()).isTrue();
-        verify(promptOutfitGenerationService).buildOutfits(eq(textBlueprints(PROMPT)), any(), any());
+        verify(promptOutfitGenerationService).buildOutfits(eq(textBlueprints(PROMPT)), any(), any(), any());
         verify(aiPromptQueryService).logSuccess(eq(userId), eq(PROMPT), any(), eq(true),
                 eq(PromptSearchBasis.RAW_TEXT), any());
     }
@@ -190,17 +221,17 @@ class PromptSearchServiceTest {
     @Test
     void search_rawTextFindsNothing_fallsBackToAGenericRequestForTheProfileAudience() {
         when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.empty());
-        StructuredPromptQuery generic = new StructuredPromptQuery(englishBlueprints(), true);
+        StructuredPromptQuery generic = StructuredPromptQuery.unrelaxed(englishBlueprints(), true);
         when(promptExtractionService.tryExtractGeneric(Set.of("Women", "Unisex"), new BigDecimal("200")))
                 .thenReturn(Optional.of(generic));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any()))
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any()))
                 .thenReturn(Optional.empty(), Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, PROMPT, true);
 
         assertThat(result.fallback()).isTrue();
         verify(promptOutfitGenerationService).buildOutfits(englishBlueprints(), Set.of("Women", "Unisex"),
-                new BigDecimal("220.00"));
+                new BigDecimal("220.00"), List.of());
         verify(aiPromptQueryService).logSuccess(userId, PROMPT, generic, true, PromptSearchBasis.GENERIC,
                 List.of(outfit.getId()));
     }
@@ -209,19 +240,19 @@ class PromptSearchServiceTest {
     void search_profileWithoutSexOrBudget_fallbackAudienceIsEveryGenderWithNoCeiling() {
         when(userProfileQueryService.getById(userId)).thenReturn(profile(null, null));
         when(promptExtractionService.tryExtractWithInferredFilters(PROMPT)).thenReturn(Optional.empty());
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         service.search(userId, PROMPT, false);
 
         verify(promptOutfitGenerationService).buildOutfits(textBlueprints(PROMPT),
-                OutfitGenderFilterResolver.ALL_GENDERS, UNLIMITED);
+                OutfitGenderFilterResolver.ALL_GENDERS, UNLIMITED, List.of());
     }
 
     @Test
     void search_nothingFoundAnywhere_logsOneFailureAndThrowsA502() {
         when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.empty());
         when(promptExtractionService.tryExtractGeneric(any(), any())).thenReturn(Optional.empty());
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.empty());
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.search(userId, PROMPT, true))
                 .isInstanceOf(ExternalServiceException.class)
@@ -233,8 +264,8 @@ class PromptSearchServiceTest {
     @Test
     void search_unexpectedFailure_isLoggedOnceAndMappedToA502WithTheSameMessage() {
         when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.of(
-                new StructuredPromptQuery(englishBlueprints(), false)));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any()))
+                StructuredPromptQuery.unrelaxed(englishBlueprints(), false)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any()))
                 .thenThrow(new IllegalStateException("embedding model not found"));
 
         assertThatThrownBy(() -> service.search(userId, PROMPT, true))
@@ -246,10 +277,10 @@ class PromptSearchServiceTest {
     @Test
     void search_unsafePrompt_neverReachesAModelAndAnswersWithAGenericRequest() {
         when(contentSafetyService.checkUserMessage(UNSAFE_PROMPT)).thenReturn(SafetyVerdict.unsafe(List.of("S1", "S10")));
-        StructuredPromptQuery generic = new StructuredPromptQuery(englishBlueprints(), true);
+        StructuredPromptQuery generic = StructuredPromptQuery.unrelaxed(englishBlueprints(), true);
         when(promptExtractionService.tryExtractGeneric(Set.of("Women", "Unisex"), new BigDecimal("200")))
                 .thenReturn(Optional.of(generic));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, UNSAFE_PROMPT, true);
 
@@ -266,13 +297,13 @@ class PromptSearchServiceTest {
     void search_unsafePromptAndGenericRequestFindsNothing_searchesTheGenericPhrase() {
         when(contentSafetyService.checkUserMessage(UNSAFE_PROMPT)).thenReturn(SafetyVerdict.unsafe(List.of("S1")));
         when(promptExtractionService.tryExtractGeneric(any(), any())).thenReturn(Optional.empty());
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, UNSAFE_PROMPT, true);
 
         assertThat(result.fallback()).isTrue();
         verify(promptOutfitGenerationService).buildOutfits(textBlueprints(GENERIC_PHRASE), Set.of("Women", "Unisex"),
-                new BigDecimal("220.00"));
+                new BigDecimal("220.00"), List.of());
         assertNoBlueprintMentions(UNSAFE_PROMPT);
         verify(promptExtractionService).tryExtractGeneric(any(), any());
         verifyNoMoreInteractions(promptExtractionService);
@@ -285,7 +316,7 @@ class PromptSearchServiceTest {
         when(contentSafetyService.checkUserMessage(PROMPT))
                 .thenThrow(new ServiceUnavailableException("The content safety check is unavailable - try again later"));
         when(promptExtractionService.tryExtractGeneric(any(), any())).thenReturn(Optional.empty());
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, PROMPT, true);
 
@@ -298,35 +329,35 @@ class PromptSearchServiceTest {
 
     @Test
     void search_nonEnglishSlotDescriptions_areExtractedOnceMore() {
-        StructuredPromptQuery german = new StructuredPromptQuery(germanBlueprints(), false);
-        StructuredPromptQuery english = new StructuredPromptQuery(englishBlueprints(), false);
+        StructuredPromptQuery german = StructuredPromptQuery.unrelaxed(germanBlueprints(), false);
+        StructuredPromptQuery english = StructuredPromptQuery.unrelaxed(englishBlueprints(), false);
         when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.of(german), Optional.of(english));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         service.search(userId, PROMPT, true);
 
         verify(promptExtractionService, times(2)).tryExtract(PROMPT);
-        verify(promptOutfitGenerationService).buildOutfits(eq(englishBlueprints()), any(), any());
+        verify(promptOutfitGenerationService).buildOutfits(eq(englishBlueprints()), any(), any(), any());
     }
 
     @Test
     void search_slotDescriptionsStillNotEnglishAfterTheRetry_areUsedAsTheyAre() {
-        StructuredPromptQuery german = new StructuredPromptQuery(germanBlueprints(), false);
+        StructuredPromptQuery german = StructuredPromptQuery.unrelaxed(germanBlueprints(), false);
         when(promptExtractionService.tryExtract(PROMPT)).thenReturn(Optional.of(german));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         PromptSearchResponse result = service.search(userId, PROMPT, true);
 
         assertThat(result.fallback()).isFalse();
         verify(promptExtractionService, times(2)).tryExtract(PROMPT);
-        verify(promptOutfitGenerationService).buildOutfits(eq(germanBlueprints()), any(), any());
+        verify(promptOutfitGenerationService).buildOutfits(eq(germanBlueprints()), any(), any(), any());
     }
 
     @Test
     void search_englishSlotDescriptions_areNotExtractedTwice() {
         when(promptExtractionService.tryExtract(PROMPT))
-                .thenReturn(Optional.of(new StructuredPromptQuery(englishBlueprints(), false)));
-        when(promptOutfitGenerationService.buildOutfits(any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
+                .thenReturn(Optional.of(StructuredPromptQuery.unrelaxed(englishBlueprints(), false)));
+        when(promptOutfitGenerationService.buildOutfits(any(), any(), any(), any())).thenReturn(Optional.of(List.of(outfit)));
 
         service.search(userId, PROMPT, true);
 
@@ -336,7 +367,7 @@ class PromptSearchServiceTest {
     private void assertNoBlueprintMentions(String text) {
         ArgumentCaptor<List<OutfitBlueprint>> blueprints = ArgumentCaptor.forClass(List.class);
         verify(promptOutfitGenerationService, atLeastOnce()).buildOutfits(blueprints.capture(),
-                any(), any());
+                any(), any(), any());
         assertThat(blueprints.getAllValues()).flatMap(list -> list).flatMap(OutfitBlueprint::slots)
                 .extracting(SlotDescription::description)
                 .noneMatch(description -> description.contains(text));

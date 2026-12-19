@@ -10,7 +10,11 @@ enum AdminSection {
     AdminJobKind.auditPinRepair,
   }),
   outfitFacts({AdminJobKind.wearProfile}),
-  feed({AdminJobKind.clearOutfitCache, AdminJobKind.dropRetiredFeedEntries}),
+  feed({
+    AdminJobKind.outfitRescore,
+    AdminJobKind.clearOutfitCache,
+    AdminJobKind.dropRetiredFeedEntries,
+  }),
   stylist({}),
   users({});
 

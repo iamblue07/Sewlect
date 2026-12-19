@@ -26,6 +26,7 @@ extension AdminLabels on AppLocalizations {
     AdminJobKind.wearProfile => adminJobWearProfile,
     AdminJobKind.clearOutfitCache => adminJobClearCache,
     AdminJobKind.dropRetiredFeedEntries => adminJobDropRetired,
+    AdminJobKind.outfitRescore => adminJobRescore,
     AdminJobKind.unknown => adminJobUnknown,
   };
 
@@ -139,6 +140,7 @@ extension AdminLabels on AppLocalizations {
     AdminJobKind.wearProfile => adminActionWearProfile,
     AdminJobKind.clearOutfitCache => adminActionClearCache,
     AdminJobKind.dropRetiredFeedEntries => adminActionDropRetired,
+    AdminJobKind.outfitRescore => adminActionRescore,
     AdminJobKind.unknown => adminJobUnknown,
   };
 }

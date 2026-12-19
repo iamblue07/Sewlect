@@ -39,7 +39,7 @@ class SlotPriceCeilingResolverTest {
     @BeforeEach
     void setUp() {
         budgetCeilingResolver = new BudgetCeilingResolver(
-                new OutfitGenerationProperties(50, 500, new BigDecimal("0.10"), 15, 3));
+                new OutfitGenerationProperties(50, 500, new BigDecimal("0.10")));
         resolver = new SlotPriceCeilingResolver(userProfileQueryService, outfitItemQueryService, budgetCeilingResolver);
     }
 

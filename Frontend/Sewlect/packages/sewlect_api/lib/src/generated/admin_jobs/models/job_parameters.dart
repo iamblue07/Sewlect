@@ -18,7 +18,7 @@ class JobParameters {
     this.reaudit,
     this.maxScore,
     this.dryRun,
-    this.reprofile,
+    this.mode,
     this.additionalProperties = const {},
   });
 
@@ -51,7 +51,7 @@ class JobParameters {
   final bool? dryRun;
 
   @JsonKey(includeIfNull: false)
-  final bool? reprofile;
+  final String? mode;
 
   static const _knownKeys = <String>{
     "limit",
@@ -61,7 +61,7 @@ class JobParameters {
     "reaudit",
     "maxScore",
     "dryRun",
-    "reprofile",
+    "mode",
   };
 
   @JsonKey(

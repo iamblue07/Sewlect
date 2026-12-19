@@ -248,3 +248,51 @@ final class AdminUsersRepositoryProvider
 
 String _$adminUsersRepositoryHash() =>
     r'210ec258feccc9849f43654afc516bb644ea805e';
+
+@ProviderFor(adminWearFactsRepository)
+final adminWearFactsRepositoryProvider = AdminWearFactsRepositoryProvider._();
+
+final class AdminWearFactsRepositoryProvider
+    extends
+        $FunctionalProvider<
+          AdminWearFactsRepository,
+          AdminWearFactsRepository,
+          AdminWearFactsRepository
+        >
+    with $Provider<AdminWearFactsRepository> {
+  AdminWearFactsRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminWearFactsRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminWearFactsRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AdminWearFactsRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AdminWearFactsRepository create(Ref ref) {
+    return adminWearFactsRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AdminWearFactsRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AdminWearFactsRepository>(value),
+    );
+  }
+}
+
+String _$adminWearFactsRepositoryHash() =>
+    r'20082b85f7de38533653d85a5125b34e7afa33ef';

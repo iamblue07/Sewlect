@@ -16,6 +16,7 @@ class FeedScrollView extends StatefulWidget {
     this.busy = false,
     this.onReset,
     this.onSearchFocusChanged,
+    this.seasonAction,
     this.accountAction,
     this.onRefresh,
     super.key,
@@ -29,6 +30,10 @@ class FeedScrollView extends StatefulWidget {
   final bool busy;
   final VoidCallback? onReset;
   final ValueChanged<bool>? onSearchFocusChanged;
+
+  /// The season switch in the header. Only the browsing feed has one: a
+  /// search's results don't follow the season.
+  final Widget? seasonAction;
   final Widget? accountAction;
 
   /// Called when the list is pulled past the tape's threshold and let go. Null
@@ -67,6 +72,7 @@ class _FeedScrollViewState extends State<FeedScrollView> {
             forSomeoneElse: widget.forSomeoneElse,
             busy: widget.busy,
             onReset: widget.onReset,
+            seasonAction: widget.seasonAction,
             accountAction: widget.accountAction,
           ),
         ),

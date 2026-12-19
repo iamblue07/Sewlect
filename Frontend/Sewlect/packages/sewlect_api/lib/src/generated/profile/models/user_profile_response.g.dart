@@ -9,8 +9,8 @@ part of 'user_profile_response.dart';
 UserProfileResponse _$UserProfileResponseFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    requiredKeys: const ['styleTags'],
-    disallowNullValues: const ['styleTags'],
+    requiredKeys: const ['styleTags', 'matchCurrentSeason'],
+    disallowNullValues: const ['styleTags', 'matchCurrentSeason'],
   );
   return UserProfileResponse(
     displayName: json['displayName'] as String?,
@@ -24,6 +24,8 @@ UserProfileResponse _$UserProfileResponseFromJson(Map<String, dynamic> json) {
     styleTags: (json['styleTags'] as List<dynamic>)
         .map((e) => StyleTagResponse.fromJson(e as Map<String, dynamic>))
         .toList(),
+    matchCurrentSeason: json['matchCurrentSeason'] as bool,
+    feedCleared: json['feedCleared'] as bool?,
     additionalProperties:
         UserProfileResponse._extras(json, 'additionalProperties') == null
         ? const {}
@@ -45,4 +47,6 @@ Map<String, dynamic> _$UserProfileResponseToJson(
   'averageBudgetPerOutfit': ?instance.averageBudgetPerOutfit,
   'currency': ?instance.currency,
   'styleTags': instance.styleTags.map((e) => e.toJson()).toList(),
+  'matchCurrentSeason': instance.matchCurrentSeason,
+  'feedCleared': ?instance.feedCleared,
 };

@@ -32,6 +32,7 @@ import java.util.regex.Pattern;
 public class WearProfileResolver {
 
     static final String SPORTS_USAGE = "Sports";
+    static final String PARTY_USAGE = "Party";
 
     static final Set<String> ATHLETIC_ARTICLE_TYPES = Set.of("Track Pants", "Sports Shoes", "Sports Sandals",
             "Wristbands");
@@ -39,7 +40,7 @@ public class WearProfileResolver {
     static final List<String> SPORT_WORDS = List.of("gym", "sports", "sport", "soccer", "football", "tennis",
             "hiking", "athleisure", "sporty", "sporting", "cricket", "cycling", "training", "swimming");
     static final List<String> SMART_WORDS = List.of("semi", "business", "smart", "professional", "preppy",
-            "elegant", "dressy", "office");
+            "elegant", "dressy", "office", "party", "evening", "festive", "cocktail", "wedding", "reception");
     static final List<String> SMART_WHOLE_WORDS = List.of("work", "works", "workwear");
 
     static final Set<String> UNIVERSAL_CLOTHING = Set.of("Leggings", "Stoles");
@@ -149,14 +150,17 @@ public class WearProfileResolver {
         if (SPORT.matcher(occasion).find() || SPORT.matcher(formality).find()) {
             return Optional.of(WearValue.keyword(FormalityLevel.ACTIVE));
         }
-        if (formality.isBlank()) {
-            return Optional.empty();
-        }
         if (FORMAL.matcher(formality).find() && !SEMI.matcher(formality).find()) {
             return Optional.of(WearValue.keyword(FormalityLevel.FORMAL));
         }
-        if (SMART.matcher(formality).find()) {
+        if (PARTY_USAGE.equals(subject.usage())) {
+            return Optional.of(WearValue.rule(FormalityLevel.SMART));
+        }
+        if (SMART.matcher(formality).find() || SMART.matcher(occasion).find()) {
             return Optional.of(WearValue.keyword(FormalityLevel.SMART));
+        }
+        if (formality.isBlank()) {
+            return Optional.empty();
         }
         return Optional.of(WearValue.keyword(FormalityLevel.CASUAL));
     }

@@ -50,6 +50,10 @@ public class UserProfile {
 
     private LocalDateTime avatarUpdatedAt;
 
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean matchCurrentSeason = true;
+
     @LastModifiedDate
     private LocalDateTime updatedAt;
 }

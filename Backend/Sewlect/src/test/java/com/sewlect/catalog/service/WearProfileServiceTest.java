@@ -14,8 +14,10 @@ import com.sewlect.common.ai.domain.DecisionUsage;
 import com.sewlect.common.ai.service.DecisionModelClient;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.exception.ProviderAccountException;
+import com.sewlect.common.taxonomy.enums.FormalityLevel;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.common.taxonomy.enums.LayerType;
+import com.sewlect.common.taxonomy.enums.PatternLevel;
 import com.sewlect.common.taxonomy.enums.Warmth;
 import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
 import org.junit.jupiter.api.BeforeEach;
@@ -125,12 +127,71 @@ class WearProfileServiceTest {
                 .isSameAs(refusal);
     }
 
+    @Test
+    void aManualValue_isKeptAndNotAskedAgain() {
+        when(decisionModelClient.decide(eq(MODEL), any())).thenReturn(new DecisionResult(MODEL, Map.of(
+                "layer_type", choice("COLLARED", 0.7)), null));
+        WearProfileSubject subject = subject("Tshirts", GarmentRole.TOP, "cotton",
+                Map.of(WearAttribute.WARMTH, WearValue.manual(Warmth.HEAVY)));
+
+        WearProfileOutcome outcome = service.profile(subject, MODEL);
+
+        ArgumentCaptor<DecisionRequest> request = ArgumentCaptor.forClass(DecisionRequest.class);
+        verify(decisionModelClient).decide(eq(MODEL), request.capture());
+        assertThat(request.getValue().questions()).containsOnlyKeys("layer_type");
+        assertThat(outcome.values().get(WearAttribute.WARMTH)).isEqualTo(WearValue.manual(Warmth.HEAVY));
+    }
+
+    @Test
+    void aManualValue_winsOverWhatTheRulesWouldSay() {
+        WearProfileSubject subject = subject("Shorts", GarmentRole.BOTTOM, "cotton",
+                Map.of(WearAttribute.WARMTH, WearValue.manual(Warmth.MEDIUM),
+                        WearAttribute.LAYER_TYPE, WearValue.manual(LayerType.COAT)));
+
+        WearProfileOutcome outcome = service.profile(subject, MODEL);
+
+        assertThat(outcome.values().get(WearAttribute.WARMTH)).isEqualTo(WearValue.manual(Warmth.MEDIUM));
+        assertThat(outcome.values()).doesNotContainKey(WearAttribute.LAYER_TYPE);
+        verifyNoInteractions(decisionModelClient);
+    }
+
+    @Test
+    void reapplyRules_refreshesRuleAndKeywordValuesButKeepsJudgeAndManualOnes() {
+        WearProfileSubject subject = subject("Shorts", GarmentRole.BOTTOM, "cotton", Map.of(
+                WearAttribute.WARMTH, WearValue.keyword(Warmth.HEAVY),
+                WearAttribute.FORMALITY_LEVEL, WearValue.judge(FormalityLevel.SMART, 0.7),
+                WearAttribute.PATTERN_LEVEL, WearValue.manual(PatternLevel.BOLD)));
+
+        WearProfileOutcome outcome = service.reapplyRules(subject);
+
+        assertThat(outcome.judged()).isFalse();
+        assertThat(outcome.values().get(WearAttribute.WARMTH).value()).isEqualTo(Warmth.LIGHT);
+        assertThat(outcome.values().get(WearAttribute.FORMALITY_LEVEL))
+                .isEqualTo(WearValue.judge(FormalityLevel.SMART, 0.7));
+        assertThat(outcome.values().get(WearAttribute.PATTERN_LEVEL)).isEqualTo(WearValue.manual(PatternLevel.BOLD));
+        assertThat(outcome.values().get(WearAttribute.TRADITION).source()).isEqualTo(WearSource.RULE);
+        verifyNoInteractions(decisionModelClient);
+    }
+
+    @Test
+    void reapplyRules_anOpenAttributeWithoutAValue_staysOpen() {
+        WearProfileOutcome outcome = service.reapplyRules(subject("Tshirts", GarmentRole.TOP, "cotton", Map.of()));
+
+        assertThat(outcome.values()).doesNotContainKeys(WearAttribute.WARMTH, WearAttribute.LAYER_TYPE);
+        verifyNoInteractions(decisionModelClient);
+    }
+
     private static DecisionAnswer choice(String value, double confidence) {
         return new DecisionAnswer("choice", null, value, confidence, null);
     }
 
     private static WearProfileSubject subject(String articleType, GarmentRole role, String material) {
+        return subject(articleType, role, material, Map.of());
+    }
+
+    private static WearProfileSubject subject(String articleType, GarmentRole role, String material,
+                                              Map<WearAttribute, WearValue> current) {
         return new WearProfileSubject(UUID.randomUUID(), "A " + articleType, "Name", articleType, "Casual", role,
-                "casual", null, "solid", material);
+                "casual", null, "solid", material, current);
     }
 }

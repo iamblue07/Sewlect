@@ -53,7 +53,7 @@ class PromptControllerRateLimitTest {
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
         InMemoryRateLimiter rateLimiter = new InMemoryRateLimiter(clock);
-        OutfitPromptProperties properties = new OutfitPromptProperties(2, 3, 200, 200, 50, "simple everyday outfit");
+        OutfitPromptProperties properties = new OutfitPromptProperties(2, 200, 50, "simple everyday outfit");
         PromptRateLimitResolver rateLimitResolver = new PromptRateLimitResolver(properties);
 
         PromptGenerationQuotaService quotaService =
@@ -67,7 +67,7 @@ class PromptControllerRateLimitTest {
         UUID userId = UUID.randomUUID();
         when(userReferenceQueryService.getById(userId)).thenReturn(User.builder().role(Role.USER).build());
         when(promptSearchService.search(any(), any(), anyBoolean()))
-                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), false));
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), false, List.of()));
         Jwt jwt = jwtFor(userId);
         PromptGenerationRequest request = new PromptGenerationRequest("something casual", true);
 
@@ -84,7 +84,7 @@ class PromptControllerRateLimitTest {
         UUID adminId = UUID.randomUUID();
         when(userReferenceQueryService.getById(adminId)).thenReturn(User.builder().role(Role.ADMIN).build());
         when(promptSearchService.search(any(), any(), anyBoolean()))
-                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), false));
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), false, List.of()));
         Jwt jwt = jwtFor(adminId);
         PromptGenerationRequest request = new PromptGenerationRequest("something casual", true);
 
@@ -98,7 +98,7 @@ class PromptControllerRateLimitTest {
         UUID userId = UUID.randomUUID();
         when(userReferenceQueryService.getById(userId)).thenReturn(User.builder().role(Role.USER).build());
         when(promptSearchService.search(any(), any(), anyBoolean()))
-                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), true));
+                .thenReturn(new PromptSearchResponse(List.of(new OutfitResponse(UUID.randomUUID(), null, null, null, null)), true, List.of()));
         Jwt jwt = jwtFor(userId);
         PromptGenerationRequest request = new PromptGenerationRequest("asdfgh", true);
 

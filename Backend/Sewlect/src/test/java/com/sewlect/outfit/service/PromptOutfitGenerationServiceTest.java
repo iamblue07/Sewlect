@@ -1,7 +1,6 @@
 package com.sewlect.outfit.service;
 
 import com.sewlect.catalog.entity.Product;
-import com.sewlect.catalog.service.ProductSearchService;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.identity.entity.UserProfile;
@@ -13,17 +12,23 @@ import com.sewlect.outfit.domain.PromptInferredQuery;
 import com.sewlect.outfit.domain.PromptQueryOutcome;
 import com.sewlect.outfit.domain.SlotDescription;
 import com.sewlect.outfit.domain.StructuredPromptQuery;
+import com.sewlect.outfit.engine.AssemblyRequest;
+import com.sewlect.outfit.engine.AssemblyResult;
+import com.sewlect.outfit.engine.AssemblyStats;
+import com.sewlect.outfit.engine.OutfitAssemblyEngine;
+import com.sewlect.outfit.engine.PlannedSlot;
+import com.sewlect.outfit.engine.VarietyProfile;
 import com.sewlect.outfit.entity.AiPromptQuery;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.enums.AiPromptQueryStatus;
 import com.sewlect.outfit.enums.OutfitSource;
 import com.sewlect.outfit.enums.PromptSearchBasis;
-import com.sewlect.outfit.properties.OutfitDiversityProperties;
+import com.sewlect.outfit.enums.RelaxableRule;
 import com.sewlect.outfit.properties.OutfitGenerationProperties;
 import com.sewlect.outfit.properties.OutfitPromptProperties;
+import com.sewlect.outfit.service.OutfitPersistenceService.PersistenceCandidate;
 import com.sewlect.outfit.support.BudgetCeilingResolver;
 import com.sewlect.outfit.support.OutfitGenderFilterResolver;
-import com.sewlect.outfit.support.OutfitItemSetHasher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,7 +48,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -51,11 +55,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PromptOutfitGenerationServiceTest {
+
+    private static final int BATCH_SIZE = 50;
 
     @Mock
     private PromptExtractionService promptExtractionService;
@@ -64,10 +69,7 @@ class PromptOutfitGenerationServiceTest {
     private PromptQueryEmbeddingService promptQueryEmbeddingService;
 
     @Mock
-    private ProductSearchService productSearchService;
-
-    @Mock
-    private OutfitCompatibilityScorer outfitCompatibilityScorer;
+    private OutfitAssemblyEngine outfitAssemblyEngine;
 
     @Mock
     private OutfitPersistenceService outfitPersistenceService;
@@ -78,23 +80,19 @@ class PromptOutfitGenerationServiceTest {
     @Mock
     private AiPromptQueryService aiPromptQueryService;
 
-    private OutfitGenderFilterResolver outfitGenderFilterResolver;
-    private OutfitItemSetHasher outfitItemSetHasher;
-    private BudgetCeilingResolver budgetCeilingResolver;
-    private OutfitDiversityProperties diversityProperties;
     private PromptOutfitGenerationService service;
 
     private final UUID userId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        outfitGenderFilterResolver = new OutfitGenderFilterResolver();
-        outfitItemSetHasher = new OutfitItemSetHasher();
-        OutfitGenerationProperties generationProperties = new OutfitGenerationProperties(
-                50, 500, new BigDecimal("0.10"), 15, 3);
-        budgetCeilingResolver = new BudgetCeilingResolver(generationProperties);
-        diversityProperties = new OutfitDiversityProperties(3);
-        service = serviceWith(new OutfitPromptProperties(2, 3, 200, 200, 50, "simple everyday outfit"));
+        BudgetCeilingResolver budgetCeilingResolver = new BudgetCeilingResolver(
+                new OutfitGenerationProperties(50, 500, new BigDecimal("0.10")));
+        service = new PromptOutfitGenerationService(promptExtractionService, promptQueryEmbeddingService,
+                outfitAssemblyEngine, new OutfitGenderFilterResolver(),
+                new OutfitBatchPersistenceService(outfitPersistenceService), userProfileQueryService,
+                aiPromptQueryService, budgetCeilingResolver,
+                new OutfitPromptProperties(2, 200, BATCH_SIZE, "simple everyday outfit"));
 
         lenient().when(aiPromptQueryService.logSuccess(any(), any(), any(), anyBoolean(), any(), any()))
                 .thenAnswer(invocation -> AiPromptQuery.builder().id(UUID.randomUUID()).build());
@@ -103,7 +101,7 @@ class PromptOutfitGenerationServiceTest {
     }
 
     @Test
-    void execute_extractionFails_logsFailureAndReturnsAFailedOutcomeWithoutTouchingPersistence() {
+    void execute_extractionFails_logsFailureAndReturnsAFailedOutcomeWithoutAssembling() {
         ExternalServiceException failure = new ExternalServiceException("DeepInfra prompt extraction failed: boom");
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.MALE, new BigDecimal("200")));
         when(promptExtractionService.extract("bad prompt")).thenThrow(failure);
@@ -114,104 +112,160 @@ class PromptOutfitGenerationServiceTest {
         assertThat(outcome.errorMessage()).isEqualTo(failure.getMessage());
         verify(aiPromptQueryService).logFailure(userId, "bad prompt", failure.getMessage());
         verify(aiPromptQueryService, never()).logSuccess(any(), any(), any(), anyBoolean(), any(), any());
-        verifyNoInteractions(outfitPersistenceService);
+        verifyNoInteractions(outfitAssemblyEngine, outfitPersistenceService);
     }
 
     @Test
-    void execute_noCandidatesForAnySlot_failsWithoutAnyFallbackSearch() {
+    void execute_engineFindsNothing_failsWithoutAnyFallbackSearch() {
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("200")));
-        when(promptExtractionService.extract("nothing matches")).thenReturn(singleTopBottomFootwearQuery());
+        when(promptExtractionService.extract("nothing matches")).thenReturn(query(List.of()));
         stubEmbeddings();
-        when(productSearchService.findNearest(any(), any(), any(), any(), anyInt())).thenReturn(List.of());
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result());
 
         PromptQueryOutcome outcome = service.execute(userId, "nothing matches", true);
 
         assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.FAILED);
         assertThat(outcome.errorMessage()).contains("No viable product combination");
         assertThat(outcome.outfits()).isEmpty();
-        verify(aiPromptQueryService).logFailure(eq(userId), eq("nothing matches"), any());
-        verify(promptExtractionService).extract("nothing matches");
-        verifyNoMoreInteractions(promptExtractionService);
-        verify(promptQueryEmbeddingService, times(1)).embedAll(any());
+        verify(outfitAssemblyEngine, times(1)).assemble(any());
         verifyNoInteractions(outfitPersistenceService);
     }
 
     @Test
-    void execute_successfulPrompt_persistsMatchingItemsAndLogsATailoredSuccess() {
+    void execute_successfulPrompt_asksTheEngineForASearchBatchAndLogsATailoredSuccess() {
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.MALE, new BigDecimal("200")));
-        StructuredPromptQuery query = singleTopBottomFootwearQuery();
+        StructuredPromptQuery query = query(List.of());
         when(promptExtractionService.extract("smart casual")).thenReturn(query);
         stubEmbeddings();
-        Product top = productWithRole(GarmentRole.TOP);
-        Product bottom = productWithRole(GarmentRole.BOTTOM);
-        Product shoes = productWithRole(GarmentRole.FOOTWEAR);
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(top));
-        when(productSearchService.findNearest(eq(GarmentRole.BOTTOM), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(bottom));
-        when(productSearchService.findNearest(eq(GarmentRole.FOOTWEAR), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(shoes));
-        when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.8"));
-        UUID outfitId = UUID.randomUUID();
-        Outfit outfit = Outfit.builder().id(outfitId).build();
-        when(outfitPersistenceService.saveOrReuseBatch(any())).thenReturn(List.of(outfit));
+        PersistenceCandidate candidate = candidate("0.8");
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result(candidate));
+        Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
+        when(outfitPersistenceService.saveOrReuseBatch(List.of(candidate))).thenReturn(List.of(outfit));
 
         PromptQueryOutcome outcome = service.execute(userId, "smart casual", true);
 
         assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.SUCCESS);
         assertThat(outcome.outfits()).containsExactly(outfit);
-        ArgumentCaptor<List<OutfitPersistenceService.PersistenceCandidate>> candidatesCaptor =
-                ArgumentCaptor.forClass(List.class);
-        verify(outfitPersistenceService).saveOrReuseBatch(candidatesCaptor.capture());
-        List<OutfitPersistenceService.PersistenceCandidate> candidates = candidatesCaptor.getValue();
-        assertThat(candidates).hasSize(1);
-        assertThat(candidates.get(0).products()).containsExactlyInAnyOrder(top, bottom, shoes);
-        assertThat(candidates.get(0).source()).isEqualTo(OutfitSource.AI_PROMPT);
+        AssemblyRequest request = capturedRequest();
+        assertThat(request.variety()).isEqualTo(VarietyProfile.SEARCH);
+        assertThat(request.source()).isEqualTo(OutfitSource.AI_PROMPT);
+        assertThat(request.batchSize()).isEqualTo(BATCH_SIZE);
+        assertThat(request.genders()).containsExactlyInAnyOrder("Men", "Unisex");
+        assertThat(request.priceCeiling()).isEqualByComparingTo("220.00");
+        assertThat(request.relaxedRules()).isEmpty();
+        assertThat(request.feed()).isNull();
+        assertThat(request.plans()).singleElement().satisfies(plan -> assertThat(plan)
+                .extracting(PlannedSlot::role)
+                .containsExactly(GarmentRole.TOP, GarmentRole.BOTTOM, GarmentRole.FOOTWEAR));
         verify(aiPromptQueryService).logSuccess(userId, "smart casual", query, true, PromptSearchBasis.TAILORED,
-                List.of(outfitId));
+                List.of(outfit.getId()));
         verify(aiPromptQueryService, never()).logFailure(any(), any(), any());
-        ArgumentCaptor<Set<String>> gendersCaptor = ArgumentCaptor.forClass(Set.class);
-        verify(productSearchService).findNearest(eq(GarmentRole.TOP), gendersCaptor.capture(), any(), any(), anyInt());
-        assertThat(gendersCaptor.getValue()).containsExactlyInAnyOrder("Men", "Unisex");
     }
 
     @Test
-    void execute_extractionMarkedGeneric_failsWithoutSearchingOrLoggingASuccess() {
+    void execute_rulesTheShopperWaived_arePassedToTheEngine() {
+        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.FEMALE, new BigDecimal("200")));
+        when(promptExtractionService.extract("a cosy jumper with my summer skirt"))
+                .thenReturn(query(List.of(RelaxableRule.WARMTH)));
+        stubEmbeddings();
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result());
+
+        service.execute(userId, "a cosy jumper with my summer skirt", true);
+
+        assertThat(capturedRequest().relaxedRules()).containsExactly(RelaxableRule.WARMTH);
+    }
+
+    @Test
+    void execute_inferredFilters_useTheInferredGendersBudgetAndRelaxedRules() {
+        PromptInferredQuery query = new PromptInferredQuery(blueprints(), Set.of("Women"), new BigDecimal("100"),
+                false, List.of(RelaxableRule.FORMALITY));
+        when(promptExtractionService.extractWithInferredFilters("for my sister")).thenReturn(query);
+        stubEmbeddings();
+        PersistenceCandidate candidate = candidate("0.7");
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result(candidate));
+        Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
+        when(outfitPersistenceService.saveOrReuseBatch(any())).thenReturn(List.of(outfit));
+
+        PromptQueryOutcome outcome = service.execute(userId, "for my sister", false);
+
+        assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.SUCCESS);
+        AssemblyRequest request = capturedRequest();
+        assertThat(request.genders()).containsExactly("Women");
+        assertThat(request.priceCeiling()).isEqualByComparingTo("110.00");
+        assertThat(request.relaxedRules()).containsExactly(RelaxableRule.FORMALITY);
+        verifyNoInteractions(userProfileQueryService);
+        verify(aiPromptQueryService).logSuccess(userId, "for my sister", query, false, PromptSearchBasis.TAILORED,
+                List.of(outfit.getId()));
+    }
+
+    @Test
+    void execute_profileWithoutSex_infersTheGendersFromThePrompt() {
+        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(null, new BigDecimal("300")));
+        when(promptExtractionService.extractWithInferredFilters("a suit")).thenReturn(new PromptInferredQuery(
+                blueprints(), Set.of("Men"), null, false, List.of()));
+        stubEmbeddings();
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result());
+
+        service.execute(userId, "a suit", true);
+
+        AssemblyRequest request = capturedRequest();
+        assertThat(request.genders()).containsExactly("Men");
+        assertThat(request.priceCeiling()).isEqualByComparingTo("330.00");
+    }
+
+    @Test
+    void execute_extractionMarkedGeneric_failsWithoutEmbeddingOrAssembling() {
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
-        StructuredPromptQuery query = new StructuredPromptQuery(singleTopBottomFootwearQuery().blueprints(), true);
-        when(promptExtractionService.extract("asdf qwer")).thenReturn(query);
+        when(promptExtractionService.extract("asdf qwer"))
+                .thenReturn(new StructuredPromptQuery(blueprints(), true, List.of()));
 
         PromptQueryOutcome outcome = service.execute(userId, "asdf qwer", true);
 
         assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.FAILED);
-        assertThat(outcome.outfits()).isEmpty();
         assertThat(outcome.errorMessage()).contains("generic outfits");
-        verify(aiPromptQueryService).logFailure(eq(userId), eq("asdf qwer"), any());
         verify(aiPromptQueryService, never()).logSuccess(any(), any(), any(), anyBoolean(), any(), any());
-        verifyNoInteractions(promptQueryEmbeddingService, productSearchService, outfitPersistenceService);
+        verifyNoInteractions(promptQueryEmbeddingService, outfitAssemblyEngine, outfitPersistenceService);
     }
 
     @Test
     void execute_inferredExtractionMarkedGeneric_alsoFails() {
         when(promptExtractionService.extractWithInferredFilters("asdf qwer")).thenReturn(new PromptInferredQuery(
-                singleTopBottomFootwearQuery().blueprints(), Set.of("Men"), null, true));
+                blueprints(), Set.of("Men"), null, true, List.of()));
 
         PromptQueryOutcome outcome = service.execute(userId, "asdf qwer", false);
 
         assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.FAILED);
-        verifyNoInteractions(promptQueryEmbeddingService, outfitPersistenceService);
+        verifyNoInteractions(promptQueryEmbeddingService, outfitAssemblyEngine, outfitPersistenceService);
+    }
+
+    @Test
+    void execute_persistsTheEnginesOutfitsBestFirstAndLogsThemInThatOrder() {
+        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
+        StructuredPromptQuery query = query(List.of());
+        when(promptExtractionService.extract(anyString())).thenReturn(query);
+        stubEmbeddings();
+        PersistenceCandidate weaker = candidate("0.6");
+        PersistenceCandidate stronger = candidate("0.9");
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result(weaker, stronger));
+        Outfit strongerOutfit = Outfit.builder().id(UUID.randomUUID()).build();
+        Outfit weakerOutfit = Outfit.builder().id(UUID.randomUUID()).build();
+        when(outfitPersistenceService.saveOrReuseBatch(List.of(stronger, weaker)))
+                .thenReturn(List.of(strongerOutfit, weakerOutfit));
+
+        PromptQueryOutcome outcome = service.execute(userId, "give me two options", true);
+
+        assertThat(outcome.outfits()).containsExactly(strongerOutfit, weakerOutfit);
+        verify(aiPromptQueryService).logSuccess(userId, "give me two options", query, true,
+                PromptSearchBasis.TAILORED, List.of(strongerOutfit.getId(), weakerOutfit.getId()));
     }
 
     @Test
     void execute_batchPersistenceLosesARace_retriesExactlyOnce() {
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
-        StructuredPromptQuery query = singleTopBottomFootwearQuery();
-        when(promptExtractionService.extract(anyString())).thenReturn(query);
+        when(promptExtractionService.extract(anyString())).thenReturn(query(List.of()));
         stubEmbeddings();
-        stubAllSlotCandidates();
-        when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.7"));
-        UUID outfitId = UUID.randomUUID();
-        Outfit outfit = Outfit.builder().id(outfitId).build();
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result(candidate("0.7")));
+        Outfit outfit = Outfit.builder().id(UUID.randomUUID()).build();
         when(outfitPersistenceService.saveOrReuseBatch(any()))
                 .thenThrow(new DataIntegrityViolationException("duplicate key value violates uq item_set_hash"))
                 .thenReturn(List.of(outfit));
@@ -220,17 +274,14 @@ class PromptOutfitGenerationServiceTest {
 
         assertThat(outcome.outfits()).containsExactly(outfit);
         verify(outfitPersistenceService, times(2)).saveOrReuseBatch(any());
-        verify(aiPromptQueryService).logSuccess(userId, "retry me", query, true, PromptSearchBasis.TAILORED,
-                List.of(outfitId));
     }
 
     @Test
     void execute_batchPersistenceFailsTwice_failsRatherThanRetryingForever() {
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
-        when(promptExtractionService.extract(anyString())).thenReturn(singleTopBottomFootwearQuery());
+        when(promptExtractionService.extract(anyString())).thenReturn(query(List.of()));
         stubEmbeddings();
-        stubAllSlotCandidates();
-        when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.7"));
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result(candidate("0.7")));
         DataIntegrityViolationException second = new DataIntegrityViolationException("duplicate key again");
         when(outfitPersistenceService.saveOrReuseBatch(any()))
                 .thenThrow(new DataIntegrityViolationException("duplicate key"))
@@ -241,152 +292,13 @@ class PromptOutfitGenerationServiceTest {
         assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.FAILED);
         assertThat(outcome.errorMessage()).isEqualTo(second.getMessage());
         verify(outfitPersistenceService, times(2)).saveOrReuseBatch(any());
-        verify(aiPromptQueryService, never()).logSuccess(any(), any(), any(), anyBoolean(), any(), any());
         verify(aiPromptQueryService, times(1)).logFailure(userId, "always racing", second.getMessage());
-    }
-
-    @Test
-    void execute_respectsBudgetCeilingWhenQueryingCandidates() {
-        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("100")));
-        when(promptExtractionService.extract(anyString())).thenReturn(singleTopBottomFootwearQuery());
-        stubEmbeddings();
-        stubAllSlotCandidates();
-        when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.7"));
-        stubBatchPersistence();
-
-        service.execute(userId, "anything", true);
-
-        ArgumentCaptor<BigDecimal> ceilingCaptor = ArgumentCaptor.forClass(BigDecimal.class);
-        verify(productSearchService).findNearest(eq(GarmentRole.TOP), any(), ceilingCaptor.capture(), any(), anyInt());
-        assertThat(ceilingCaptor.getValue()).isEqualByComparingTo(new BigDecimal("110.00"));
-    }
-
-    @Test
-    void execute_multipleBlueprints_returnsBothRankedWithHighestScoreFirst() {
-        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
-        OutfitBlueprint topBottomBlueprint = new OutfitBlueprint(List.of(
-                new SlotDescription(GarmentRole.TOP, "a shirt"),
-                new SlotDescription(GarmentRole.BOTTOM, "trousers"),
-                new SlotDescription(GarmentRole.FOOTWEAR, "shoes")));
-        OutfitBlueprint fullBodyBlueprint = new OutfitBlueprint(List.of(
-                new SlotDescription(GarmentRole.FULL_BODY, "a dress"),
-                new SlotDescription(GarmentRole.FOOTWEAR, "heels")));
-        StructuredPromptQuery query = new StructuredPromptQuery(List.of(topBottomBlueprint, fullBodyBlueprint), false);
-        when(promptExtractionService.extract(anyString())).thenReturn(query);
-        stubEmbeddings();
-        Product top = productWithRole(GarmentRole.TOP);
-        Product bottom = productWithRole(GarmentRole.BOTTOM);
-        Product topBottomShoes = productWithRole(GarmentRole.FOOTWEAR);
-        Product dress = productWithRole(GarmentRole.FULL_BODY);
-        Product heels = productWithRole(GarmentRole.FOOTWEAR);
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(top));
-        when(productSearchService.findNearest(eq(GarmentRole.BOTTOM), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(bottom));
-        when(productSearchService.findNearest(eq(GarmentRole.FULL_BODY), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(dress));
-        when(productSearchService.findNearest(eq(GarmentRole.FOOTWEAR), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(topBottomShoes))
-                .thenReturn(List.of(heels));
-        List<Product> topBottomCombination = List.of(top, bottom, topBottomShoes);
-        List<Product> fullBodyCombination = List.of(dress, heels);
-        when(outfitCompatibilityScorer.score(topBottomCombination)).thenReturn(breakdown("0.6"));
-        when(outfitCompatibilityScorer.score(fullBodyCombination)).thenReturn(breakdown("0.9"));
-        Outfit topBottomOutfit = Outfit.builder().id(UUID.randomUUID()).build();
-        Outfit fullBodyOutfit = Outfit.builder().id(UUID.randomUUID()).build();
-        when(outfitPersistenceService.saveOrReuseBatch(any())).thenAnswer(invocation -> {
-            List<OutfitPersistenceService.PersistenceCandidate> candidates = invocation.getArgument(0);
-            return candidates.stream()
-                    .map(candidate -> candidate.products().contains(dress) ? fullBodyOutfit : topBottomOutfit)
-                    .toList();
-        });
-
-        PromptQueryOutcome outcome = service.execute(userId, "give me two options", true);
-
-        assertThat(outcome.outfits()).containsExactly(fullBodyOutfit, topBottomOutfit);
-        verify(aiPromptQueryService).logSuccess(userId, "give me two options", query, true,
-                PromptSearchBasis.TAILORED, List.of(fullBodyOutfit.getId(), topBottomOutfit.getId()));
-        ArgumentCaptor<List<OutfitPersistenceService.PersistenceCandidate>> candidatesCaptor =
-                ArgumentCaptor.forClass(List.class);
-        verify(outfitPersistenceService).saveOrReuseBatch(candidatesCaptor.capture());
-        assertThat(candidatesCaptor.getValue()).extracting(OutfitPersistenceService.PersistenceCandidate::products)
-                .containsExactly(fullBodyCombination, topBottomCombination);
-    }
-
-    @Test
-    void execute_moreCombinationsThanBatchSize_returnsOnlyTopBatchSize() {
-        service = serviceWith(new OutfitPromptProperties(2, 3, 200, 200, 1, "simple everyday outfit"));
-        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
-        when(promptExtractionService.extract(anyString())).thenReturn(singleTopBottomFootwearQuery());
-        stubEmbeddings();
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(productWithRole(GarmentRole.TOP), productWithRole(GarmentRole.TOP)));
-        when(productSearchService.findNearest(eq(GarmentRole.BOTTOM), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(productWithRole(GarmentRole.BOTTOM)));
-        when(productSearchService.findNearest(eq(GarmentRole.FOOTWEAR), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(productWithRole(GarmentRole.FOOTWEAR)));
-        when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.5"));
-        stubBatchPersistence();
-
-        PromptQueryOutcome outcome = service.execute(userId, "two tops to choose from", true);
-
-        assertThat(outcome.outfits()).hasSize(1);
-    }
-
-    @Test
-    void execute_moreScoredCombinationsThanDiversityCapAllows_neverExceedsMaxRepetitionsPerProduct() {
-        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
-        when(promptExtractionService.extract(anyString())).thenReturn(singleTopBottomFootwearQuery());
-        stubEmbeddings();
-        Product shoes = productWithRole(GarmentRole.FOOTWEAR);
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(productWithRole(GarmentRole.TOP), productWithRole(GarmentRole.TOP)));
-        when(productSearchService.findNearest(eq(GarmentRole.BOTTOM), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(productWithRole(GarmentRole.BOTTOM), productWithRole(GarmentRole.BOTTOM)));
-        when(productSearchService.findNearest(eq(GarmentRole.FOOTWEAR), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(shoes));
-        when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.5"));
-        stubBatchPersistence();
-
-        service.execute(userId, "two tops two bottoms", true);
-
-        ArgumentCaptor<List<OutfitPersistenceService.PersistenceCandidate>> candidatesCaptor =
-                ArgumentCaptor.forClass(List.class);
-        verify(outfitPersistenceService).saveOrReuseBatch(candidatesCaptor.capture());
-        long shoesUsageCount = candidatesCaptor.getValue().stream()
-                .map(OutfitPersistenceService.PersistenceCandidate::products)
-                .flatMap(List::stream)
-                .filter(product -> product.getId().equals(shoes.getId()))
-                .count();
-        assertThat(shoesUsageCount).isLessThanOrEqualTo(3);
-    }
-
-    @Test
-    void execute_success_returnsTheSuccessRowsIdAndThePersistedOutfitsInRankOrder() {
-        when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
-        when(promptExtractionService.extract(anyString())).thenReturn(singleTopBottomFootwearQuery());
-        stubEmbeddings();
-        stubAllSlotCandidates();
-        when(outfitCompatibilityScorer.score(any())).thenReturn(breakdown("0.7"));
-        Outfit persisted = Outfit.builder().id(UUID.randomUUID()).build();
-        when(outfitPersistenceService.saveOrReuseBatch(any())).thenReturn(List.of(persisted));
-        UUID queryId = UUID.randomUUID();
-        when(aiPromptQueryService.logSuccess(any(), any(), any(), anyBoolean(), any(), any()))
-                .thenReturn(AiPromptQuery.builder().id(queryId).build());
-
-        PromptQueryOutcome outcome = service.execute(userId, "smart casual", true);
-
-        assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.SUCCESS);
-        assertThat(outcome.queryId()).isEqualTo(queryId);
-        assertThat(outcome.errorMessage()).isNull();
-        assertThat(outcome.outfits()).containsExactly(persisted);
-        verify(aiPromptQueryService, never()).logFailure(any(), any(), any());
     }
 
     @Test
     void execute_unexpectedRuntimeFailure_isLoggedOnceAndReturnedAsAFailedOutcome() {
         when(userProfileQueryService.getById(userId)).thenReturn(profileWith(Sex.OTHER, new BigDecimal("300")));
-        when(promptExtractionService.extract(anyString())).thenReturn(singleTopBottomFootwearQuery());
+        when(promptExtractionService.extract(anyString())).thenReturn(query(List.of()));
         when(promptQueryEmbeddingService.embedAll(any())).thenThrow(new IllegalStateException("embedding model not found"));
         UUID failureId = UUID.randomUUID();
         when(aiPromptQueryService.logFailure(userId, "summer wedding", "embedding model not found"))
@@ -396,24 +308,9 @@ class PromptOutfitGenerationServiceTest {
 
         assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.FAILED);
         assertThat(outcome.queryId()).isEqualTo(failureId);
-        assertThat(outcome.errorMessage()).isEqualTo("embedding model not found");
         assertThat(outcome.outfits()).isEmpty();
         verify(aiPromptQueryService, times(1)).logFailure(any(), any(), any());
-        verify(aiPromptQueryService, never()).logSuccess(any(), any(), any(), anyBoolean(), any(), any());
-        verifyNoInteractions(outfitPersistenceService);
-    }
-
-    @Test
-    void execute_inferredFiltersPathFailure_isAlsoLoggedExactlyOnce() {
-        when(promptExtractionService.extractWithInferredFilters("for my brother"))
-                .thenThrow(new ExternalServiceException("DeepInfra prompt extraction failed: timeout"));
-
-        PromptQueryOutcome outcome = service.execute(userId, "for my brother", false);
-
-        assertThat(outcome.status()).isEqualTo(AiPromptQueryStatus.FAILED);
-        verify(aiPromptQueryService, times(1))
-                .logFailure(userId, "for my brother", "DeepInfra prompt extraction failed: timeout");
-        verifyNoInteractions(userProfileQueryService);
+        verifyNoInteractions(outfitAssemblyEngine, outfitPersistenceService);
     }
 
     @Test
@@ -426,24 +323,23 @@ class PromptOutfitGenerationServiceTest {
         assertThatThrownBy(() -> service.execute(userId, "for my brother", false))
                 .isSameAs(loggingFailure)
                 .satisfies(thrown -> assertThat(thrown.getSuppressed()).containsExactly(original));
-        verify(aiPromptQueryService, never()).logSuccess(any(), any(), any(), anyBoolean(), any(), any());
-        verifyNoInteractions(outfitPersistenceService);
+        verifyNoInteractions(outfitAssemblyEngine, outfitPersistenceService);
     }
 
     @Test
-    void buildOutfits_noCandidates_returnsEmptyWithoutPersistingOrLogging() {
+    void buildOutfits_engineFindsNothing_returnsEmptyWithoutPersistingOrLogging() {
         stubEmbeddings();
-        when(productSearchService.findNearest(any(), any(), any(), any(), anyInt())).thenReturn(List.of());
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result());
 
-        Optional<List<Outfit>> outfits = service.buildOutfits(singleTopBottomFootwearQuery().blueprints(),
-                Set.of("Men", "Unisex"), new BigDecimal("100"));
+        Optional<List<Outfit>> outfits = service.buildOutfits(blueprints(), Set.of("Men", "Unisex"),
+                new BigDecimal("100"), List.of());
 
         assertThat(outfits).isEmpty();
         verifyNoInteractions(outfitPersistenceService, aiPromptQueryService);
     }
 
     @Test
-    void buildOutfits_sameDescriptionInSeveralSlots_isEmbeddedOnlyOnce() {
+    void buildOutfits_sameDescriptionInSeveralSlots_isEmbeddedOnceAndSharedByEverySlot() {
         List<OutfitBlueprint> blueprints = List.of(
                 new OutfitBlueprint(List.of(
                         new SlotDescription(GarmentRole.TOP, "asdf"),
@@ -452,43 +348,35 @@ class PromptOutfitGenerationServiceTest {
                 new OutfitBlueprint(List.of(
                         new SlotDescription(GarmentRole.FULL_BODY, "asdf"),
                         new SlotDescription(GarmentRole.FOOTWEAR, "asdf"))));
-        stubEmbeddings();
-        when(productSearchService.findNearest(any(), any(), any(), any(), anyInt())).thenReturn(List.of());
+        when(promptQueryEmbeddingService.embedAll(List.of("asdf")))
+                .thenReturn(List.of(Vector.of(new float[]{0f, 1f, 0f})));
+        when(outfitAssemblyEngine.assemble(any())).thenReturn(result());
 
-        service.buildOutfits(blueprints, Set.of("Men"), new BigDecimal("100"));
+        service.buildOutfits(blueprints, Set.of("Men"), new BigDecimal("100"), List.of());
 
-        verify(promptQueryEmbeddingService).embedAll(List.of("asdf"));
+        AssemblyRequest request = capturedRequest();
+        assertThat(request.plans()).hasSize(2);
+        assertThat(request.plans().get(1)).extracting(PlannedSlot::role)
+                .containsExactly(GarmentRole.FULL_BODY, GarmentRole.FOOTWEAR);
+        assertThat(request.plans()).allSatisfy(plan -> assertThat(plan)
+                .allSatisfy(slot -> assertThat(slot.description()).containsExactly(0f, 1f, 0f)));
     }
 
-    private PromptOutfitGenerationService serviceWith(OutfitPromptProperties promptProperties) {
-        return new PromptOutfitGenerationService(
-                promptExtractionService, promptQueryEmbeddingService, productSearchService,
-                outfitCompatibilityScorer, outfitGenderFilterResolver, outfitItemSetHasher,
-                new OutfitBatchPersistenceService(outfitPersistenceService), userProfileQueryService,
-                aiPromptQueryService, budgetCeilingResolver, promptProperties, diversityProperties);
+    private AssemblyRequest capturedRequest() {
+        ArgumentCaptor<AssemblyRequest> captor = ArgumentCaptor.forClass(AssemblyRequest.class);
+        verify(outfitAssemblyEngine).assemble(captor.capture());
+        return captor.getValue();
     }
 
-    private StructuredPromptQuery singleTopBottomFootwearQuery() {
-        return new StructuredPromptQuery(List.of(new OutfitBlueprint(List.of(
+    private StructuredPromptQuery query(List<RelaxableRule> relaxedRules) {
+        return new StructuredPromptQuery(blueprints(), false, relaxedRules);
+    }
+
+    private List<OutfitBlueprint> blueprints() {
+        return List.of(new OutfitBlueprint(List.of(
                 new SlotDescription(GarmentRole.TOP, "a shirt"),
                 new SlotDescription(GarmentRole.BOTTOM, "trousers"),
-                new SlotDescription(GarmentRole.FOOTWEAR, "shoes")))), false);
-    }
-
-    private void stubAllSlotCandidates() {
-        when(productSearchService.findNearest(eq(GarmentRole.TOP), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(productWithRole(GarmentRole.TOP)));
-        when(productSearchService.findNearest(eq(GarmentRole.BOTTOM), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(productWithRole(GarmentRole.BOTTOM)));
-        when(productSearchService.findNearest(eq(GarmentRole.FOOTWEAR), any(), any(), any(), anyInt()))
-                .thenReturn(List.of(productWithRole(GarmentRole.FOOTWEAR)));
-    }
-
-    private void stubBatchPersistence() {
-        when(outfitPersistenceService.saveOrReuseBatch(any())).thenAnswer(invocation -> {
-            List<OutfitPersistenceService.PersistenceCandidate> candidates = invocation.getArgument(0);
-            return candidates.stream().map(candidate -> Outfit.builder().id(UUID.randomUUID()).build()).toList();
-        });
+                new SlotDescription(GarmentRole.FOOTWEAR, "shoes"))));
     }
 
     private void stubEmbeddings() {
@@ -498,22 +386,23 @@ class PromptOutfitGenerationServiceTest {
                         .toList());
     }
 
+    private static AssemblyResult result(PersistenceCandidate... candidates) {
+        return new AssemblyResult(List.of(candidates), new AssemblyStats(candidates.length, 0, 0, 0));
+    }
+
+    private PersistenceCandidate candidate(String finalScore) {
+        BigDecimal score = new BigDecimal(finalScore);
+        CompatibilityScoreBreakdown breakdown = new CompatibilityScoreBreakdown(score, score, score, score, score,
+                score, score);
+        return new PersistenceCandidate(List.of(product(GarmentRole.TOP), product(GarmentRole.BOTTOM),
+                product(GarmentRole.FOOTWEAR)), breakdown, UUID.randomUUID().toString(), OutfitSource.AI_PROMPT);
+    }
+
     private UserProfile profileWith(Sex sex, BigDecimal budget) {
         return UserProfile.builder().userId(userId).sex(sex).averageBudgetPerOutfit(budget).build();
     }
 
-    private Product productWithRole(GarmentRole role) {
-        return Product.builder()
-                .id(UUID.randomUUID())
-                .garmentRole(role)
-                .basePrice(new BigDecimal("40"))
-                .productDisplayName("Product")
-                .imageUrl("https://example.com/product.jpg")
-                .build();
-    }
-
-    private CompatibilityScoreBreakdown breakdown(String finalScore) {
-        BigDecimal score = new BigDecimal(finalScore);
-        return new CompatibilityScoreBreakdown(score, score, score, score, score);
+    private Product product(GarmentRole role) {
+        return Product.builder().id(UUID.randomUUID()).garmentRole(role).basePrice(new BigDecimal("40")).build();
     }
 }

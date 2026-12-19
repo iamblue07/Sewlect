@@ -12,7 +12,7 @@ final class ApiAdminModelsRepository implements AdminModelsRepository {
 
   @override
   Future<AdminModels> models() async =>
-      (await guardApiCall(_client.get1)).toDomain();
+      (await guardApiCall(_client.get2)).toDomain();
 
   @override
   Future<AdminModels> select(ModelRole role, String model) async =>

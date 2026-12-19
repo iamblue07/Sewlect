@@ -83,6 +83,7 @@ class FeedSearchResults extends ConsumerWidget {
         :final entries,
         :final forSomeoneElse,
         :final fallback,
+        :final relaxedRules,
       ) =>
         view(
           run: run,
@@ -94,6 +95,7 @@ class FeedSearchResults extends ConsumerWidget {
                 count: entries.length,
                 forSomeoneElse: forSomeoneElse,
                 fallback: fallback,
+                relaxedRules: relaxedRules,
               ),
               onNearEnd: () {},
               onOpen: (entry) => onOpenOutfit(entry.outfit),

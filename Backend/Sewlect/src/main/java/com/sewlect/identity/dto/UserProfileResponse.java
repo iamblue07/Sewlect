@@ -1,6 +1,7 @@
 package com.sewlect.identity.dto;
 
 import com.sewlect.identity.enums.Sex;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -17,6 +18,11 @@ public record UserProfileResponse(
         @Nullable BigDecimal footLengthCm,
         @Nullable BigDecimal averageBudgetPerOutfit,
         @Nullable String currency,
-        List<StyleTagResponse> styleTags
+        List<StyleTagResponse> styleTags,
+        @Schema(description = "Whether the feed follows the current season (Northern hemisphere)")
+        boolean matchCurrentSeason,
+        @Schema(description = "Set only on PUT: true when this update changed matchCurrentSeason and the unseen feed "
+                + "was cleared, so the app should reload the feed; false when nothing was cleared")
+        @Nullable Boolean feedCleared
 ) {
 }

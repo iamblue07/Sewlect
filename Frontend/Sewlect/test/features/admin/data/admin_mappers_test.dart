@@ -14,6 +14,7 @@ import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
 import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
+import 'package:sewlect/features/admin/domain/enums/wear_profile_mode.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect_api/sewlect_api.dart' as api;
 
@@ -152,7 +153,7 @@ void main() {
       final wear = api.AdminJobResponse.fromJson(
         jobJson(
           type: 'WEAR_PROFILE',
-          parameters: {'limit': 200, 'reprofile': true},
+          parameters: {'limit': 200, 'mode': 'RULES'},
         ),
       ).toDomain();
 
@@ -161,40 +162,74 @@ void main() {
       expect(wear.kind, AdminJobKind.wearProfile);
       expect(
         wear.parameters,
-        const JobParameters(limit: 200, reprofile: true),
+        const JobParameters(limit: 200, mode: WearProfileMode.rulesOnly),
       );
     });
 
-    test('job types know the dry run and the profiling again', () {
+    test('a mode the app does not know is left out', () {
+      final wear = api.AdminJobResponse.fromJson(
+        jobJson(type: 'WEAR_PROFILE', parameters: {'mode': 'SOMETHING'}),
+      ).toDomain();
+
+      expect(wear.parameters.mode, isNull);
+    });
+
+    test('job types know the dry run and the mode', () {
       final info = api.JobTypeResponse.fromJson({
         'type': 'WEAR_PROFILE',
         'labelKey': 'jobs.wearProfile',
         'conflictGroup': 'wear',
-        'parameters': ['limit', 'reprofile', 'dryRun'],
+        'parameters': ['limit', 'mode', 'dryRun'],
         'available': true,
       }).toDomain();
 
       expect(info.kind, AdminJobKind.wearProfile);
       expect(info.parameters, {
         JobParameter.limit,
-        JobParameter.reprofile,
+        JobParameter.mode,
         JobParameter.dryRun,
       });
     });
 
-    test('start requests carry the dry run and the profiling again', () {
+    test('start requests carry the dry run and the mode', () {
       final pin = const JobParameters(dryRun: true)
           .toRequest(AdminJobKind.auditPinRepair);
-      final wear = const JobParameters(limit: 10, reprofile: true)
-          .toRequest(AdminJobKind.wearProfile);
+      final wear =
+          const JobParameters(limit: 10, mode: WearProfileMode.everything)
+              .toRequest(AdminJobKind.wearProfile);
 
       expect(pin.type, 'AUDIT_PIN_REPAIR');
       expect(pin.dryRun, isTrue);
-      expect(pin.reprofile, isNull);
+      expect(pin.mode, isNull);
       expect(wear.type, 'WEAR_PROFILE');
       expect(wear.limit, 10);
-      expect(wear.reprofile, isTrue);
+      expect(wear.mode, api.StartJobRequestMode.all);
       expect(wear.dryRun, isNull);
+    });
+
+    test('the three modes go out as NEW, RULES and ALL', () {
+      for (final (mode, wire) in [
+        (WearProfileMode.newPieces, 'NEW'),
+        (WearProfileMode.rulesOnly, 'RULES'),
+        (WearProfileMode.everything, 'ALL'),
+      ]) {
+        final request = JobParameters(mode: mode)
+            .toRequest(AdminJobKind.wearProfile);
+
+        expect(request.mode?.toJson(), wire);
+      }
+    });
+
+    test('the new job and the cleanup job keep their wire names', () {
+      final rescore = api.AdminJobResponse.fromJson(
+        jobJson(type: 'OUTFIT_RESCORE'),
+      ).toDomain();
+      final cleanup = api.AdminJobResponse.fromJson(
+        jobJson(type: 'DROP_RETIRED_FEED_ENTRIES'),
+      ).toDomain();
+
+      expect(rescore.kind, AdminJobKind.outfitRescore);
+      expect(cleanup.kind, AdminJobKind.dropRetiredFeedEntries);
     });
 
     test('a start request uses the type wire and lowercase check keys', () {

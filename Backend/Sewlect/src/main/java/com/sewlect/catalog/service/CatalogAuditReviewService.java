@@ -15,6 +15,7 @@ import com.sewlect.catalog.enums.AuditCheck;
 import com.sewlect.catalog.enums.AuditReviewStatus;
 import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.repository.CatalogAuditRepository;
+import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.support.AuditAttributePins;
 import com.sewlect.catalog.support.CatalogAuditJsonCodec;
 import com.sewlect.catalog.support.CatalogAuditResponseAssembler;
@@ -60,6 +61,7 @@ public class CatalogAuditReviewService {
     private final SecurityEventLogger securityEventLogger;
     private final AuditAttributePins pins;
     private final Clock clock;
+    private final ProductRepository productRepository;
 
     @Transactional(readOnly = true)
     public CatalogAuditPageResponse list(@Nullable AuditReviewStatus status, @Nullable AuditVerdict verdict,
@@ -299,12 +301,14 @@ public class CatalogAuditReviewService {
         audit.setReviewStatus(status);
         audit.setReviewedBy(adminId);
         audit.setReviewedAt(LocalDateTime.now(clock));
+        productRepository.refreshOpenRetire(audit.getProduct().getId());
     }
 
     private void markOpen(CatalogAudit audit) {
         audit.setReviewStatus(AuditReviewStatus.OPEN);
         audit.setReviewedBy(null);
         audit.setReviewedAt(null);
+        productRepository.refreshOpenRetire(audit.getProduct().getId());
     }
 
     private void requireStatus(CatalogAudit audit, AuditReviewStatus expected) {

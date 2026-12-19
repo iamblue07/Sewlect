@@ -45,6 +45,10 @@ public record UserProfileUpdateRequest(
         @Pattern(regexp = "[A-Z]{3}", message = "must be a three-letter ISO 4217 code such as EUR")
         String currency,
 
+        @Schema(description = "Whether the feed follows the current season; null leaves it unchanged. A change "
+                + "clears the unseen feed")
+        @Nullable Boolean matchCurrentSeason,
+
         @Schema(description = "Fields to remove. A field can't be both cleared and set.")
         @Nullable List<ClearableProfileField> clear
 ) {

@@ -2,6 +2,7 @@ import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
 import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
 import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
+import 'package:sewlect/features/admin/domain/enums/wear_profile_mode.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job_page.dart';
 import 'package:sewlect/features/admin/domain/models/job_error.dart';
@@ -51,7 +52,7 @@ extension JobParametersMapper on api.JobParameters {
     reaudit: reaudit,
     maxScore: maxScore?.toDouble(),
     dryRun: dryRun,
-    reprofile: reprofile,
+    mode: WearProfileMode.fromWire(mode),
   );
 }
 
@@ -87,6 +88,9 @@ extension StartJobMapper on JobParameters {
     reaudit: reaudit,
     maxScore: maxScore,
     dryRun: dryRun,
-    reprofile: reprofile,
+    mode: switch (mode) {
+      final mode? => api.StartJobRequestMode.fromJson(mode.wire),
+      null => null,
+    },
   );
 }

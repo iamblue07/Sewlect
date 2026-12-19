@@ -1,11 +1,13 @@
 package com.sewlect.catalog.service;
 
+import com.sewlect.catalog.domain.SlotQuery;
+import com.sewlect.catalog.domain.StartPiece;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.repository.ProductRepository;
-import com.sewlect.common.persistence.util.VectorLiteralFormatter;
+import com.sewlect.catalog.repository.ProductSlotQueryRepository;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.common.taxonomy.enums.Warmth;
 import lombok.AllArgsConstructor;
-import org.springframework.data.domain.Vector;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -19,29 +21,22 @@ import java.util.UUID;
 public class ProductSearchService {
 
     private final ProductRepository productRepository;
+    private final ProductSlotQueryRepository productSlotQueryRepository;
 
-    public List<UUID> findEligibleIds(GarmentRole role, Set<String> genders, BigDecimal priceCeiling) {
-        return productRepository.findEligibleIds(role, genders, priceCeiling);
+    public List<Product> findSlotCandidates(SlotQuery slot) {
+        return productSlotQueryRepository.findCandidates(slot);
     }
 
-    public List<Product> findNearest(GarmentRole role, Set<String> genders, BigDecimal priceCeiling,
-                                     Vector reference, int limit) {
-        return productRepository.findNearestByRole(
-                role.name(), genders, priceCeiling, VectorLiteralFormatter.format(reference.toFloatArray()), limit);
-    }
-
-    public List<Product> findNearestByOccasion(GarmentRole role, Set<String> genders, BigDecimal priceCeiling,
-                                               String occasion, Vector reference, int limit) {
-        return productRepository.findNearestByRoleAndOccasion(
-                role.name(), genders, priceCeiling, occasion, VectorLiteralFormatter.format(reference.toFloatArray()),
-                limit);
-    }
-
-    public List<Product> findNearestOfArticleType(String articleType, Set<String> genders, BigDecimal priceCeiling,
-                                                  UUID excludedProductId, Vector reference, int limit) {
-        return productRepository.findNearestOfArticleType(
-                articleType, genders, priceCeiling, excludedProductId,
-                VectorLiteralFormatter.format(reference.toFloatArray()), limit);
+    public List<StartPiece> findStartPieces(Set<GarmentRole> roles, Set<String> genders, BigDecimal priceCeiling) {
+        if (roles.isEmpty() || genders.isEmpty()) {
+            return List.of();
+        }
+        return productRepository.findStartPieces(roles.stream().map(GarmentRole::name).toList(), genders, priceCeiling)
+                .stream()
+                .map(row -> new StartPiece(row.getId(), GarmentRole.valueOf(row.getGarmentRole()), row.getArticleType(),
+                        row.getPrimaryColor(), row.getWarmth() != null ? Warmth.valueOf(row.getWarmth()) : null,
+                        row.getFirstStyleTagId()))
+                .toList();
     }
 
     public Optional<Product> findById(UUID productId) {

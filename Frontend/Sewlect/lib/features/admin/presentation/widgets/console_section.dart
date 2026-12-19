@@ -475,6 +475,11 @@ class _WearNumbers extends StatelessWidget {
           style: theme.text.labelMuted,
           textAlign: TextAlign.center,
         ),
+        Text(
+          l10n.adminWearAuditNote,
+          style: theme.text.labelMuted,
+          textAlign: TextAlign.center,
+        ),
       ],
     );
   }

@@ -12,6 +12,8 @@ part 'compatibility_score_breakdown.g.dart';
 class CompatibilityScoreBreakdown {
   const CompatibilityScoreBreakdown({
     required this.colorScore,
+    this.formalityScore,
+    this.patternScore,
     required this.layeringScore,
     required this.structuredScore,
     required this.embeddingScore,
@@ -24,6 +26,12 @@ class CompatibilityScoreBreakdown {
 
   @JsonKey(required: true, disallowNullValue: true)
   final num colorScore;
+
+  @JsonKey(includeIfNull: false)
+  final num? formalityScore;
+
+  @JsonKey(includeIfNull: false)
+  final num? patternScore;
 
   @JsonKey(required: true, disallowNullValue: true)
   final num layeringScore;
@@ -39,6 +47,8 @@ class CompatibilityScoreBreakdown {
 
   static const _knownKeys = <String>{
     "colorScore",
+    "formalityScore",
+    "patternScore",
     "layeringScore",
     "structuredScore",
     "embeddingScore",

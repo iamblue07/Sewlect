@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
+import 'package:sewlect/features/admin/domain/enums/wear_profile_mode.dart';
 import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
@@ -436,42 +437,94 @@ void main() {
       expect(jobs.started.single.$2.dryRun, isFalse);
     });
 
-    testWidgets('the wear profile sends the limit, and again only when on', (
+    testWidgets('the wear profile starts on new pieces, with the limit', (
       tester,
     ) async {
       await openStart(tester, kind: AdminJobKind.wearProfile);
       expect(inSheet(testL10n.adminParamDryRun), findsNothing);
+      expect(inSheet(testL10n.adminParamMode), findsOneWidget);
+      expect(inSheet(testL10n.wearModeNewNote), findsOneWidget);
       await expectScreenGolden('admin_start_wear_profile');
       await tester.enterText(find.byType(TextField).first, '50');
 
       await start(tester);
 
       expect(jobs.started, [
-        (AdminJobKind.wearProfile, const JobParameters(limit: 50)),
+        (
+          AdminJobKind.wearProfile,
+          const JobParameters(limit: 50, mode: WearProfileMode.newPieces),
+        ),
       ]);
     }, tags: goldenTag);
 
-    testWidgets('profiling again turns its note red and is sent', (
+    testWidgets('the rules only mode says it is free, and says it again '
+        'when asked to confirm', (tester) async {
+      await openStart(tester, kind: AdminJobKind.wearProfile);
+
+      await tester.tap(inSheet(testL10n.wearModeRules));
+      await tester.pumpAndSettle();
+
+      expect(inSheet(testL10n.wearModeRulesNote), findsOneWidget);
+      expect(inSheet(testL10n.wearModeNewNote), findsNothing);
+      await expectScreenGolden('admin_start_wear_profile_rules');
+
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+      expect(find.text(testL10n.adminJobStartWearRulesBody), findsOneWidget);
+      await confirm(tester);
+
+      expect(
+        jobs.started.single.$2.mode,
+        WearProfileMode.rulesOnly,
+      );
+    }, tags: goldenTag);
+
+    testWidgets('profiling everything turns its note red and is sent', (
       tester,
     ) async {
       await openStart(tester, kind: AdminJobKind.wearProfile);
-      Color? noteColor() => tester
-          .widget<Text>(inSheet(testL10n.adminParamReprofileNote))
-          .style
-          ?.color;
-      final off = noteColor();
+      Color? noteColor(String text) =>
+          tester.widget<Text>(inSheet(text)).style?.color;
+      final calm = noteColor(testL10n.wearModeNewNote);
 
-      await tester.ensureVisible(chip(testL10n.adminParamReprofile));
+      await tester.tap(inSheet(testL10n.wearModeAll));
       await tester.pumpAndSettle();
-      await tester.tap(chip(testL10n.adminParamReprofile));
-      await tester.pumpAndSettle();
-      expect(noteColor(), isNot(off));
-      await expectScreenGolden('admin_start_wear_profile_again');
+
+      expect(noteColor(testL10n.wearModeAllNote), isNot(calm));
+      await expectScreenGolden('admin_start_wear_profile_all');
 
       await start(tester);
 
-      expect(jobs.started.single.$2.reprofile, isTrue);
+      expect(jobs.started.single.$2.mode, WearProfileMode.everything);
     }, tags: goldenTag);
+
+    testWidgets('re-scoring outfits has no parameters and asks first', (
+      tester,
+    ) async {
+      await openStart(tester, kind: AdminJobKind.outfitRescore);
+      expect(inSheet(testL10n.adminParamMode), findsNothing);
+      expect(inSheet(testL10n.adminParamLimit), findsNothing);
+
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+      expect(find.text(testL10n.adminJobStartRescoreBody), findsOneWidget);
+      await confirm(tester);
+
+      expect(jobs.started.single.$1, AdminJobKind.outfitRescore);
+      expect(jobs.started.single.$2.mode, isNull);
+    });
+
+    testWidgets('cleaning the feed says what it removes', (tester) async {
+      await openStart(tester, kind: AdminJobKind.dropRetiredFeedEntries);
+
+      await tester.tap(find.text(testL10n.adminStartButton));
+      await settleAssets(tester);
+
+      expect(
+        find.text(testL10n.adminJobStartDropRetiredBody),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('a conflict names the job in the way and opens it', (
       tester,

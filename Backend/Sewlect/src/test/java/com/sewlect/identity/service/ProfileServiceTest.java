@@ -15,13 +15,13 @@ import com.sewlect.common.taxonomy.repository.StyleTagRepository;
 import com.sewlect.identity.repository.UserProfileRepository;
 import com.sewlect.identity.repository.UserRepository;
 import com.sewlect.identity.repository.UserStylePreferenceRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -55,8 +55,16 @@ class ProfileServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @InjectMocks
+    @Mock
+    private SeasonPreferenceListener seasonPreferenceListener;
+
     private ProfileService profileService;
+
+    @BeforeEach
+    void setUp() {
+        profileService = new ProfileService(userRepository, userProfileRepository, styleTagRepository,
+                userStylePreferenceRepository, List.of(seasonPreferenceListener));
+    }
 
     @Test
     void getProfile_returnsCurrentFieldsAndStyleTags() {
@@ -109,7 +117,7 @@ class ProfileServiceTest {
                 .build();
 
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, null, BigDecimal.valueOf(175), null, null, null, "EUR", null);
+                null, null, null, BigDecimal.valueOf(175), null, null, null, "EUR", null, null);
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -143,7 +151,7 @@ class ProfileServiceTest {
                 .build();
 
         UserProfileUpdateRequest request =
-                new UserProfileUpdateRequest(null, null, null, null, null, null, null, null, null);
+                new UserProfileUpdateRequest(null, null, null, null, null, null, null, null, null, null);
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -280,7 +288,7 @@ class ProfileServiceTest {
         UUID userId = UUID.randomUUID();
         UserProfile profile = UserProfile.builder().userId(userId).build();
         UserProfileUpdateRequest request =
-                new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(180), null, null, null, null, null);
+                new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(180), null, null, null, null, null, null);
 
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
@@ -334,7 +342,7 @@ class ProfileServiceTest {
                 .averageBudgetPerOutfit(BigDecimal.valueOf(150)).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, Sex.MALE, null, null, null, BigDecimal.valueOf(90), null, null);
+                null, null, Sex.MALE, null, null, null, BigDecimal.valueOf(90), null, null, null);
 
         assertThatThrownBy(() -> profileService.updateProfile(userId, request))
                 .isInstanceOf(BadRequestException.class);
@@ -350,7 +358,7 @@ class ProfileServiceTest {
                 .averageBudgetPerOutfit(BigDecimal.valueOf(150)).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, Sex.FEMALE, null, null, null, BigDecimal.valueOf(90), null, null);
+                null, null, Sex.FEMALE, null, null, null, BigDecimal.valueOf(90), null, null, null);
 
         UserProfileResponse response = profileService.updateProfile(userId, request);
 
@@ -365,7 +373,7 @@ class ProfileServiceTest {
         UserProfile profile = UserProfile.builder().userId(userId).sex(Sex.MALE).build();
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(
-                null, null, null, null, null, null, BigDecimal.valueOf(120), null, null);
+                null, null, null, null, null, null, BigDecimal.valueOf(120), null, null, null);
 
         UserProfileResponse response = profileService.updateProfile(userId, request);
 
@@ -401,7 +409,7 @@ class ProfileServiceTest {
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
         when(userStylePreferenceRepository.findStyleTagsByUserId(userId)).thenReturn(List.of());
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(181),
-                null, null, null, null, List.of(ClearableProfileField.AVERAGE_BUDGET_PER_OUTFIT));
+                null, null, null, null, null, List.of(ClearableProfileField.AVERAGE_BUDGET_PER_OUTFIT));
 
         UserProfileResponse response = profileService.updateProfile(userId, request);
 
@@ -415,7 +423,7 @@ class ProfileServiceTest {
         UUID userId = UUID.randomUUID();
         UserProfileUpdateRequest request = new UserProfileUpdateRequest(null, null, null, BigDecimal.valueOf(181),
                 null, null, BigDecimal.valueOf(90), null,
-                List.of(ClearableProfileField.HEIGHT_CM, ClearableProfileField.AVERAGE_BUDGET_PER_OUTFIT,
+                null, List.of(ClearableProfileField.HEIGHT_CM, ClearableProfileField.AVERAGE_BUDGET_PER_OUTFIT,
                         ClearableProfileField.WEIGHT_KG));
 
         assertThatThrownBy(() -> profileService.updateProfile(userId, request))
@@ -483,8 +491,69 @@ class ProfileServiceTest {
                 .build();
     }
 
+    @Test
+    void getProfile_returnsTheSeasonSettingAndNoFeedClearedFlag() {
+        UUID userId = UUID.randomUUID();
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(UserProfile.builder().userId(userId).build()));
+
+        UserProfileResponse response = profileService.getProfile(userId);
+
+        assertThat(response.matchCurrentSeason()).isTrue();
+        assertThat(response.feedCleared()).isNull();
+    }
+
+    @Test
+    void updateProfile_changingTheSeasonSetting_savesItAndClearsTheUnseenFeed() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = UserProfile.builder().userId(userId).build();
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(seasonPreferenceListener.seasonPreferenceChanged(userId)).thenReturn(true);
+
+        UserProfileResponse response = profileService.updateProfile(userId, season(false));
+
+        assertThat(profile.isMatchCurrentSeason()).isFalse();
+        assertThat(response.matchCurrentSeason()).isFalse();
+        assertThat(response.feedCleared()).isTrue();
+        InOrder order = inOrder(userProfileRepository, seasonPreferenceListener);
+        order.verify(userProfileRepository).save(profile);
+        order.verify(seasonPreferenceListener).seasonPreferenceChanged(userId);
+    }
+
+    @Test
+    void updateProfile_aSpentResetBudget_stillSavesTheSettingButReportsNothingCleared() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = UserProfile.builder().userId(userId).build();
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+        when(seasonPreferenceListener.seasonPreferenceChanged(userId)).thenReturn(false);
+
+        UserProfileResponse response = profileService.updateProfile(userId, season(false));
+
+        assertThat(response.matchCurrentSeason()).isFalse();
+        assertThat(response.feedCleared()).isFalse();
+        verify(userProfileRepository).save(profile);
+    }
+
+    @Test
+    void updateProfile_theSameSeasonValueOrNone_leavesTheFeedAlone() {
+        UUID userId = UUID.randomUUID();
+        UserProfile profile = UserProfile.builder().userId(userId).build();
+        when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
+
+        UserProfileResponse unchanged = profileService.updateProfile(userId, season(true));
+        UserProfileResponse absent = profileService.updateProfile(userId, season(null));
+
+        assertThat(unchanged.feedCleared()).isFalse();
+        assertThat(absent.feedCleared()).isFalse();
+        assertThat(profile.isMatchCurrentSeason()).isTrue();
+        verify(seasonPreferenceListener, never()).seasonPreferenceChanged(any());
+    }
+
+    private static UserProfileUpdateRequest season(Boolean matchCurrentSeason) {
+        return new UserProfileUpdateRequest(null, null, null, null, null, null, null, null, matchCurrentSeason, null);
+    }
+
     private UserProfileUpdateRequest clearing(List<ClearableProfileField> fields) {
-        return new UserProfileUpdateRequest(null, null, null, null, null, null, null, null, fields);
+        return new UserProfileUpdateRequest(null, null, null, null, null, null, null, null, null, fields);
     }
 
     private Object valueOf(UserProfile profile, ClearableProfileField field) {
@@ -498,6 +567,6 @@ class ProfileServiceTest {
     }
 
     private UserProfileUpdateRequest sexOnly(Sex sex) {
-        return new UserProfileUpdateRequest(null, null, sex, null, null, null, null, null, null);
+        return new UserProfileUpdateRequest(null, null, sex, null, null, null, null, null, null, null);
     }
 }

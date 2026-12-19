@@ -126,12 +126,12 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  SearchStage stage)?  searching,TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  List<FeedEntry> entries,  bool fallback)?  results,TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  AppFailure failure)?  failed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  SearchStage stage)?  searching,TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  List<FeedEntry> entries,  bool fallback,  Set<RelaxedRule> relaxedRules)?  results,TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  AppFailure failure)?  failed,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case FeedSearchIdle() when idle != null:
 return idle();case FeedSearchInProgress() when searching != null:
 return searching(_that.run,_that.prompt,_that.forSomeoneElse,_that.stage);case FeedSearchLoaded() when results != null:
-return results(_that.run,_that.prompt,_that.forSomeoneElse,_that.entries,_that.fallback);case FeedSearchFailed() when failed != null:
+return results(_that.run,_that.prompt,_that.forSomeoneElse,_that.entries,_that.fallback,_that.relaxedRules);case FeedSearchFailed() when failed != null:
 return failed(_that.run,_that.prompt,_that.forSomeoneElse,_that.failure);case _:
   return orElse();
 
@@ -150,12 +150,12 @@ return failed(_that.run,_that.prompt,_that.forSomeoneElse,_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  SearchStage stage)  searching,required TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  List<FeedEntry> entries,  bool fallback)  results,required TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  AppFailure failure)  failed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  SearchStage stage)  searching,required TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  List<FeedEntry> entries,  bool fallback,  Set<RelaxedRule> relaxedRules)  results,required TResult Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  AppFailure failure)  failed,}) {final _that = this;
 switch (_that) {
 case FeedSearchIdle():
 return idle();case FeedSearchInProgress():
 return searching(_that.run,_that.prompt,_that.forSomeoneElse,_that.stage);case FeedSearchLoaded():
-return results(_that.run,_that.prompt,_that.forSomeoneElse,_that.entries,_that.fallback);case FeedSearchFailed():
+return results(_that.run,_that.prompt,_that.forSomeoneElse,_that.entries,_that.fallback,_that.relaxedRules);case FeedSearchFailed():
 return failed(_that.run,_that.prompt,_that.forSomeoneElse,_that.failure);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -170,12 +170,12 @@ return failed(_that.run,_that.prompt,_that.forSomeoneElse,_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  SearchStage stage)?  searching,TResult? Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  List<FeedEntry> entries,  bool fallback)?  results,TResult? Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  AppFailure failure)?  failed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  SearchStage stage)?  searching,TResult? Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  List<FeedEntry> entries,  bool fallback,  Set<RelaxedRule> relaxedRules)?  results,TResult? Function( int run,  SearchPrompt prompt,  bool forSomeoneElse,  AppFailure failure)?  failed,}) {final _that = this;
 switch (_that) {
 case FeedSearchIdle() when idle != null:
 return idle();case FeedSearchInProgress() when searching != null:
 return searching(_that.run,_that.prompt,_that.forSomeoneElse,_that.stage);case FeedSearchLoaded() when results != null:
-return results(_that.run,_that.prompt,_that.forSomeoneElse,_that.entries,_that.fallback);case FeedSearchFailed() when failed != null:
+return results(_that.run,_that.prompt,_that.forSomeoneElse,_that.entries,_that.fallback,_that.relaxedRules);case FeedSearchFailed() when failed != null:
 return failed(_that.run,_that.prompt,_that.forSomeoneElse,_that.failure);case _:
   return null;
 
@@ -294,7 +294,7 @@ as SearchStage,
 
 
 class FeedSearchLoaded implements FeedSearchState {
-  const FeedSearchLoaded({required this.run, required this.prompt, required this.forSomeoneElse, required  List<FeedEntry> entries, required this.fallback}): _entries = entries;
+  const FeedSearchLoaded({required this.run, required this.prompt, required this.forSomeoneElse, required  List<FeedEntry> entries, required this.fallback,  Set<RelaxedRule> relaxedRules = const <RelaxedRule>{}}): _entries = entries,_relaxedRules = relaxedRules;
   
 
  final  int run;
@@ -308,6 +308,13 @@ class FeedSearchLoaded implements FeedSearchState {
 }
 
  final  bool fallback;
+ final  Set<RelaxedRule> _relaxedRules;
+@JsonKey() Set<RelaxedRule> get relaxedRules {
+  if (_relaxedRules is EqualUnmodifiableSetView) return _relaxedRules;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_relaxedRules);
+}
+
 
 /// Create a copy of FeedSearchState
 /// with the given fields replaced by the non-null parameter values.
@@ -319,18 +326,18 @@ $FeedSearchLoadedCopyWith<FeedSearchLoaded> get copyWith => _$FeedSearchLoadedCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is FeedSearchLoaded&&(identical(other.run, run) || other.run == run)&&(identical(other.prompt, prompt) || other.prompt == prompt)&&(identical(other.forSomeoneElse, forSomeoneElse) || other.forSomeoneElse == forSomeoneElse)&&const DeepCollectionEquality().equals(other.entries, _entries)&&(identical(other.fallback, fallback) || other.fallback == fallback));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is FeedSearchLoaded&&(identical(other.run, run) || other.run == run)&&(identical(other.prompt, prompt) || other.prompt == prompt)&&(identical(other.forSomeoneElse, forSomeoneElse) || other.forSomeoneElse == forSomeoneElse)&&const DeepCollectionEquality().equals(other.entries, _entries)&&(identical(other.fallback, fallback) || other.fallback == fallback)&&const DeepCollectionEquality().equals(other.relaxedRules, _relaxedRules));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,run,prompt,forSomeoneElse,const DeepCollectionEquality().hash(_entries),fallback);
+    return Object.hash(runtimeType,run,prompt,forSomeoneElse,const DeepCollectionEquality().hash(_entries),fallback,const DeepCollectionEquality().hash(_relaxedRules));
 }
 
 @override
 String toString() {
-    return 'FeedSearchState.results(run: $run, prompt: $prompt, forSomeoneElse: $forSomeoneElse, entries: $entries, fallback: $fallback)';
+    return 'FeedSearchState.results(run: $run, prompt: $prompt, forSomeoneElse: $forSomeoneElse, entries: $entries, fallback: $fallback, relaxedRules: $relaxedRules)';
 }
 
 
@@ -341,7 +348,7 @@ abstract mixin class $FeedSearchLoadedCopyWith<$Res> implements $FeedSearchState
   factory $FeedSearchLoadedCopyWith(FeedSearchLoaded value, $Res Function(FeedSearchLoaded) _then) = _$FeedSearchLoadedCopyWithImpl;
 @useResult
 $Res call({
- int run, SearchPrompt prompt, bool forSomeoneElse, List<FeedEntry> entries, bool fallback
+ int run, SearchPrompt prompt, bool forSomeoneElse, List<FeedEntry> entries, bool fallback, Set<RelaxedRule> relaxedRules
 });
 
 
@@ -358,14 +365,15 @@ class _$FeedSearchLoadedCopyWithImpl<$Res>
 
 /// Create a copy of FeedSearchState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? run = null,Object? prompt = null,Object? forSomeoneElse = null,Object? entries = null,Object? fallback = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? run = null,Object? prompt = null,Object? forSomeoneElse = null,Object? entries = null,Object? fallback = null,Object? relaxedRules = null,}) {
   return _then(FeedSearchLoaded(
 run: null == run ? _self.run : run // ignore: cast_nullable_to_non_nullable
 as int,prompt: null == prompt ? _self.prompt : prompt // ignore: cast_nullable_to_non_nullable
 as SearchPrompt,forSomeoneElse: null == forSomeoneElse ? _self.forSomeoneElse : forSomeoneElse // ignore: cast_nullable_to_non_nullable
 as bool,entries: null == entries ? _self._entries : entries // ignore: cast_nullable_to_non_nullable
 as List<FeedEntry>,fallback: null == fallback ? _self.fallback : fallback // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,relaxedRules: null == relaxedRules ? _self._relaxedRules : relaxedRules // ignore: cast_nullable_to_non_nullable
+as Set<RelaxedRule>,
   ));
 }
 

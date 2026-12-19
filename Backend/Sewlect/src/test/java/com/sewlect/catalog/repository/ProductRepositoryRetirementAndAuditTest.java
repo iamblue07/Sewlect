@@ -3,8 +3,8 @@ package com.sewlect.catalog.repository;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.config.CommonBeansConfig;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
-import com.sewlect.common.persistence.util.VectorLiteralFormatter;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.common.taxonomy.enums.Warmth;
 import com.sewlect.support.AbstractPostgresIntegrationTest;
 import jakarta.persistence.EntityManager;
 import org.jspecify.annotations.Nullable;
@@ -39,42 +39,62 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
     private EntityManager entityManager;
 
     @Test
-    void findEligibleIds_excludesRetiredProducts() {
-        Product live = persist("Tshirts", GarmentRole.TOP, false);
-        persist("Tshirts", GarmentRole.TOP, true);
+    void findStartPieces_takesOnlyLiveAuditedProfiledPiecesOfTheRolesInTheAudience() {
+        Product ready = persistReady("Tshirts", GarmentRole.TOP);
+        Product dress = persistReady("Dresses", GarmentRole.FULL_BODY);
+        persistReady("Jeans", GarmentRole.BOTTOM);
+        Product retired = persistReady("Tshirts", GarmentRole.TOP);
+        retired.setRetiredAt(LocalDateTime.of(2026, 12, 6, 10, 0));
+        Product unprofiled = persistReady("Tshirts", GarmentRole.TOP);
+        unprofiled.setWearProfiledAt(null);
+        Product unaudited = persistReady("Tshirts", GarmentRole.TOP);
+        unaudited.setAuditedAt(null);
+        Product expensive = persistReady("Tshirts", GarmentRole.TOP);
+        expensive.setBasePrice(new BigDecimal("150.00"));
         flushAndClear();
 
-        assertThat(productRepository.findEligibleIds(GarmentRole.TOP, MEN, CEILING)).containsExactly(live.getId());
+        assertThat(productRepository.findStartPieces(List.of("TOP", "FULL_BODY"), MEN, CEILING))
+                .extracting(ProductRepository.StartPieceRow::getId, ProductRepository.StartPieceRow::getGarmentRole,
+                        ProductRepository.StartPieceRow::getWarmth)
+                .containsExactlyInAnyOrder(tuple(ready.getId(), "TOP", "LIGHT"),
+                        tuple(dress.getId(), "FULL_BODY", "LIGHT"));
     }
 
     @Test
-    void findNearestByRole_excludesRetiredProducts() {
-        Product live = persist("Tshirts", GarmentRole.TOP, false);
-        persist("Tshirts", GarmentRole.TOP, true);
+    void findStartPieces_leavesOutAPieceWithAnOpenRetireVerdict() {
+        Product flagged = persistReady("Tshirts", GarmentRole.TOP);
         flushAndClear();
+        insertAudit(flagged, "RETIRE", "OPEN", "2026-12-10 10:00");
+        productRepository.refreshOpenRetire(flagged.getId());
 
-        assertThat(productRepository.findNearestByRole(GarmentRole.TOP.name(), MEN, CEILING, reference(), 10))
-                .extracting(Product::getId).containsExactly(live.getId());
+        assertThat(productRepository.findStartPieces(List.of("TOP"), MEN, CEILING)).isEmpty();
     }
 
     @Test
-    void findNearestByRoleAndOccasion_excludesRetiredProducts() {
-        Product live = persist("Tshirts", GarmentRole.TOP, false);
-        persist("Tshirts", GarmentRole.TOP, true);
+    void refreshOpenRetire_followsTheLatestAuditAndWritesOnlyOnAChange() {
+        Product product = persistReady("Tshirts", GarmentRole.TOP);
         flushAndClear();
 
-        assertThat(productRepository.findNearestByRoleAndOccasion(GarmentRole.TOP.name(), MEN, CEILING, "casual",
-                reference(), 10)).extracting(Product::getId).containsExactly(live.getId());
+        assertThat(productRepository.refreshOpenRetire(product.getId())).isZero();
+
+        insertAudit(product, "RETIRE", "OPEN", "2026-12-10 10:00");
+        assertThat(productRepository.refreshOpenRetire(product.getId())).isEqualTo(1);
+        assertThat(openRetire(product)).isTrue();
+        assertThat(productRepository.refreshOpenRetire(product.getId())).isZero();
+
+        insertAudit(product, "OK", "OPEN", "2026-12-11 10:00");
+        assertThat(productRepository.refreshOpenRetire(product.getId())).isEqualTo(1);
+        assertThat(openRetire(product)).isFalse();
     }
 
     @Test
-    void findNearestOfArticleType_excludesRetiredProducts() {
-        Product live = persist("Scarves", GarmentRole.ACCESSORY, false);
-        persist("Scarves", GarmentRole.ACCESSORY, true);
+    void refreshOpenRetire_aDecidedRetireVerdict_isNotOpen() {
+        Product product = persistReady("Tshirts", GarmentRole.TOP);
         flushAndClear();
+        insertAudit(product, "RETIRE", "DISMISSED", "2026-12-10 10:00");
 
-        assertThat(productRepository.findNearestOfArticleType("Scarves", MEN, CEILING, UUID.randomUUID(),
-                reference(), 10)).extracting(Product::getId).containsExactly(live.getId());
+        assertThat(productRepository.refreshOpenRetire(product.getId())).isZero();
+        assertThat(openRetire(product)).isFalse();
     }
 
     @Test
@@ -287,6 +307,20 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
                 .build());
     }
 
+    private Product persistReady(String articleType, GarmentRole role) {
+        Product product = persist(articleType, role, false);
+        product.setAuditedAt(LocalDateTime.of(2026, 12, 5, 10, 0));
+        product.setWearProfiledAt(LocalDateTime.of(2026, 12, 5, 11, 0));
+        product.setWarmth(Warmth.LIGHT);
+        return productRepository.saveAndFlush(product);
+    }
+
+    private boolean openRetire(Product product) {
+        return (Boolean) entityManager.createNativeQuery("SELECT open_retire FROM products WHERE id = :id")
+                .setParameter("id", product.getId())
+                .getSingleResult();
+    }
+
     private void persistWithCategories(String articleType, String master, String sub) {
         productRepository.save(Product.builder()
                 .externalId(UUID.randomUUID().toString())
@@ -296,16 +330,26 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
                 .build());
     }
 
+    private void insertAudit(Product product, String verdict, String status, String createdAt) {
+        insertAudit(product, verdict, status, null, null, createdAt);
+    }
+
     private void insertAudit(Product product, String status, @Nullable UUID reviewedBy, @Nullable UUID jobId,
                              String createdAt) {
+        insertAudit(product, "OK", status, reviewedBy, jobId, createdAt);
+    }
+
+    private void insertAudit(Product product, String verdict, String status, @Nullable UUID reviewedBy,
+                             @Nullable UUID jobId, String createdAt) {
         entityManager.createNativeQuery("""
                         INSERT INTO catalog_audits (id, job_id, product_id, classifier_model, thresholds, scores,
                             suggestions, score, verdict, review_status, reviewed_by, created_at, updated_at)
-                        VALUES (gen_random_uuid(), :jobId, :productId, 'nace-ai/drex-max-v2', '{}', '{}', '[]', 0.9, 'OK', :status,
+                        VALUES (gen_random_uuid(), :jobId, :productId, 'nace-ai/drex-max-v2', '{}', '{}', '[]', 0.9, :verdict, :status,
                             :reviewedBy, CAST(:createdAt AS timestamp), now())
                         """)
                 .unwrap(NativeQuery.class)
                 .setParameter("jobId", jobId, UUID.class)
+                .setParameter("verdict", verdict)
                 .setParameter("productId", product.getId())
                 .setParameter("status", status)
                 .setParameter("reviewedBy", reviewedBy, UUID.class)
@@ -346,10 +390,6 @@ class ProductRepositoryRetirementAndAuditTest extends AbstractPostgresIntegratio
     private void flushAndClear() {
         entityManager.flush();
         entityManager.clear();
-    }
-
-    private String reference() {
-        return VectorLiteralFormatter.format(embedding());
     }
 
     private float[] embedding() {

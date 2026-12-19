@@ -10,6 +10,7 @@ import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
 import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
+import 'package:sewlect/features/admin/domain/enums/wear_profile_mode.dart';
 import 'package:sewlect/features/admin/domain/models/bulk_confidence_scale.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
@@ -18,6 +19,7 @@ import 'package:sewlect/features/admin/presentation/controllers/admin_job_starte
 import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
 import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
+import 'package:sewlect/features/admin/presentation/state/wear_labels.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
 import 'package:sewlect/features/admin/presentation/widgets/bulk_retire_sheet.dart';
 import 'package:sewlect/features/admin/presentation/widgets/low_confidence_note.dart';
@@ -56,7 +58,7 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
   };
   bool _reaudit = false;
   bool _dryRun = true;
-  bool _reprofile = false;
+  WearProfileMode _mode = WearProfileMode.newPieces;
   int _confidenceIndex = BulkConfidenceScale.defaultIndex;
 
   /// The percent the preview was last asked for. It trails
@@ -136,9 +138,7 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
           : null,
       reaudit: accepts.contains(JobParameter.reaudit) && _reaudit ? true : null,
       dryRun: accepts.contains(JobParameter.dryRun) ? _dryRun : null,
-      reprofile: accepts.contains(JobParameter.reprofile) && _reprofile
-          ? true
-          : null,
+      mode: accepts.contains(JobParameter.mode) ? _mode : null,
     );
     final confirmed = await confirmJobStart(
       context,
@@ -180,7 +180,11 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
       AdminJobKind.auditPinRepair when parameters.dryRun ?? false =>
         l10n.adminJobStartPinRepairDryBody,
       AdminJobKind.auditPinRepair => l10n.adminJobStartPinRepairBody,
+      AdminJobKind.wearProfile
+          when parameters.mode == WearProfileMode.rulesOnly =>
+        l10n.adminJobStartWearRulesBody,
       AdminJobKind.wearProfile => l10n.adminJobStartWearBody,
+      AdminJobKind.outfitRescore => l10n.adminJobStartRescoreBody,
       AdminJobKind.clearOutfitCache => l10n.adminJobStartClearCacheBody,
       AdminJobKind.dropRetiredFeedEntries => l10n.adminJobStartDropRetiredBody,
       _ => null,
@@ -382,18 +386,23 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
             SizedBox(height: spacing.s8),
             Text(l10n.adminParamDryRunNote, style: theme.text.labelMuted),
           ],
-          if (accepts.contains(JobParameter.reprofile)) ...[
+          if (accepts.contains(JobParameter.mode)) ...[
             SizedBox(height: spacing.s16),
-            SewlectChip.selectable(
-              key: const ValueKey('param-reprofile'),
-              label: l10n.adminParamReprofile,
-              selected: _reprofile,
-              onChanged: (value) => setState(() => _reprofile = value),
+            Text(l10n.adminParamMode, style: theme.text.labelStrongMuted),
+            SizedBox(height: spacing.s8),
+            SewlectSegmentedControl(
+              segments: [
+                for (final mode in WearProfileMode.values)
+                  l10n.wearProfileModeLabel(mode),
+              ],
+              selectedIndex: _mode.index,
+              onChanged: (index) =>
+                  setState(() => _mode = WearProfileMode.values[index]),
             ),
             SizedBox(height: spacing.s8),
             Text(
-              l10n.adminParamReprofileNote,
-              style: _reprofile
+              l10n.wearProfileModeNote(_mode),
+              style: _mode == WearProfileMode.everything
                   ? theme.text.label.copyWith(color: theme.colors.error)
                   : theme.text.labelMuted,
             ),

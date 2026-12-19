@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/admin/admin.dart';
 import 'package:sewlect/features/outfit/domain/models/outfit.dart';
 import 'package:sewlect/features/outfit/domain/models/product_detail.dart';
 import 'package:sewlect/features/outfit/presentation/controllers/product_detail_provider.dart';
 import 'package:sewlect/features/outfit/presentation/state/piece_target.dart';
 import 'package:sewlect/features/outfit/presentation/widgets/piece_image.dart';
+import 'package:sewlect/features/profile/profile.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -58,6 +60,14 @@ class _PieceSheetState extends ConsumerState<PieceSheet> {
     final detail = ref.watch(productDetailProvider(target.productId));
     final callback = _busy ? null : () => unawaited(_confirm());
     final available = target.available && (detail.value?.available ?? true);
+    // Only an admin can fix a piece's facts, and only a piece that has an id.
+    final canFixFacts =
+        target.productId.isNotEmpty &&
+        ref.watch(
+          currentAccountProvider.select(
+            (account) => account.value?.role == AccountRole.admin,
+          ),
+        );
 
     final action = switch (target.action) {
       // A piece that has left the catalog can stay on a look but can't be
@@ -136,6 +146,25 @@ class _PieceSheetState extends ConsumerState<PieceSheet> {
               ),
               _ => const _DetailsSkeleton(),
             },
+            if (canFixFacts) ...[
+              SizedBox(height: theme.spacing.s8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SewlectButton.text(
+                  label: l10n.wearFactsAction,
+                  icon: SewlectIconName.tune,
+                  size: SewlectButtonSize.compact,
+                  onPressed: _busy
+                      ? null
+                      : () => unawaited(
+                          showWearFactsSheet(
+                            context,
+                            productId: target.productId,
+                          ),
+                        ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

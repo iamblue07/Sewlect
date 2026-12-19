@@ -1,6 +1,7 @@
 package com.sewlect.feed.service;
 
 import com.sewlect.catalog.enums.ProductChangeKind;
+import com.sewlect.feed.repository.FeedEntryRepository;
 import com.sewlect.outfit.service.OutfitItemQueryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,11 +30,14 @@ class FeedUpkeepServiceTest {
     @Mock
     private FeedEntryPersistenceService feedEntryPersistenceService;
 
+    @Mock
+    private FeedEntryRepository feedEntryRepository;
+
     private FeedUpkeepService service;
 
     @BeforeEach
     void setUp() {
-        service = new FeedUpkeepService(outfitItemQueryService, feedEntryPersistenceService);
+        service = new FeedUpkeepService(outfitItemQueryService, feedEntryPersistenceService, feedEntryRepository);
     }
 
     @Test
@@ -63,5 +67,16 @@ class FeedUpkeepServiceTest {
 
         assertThat(deleted).isEqualTo(4);
         verify(feedEntryPersistenceService, times(2)).deleteUnseenForOutfits(any());
+    }
+
+    @Test
+    void findQueuedOutfitIdsAfter_startsBeforeTheFirstUuidAndThenFollowsTheCursor() {
+        UUID cursor = UUID.randomUUID();
+        List<UUID> page = List.of(UUID.randomUUID());
+        when(feedEntryRepository.findUnseenOutfitIdsAfter(new UUID(0L, 0L), 50)).thenReturn(page);
+        when(feedEntryRepository.findUnseenOutfitIdsAfter(cursor, 50)).thenReturn(List.of());
+
+        assertThat(service.findQueuedOutfitIdsAfter(null, 50)).isEqualTo(page);
+        assertThat(service.findQueuedOutfitIdsAfter(cursor, 50)).isEmpty();
     }
 }

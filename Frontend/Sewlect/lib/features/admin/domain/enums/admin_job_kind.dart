@@ -7,7 +7,10 @@ enum AdminJobKind {
   auditPinRepair('AUDIT_PIN_REPAIR'),
   wearProfile('WEAR_PROFILE', usesAi: true),
   clearOutfitCache('CLEAR_OUTFIT_CACHE'),
+
+  /// The feed cleanup. The type keeps its old name so stored jobs still read.
   dropRetiredFeedEntries('DROP_RETIRED_FEED_ENTRIES'),
+  outfitRescore('OUTFIT_RESCORE'),
   unknown('');
 
   new(this.wire, {this.usesAi = false});

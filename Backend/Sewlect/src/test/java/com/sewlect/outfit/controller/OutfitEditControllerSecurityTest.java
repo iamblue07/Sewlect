@@ -313,6 +313,6 @@ class OutfitEditControllerSecurityTest {
 
     private CompatibilityScoreBreakdown breakdown(String finalScore) {
         BigDecimal score = new BigDecimal(finalScore);
-        return new CompatibilityScoreBreakdown(score, score, score, score, score);
+        return new CompatibilityScoreBreakdown(score, score, score, score, score, score, score);
     }
 }

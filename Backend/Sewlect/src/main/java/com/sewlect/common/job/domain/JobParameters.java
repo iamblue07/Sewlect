@@ -15,7 +15,7 @@ public record JobParameters(
         @Nullable Boolean reaudit,
         @Nullable Double maxScore,
         @Nullable Boolean dryRun,
-        @Nullable Boolean reprofile
+        @Nullable String mode
 ) {
 
     public static final JobParameters NONE = new JobParameters(null, null, null, null, null, null, null, null);
@@ -43,8 +43,8 @@ public record JobParameters(
         if (dryRun != null) {
             present.add(JobParameter.DRY_RUN);
         }
-        if (reprofile != null) {
-            present.add(JobParameter.REPROFILE);
+        if (mode != null) {
+            present.add(JobParameter.MODE);
         }
         return present;
     }
@@ -59,9 +59,5 @@ public record JobParameters(
 
     public boolean dryRunRequested() {
         return Boolean.TRUE.equals(dryRun);
-    }
-
-    public boolean reprofileRequested() {
-        return Boolean.TRUE.equals(reprofile);
     }
 }

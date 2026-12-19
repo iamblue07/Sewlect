@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sewlect/features/admin/domain/enums/wear_profile_mode.dart';
 
 part 'job_parameters.freezed.dart';
 
@@ -13,7 +14,7 @@ abstract class JobParameters with _$JobParameters {
     bool? reaudit,
     double? maxScore,
     bool? dryRun,
-    bool? reprofile,
+    WearProfileMode? mode,
   }) = _JobParameters;
 
   const new _();

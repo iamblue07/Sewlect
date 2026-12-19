@@ -459,7 +459,70 @@ void main() {
       expect(find.text(testL10n.feedSearchFallback), findsOneWidget);
     });
 
-    testWidgets('reset restores the feed where it was, without a reload', (
+    group('relaxed rules', () {
+    for (final (rules, note) in [
+      ({RelaxedRule.warmth}, testL10n.feedSearchRelaxedWarmth),
+      ({RelaxedRule.formality}, testL10n.feedSearchRelaxedFormality),
+      (
+        {RelaxedRule.warmth, RelaxedRule.formality},
+        testL10n.feedSearchRelaxedBoth,
+      ),
+    ]) {
+      testWidgets('say "$note" under the count', (tester) async {
+        await pumpPage(
+          tester,
+          search: FakeFeedSearchRepository.found(
+            [testOutfit('x'), testOutfit('y')],
+            relaxedRules: rules,
+          ),
+        );
+        await searchAndSettle(tester);
+
+        expect(
+          find.descendant(
+            of: find.byType(FeedSearchSummary),
+            matching: find.text(note),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text(testL10n.feedSearchFallback), findsNothing);
+      });
+    }
+
+    testWidgets('are not mentioned when nothing was relaxed', (tester) async {
+      await pumpPage(tester);
+      await searchAndSettle(tester);
+
+      for (final note in [
+        testL10n.feedSearchRelaxedWarmth,
+        testL10n.feedSearchRelaxedFormality,
+        testL10n.feedSearchRelaxedBoth,
+      ]) {
+        expect(find.text(note), findsNothing);
+      }
+    });
+
+    testWidgets('come before the fallback line, and both can show', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        search: FakeFeedSearchRepository.found(
+          [testOutfit('x')],
+          fallback: true,
+          relaxedRules: {RelaxedRule.formality},
+        ),
+      );
+      await searchAndSettle(tester);
+
+      expect(
+        tester.getTopLeft(find.text(testL10n.feedSearchRelaxedFormality)).dy,
+        lessThan(tester.getTopLeft(find.text(testL10n.feedSearchFallback)).dy),
+      );
+    });
+  });
+
+  testWidgets('reset restores the feed where it was, without a reload', (
       tester,
     ) async {
       await pumpPage(tester);
@@ -571,6 +634,22 @@ void main() {
       await expectScreenGolden('feed_search_searching');
 
       await tester.pump(FeedTuning.searchStages[2]);
+    });
+
+    testWidgets('results with the formality note', tags: goldenTag, (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        search: FakeFeedSearchRepository.found(
+          [testOutfit('x'), testOutfit('y')],
+          relaxedRules: {RelaxedRule.formality},
+        ),
+        disableAnimations: true,
+      );
+      await searchAndSettle(tester);
+
+      await expectScreenGolden('feed_search_relaxed_formality');
     });
 
     for (final (name, fallback) in [

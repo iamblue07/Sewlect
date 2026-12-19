@@ -8,6 +8,8 @@ import 'package:sewlect/features/admin/domain/enums/audit_role.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
+import 'package:sewlect/features/admin/domain/enums/wear_attribute.dart';
+import 'package:sewlect/features/admin/domain/enums/wear_source.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job_page.dart';
 import 'package:sewlect/features/admin/domain/models/admin_models.dart';
@@ -16,10 +18,13 @@ import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 import 'package:sewlect/features/admin/domain/models/job_error.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
+import 'package:sewlect/features/admin/domain/models/wear_fact.dart';
+import 'package:sewlect/features/admin/domain/models/wear_profile.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_audit_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_jobs_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_models_repository.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_overview_repository.dart';
+import 'package:sewlect/features/admin/domain/repositories/admin_wear_facts_repository.dart';
 
 final DateTime _now = DateTime.utc(2026, 12, 6, 12);
 
@@ -244,7 +249,12 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
             const JobTypeInfo(
               kind: AdminJobKind.wearProfile,
               conflictGroup: 'wear-profile',
-              parameters: {JobParameter.limit, JobParameter.reprofile},
+              parameters: {JobParameter.limit, JobParameter.mode},
+            ),
+            const JobTypeInfo(
+              kind: AdminJobKind.outfitRescore,
+              conflictGroup: 'outfits',
+              parameters: {},
             ),
             const JobTypeInfo(
               kind: AdminJobKind.clearOutfitCache,
@@ -401,6 +411,98 @@ final class FakeAdminModelsRepository implements AdminModelsRepository {
     _check();
     discards++;
     return current;
+  }
+}
+
+/// A top whose facts include a judged one, a rule one and a manual one.
+WearProfile testWearProfile({
+  String productId = 'product-1',
+  bool profiled = true,
+}) => WearProfile(
+  productId: productId,
+  name: 'Navy shirt',
+  articleType: 'Shirts',
+  garmentRole: 'TOP',
+  profiledAt: profiled ? _now : null,
+  facts: [
+    const WearFact(
+      attribute: WearAttribute.warmth,
+      options: ['LIGHT', 'MEDIUM', 'HEAVY'],
+      value: 'LIGHT',
+      source: WearSource.rule,
+    ),
+    const WearFact(
+      attribute: WearAttribute.formalityLevel,
+      options: ['ACTIVE', 'CASUAL', 'SMART', 'FORMAL'],
+      value: 'SMART',
+      source: WearSource.judge,
+      confidence: 0.87,
+    ),
+    const WearFact(
+      attribute: WearAttribute.tradition,
+      options: ['WESTERN', 'ETHNIC', 'UNIVERSAL'],
+      value: 'WESTERN',
+      source: WearSource.keyword,
+    ),
+    const WearFact(
+      attribute: WearAttribute.patternLevel,
+      options: ['PLAIN', 'SUBTLE', 'BOLD'],
+      value: 'PLAIN',
+      source: WearSource.manual,
+    ),
+    const WearFact(
+      attribute: WearAttribute.layerType,
+      options: ['UNDERLAYER', 'COLLARED', 'BULKY'],
+      value: 'COLLARED',
+      source: WearSource.rule,
+    ),
+  ],
+);
+
+final class FakeAdminWearFactsRepository implements AdminWearFactsRepository {
+  new([WearProfile? profile]) : current = profile ?? testWearProfile();
+
+  WearProfile current;
+  final List<String> reads = [];
+  final List<(String, Map<WearAttribute, String>)> saved = [];
+  AppFailure? readFailure;
+  AppFailure? saveFailure;
+
+  /// How long a read waits, to show the loading state.
+  Future<void>? gate;
+
+  @override
+  Future<WearProfile> get(String productId) async {
+    reads.add(productId);
+    await gate;
+    if (readFailure case final failure?) {
+      throw failure;
+    }
+    return current;
+  }
+
+  @override
+  Future<WearProfile> set(
+    String productId,
+    Map<WearAttribute, String> changes,
+  ) async {
+    saved.add((productId, changes));
+    if (saveFailure case final failure?) {
+      throw failure;
+    }
+    return current = current.copyWith(
+      facts: [
+        for (final fact in current.facts)
+          if (changes[fact.attribute] case final value?)
+            fact.copyWith(
+              value: value,
+              source: WearSource.manual,
+              confidence: null,
+            )
+          else
+            fact,
+      ],
+    );
   }
 }
 

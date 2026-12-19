@@ -2,6 +2,8 @@ package com.sewlect.outfit.repository;
 
 import com.sewlect.outfit.entity.Outfit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -14,4 +16,16 @@ public interface OutfitRepository extends JpaRepository<Outfit, UUID> {
 
     List<Outfit> findByItemSetHashIn(Collection<String> itemSetHashes);
 
+    @Query(value = """
+            SELECT o.id
+            FROM outfits o
+            WHERE o.score_version < :version AND o.id > :after
+            ORDER BY o.id
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<UUID> findIdsScoredBeforeVersion(@Param("version") short version, @Param("after") UUID after,
+                                          @Param("limit") int limit);
+
+    @Query("SELECT count(o) FROM Outfit o WHERE o.scoreVersion < :version")
+    long countScoredBeforeVersion(@Param("version") short version);
 }
