@@ -1,7 +1,10 @@
 name: sewlect
 description: "Frontend for Sewlect."
 publish_to: 'none'
-version: 1.1.0+23
+# 1.Y.Z: Y counts the features committed so far, Z the revisions committed to
+# the latest of them (see Versioning in README.md). The number after the + is only
+# Android's versionCode, which must keep rising; it is Y * 100 + Z.
+version: 1.9.2+902
 
 environment:
   sdk: ^3.14.0

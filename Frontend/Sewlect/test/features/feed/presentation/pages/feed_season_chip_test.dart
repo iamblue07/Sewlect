@@ -32,6 +32,7 @@ void main() {
   Future<ProviderContainer> pumpFeed(
     WidgetTester tester, {
     double width = 411,
+    double textScale = 1,
   }) async {
     tester.view
       ..physicalSize = Size(width, 844) * goldenPixelRatio
@@ -46,11 +47,24 @@ void main() {
     await tester.pumpWidget(
       pageHarness(
         container,
-        Material(
-          type: MaterialType.transparency,
-          child: FeedPage(
-            onOpenOutfit: (_) {},
-            seasonAction: const SeasonToggleChip(),
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: Material(
+              type: MaterialType.transparency,
+              child: FeedPage(
+                onOpenOutfit: (_) {},
+                seasonAction: const SeasonToggleChip(),
+                // The real app gives the avatar too; the header must fit it.
+                accountAction: const SewlectAvatar(
+                  name: 'Daniel',
+                  semanticLabel: 'Profile',
+                  size: SewlectAvatarSize.small,
+                ),
+              ),
+            ),
           ),
         ),
         disableAnimations: true,
@@ -182,24 +196,45 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('the header fits one line at 360 dp, with the title gone', (
+    for (final (width, scale) in [
+      (320.0, 1.0),
+      (360.0, 1.0),
+      (411.0, 1.0),
+      (360.0, 1.5),
+      (360.0, 2.0),
+    ]) {
+      testWidgets('the header fits at $width dp and text $scale', (
+        tester,
+      ) async {
+        await pumpFeed(tester, width: width, textScale: scale);
+
+        expect(tester.takeException(), isNull);
+        expect(find.text(testL10n.feedTitle), findsOneWidget);
+        expect(chip(), findsOneWidget);
+        final gutter = const SewlectSpacing().screenGutter;
+        expect(
+          tester.getTopLeft(chip()).dx,
+          greaterThanOrEqualTo(gutter - 0.5),
+        );
+        expect(
+          tester.getTopRight(chip()).dx,
+          lessThanOrEqualTo(width - gutter + 0.5),
+        );
+      });
+    }
+
+    testWidgets('the title and the switch share a line under the brand', (
       tester,
     ) async {
-      await pumpFeed(tester, width: 360);
-
-      expect(tester.takeException(), isNull);
-      expect(find.text(testL10n.feedTitle), findsNothing);
-      expect(chip(), findsOneWidget);
-    });
-
-    testWidgets('the header keeps its title at 411 dp', (tester) async {
       await pumpFeed(tester);
 
-      expect(find.text(testL10n.feedTitle), findsOneWidget);
-      expect(
-        tester.getTopLeft(chip()).dy,
-        closeTo(tester.getTopLeft(find.text(testL10n.feedTitle)).dy, 14),
-      );
+      final title = tester.getRect(find.text(testL10n.feedTitle));
+      final brand = tester.getRect(find.byType(SewlectWordmark));
+      expect(tester.getRect(chip()).center.dy, closeTo(title.center.dy, 2));
+      expect(title.top, greaterThan(brand.bottom));
+      // The switch hangs from the right edge, under the avatar.
+      final avatar = tester.getRect(find.byType(SewlectAvatar));
+      expect(tester.getRect(chip()).right, closeTo(avatar.right, 0.5));
     });
 
     for (final (name, width, on) in [

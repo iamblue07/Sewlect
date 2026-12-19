@@ -41,6 +41,36 @@ keyPassword=...
 
 `storeFile` is relative to `android/`, or absolute. Without `key.properties` the release build is signed with the debug key, and Gradle prints a warning. `key.properties` and keystores are gitignored.
 
+## Versioning
+
+The app's version is `1.Y.Z`:
+
+- **1** stays, as the app is at its final major version.
+- **Y** is the number of the latest feature committed.
+- **Z** is the number of revisions committed to that feature since, and goes back to 0 with the next feature.
+
+Only commits that change the app count; backend-only and docs-only commits don't. The number after the `+` in `pubspec.yaml` is only Android's version code, which must keep rising, so it is `Y * 100 + Z`; the app never shows it. Settings shows `1.Y.Z`.
+
+When committing, set the version in `pubspec.yaml` first. A new feature is `1.(Y+1).0`; a revision is `1.Y.(Z+1)`.
+
+| Version | Commit | Change |
+|---|---|---|
+| 1.1.0 | `f53acaa` | The Flutter app through onboarding (WP1–WP6) |
+| 1.2.0 | `d4691e8` | Feed, outfit, try-on, saved, stylist chat and feed search (WP7–WP14) |
+| 1.3.0 | `a8a4c77` | Profile completion (WP15) |
+| 1.4.0 | `bfc6df0` | Shared outfit links open in the app (WP16) |
+| 1.4.1 | `18efa82` | Production deployment: release signing and the production origin |
+| 1.5.0 | `63e3fac` | Admin console, profile picture, catalog audit (WP17) |
+| 1.5.1 | `3de86d1` | Admin console rebuilt by feature (WP18) |
+| 1.5.2 | `387a439` | Confirm every admin job start, tidy the audit review |
+| 1.6.0 | `feb1d1f` | Audit scope, bulk retire, manual fixes (WP19) |
+| 1.7.0 | `e53b310` | Feed queue, Premium try-on, admin users, ethnic pins, wear profile (WP20) |
+| 1.7.1 | `ce6825e` | Bulk-apply confidence 0–100% (WP21) |
+| 1.8.0 | `42541c9` | Outfit rules, variety and the season (WP22) |
+| 1.9.0 | `c45952b` | Feed mix: new styles, outfits others liked (WP23) |
+| 1.9.1 | `14a6047` | Settings redesign, system bar back, tag caption and thread |
+| 1.9.2 | next | Feed header, trailing rope, this versioning |
+
 ## Code generation
 
 Models, providers and routes are generated, and the generated files are committed. After changing an annotated file:

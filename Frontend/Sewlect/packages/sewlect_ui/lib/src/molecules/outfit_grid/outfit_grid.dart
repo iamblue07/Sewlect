@@ -1,14 +1,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
 import 'package:sewlect_ui/src/materials/pin/pin.dart';
+import 'package:sewlect_ui/src/materials/thread/rope_chain.dart';
 import 'package:sewlect_ui/src/materials/thread/thread.dart';
 import 'package:sewlect_ui/src/molecules/outfit_grid/outfit_grid_geometry.dart';
 import 'package:sewlect_ui/src/molecules/outfit_grid/outfit_grid_layout.dart';
 
-class OutfitGrid extends StatelessWidget {
+class OutfitGrid extends StatefulWidget {
   const new({
     required this.layout,
     required this.tiles,
@@ -26,16 +28,84 @@ class OutfitGrid extends StatelessWidget {
   final Widget? tag;
 
   /// The tag's swing in degrees (a `HangTagController.swingDegrees`). While it
-  /// changes, the thread swings from the pin and the tag's eyelet follows it,
-  /// as if the tag hung from a rope. Null leaves the thread still.
+  /// changes, the tag's eyelet moves along an arc around the pin and the
+  /// thread, a soft chain of beads, trails it: it bows behind the tag, ripples
+  /// when the tag turns and settles a moment after it. Null leaves the thread
+  /// still.
   final ValueListenable<double>? tagSwing;
+
+  @override
+  State<OutfitGrid> createState() => _OutfitGridState();
+}
+
+class _OutfitGridState extends State<OutfitGrid>
+    with SingleTickerProviderStateMixin {
+  final RopeChain _rope = RopeChain();
+  late final Ticker _ticker = createTicker(_onTick);
+  Duration _lastTick = Duration.zero;
+
+  /// From the pin to the resting eyelet, and how much of the tag's swing the
+  /// eyelet follows; both set while building, from the grid's geometry.
+  Offset _arm = Offset.zero;
+  double _share = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.tagSwing?.addListener(_wake);
+  }
+
+  @override
+  void didUpdateWidget(OutfitGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tagSwing != widget.tagSwing) {
+      oldWidget.tagSwing?.removeListener(_wake);
+      widget.tagSwing?.addListener(_wake);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.tagSwing?.removeListener(_wake);
+    _ticker.dispose();
+    _rope.dispose();
+    super.dispose();
+  }
+
+  double get _degrees => widget.tagSwing?.value ?? 0;
+
+  /// How far the eyelet has moved along its arc around the pin.
+  Offset _moved(double degrees) => _turn(_arm, degrees * _share) - _arm;
+
+  void _wake() {
+    if (!_ticker.isActive) {
+      _lastTick = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  void _onTick(Duration elapsed) {
+    final seconds = math.min(
+      (elapsed - _lastTick).inMicroseconds / Duration.microsecondsPerSecond,
+      0.05,
+    );
+    _lastTick = elapsed;
+    final moving = _rope.advance(seconds, _moved(_degrees));
+    if (!moving || _rope.steady) {
+      // Nothing more to follow until the tag swings again. A steady thread
+      // still shows its shape; only the stepping stops.
+      _ticker.stop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.sewlect;
     final spec = theme.outfitGrid;
     final pinSize = theme.pin.headSize;
-    final tag = this.tag;
+    final tag = widget.tag;
+    final layout = widget.layout;
+    final tiles = widget.tiles;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -81,47 +151,48 @@ class OutfitGrid extends StatelessWidget {
         final pin = Offset(pinX, -theme.spacing.cardPadding);
         final slack = (eyelet.dy - pin.dy) * spec.threadSlack;
         final sway = eyelet.dx >= pin.dx ? spec.threadSway : -spec.threadSway;
-        final swing = tagSwing;
+        final swing = widget.tagSwing;
+        _arm = eyelet - pin;
+        _share = spec.threadSwingShare;
 
-        /// How far the eyelet has moved along its arc around the pin.
-        Offset moved(double degrees) =>
-            _turn(eyelet - pin, degrees * spec.threadSwingShare) +
-            pin -
-            eyelet;
-
-        Widget thread(double degrees) {
-          final turn = degrees * spec.threadSwingShare;
-          return Thread(
-            from: pin,
-            to: eyelet + moved(degrees),
-            fromControl: _turn(Offset(0, slack), turn),
-            toControl: _turn(Offset(sway, -slack), turn),
-          );
-        }
-
-        final tagSlot = Positioned.fromRect(
-          rect: slot,
-          child: swing == null
-              ? OverflowBox(
-                  alignment: Alignment.topCenter,
-                  minWidth: 0,
-                  minHeight: 0,
-                  maxHeight: double.infinity,
-                  child: tag,
-                )
-              : ValueListenableBuilder<double>(
-                  valueListenable: swing,
-                  child: OverflowBox(
-                    alignment: Alignment.topCenter,
-                    minWidth: 0,
-                    minHeight: 0,
-                    maxHeight: double.infinity,
-                    child: tag,
-                  ),
-                  builder: (context, degrees, child) =>
-                      Transform.translate(offset: moved(degrees), child: child),
-                ),
+        final tagChild = OverflowBox(
+          alignment: Alignment.topCenter,
+          minWidth: 0,
+          minHeight: 0,
+          maxHeight: double.infinity,
+          child: tag,
         );
+
+        final Widget tagSlot;
+        final Widget thread;
+        if (swing == null) {
+          tagSlot = Positioned.fromRect(rect: slot, child: tagChild);
+          thread = Thread(
+            from: pin,
+            to: eyelet,
+            fromControl: Offset(0, slack),
+            toControl: Offset(sway, -slack),
+          );
+        } else {
+          _rope.configure(
+            pin: pin,
+            eyelet: eyelet,
+            fromControl: Offset(0, slack),
+            toControl: Offset(sway, -slack),
+            waveSpeed: theme.thread.ropeWaveSpeed,
+            damping: theme.thread.ropeDamping,
+          );
+          tagSlot = Positioned.fromRect(
+            rect: slot,
+            child: ValueListenableBuilder<double>(
+              valueListenable: swing,
+              child: tagChild,
+              builder: (context, degrees, child) =>
+                  Transform.translate(offset: _moved(degrees), child: child),
+            ),
+          );
+          thread = RepaintBoundary(child: Thread.rope(chain: _rope));
+        }
 
         return SizedBox(
           width: width,
@@ -130,18 +201,7 @@ class OutfitGrid extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               ...photos(),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: swing == null
-                      ? thread(0)
-                      : RepaintBoundary(
-                          child: ValueListenableBuilder<double>(
-                            valueListenable: swing,
-                            builder: (context, degrees, _) => thread(degrees),
-                          ),
-                        ),
-                ),
-              ),
+              Positioned.fill(child: IgnorePointer(child: thread)),
               tagSlot,
               Positioned(
                 left: pin.dx - pinSize / 2,

@@ -7,6 +7,7 @@ import 'package:sewlect_ui/src/atoms/price/sewlect_price_size.dart';
 import 'package:sewlect_ui/src/atoms/price/sewlect_price_tone.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_theme.dart';
+import 'package:sewlect_ui/src/foundations/tokens/hang_tag_spec.dart';
 import 'package:sewlect_ui/src/materials/stitch/dashed_path_painter.dart';
 import 'package:sewlect_ui/src/materials/surface/outline_shadow_painter.dart';
 import 'package:sewlect_ui/src/materials/surface/outline_surface_painter.dart';
@@ -45,6 +46,14 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
   );
   bool _swung = false;
 
+  /// How the tag itself is tilted. The tag hangs from its eyelet like a small
+  /// pendulum of its own, so it follows the swing of what it hangs from a
+  /// little late and a little over: it flicks at the end of each swing.
+  late final ValueNotifier<double> _tilt = ValueNotifier(widget.rotation);
+  double _tiltRate = 0;
+  Duration _lastElapsed = Duration.zero;
+  HangTagSpec _spec = const HangTagSpec();
+
   /// Off while the rest angle is reset during a build, so nothing listening to
   /// the swing is told to rebuild in the middle of one.
   bool _reporting = true;
@@ -54,6 +63,37 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
     super.initState();
     widget.controller?.addListener(_onControllerPush);
     _angle.addListener(_reportSwing);
+    _angle.addListener(_followSwing);
+  }
+
+  void _followSwing() {
+    final target = _angle.value;
+    if (!_angle.isAnimating) {
+      _tilt.value = target;
+      _tiltRate = 0;
+      _lastElapsed = Duration.zero;
+      return;
+    }
+    final elapsed = _angle.lastElapsedDuration ?? Duration.zero;
+    // A swing pushed again while it moves starts counting from zero.
+    final passed = elapsed >= _lastElapsed ? elapsed - _lastElapsed : elapsed;
+    _lastElapsed = elapsed;
+    var remaining = math.min(
+      passed.inMicroseconds / Duration.microsecondsPerSecond,
+      0.05,
+    );
+    final frequency = _spec.hingeFrequency;
+    final damping = 2 * _spec.hingeDamping * frequency;
+    var tilt = _tilt.value;
+    while (remaining > 0) {
+      final step = math.min(remaining, 1 / 240);
+      remaining -= step;
+      _tiltRate +=
+          (-frequency * frequency * (tilt - target) - damping * _tiltRate) *
+          step;
+      tilt += _tiltRate * step;
+    }
+    _tilt.value = tilt;
   }
 
   void _reportSwing() {
@@ -77,6 +117,7 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _spec = context.sewlect.hangTag;
     _swingIfAsked();
   }
 
@@ -126,7 +167,9 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
   void dispose() {
     widget.controller?.removeListener(_onControllerPush);
     _angle.removeListener(_reportSwing);
+    _angle.removeListener(_followSwing);
     _angle.dispose();
+    _tilt.dispose();
     super.dispose();
   }
 
@@ -188,9 +231,9 @@ class _HangTagState extends State<HangTag> with SingleTickerProviderStateMixin {
     );
 
     return AnimatedBuilder(
-      animation: _angle,
+      animation: _tilt,
       builder: (context, child) => Transform.rotate(
-        angle: _angle.value * math.pi / 180,
+        angle: _tilt.value * math.pi / 180,
         alignment: Alignment.topCenter,
         origin: Offset(0, spec.eyeletCenterY),
         child: child,

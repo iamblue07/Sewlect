@@ -12,4 +12,14 @@ final class ThreadSpec {
   double get spineOpacity => 0.45;
   Offset get tagFromControl => const Offset(-30, -46);
   Offset get tagToControl => const Offset(26, 54);
+
+  /// The beads a hanging thread is simulated with.
+  int get ropeBeads => 12;
+
+  /// How fast a ripple runs along the thread, in beads per second. Lower is a
+  /// softer thread that bows more behind its tag; higher is a stiffer one.
+  double get ropeWaveSpeed => 40;
+
+  /// How quickly the thread's own motion dies away, per second.
+  double get ropeDamping => 3.5;
 }

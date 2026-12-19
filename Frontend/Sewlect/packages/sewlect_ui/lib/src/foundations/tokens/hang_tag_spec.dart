@@ -24,6 +24,13 @@ final class HangTagSpec {
   /// label of a set width.
   double get maxTextScale => 1.3;
 
+  /// The tag's own swing on its eyelet, in radians per second, and its
+  /// damping ratio. The tag follows the swing of what it hangs from: with a
+  /// frequency a few times the swing's it follows closely but flicks past at
+  /// the end of each swing, and a smaller ratio flicks more.
+  double get hingeFrequency => 21;
+  double get hingeDamping => 0.4;
+
   double get horizontalStartPadding => 30;
   double get horizontalEndPadding => 14;
   double get horizontalVerticalPadding => 8;

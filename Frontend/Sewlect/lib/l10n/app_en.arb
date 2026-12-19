@@ -1826,7 +1826,7 @@
   "@settingsVersion": {
     "description": "Version line under the app name at the bottom of Settings.",
     "placeholders": {
-      "version": {"type": "String", "example": "1.1.0 (23)"}
+      "version": {"type": "String", "example": "1.9.2"}
     }
   },
   "settingsAppName": "Sewlect",

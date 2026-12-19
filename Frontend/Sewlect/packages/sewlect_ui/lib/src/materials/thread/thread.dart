@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_context.dart';
 import 'package:sewlect_ui/src/foundations/theme/sewlect_theme.dart';
 import 'package:sewlect_ui/src/materials/stitch/dashed_path.dart';
+import 'package:sewlect_ui/src/materials/thread/rope_chain.dart';
 import 'package:sewlect_ui/src/materials/thread/thread_style.dart';
 
 class Thread extends StatelessWidget {
@@ -12,13 +13,22 @@ class Thread extends StatelessWidget {
     this.fromControl,
     this.toControl,
     super.key,
-  });
+  }) : chain = null;
+
+  /// A thread drawn from a [RopeChain], which it follows as it moves.
+  const new rope({required RopeChain this.chain, super.key})
+    : from = Offset.zero,
+      to = Offset.zero,
+      style = ThreadStyle.tag,
+      fromControl = null,
+      toControl = null;
 
   final Offset from;
   final Offset to;
   final ThreadStyle style;
   final Offset? fromControl;
   final Offset? toControl;
+  final RopeChain? chain;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +45,7 @@ class Thread extends StatelessWidget {
               fromControl ?? (tag ? theme.thread.tagFromControl : Offset.zero),
           toControl:
               toControl ?? (tag ? theme.thread.tagToControl : Offset.zero),
+          chain: chain,
         ),
       ),
     );
@@ -49,7 +60,8 @@ class _ThreadPainter extends CustomPainter {
     required this.to,
     required this.fromControl,
     required this.toControl,
-  });
+    required this.chain,
+  }) : super(repaint: chain);
 
   final SewlectTheme theme;
   final ThreadStyle style;
@@ -57,21 +69,24 @@ class _ThreadPainter extends CustomPainter {
   final Offset to;
   final Offset fromControl;
   final Offset toControl;
+  final RopeChain? chain;
 
   @override
   void paint(Canvas canvas, Size size) {
     final spec = theme.thread;
     final colors = theme.colors;
-    final path = Path()
-      ..moveTo(from.dx, from.dy)
-      ..cubicTo(
-        from.dx + fromControl.dx,
-        from.dy + fromControl.dy,
-        to.dx + toControl.dx,
-        to.dy + toControl.dy,
-        to.dx,
-        to.dy,
-      );
+    final path =
+        chain?.path() ??
+        (Path()
+          ..moveTo(from.dx, from.dy)
+          ..cubicTo(
+            from.dx + fromControl.dx,
+            from.dy + fromControl.dy,
+            to.dx + toControl.dx,
+            to.dy + toControl.dy,
+            to.dx,
+            to.dy,
+          ));
 
     switch (style) {
       case ThreadStyle.tag:
@@ -108,5 +123,6 @@ class _ThreadPainter extends CustomPainter {
       oldDelegate.from != from ||
       oldDelegate.to != to ||
       oldDelegate.fromControl != fromControl ||
-      oldDelegate.toControl != toControl;
+      oldDelegate.toControl != toControl ||
+      oldDelegate.chain != chain;
 }

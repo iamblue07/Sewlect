@@ -164,6 +164,93 @@ void main() {
     expect(swungLeft.dx, greaterThan(atRest.dx));
   });
 
+  testWidgets('the thread trails the tag through a swing', tags: goldenTag, (
+    tester,
+  ) async {
+    final controller = HangTagController();
+    addTearDown(controller.dispose);
+    await pumpGolden(
+      tester,
+      Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: EdgeInsets.all(spacing.screenGutter),
+          child: OutfitGrid(
+            layout: OutfitGridLayout.hero3,
+            tagSwing: controller.swingDegrees,
+            tiles: [
+              for (var index = 0; index < 3; index++)
+                ProductPhoto(
+                  image: SwatchImage(color: palette[index]),
+                  fit: fits[index],
+                  fallbackIcon: SewlectIconName.top,
+                ),
+            ],
+            tag: HangTag(
+              price: 187,
+              caption: '3 pieces',
+              swing: false,
+              controller: controller,
+            ),
+          ),
+        ),
+      ),
+      size: const Size(374, 580),
+    );
+
+    controller.push(9);
+    // The first frame only starts the clock.
+    await tester.pump();
+    var elapsed = 0;
+    for (final at in [180, 420, 700]) {
+      await tester.pump(Duration(milliseconds: at - elapsed));
+      elapsed = at;
+      await expectGolden('outfit_grid_swing_$at');
+    }
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the thread rests exactly again after the swing', (tester) async {
+    final controller = HangTagController();
+    addTearDown(controller.dispose);
+    Widget page() => Align(
+      alignment: Alignment.topCenter,
+      child: OutfitGrid(
+        layout: OutfitGridLayout.hero3,
+        tagSwing: controller.swingDegrees,
+        tiles: [
+          for (var index = 0; index < 3; index++)
+            ProductPhoto(
+              image: SwatchImage(color: palette[index]),
+              fit: fits[index],
+              fallbackIcon: SewlectIconName.top,
+            ),
+        ],
+        tag: HangTag(
+          price: 187,
+          caption: '3 pieces',
+          swing: false,
+          controller: controller,
+        ),
+      ),
+    );
+    await pumpGolden(tester, page(), size: const Size(374, 580));
+    final atRest = tester.getTopLeft(find.byType(HangTag));
+
+    controller.push(9);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.getTopLeft(find.byType(HangTag)), isNot(atRest));
+    await tester.pumpAndSettle();
+
+    // The swing ends within a thousandth of a degree of its rest.
+    expect(
+      (tester.getTopLeft(find.byType(HangTag)) - atRest).distance,
+      lessThan(0.01),
+    );
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('the tag is still when it reports no swing', (tester) async {
     final swing = ValueNotifier<double>(0);
     addTearDown(swing.dispose);
