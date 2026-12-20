@@ -15,6 +15,7 @@ import java.util.Map;
 @Component
 public class AuditVerdictResolver {
 
+    // Matches the scale of the score columns in the schema.
     public static final int SCORE_SCALE = 4;
 
     public AuditVerdict resolve(Map<AuditCheck, Double> scores, Collection<AuditCheck> lowChecks,

@@ -14,6 +14,7 @@ import com.sewlect.catalog.enums.AuditReviewStatus;
 import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.enums.CatalogField;
 import com.sewlect.catalog.enums.FieldChangeSource;
+import com.sewlect.catalog.properties.CatalogAuditReviewProperties;
 import com.sewlect.catalog.repository.CatalogAuditRepository;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.support.AuditAttributePins;
@@ -87,7 +88,8 @@ class CatalogAuditReviewServiceTest {
         ProductAttributeEditor editor = new ProductAttributeEditor(productRepository, new GarmentRoleResolver(), pins);
         service = new CatalogAuditReviewService(catalogAuditRepository, vocabularyQueryService, editor,
                 productRetirementService, productChangeNotifier, codec, new CatalogAuditResponseAssembler(codec),
-                securityEventLogger, pins, Clock.systemUTC(), productRepository);
+                securityEventLogger, pins, Clock.systemUTC(), productRepository,
+                new CatalogAuditReviewProperties(20, 100));
         product = Product.builder().id(UUID.randomUUID()).productDisplayName("Navy Tee").gender("Men")
                 .articleType("Shirts").masterCategory("Apparel").subCategory("Topwear").garmentRole(GarmentRole.TOP)
                 .baseColour("Navy Blue").usage("Casual").build();

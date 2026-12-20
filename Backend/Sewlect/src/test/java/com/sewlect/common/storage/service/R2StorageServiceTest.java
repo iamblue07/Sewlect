@@ -55,7 +55,8 @@ class R2StorageServiceTest {
     @BeforeEach
     void setUp() {
         R2Properties properties = new R2Properties(
-                "https://example.r2.cloudflarestorage.com", "access-key", "secret-key", BUCKET);
+                "https://example.r2.cloudflarestorage.com", "access-key", "secret-key", BUCKET,
+                new R2Properties.Retry(3, Duration.ofMillis(200)), Duration.ofMinutes(15), Duration.ofMinutes(15));
         storageService = new R2StorageService(s3Client, s3Presigner, properties);
     }
 

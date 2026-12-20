@@ -1,23 +1,24 @@
 package com.sewlect.identity.service;
 
-import com.sewlect.common.ratelimit.RateLimiter;
-import com.sewlect.identity.properties.PasswordChangeProperties;
-import com.sewlect.common.exception.ConflictException;
-import com.sewlect.identity.dto.ChangePasswordRequest;
-import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.exception.BadRequestException;
+import com.sewlect.common.exception.ConflictException;
+import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.exception.UnauthorizedException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
+import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.security.properties.JwtProperties;
 import com.sewlect.identity.dto.AuthResponse;
+import com.sewlect.identity.dto.ChangePasswordRequest;
 import com.sewlect.identity.dto.LoginRequest;
 import com.sewlect.identity.dto.LogoutRequest;
 import com.sewlect.identity.dto.RefreshRequest;
 import com.sewlect.identity.dto.RegisterRequest;
 import com.sewlect.identity.entity.RefreshToken;
-import com.sewlect.identity.enums.Role;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.entity.UserProfile;
+import com.sewlect.identity.enums.Role;
+import com.sewlect.identity.properties.PasswordChangeProperties;
 import com.sewlect.identity.repository.RefreshTokenRepository;
 import com.sewlect.identity.repository.UserProfileRepository;
 import com.sewlect.identity.repository.UserRepository;
@@ -44,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -456,7 +458,7 @@ class AuthServiceTest {
     @Test
     void changePassword_attemptBudgetExhausted_throwsRateLimitExceededWithoutCheckingThePassword() {
         UUID userId = UUID.randomUUID();
-        when(rateLimiter.tryConsume(userId.toString(), "password-change", 5, Duration.ofMinutes(15))).thenReturn(false);
+        when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("password-change", 5, Duration.ofMinutes(15)))).thenReturn(false);
 
         assertThatThrownBy(() -> authService.changePassword(userId,
                 new ChangePasswordRequest("old-password", "brand-new-password")))
@@ -468,7 +470,7 @@ class AuthServiceTest {
     @Test
     void changePassword_consumesTheRateLimitBeforeCheckingTheCurrentPassword() {
         User user = buildUser("user@example.com", Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "existing-hash")).thenReturn(false);
 
@@ -477,14 +479,14 @@ class AuthServiceTest {
                 .isInstanceOf(BadRequestException.class);
 
         InOrder order = inOrder(rateLimiter, passwordEncoder);
-        order.verify(rateLimiter).tryConsume(user.getId().toString(), "password-change", 5, Duration.ofMinutes(15));
+        order.verify(rateLimiter).tryConsume(user.getId().toString(), new RateLimitPolicy("password-change", 5, Duration.ofMinutes(15)));
         order.verify(passwordEncoder).matches("wrong-password", "existing-hash");
     }
 
     @Test
     void changePassword_wrongCurrentPassword_throwsBadRequestAuditsARejectionAndChangesNothing() {
         User user = buildUser("user@example.com", Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "existing-hash")).thenReturn(false);
 
@@ -503,7 +505,7 @@ class AuthServiceTest {
     @Test
     void changePassword_newPasswordEqualToCurrent_throwsBadRequestAndChangesNothing() {
         User user = buildUser("user@example.com", Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("same-password", "existing-hash")).thenReturn(true);
 
@@ -520,7 +522,7 @@ class AuthServiceTest {
     @Test
     void changePassword_success_storesTheNewHashDeletesEveryRefreshTokenAndIssuesAFreshPair() {
         User user = buildUser("user@example.com", Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("old-password", "existing-hash")).thenReturn(true);
         when(passwordEncoder.encode("brand-new-password")).thenReturn("new-hash");
@@ -541,7 +543,7 @@ class AuthServiceTest {
     @Test
     void changePassword_success_auditsAPasswordChangeWithTheDeletedCountNeverATheftDetection() {
         User user = buildUser("user@example.com", Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("old-password", "existing-hash")).thenReturn(true);
         when(passwordEncoder.encode("brand-new-password")).thenReturn("new-hash");
@@ -558,7 +560,7 @@ class AuthServiceTest {
     @Test
     void changePassword_noTokens_stillSucceedsAndAuditsZeroDeleted() {
         User user = buildUser("user@example.com", Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("old-password", "existing-hash")).thenReturn(true);
         when(passwordEncoder.encode("brand-new-password")).thenReturn("new-hash");
@@ -575,7 +577,7 @@ class AuthServiceTest {
     @Test
     void changePassword_userNoLongerExists_throwsIllegalState() {
         UUID userId = UUID.randomUUID();
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.changePassword(userId,

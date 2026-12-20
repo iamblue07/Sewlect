@@ -1,12 +1,13 @@
 package com.sewlect.outfit.service;
 
 import com.sewlect.common.ai.service.AiModelSelection;
+import com.sewlect.common.ai.support.PromptTemplates;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.logging.support.ExternalCallLogger;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
-import com.sewlect.outfit.properties.OutfitPromptProperties;
 import com.sewlect.outfit.domain.PromptInferredQuery;
 import com.sewlect.outfit.domain.StructuredPromptQuery;
+import com.sewlect.outfit.properties.OutfitPromptProperties;
 import com.sewlect.outfit.support.OutfitGenderFilterResolver;
 import com.sewlect.outfit.support.OutfitShapeValidator;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -50,10 +52,11 @@ class PromptExtractionServiceTest {
 
     @BeforeEach
     void setUp() {
-        OutfitPromptProperties properties = new OutfitPromptProperties(2, 200, 50, "simple everyday outfit");
+        OutfitPromptProperties properties = new OutfitPromptProperties(2, 200, 50, "simple everyday outfit", Duration.ofHours(1));
         service = new PromptExtractionService(
                 chatModel, properties,
-                externalCallLogger, new OutfitShapeValidator(), aiModelSelection);
+                externalCallLogger, new OutfitShapeValidator(), aiModelSelection,
+                new PromptTemplates());
         lenient().when(chatModel.getOptions()).thenReturn(OpenAiChatOptions.builder().build());
         lenient().when(chatModel.getDefaultOptions()).thenReturn(OpenAiChatOptions.builder().build());
         lenient().when(aiModelSelection.chatModel()).thenReturn("openai/gpt-oss-120b");

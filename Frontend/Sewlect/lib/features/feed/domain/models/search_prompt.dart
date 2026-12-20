@@ -10,6 +10,7 @@ part 'search_prompt.freezed.dart';
 abstract class SearchPrompt with _$SearchPrompt {
   const factory _valid({required String value}) = _SearchPrompt;
 
+  /// Mirrors `PromptGenerationRequest.prompt` in the API.
   static const maxLength = 1000;
 
   static SearchPrompt? tryParse(String input) {

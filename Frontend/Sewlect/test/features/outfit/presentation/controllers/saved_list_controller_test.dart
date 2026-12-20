@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
+import 'package:sewlect/core/paging/paged.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/outfit/presentation/controllers/saved_list_controller.dart';
 import 'package:sewlect/features/outfit/presentation/state/saved_list_state.dart';
@@ -22,8 +24,11 @@ void main() {
   SavedListState state([SavedSegment segment = SavedSegment.saved]) =>
       container.read(savedListControllerProvider(segment)).requireValue;
 
+  PagedListState<Outfit> list([SavedSegment segment = SavedSegment.saved]) =>
+      state(segment).outfits;
+
   List<String> ids([SavedSegment segment = SavedSegment.saved]) => [
-    for (final outfit in state(segment).outfits) outfit.outfitId,
+    for (final outfit in list(segment).items) outfit.outfitId,
   ];
 
   Future<void> start(
@@ -52,15 +57,15 @@ void main() {
       await start(FakeSavedOutfitsRepository.listing(saved: savedOutfits(24)));
 
       expect(repository.calls, ['saved:0:20']);
-      expect(state().outfits, hasLength(20));
-      expect(state().totalCount, 24);
-      expect(state().nextPage, 1);
+      expect(list().items, hasLength(20));
+      expect(list().totalCount, 24);
+      expect(list().nextPage, 1);
     });
 
     test('an empty list is empty', () async {
       await start(FakeSavedOutfitsRepository.listing());
 
-      expect(state().isEmpty, isTrue);
+      expect(list().isEmpty, isTrue);
     });
 
     test('a failure can be retried', () async {
@@ -89,7 +94,7 @@ void main() {
       container.invalidate(provider);
       await container.read(provider.future);
 
-      expect(state().outfits, hasLength(1));
+      expect(list().items, hasLength(1));
     });
   });
 
@@ -102,16 +107,16 @@ void main() {
       await Future.wait([first, second]);
 
       expect(repository.calls, ['saved:0:20', 'saved:1:20']);
-      expect(state().outfits, hasLength(24));
-      expect(state().nextPage, isNull);
+      expect(list().items, hasLength(24));
+      expect(list().nextPage, isNull);
     });
 
     test('a duplicate id from a shifted page is dropped', () async {
       final all = savedOutfits(22);
       await start(
         FakeSavedOutfitsRepository(
-          savedHandler: (index, size) async => OutfitListPage(
-            outfits: index == 0 ? all.sublist(0, 20) : all.sublist(19),
+          savedHandler: (index, size) async => Paged(
+            items: index == 0 ? all.sublist(0, 20) : all.sublist(19),
             pageIndex: index,
             totalCount: 22,
             hasMore: index == 0,
@@ -139,16 +144,16 @@ void main() {
       );
 
       await controller(SavedSegment.saved).loadMore();
-      expect(state().outfits, hasLength(20));
-      expect(state().loadMoreFailure, isA<NetworkFailure>());
+      expect(list().items, hasLength(20));
+      expect(list().loadMoreFailure, isA<NetworkFailure>());
 
       await controller(SavedSegment.saved).loadMore();
       expect(repository.calls, hasLength(2));
 
       fails = false;
       await controller(SavedSegment.saved).retryLoadMore();
-      expect(state().outfits, hasLength(24));
-      expect(state().loadMoreFailure, isNull);
+      expect(list().items, hasLength(24));
+      expect(list().loadMoreFailure, isNull);
     });
   });
 
@@ -159,8 +164,8 @@ void main() {
 
       publish(engaged(all.first, liked: true));
 
-      expect(state().outfits.first.engagement.likedByViewer, isTrue);
-      expect(state().totalCount, 2);
+      expect(list().items.first.engagement.likedByViewer, isTrue);
+      expect(list().totalCount, 2);
       expect(state().stale, isTrue);
     });
 
@@ -174,9 +179,9 @@ void main() {
       publish(engaged(all.first, saved: false));
 
       expect(ids(), ['s1']);
-      expect(state().totalCount, 1);
+      expect(list().totalCount, 1);
       expect(ids(SavedSegment.liked), ['s0', 's1']);
-      expect(state(SavedSegment.liked).totalCount, 2);
+      expect(list(SavedSegment.liked).totalCount, 2);
     });
 
     test('un-liking removes from Liked but not from Saved', () async {
@@ -198,7 +203,7 @@ void main() {
 
       publish(engaged(all.first, saved: false));
 
-      expect(state().nextPage, 0);
+      expect(list().nextPage, 0);
     });
 
     test('events are received while the listener is paused', () async {
@@ -240,7 +245,7 @@ void main() {
     test('a stale list reloads page 0 and keeps tiles meanwhile', () async {
       final all = savedOutfits(2);
       await start(FakeSavedOutfitsRepository.listing(saved: all));
-      final pending = Completer<OutfitListPage>();
+      final pending = Completer<Paged<Outfit>>();
       repository.savedHandler = (_, _) => pending.future;
       publish(testOutfit('new'));
 

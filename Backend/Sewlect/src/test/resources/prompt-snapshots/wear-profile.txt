@@ -1,0 +1,154 @@
+== TOP
+# warmth (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the weather the item described is made for.
+- LIGHT: The item described is made for warm weather: thin, breathable, short sleeves or sleeveless.
+- MEDIUM: The item described is made for mild weather: a regular weight that is worn most of the year.
+- HEAVY: The item described is made for cold weather: thick, insulated, knitted or lined.
+# formality_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how formal the item described is.
+- ACTIVE: The item described is made for sport, exercise or athleisure.
+- CASUAL: The item described is relaxed everyday wear.
+- SMART: The item described is polished wear for the office, smart-casual settings or a dinner out.
+- FORMAL: The item described is formal wear for business meetings, ceremonies or black-tie events.
+# tradition (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the dress tradition the item described belongs to.
+- WESTERN: The item described is western-style wear.
+- ETHNIC: The item described is traditional South Asian or other cultural wear, such as a kurta, saree, salwar, lehenga or dupatta.
+- UNIVERSAL: The item described fits both western and traditional outfits.
+# pattern_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how strongly patterned the item described is.
+- PLAIN: The item described is a solid colour with no visible pattern.
+- SUBTLE: The item described has a quiet pattern or texture, such as thin stripes, small checks or a woven texture.
+- BOLD: The item described has a pattern that stands out, such as a large print, florals, graphics or a big logo.
+# layer_type (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how the item described is layered in an outfit.
+- UNDERLAYER: The item described is a thin top that can be worn under a shirt, sweater or jacket, such as a t-shirt or a light top.
+- COLLARED: The item described is a shirt or kurta-like top with a collar or a button placket.
+- BULKY: The item described is a thick knit, sweatshirt or hoodie that can only go under an open jacket or coat.
+== BOTTOM
+# warmth (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the weather the item described is made for.
+- LIGHT: The item described is made for warm weather: thin, breathable, short sleeves or sleeveless.
+- MEDIUM: The item described is made for mild weather: a regular weight that is worn most of the year.
+- HEAVY: The item described is made for cold weather: thick, insulated, knitted or lined.
+# formality_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how formal the item described is.
+- ACTIVE: The item described is made for sport, exercise or athleisure.
+- CASUAL: The item described is relaxed everyday wear.
+- SMART: The item described is polished wear for the office, smart-casual settings or a dinner out.
+- FORMAL: The item described is formal wear for business meetings, ceremonies or black-tie events.
+# tradition (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the dress tradition the item described belongs to.
+- WESTERN: The item described is western-style wear.
+- ETHNIC: The item described is traditional South Asian or other cultural wear, such as a kurta, saree, salwar, lehenga or dupatta.
+- UNIVERSAL: The item described fits both western and traditional outfits.
+# pattern_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how strongly patterned the item described is.
+- PLAIN: The item described is a solid colour with no visible pattern.
+- SUBTLE: The item described has a quiet pattern or texture, such as thin stripes, small checks or a woven texture.
+- BOLD: The item described has a pattern that stands out, such as a large print, florals, graphics or a big logo.
+# garment_length (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose where the item described ends on the leg.
+- SHORT: The item described ends above the knee.
+- KNEE: The item described ends around the knee.
+- LONG: The item described reaches the calf, the ankle or the floor.
+== FULL_BODY
+# warmth (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the weather the item described is made for.
+- LIGHT: The item described is made for warm weather: thin, breathable, short sleeves or sleeveless.
+- MEDIUM: The item described is made for mild weather: a regular weight that is worn most of the year.
+- HEAVY: The item described is made for cold weather: thick, insulated, knitted or lined.
+# formality_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how formal the item described is.
+- ACTIVE: The item described is made for sport, exercise or athleisure.
+- CASUAL: The item described is relaxed everyday wear.
+- SMART: The item described is polished wear for the office, smart-casual settings or a dinner out.
+- FORMAL: The item described is formal wear for business meetings, ceremonies or black-tie events.
+# tradition (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the dress tradition the item described belongs to.
+- WESTERN: The item described is western-style wear.
+- ETHNIC: The item described is traditional South Asian or other cultural wear, such as a kurta, saree, salwar, lehenga or dupatta.
+- UNIVERSAL: The item described fits both western and traditional outfits.
+# pattern_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how strongly patterned the item described is.
+- PLAIN: The item described is a solid colour with no visible pattern.
+- SUBTLE: The item described has a quiet pattern or texture, such as thin stripes, small checks or a woven texture.
+- BOLD: The item described has a pattern that stands out, such as a large print, florals, graphics or a big logo.
+# garment_length (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose where the item described ends on the leg.
+- SHORT: The item described ends above the knee.
+- KNEE: The item described ends around the knee.
+- LONG: The item described reaches the calf, the ankle or the floor.
+== FOOTWEAR
+# warmth (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the weather the item described is made for.
+- LIGHT: The item described is made for warm weather: thin, breathable, short sleeves or sleeveless.
+- MEDIUM: The item described is made for mild weather: a regular weight that is worn most of the year.
+- HEAVY: The item described is made for cold weather: thick, insulated, knitted or lined.
+# formality_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how formal the item described is.
+- ACTIVE: The item described is made for sport, exercise or athleisure.
+- CASUAL: The item described is relaxed everyday wear.
+- SMART: The item described is polished wear for the office, smart-casual settings or a dinner out.
+- FORMAL: The item described is formal wear for business meetings, ceremonies or black-tie events.
+# tradition (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the dress tradition the item described belongs to.
+- WESTERN: The item described is western-style wear.
+- ETHNIC: The item described is traditional South Asian or other cultural wear, such as a kurta, saree, salwar, lehenga or dupatta.
+- UNIVERSAL: The item described fits both western and traditional outfits.
+# pattern_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how strongly patterned the item described is.
+- PLAIN: The item described is a solid colour with no visible pattern.
+- SUBTLE: The item described has a quiet pattern or texture, such as thin stripes, small checks or a woven texture.
+- BOLD: The item described has a pattern that stands out, such as a large print, florals, graphics or a big logo.
+== OUTERWEAR
+# warmth (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the weather the item described is made for.
+- LIGHT: The item described is made for warm weather: thin, breathable, short sleeves or sleeveless.
+- MEDIUM: The item described is made for mild weather: a regular weight that is worn most of the year.
+- HEAVY: The item described is made for cold weather: thick, insulated, knitted or lined.
+# formality_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how formal the item described is.
+- ACTIVE: The item described is made for sport, exercise or athleisure.
+- CASUAL: The item described is relaxed everyday wear.
+- SMART: The item described is polished wear for the office, smart-casual settings or a dinner out.
+- FORMAL: The item described is formal wear for business meetings, ceremonies or black-tie events.
+# tradition (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the dress tradition the item described belongs to.
+- WESTERN: The item described is western-style wear.
+- ETHNIC: The item described is traditional South Asian or other cultural wear, such as a kurta, saree, salwar, lehenga or dupatta.
+- UNIVERSAL: The item described fits both western and traditional outfits.
+# pattern_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how strongly patterned the item described is.
+- PLAIN: The item described is a solid colour with no visible pattern.
+- SUBTLE: The item described has a quiet pattern or texture, such as thin stripes, small checks or a woven texture.
+- BOLD: The item described has a pattern that stands out, such as a large print, florals, graphics or a big logo.
+# layer_type (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how the item described is layered in an outfit.
+- OPEN: The item described is a jacket or blazer worn over a top, open or closed, without a hood.
+- VEST: The item described is a sleeveless layer worn over a top, such as a waistcoat or a gilet.
+- HOODED: The item described is a jacket or sweat jacket with a hood.
+- COAT: The item described is a long or heavy coat, such as a parka, a trench coat or an overcoat.
+== ACCESSORY
+# warmth (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the weather the item described is made for.
+- LIGHT: The item described is made for warm weather: thin, breathable, short sleeves or sleeveless.
+- MEDIUM: The item described is made for mild weather: a regular weight that is worn most of the year.
+- HEAVY: The item described is made for cold weather: thick, insulated, knitted or lined.
+- ANY: The item described is worn in any weather, such as a bag, a watch, a belt or jewellery.
+# formality_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how formal the item described is.
+- ACTIVE: The item described is made for sport, exercise or athleisure.
+- CASUAL: The item described is relaxed everyday wear.
+- SMART: The item described is polished wear for the office, smart-casual settings or a dinner out.
+- FORMAL: The item described is formal wear for business meetings, ceremonies or black-tie events.
+# tradition (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose the dress tradition the item described belongs to.
+- WESTERN: The item described is western-style wear.
+- ETHNIC: The item described is traditional South Asian or other cultural wear, such as a kurta, saree, salwar, lehenga or dupatta.
+- UNIVERSAL: The item described fits both western and traditional outfits.
+# pattern_level (choice)
+Using product.description, product.name, product.article_type and product.garment_role, choose how strongly patterned the item described is.
+- PLAIN: The item described is a solid colour with no visible pattern.
+- SUBTLE: The item described has a quiet pattern or texture, such as thin stripes, small checks or a woven texture.
+- BOLD: The item described has a pattern that stands out, such as a large print, florals, graphics or a big logo.

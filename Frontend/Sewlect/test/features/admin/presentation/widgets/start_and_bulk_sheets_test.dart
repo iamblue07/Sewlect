@@ -7,6 +7,7 @@ import 'package:sewlect/features/admin/domain/enums/wear_profile_mode.dart';
 import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
+import 'package:sewlect/features/admin/presentation/state/admin_tuning.dart';
 import 'package:sewlect/features/admin/presentation/widgets/bulk_apply_sheet.dart';
 import 'package:sewlect/features/admin/presentation/widgets/bulk_retire_sheet.dart';
 import 'package:sewlect/features/admin/presentation/widgets/start_job_sheet.dart';
@@ -73,7 +74,7 @@ void main() {
 
   /// Lets the slider's debounce end, and the preview it asks for come back.
   Future<void> rest(WidgetTester tester) async {
-    await tester.pump(BulkRetireSheet.debounce);
+    await tester.pump(AdminTuning.previewDebounce);
     await settleAssets(tester);
   }
 
@@ -288,7 +289,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.text(testL10n.adminCancel));
         await settleAssets(tester);
-        await tester.pump(BulkRetireSheet.debounce * 2);
+        await tester.pump(AdminTuning.previewDebounce * 2);
 
         expect(audits.previews, [0.9]);
         expect(tester.takeException(), isNull);
@@ -618,7 +619,7 @@ void main() {
       expect(audits.retirePreviews, [0.2]);
       expect(retireButton(tester, 20).onPressed, isNull);
 
-      await tester.pump(BulkRetireSheet.debounce);
+      await tester.pump(AdminTuning.previewDebounce);
       await settleAssets(tester);
 
       expect(audits.retirePreviews, [0.2, 0.35]);
@@ -847,7 +848,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text(testL10n.adminCancel));
       await settleAssets(tester);
-      await tester.pump(BulkRetireSheet.debounce * 2);
+      await tester.pump(AdminTuning.previewDebounce * 2);
 
       expect(audits.previews, [0.9]);
       expect(tester.takeException(), isNull);

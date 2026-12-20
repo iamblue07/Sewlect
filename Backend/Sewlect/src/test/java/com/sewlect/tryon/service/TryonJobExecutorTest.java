@@ -5,11 +5,12 @@ import com.sewlect.common.ai.properties.FashnProperties;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.common.storage.service.StorageService;
-import com.sewlect.common.storage.util.StorageKeys;
+import com.sewlect.common.storage.support.StorageKeys;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.enums.PhotoType;
 import com.sewlect.identity.service.PhotoService;
+import com.sewlect.support.R2TestProperties;
 import com.sewlect.tryon.entity.TryonRequest;
 import com.sewlect.tryon.entity.TryonRequestItem;
 import com.sewlect.tryon.enums.TryonRequestStatus;
@@ -25,38 +26,42 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.ExpectedCount;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @ExtendWith(MockitoExtension.class)
 class TryonJobExecutorTest {
@@ -78,8 +83,10 @@ class TryonJobExecutorTest {
     private PhotoService photoService;
     @Mock
     private StorageService storageService;
-    @Mock
-    private HttpClient httpClient;
+
+    private final List<URI> downloadedUris = new ArrayList<>();
+    private MockRestServiceServer downloadServer;
+    private RestClient downloadRestClient;
 
     private TryonProperties properties;
     private FashnModelProperties modelProperties;
@@ -91,6 +98,9 @@ class TryonJobExecutorTest {
 
     @BeforeEach
     void setUp() {
+        RestClient.Builder downloadBuilder = RestClient.builder();
+        downloadServer = MockRestServiceServer.bindTo(downloadBuilder).build();
+        downloadRestClient = downloadBuilder.build();
         properties = tryonPropertiesWith(JOB_TIMEOUT_MS);
         modelProperties = modelPropertiesWith("jpeg");
         jobExecutor = jobExecutorWith(properties, modelProperties, Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC));
@@ -224,7 +234,7 @@ class TryonJobExecutorTest {
         submitter.get();
 
         verify(storageService, times(2))
-                .generateDownloadUrl(frontPhotoStorageKey(), StorageService.DEFAULT_TTL);
+                .generateDownloadUrl(frontPhotoStorageKey(), R2TestProperties.URL_TTL);
         verify(fashnClient, times(2)).submitTryonV16(frontPhotoUrl, topProduct.getImageUrl(), "tops");
     }
 
@@ -380,11 +390,7 @@ class TryonJobExecutorTest {
         TryonRequestItem item = itemFor(product(GarmentRole.TOP));
         when(tryonRequestItemRepository.findByTryonRequestIdOrderBySequenceOrder(requestId)).thenReturn(List.of(item));
         when(tryonStepExecutor.execute(any(), any())).thenReturn("https://cdn.fashn.ai/step1.jpg");
-        @SuppressWarnings("unchecked")
-        HttpResponse<byte[]> response = mock(HttpResponse.class);
-        when(response.statusCode()).thenReturn(404);
-        when(httpClient.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(CompletableFuture.completedFuture(response));
+        downloadServer.expect(method(HttpMethod.GET)).andRespond(withStatus(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> jobExecutor.run(requestId))
                 .isInstanceOf(ExternalServiceException.class)
@@ -400,8 +406,7 @@ class TryonJobExecutorTest {
         TryonRequestItem item = itemFor(product(GarmentRole.TOP));
         when(tryonRequestItemRepository.findByTryonRequestIdOrderBySequenceOrder(requestId)).thenReturn(List.of(item));
         when(tryonStepExecutor.execute(any(), any())).thenReturn("https://cdn.fashn.ai/step1.jpg");
-        when(httpClient.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(CompletableFuture.failedFuture(new IOException("connection reset")));
+        downloadServer.expect(method(HttpMethod.GET)).andRespond(withException(new IOException("connection reset")));
 
         assertThatThrownBy(() -> jobExecutor.run(requestId))
                 .isInstanceOf(ExternalServiceException.class)
@@ -415,15 +420,40 @@ class TryonJobExecutorTest {
         TryonRequestItem item = itemFor(product(GarmentRole.TOP));
         when(tryonRequestItemRepository.findByTryonRequestIdOrderBySequenceOrder(requestId)).thenReturn(List.of(item));
         when(tryonStepExecutor.execute(any(), any())).thenReturn("https://cdn.fashn.ai/step1.jpg");
-        @SuppressWarnings("unchecked")
-        CompletableFuture<HttpResponse<byte[]>> pending = mock(CompletableFuture.class);
-        when(pending.get(anyLong(), any(TimeUnit.class))).thenThrow(new InterruptedException());
-        when(httpClient.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(pending);
+        downloadServer.expect(method(HttpMethod.GET)).andRespond(outgoing -> {
+            Thread.currentThread().interrupt();
+            throw new IOException("Request was interrupted");
+        });
 
         assertThatThrownBy(() -> jobExecutor.run(requestId))
                 .isInstanceOf(ExternalServiceException.class);
 
         assertThat(Thread.interrupted()).isTrue();
+    }
+
+    @Test
+    void run_downloadResultSlowerThanTheConfiguredTimeout_throwsNamingTheTimeout() {
+        TryonJobExecutor impatient = jobExecutorWith(properties, modelProperties,
+                Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC), fashnProperties(Duration.ofMillis(20)));
+        TryonRequest request = pendingRequest();
+        stubFrontPhotoResolution(request);
+        TryonRequestItem item = itemFor(product(GarmentRole.TOP));
+        when(tryonRequestItemRepository.findByTryonRequestIdOrderBySequenceOrder(requestId)).thenReturn(List.of(item));
+        when(tryonStepExecutor.execute(any(), any())).thenReturn("https://cdn.fashn.ai/step1.jpg");
+        downloadServer.expect(method(HttpMethod.GET)).andRespond(outgoing -> {
+            try {
+                Thread.sleep(Duration.ofMillis(100));
+            } catch (InterruptedException exception) {
+                throw new IllegalStateException(exception);
+            }
+            return withSuccess("late".getBytes(), MediaType.IMAGE_JPEG).createResponse(outgoing);
+        });
+
+        assertThatThrownBy(() -> impatient.run(requestId))
+                .isInstanceOf(ExternalServiceException.class)
+                .hasMessageContaining("Timed out after 20ms");
+
+        verify(tryonPersistenceService, never()).markRequestComplete(any(), any());
     }
 
     @Test
@@ -498,19 +528,25 @@ class TryonJobExecutorTest {
 
     private TryonJobExecutor jobExecutorWith(TryonProperties tryonProperties,
                                              FashnModelProperties fashnModelProperties, Clock clock) {
+        return jobExecutorWith(tryonProperties, fashnModelProperties, clock, fashnProperties(Duration.ofSeconds(60)));
+    }
+
+    private TryonJobExecutor jobExecutorWith(TryonProperties tryonProperties,
+                                             FashnModelProperties fashnModelProperties, Clock clock,
+                                             FashnProperties fashnProperties) {
         return new TryonJobExecutor(
                 tryonRequestRepository, tryonRequestItemRepository, tryonStepExecutor, fashnClient,
-                tryonPersistenceService, photoService, storageService, tryonProperties, fashnModelProperties,
-                fashnProperties(), httpClient, clock);
+                tryonPersistenceService, photoService, storageService, R2TestProperties.create(), tryonProperties, fashnModelProperties,
+                fashnProperties, downloadRestClient, clock);
     }
 
     private TryonProperties tryonPropertiesWith(long jobTimeoutMs) {
-        return new TryonProperties(20, 1, 2000, 3000, 180000, jobTimeoutMs, 1200000, 300000);
+        return new TryonProperties(20, 1, 2000, 3000, 180000, jobTimeoutMs, 1200000, 300000, Duration.ofHours(1));
     }
 
-    private FashnProperties fashnProperties() {
+    private FashnProperties fashnProperties(Duration resultDownloadTimeout) {
         return new FashnProperties("https://fashn.test/v1", "test-key",
-                Duration.ofSeconds(5), Duration.ofSeconds(30), Duration.ofSeconds(60));
+                Duration.ofSeconds(5), Duration.ofSeconds(30), resultDownloadTimeout);
     }
 
     private FashnModelProperties modelPropertiesWith(String outputFormat) {
@@ -529,7 +565,7 @@ class TryonJobExecutorTest {
         when(tryonRequestRepository.findById(requestId)).thenReturn(Optional.of(request));
         String frontPhotoUrl = "https://r2.example.com/front-presigned";
         when(photoService.getStorageKey(userId, PhotoType.FRONT)).thenReturn(frontPhotoStorageKey());
-        lenient().when(storageService.generateDownloadUrl(frontPhotoStorageKey(), StorageService.DEFAULT_TTL))
+        lenient().when(storageService.generateDownloadUrl(frontPhotoStorageKey(), R2TestProperties.URL_TTL))
                 .thenReturn(URI.create(frontPhotoUrl));
         return frontPhotoUrl;
     }
@@ -541,19 +577,13 @@ class TryonJobExecutorTest {
         return supplierCaptor.getAllValues();
     }
 
-    private void stubSuccessfulDownload() throws Exception {
-        @SuppressWarnings("unchecked")
-        HttpResponse<byte[]> response = mock(HttpResponse.class);
-        when(response.statusCode()).thenReturn(200);
-        when(response.body()).thenReturn("image-bytes".getBytes());
-        when(httpClient.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(CompletableFuture.completedFuture(response));
+    private void stubSuccessfulDownload() {
+        downloadServer.expect(ExpectedCount.manyTimes(), request -> downloadedUris.add(request.getURI()))
+                .andRespond(withSuccess("image-bytes".getBytes(), MediaType.IMAGE_JPEG));
     }
 
-    private void verifyDownloadedFrom(String expectedUrl) throws Exception {
-        ArgumentCaptor<HttpRequest> requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(httpClient).sendAsync(requestCaptor.capture(), any(HttpResponse.BodyHandler.class));
-        assertThat(requestCaptor.getValue().uri()).isEqualTo(URI.create(expectedUrl));
+    private void verifyDownloadedFrom(String expectedUrl) {
+        assertThat(downloadedUris).containsExactly(URI.create(expectedUrl));
     }
 
     private Product product(GarmentRole role) {

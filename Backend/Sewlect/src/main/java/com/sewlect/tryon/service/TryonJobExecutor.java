@@ -4,8 +4,9 @@ import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.ai.properties.FashnProperties;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.exception.ResourceNotFoundException;
+import com.sewlect.common.storage.properties.R2Properties;
 import com.sewlect.common.storage.service.StorageService;
-import com.sewlect.common.storage.util.StorageKeys;
+import com.sewlect.common.storage.support.StorageKeys;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.identity.enums.PhotoType;
 import com.sewlect.identity.service.PhotoService;
@@ -16,29 +17,23 @@ import com.sewlect.tryon.properties.TryonProperties;
 import com.sewlect.tryon.repository.TryonRequestItemRepository;
 import com.sewlect.tryon.repository.TryonRequestRepository;
 import com.sewlect.tryon.support.TryonStepExecutor;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
 @Slf4j
 @Service
-@AllArgsConstructor
 @EnableConfigurationProperties({TryonProperties.class, FashnModelProperties.class})
 public class TryonJobExecutor {
 
@@ -49,11 +44,34 @@ public class TryonJobExecutor {
     private final TryonPersistenceService tryonPersistenceService;
     private final PhotoService photoService;
     private final StorageService storageService;
+    private final R2Properties r2Properties;
     private final TryonProperties properties;
     private final FashnModelProperties modelProperties;
     private final FashnProperties fashnProperties;
-    private final HttpClient httpClient;
+    private final RestClient tryonResultRestClient;
     private final Clock clock;
+
+    public TryonJobExecutor(TryonRequestRepository tryonRequestRepository,
+                            TryonRequestItemRepository tryonRequestItemRepository,
+                            TryonStepExecutor tryonStepExecutor, FashnClient fashnClient,
+                            TryonPersistenceService tryonPersistenceService, PhotoService photoService,
+                            StorageService storageService, R2Properties r2Properties, TryonProperties properties,
+                            FashnModelProperties modelProperties, FashnProperties fashnProperties,
+                            @Qualifier("tryonResultRestClient") RestClient tryonResultRestClient, Clock clock) {
+        this.tryonRequestRepository = tryonRequestRepository;
+        this.tryonRequestItemRepository = tryonRequestItemRepository;
+        this.tryonStepExecutor = tryonStepExecutor;
+        this.fashnClient = fashnClient;
+        this.tryonPersistenceService = tryonPersistenceService;
+        this.photoService = photoService;
+        this.storageService = storageService;
+        this.r2Properties = r2Properties;
+        this.properties = properties;
+        this.modelProperties = modelProperties;
+        this.fashnProperties = fashnProperties;
+        this.tryonResultRestClient = tryonResultRestClient;
+        this.clock = clock;
+    }
 
     public void run(UUID tryonRequestId) {
         if (!tryonPersistenceService.markRequestProcessing(tryonRequestId)) {
@@ -130,33 +148,47 @@ public class TryonJobExecutor {
     }
 
     private String presignedFrontPhotoUrl(String storageKey) {
-        return storageService.generateDownloadUrl(storageKey, StorageService.DEFAULT_TTL).toString();
+        return storageService.generateDownloadUrl(storageKey, r2Properties.downloadUrlTtl()).toString();
     }
 
     private byte[] downloadBytes(String imageUrl) {
-        long timeoutMs = fashnProperties.resultDownloadTimeout().toMillis();
-        HttpRequest request = HttpRequest.newBuilder(URI.create(imageUrl)).GET().build();
-        CompletableFuture<HttpResponse<byte[]>> pending =
-                httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
+        Duration timeout = fashnProperties.resultDownloadTimeout();
+        long startedAt = System.nanoTime();
+        DownloadedResult result;
         try {
-            HttpResponse<byte[]> response = pending.get(timeoutMs, TimeUnit.MILLISECONDS);
-
-            if (response.statusCode() != 200) {
-                throw new ExternalServiceException(
-                        "Failed to download FASHN try-on result, HTTP " + response.statusCode() + ": " + imageUrl);
+            result = tryonResultRestClient.get()
+                    .uri(URI.create(imageUrl))
+                    .exchange((request, response) -> new DownloadedResult(response.getStatusCode().value(),
+                            response.getBody().readAllBytes()));
+        } catch (RestClientException e) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new ExternalServiceException("Interrupted while downloading FASHN try-on result: " + imageUrl);
             }
-            return response.body();
-        } catch (TimeoutException e) {
-            pending.cancel(true);
+            if (exceeded(startedAt, timeout)) {
+                throw downloadTimedOut(timeout, imageUrl);
+            }
             throw new ExternalServiceException(
-                    "Timed out after " + timeoutMs + "ms downloading FASHN try-on result: " + imageUrl);
-        } catch (ExecutionException e) {
-            throw new ExternalServiceException(
-                    "Failed to download FASHN try-on result " + imageUrl + ": " + e.getCause().getMessage());
-        } catch (InterruptedException e) {
-            pending.cancel(true);
-            Thread.currentThread().interrupt();
-            throw new ExternalServiceException("Interrupted while downloading FASHN try-on result: " + imageUrl);
+                    "Failed to download FASHN try-on result " + imageUrl + ": " + e.getMostSpecificCause().getMessage());
         }
+        if (exceeded(startedAt, timeout)) {
+            throw downloadTimedOut(timeout, imageUrl);
+        }
+        if (result.status() != 200) {
+            throw new ExternalServiceException(
+                    "Failed to download FASHN try-on result, HTTP " + result.status() + ": " + imageUrl);
+        }
+        return result.bytes();
+    }
+
+    private static boolean exceeded(long startedAt, Duration timeout) {
+        return System.nanoTime() - startedAt >= timeout.toNanos();
+    }
+
+    private static ExternalServiceException downloadTimedOut(Duration timeout, String imageUrl) {
+        return new ExternalServiceException(
+                "Timed out after " + timeout.toMillis() + "ms downloading FASHN try-on result: " + imageUrl);
+    }
+
+    private record DownloadedResult(int status, byte[] bytes) {
     }
 }

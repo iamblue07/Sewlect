@@ -105,7 +105,7 @@ void main() {
 
       expect(page.items, hasLength(1));
       expect(page.hasMore, isTrue);
-      expect(page.totalElements, 45);
+      expect(page.totalCount, 45);
     });
 
     test('job types keep only the parameters this app knows', () {
@@ -418,7 +418,7 @@ void main() {
 
       expect(page.items, hasLength(1));
       expect(page.hasMore, isTrue);
-      expect(page.totalElements, 45);
+      expect(page.totalCount, 45);
     });
   });
 
@@ -518,7 +518,7 @@ void main() {
 
       expect(page.items, hasLength(1));
       expect(page.hasMore, isFalse);
-      expect(page.totalElements, 25);
+      expect(page.totalCount, 25);
     });
 
     test('applied changes say which were picked by hand', () {

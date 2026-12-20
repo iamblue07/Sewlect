@@ -1,24 +1,22 @@
 package com.sewlect.identity.service;
 
-import com.sewlect.common.time.util.UtcInstants;
-import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.ResourceNotFoundException;
-import com.sewlect.common.storage.util.StorageKeys;
-import com.sewlect.common.storage.service.StorageService;
+import com.sewlect.common.storage.support.StorageKeys;
 import com.sewlect.identity.dto.PresignedUploadResponse;
 import com.sewlect.identity.dto.UserPhotoResponse;
-import com.sewlect.identity.enums.PhotoType;
 import com.sewlect.identity.entity.UserBodyPhoto;
+import com.sewlect.identity.enums.PhotoType;
 import com.sewlect.identity.repository.UserBodyPhotoRepository;
-import com.sewlect.identity.repository.UserRepository;
+import com.sewlect.identity.support.IdentityResponseMapper;
+import com.sewlect.identity.support.JpegUploadFlow;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,40 +24,32 @@ import java.util.UUID;
 @AllArgsConstructor
 public class PhotoService {
 
-    private static final String BODY_PHOTO_CONTENT_TYPE = "image/jpeg";
-
     private final UserBodyPhotoRepository userBodyPhotoRepository;
-    private final UserRepository userRepository;
-    private final StorageService storageService;
+    private final JpegUploadFlow uploadFlow;
     private final Clock clock;
+    private final IdentityResponseMapper responseMapper;
 
     public PresignedUploadResponse generateUploadUrl(UUID userId, PhotoType photoType) {
-        String key = StorageKeys.bodyPhotoKey(userId, photoType.name().toLowerCase());
+        String key = StorageKeys.bodyPhotoKey(userId, photoType.name().toLowerCase(Locale.ROOT));
 
-        URI uploadUrl = storageService.generateUploadUrl(key, BODY_PHOTO_CONTENT_TYPE, StorageService.DEFAULT_TTL);
-        LocalDateTime expiresAt = LocalDateTime.now(clock).plus(StorageService.DEFAULT_TTL);
-
-        return new PresignedUploadResponse(uploadUrl.toString(), UtcInstants.fromUtc(expiresAt));
+        return uploadFlow.issueUploadUrl(key);
     }
 
+    @Transactional
     public UserPhotoResponse confirmUpload(UUID userId, PhotoType photoType) {
-        String key = StorageKeys.bodyPhotoKey(userId, photoType.name().toLowerCase());
+        String key = StorageKeys.bodyPhotoKey(userId, photoType.name().toLowerCase(Locale.ROOT));
 
-        if (!storageService.exists(key)) {
-            throw new BadRequestException("No upload found for photo type: " + photoType);
-        }
+        uploadFlow.requireUploaded(key, "No upload found for photo type: " + photoType);
 
-        if (userBodyPhotoRepository.recordUpload(userId, photoType, key, LocalDateTime.now(clock)) == 0) {
-            userBodyPhotoRepository.save(newPhoto(userId, photoType, key));
-        }
+        userBodyPhotoRepository.upsertUpload(userId, photoType.name(), key, LocalDateTime.now(clock));
 
-        return toPhotoResponse(photoType, key);
+        return responseMapper.toPhoto(photoType, key);
     }
 
     @Transactional(readOnly = true)
     public List<UserPhotoResponse> listPhotos(UUID userId) {
         return userBodyPhotoRepository.findAllByUserId(userId).stream()
-                .map(photo -> toPhotoResponse(photo.getPhotoType(), photo.getStorageKey()))
+                .map(photo -> responseMapper.toPhoto(photo.getPhotoType(), photo.getStorageKey()))
                 .toList();
     }
 
@@ -67,7 +57,7 @@ public class PhotoService {
         return userBodyPhotoRepository.findByUserIdAndPhotoType(userId, photoType)
                 .map(UserBodyPhoto::getStorageKey)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "No " + photoType.name().toLowerCase() + " body photo found for user " + userId));
+                        "No " + photoType.name().toLowerCase(Locale.ROOT) + " body photo found for user " + userId));
     }
 
     public boolean hasPhoto(UUID userId, PhotoType photoType) {
@@ -85,16 +75,5 @@ public class PhotoService {
                 .map(photo -> photo.getUpdatedAt() != null ? photo.getUpdatedAt() : photo.getCreatedAt());
     }
 
-    private UserBodyPhoto newPhoto(UUID userId, PhotoType photoType, String storageKey) {
-        return UserBodyPhoto.builder()
-                .user(userRepository.getReferenceById(userId))
-                .photoType(photoType)
-                .storageKey(storageKey)
-                .build();
-    }
 
-    private UserPhotoResponse toPhotoResponse(PhotoType photoType, String storageKey) {
-        URI downloadUrl = storageService.generateDownloadUrl(storageKey, StorageService.DEFAULT_TTL);
-        return new UserPhotoResponse(photoType, downloadUrl.toString());
-    }
 }

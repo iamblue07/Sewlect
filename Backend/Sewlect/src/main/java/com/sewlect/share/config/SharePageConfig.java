@@ -7,18 +7,21 @@ import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import java.time.Duration;
 
 @Configuration
 @EnableConfigurationProperties(ShareProperties.class)
 public class SharePageConfig implements WebMvcConfigurer {
 
-    private static final Duration ASSET_MAX_AGE = Duration.ofDays(1);
+    private final ShareProperties properties;
+
+    public SharePageConfig(ShareProperties properties) {
+        this.properties = properties;
+    }
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/share/**")
                 .addResourceLocations("classpath:/static/share/")
-                .setCacheControl(CacheControl.maxAge(ASSET_MAX_AGE).cachePublic());
+                .setCacheControl(CacheControl.maxAge(properties.assetMaxAge()).cachePublic());
     }
 }

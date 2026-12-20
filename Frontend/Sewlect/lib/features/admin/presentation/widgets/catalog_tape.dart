@@ -102,16 +102,16 @@ class CatalogTape extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.sewlect;
     final colors = theme.colors;
+    final spec = theme.admin;
     final counts = [
       catalog.embedded,
       catalog.missingEmbedding,
       catalog.retired,
     ];
-    // Light enough for the ticks painted over them to read.
     final shades = [
-      colors.azure.withValues(alpha: 0.45),
-      colors.deepBlue.withValues(alpha: 0.65),
-      colors.muted.withValues(alpha: 0.55),
+      colors.azure.withValues(alpha: spec.tapeEmbeddedOpacity),
+      colors.deepBlue.withValues(alpha: spec.tapeMissingOpacity),
+      colors.muted.withValues(alpha: spec.tapeRetiredOpacity),
     ];
 
     return SizedBox(

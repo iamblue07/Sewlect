@@ -1,12 +1,12 @@
 package com.sewlect.identity.service;
 
-import com.sewlect.common.time.util.UtcInstants;
+import com.sewlect.common.time.support.UtcInstants;
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.storage.service.StorageService;
-import com.sewlect.common.storage.util.StorageKeys;
+import com.sewlect.common.storage.support.StorageKeys;
 import com.sewlect.identity.domain.OnboardingState;
 import com.sewlect.identity.dto.AccountResponse;
 import com.sewlect.identity.entity.User;
@@ -16,7 +16,6 @@ import com.sewlect.identity.properties.PasswordChangeProperties;
 import com.sewlect.identity.repository.UserProfileRepository;
 import com.sewlect.identity.repository.UserRepository;
 import com.sewlect.identity.repository.UserStylePreferenceRepository;
-import com.sewlect.tryon.service.TryonStorageQueryService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,7 +38,7 @@ public class AccountService {
     private final UserStylePreferenceRepository userStylePreferenceRepository;
     private final PhotoService photoService;
     private final AvatarService avatarService;
-    private final TryonStorageQueryService tryonStorageQueryService;
+    private final List<UserStorageContributor> storageContributors;
     private final StorageService storageService;
     private final PasswordEncoder passwordEncoder;
     private final RateLimiter rateLimiter;
@@ -63,8 +62,7 @@ public class AccountService {
 
     @Transactional
     public void deleteAccount(UUID userId, String password) {
-        if (!rateLimiter.tryConsume(userId.toString(), AuthService.PASSWORD_CHANGE_OPERATION_KEY,
-                passwordChangeProperties.rateLimit(), passwordChangeProperties.window())) {
+        if (!rateLimiter.tryConsume(userId.toString(), passwordChangeProperties.policy())) {
             throw new RateLimitExceededException("Too many password attempts - try again later");
         }
 
@@ -74,7 +72,7 @@ public class AccountService {
         }
 
         List<String> storageKeys = new ArrayList<>(photoService.findStorageKeys(userId));
-        storageKeys.addAll(tryonStorageQueryService.findResultKeys(userId));
+        storageContributors.forEach(contributor -> storageKeys.addAll(contributor.storageKeys(userId)));
         storageKeys.add(StorageKeys.avatarKey(userId));
 
         userRepository.delete(user);

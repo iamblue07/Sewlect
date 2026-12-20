@@ -1,7 +1,7 @@
 package com.sewlect.catalog.service;
 
-import com.sewlect.catalog.enums.ProductChangeKind;
 import com.sewlect.catalog.entity.Product;
+import com.sewlect.catalog.enums.ProductChangeKind;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.support.ProductChangeNotifier;
 import com.sewlect.common.exception.ResourceNotFoundException;
@@ -57,6 +57,6 @@ public class ProductRetirementService {
 
     private Product load(UUID productId) {
         return productRepository.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+                .orElseThrow(() -> ResourceNotFoundException.product(productId));
     }
 }

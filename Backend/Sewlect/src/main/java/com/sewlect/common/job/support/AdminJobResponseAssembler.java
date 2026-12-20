@@ -1,9 +1,13 @@
 package com.sewlect.common.job.support;
 
+import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.dto.AdminJobResponse;
+import com.sewlect.common.job.dto.JobTypeResponse;
 import com.sewlect.common.job.entity.AdminJob;
 import com.sewlect.common.job.enums.AdminJobStatus;
-import com.sewlect.common.time.util.UtcInstants;
+import com.sewlect.common.job.enums.JobParameter;
+import com.sewlect.common.job.service.JobHandler;
+import com.sewlect.common.time.support.UtcInstants;
 import lombok.AllArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -43,6 +47,13 @@ public class AdminJobResponseAssembler {
                 UtcInstants.fromUtc(job.getFinishedAt()),
                 itemsPerMinute,
                 estimatedFinishAt(job, itemsPerMinute));
+    }
+
+    public JobTypeResponse toTypeResponse(JobHandler handler) {
+        JobAvailability availability = handler.availability();
+        return new JobTypeResponse(handler.type(), handler.labelKey(), handler.conflictGroup(),
+                handler.acceptedParameters().stream().map(JobParameter::fieldName).sorted().toList(),
+                availability.available(), availability.reason());
     }
 
     private static @Nullable Double itemsPerMinute(AdminJob job) {

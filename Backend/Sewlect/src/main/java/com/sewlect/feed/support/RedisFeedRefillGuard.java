@@ -18,6 +18,7 @@ import java.util.UUID;
 @EnableConfigurationProperties(FeedProperties.class)
 public class RedisFeedRefillGuard implements FeedRefillGuard {
 
+    // Redis key prefixes are a storage format: changing one forgets the claims in flight.
     private static final String KEY_PREFIX = "sewlect:feed:refill:v1:";
     private static final String STALE_KEY_PREFIX = "sewlect:feed:refill-stale:v1:";
     private static final String CLAIM_VALUE = "1";

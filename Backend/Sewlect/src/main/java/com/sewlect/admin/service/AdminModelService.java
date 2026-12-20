@@ -1,9 +1,8 @@
 package com.sewlect.admin.service;
 
 import com.sewlect.admin.dto.AdminModelsResponse;
-import com.sewlect.admin.dto.EmbeddingShadowResponse;
 import com.sewlect.admin.dto.ModelRoleResponse;
-import com.sewlect.catalog.domain.EmbeddingShadowStatus;
+import com.sewlect.admin.support.AdminResponseMapper;
 import com.sewlect.catalog.service.EmbeddingSwapService;
 import com.sewlect.common.ai.enums.AiModelRole;
 import com.sewlect.common.ai.service.AiModelSelection;
@@ -21,13 +20,15 @@ public class AdminModelService {
     private final AiModelSelection aiModelSelection;
     private final EmbeddingSwapService embeddingSwapService;
     private final SecurityEventLogger securityEventLogger;
+    private final AdminResponseMapper responseMapper;
 
     public AdminModelsResponse get() {
         List<ModelRoleResponse> roles = List.of(
                 role(AiModelRole.CHAT, aiModelSelection.chatModel(), true),
                 role(AiModelRole.CLASSIFIER, aiModelSelection.classifierModel(), true),
                 role(AiModelRole.EMBEDDING, aiModelSelection.embeddingModel(), false));
-        return new AdminModelsResponse(roles, aiModelSelection.guardModel(), toShadow(embeddingSwapService.shadowStatus()));
+        return new AdminModelsResponse(roles, aiModelSelection.guardModel(),
+                responseMapper.toShadow(embeddingSwapService.shadowStatus()));
     }
 
     public AdminModelsResponse select(AiModelRole role, String model, UUID adminId) {
@@ -55,8 +56,4 @@ public class AdminModelService {
         return new ModelRoleResponse(role, activeModel, selectable, aiModelSelection.allowedModels(role));
     }
 
-    private EmbeddingShadowResponse toShadow(EmbeddingShadowStatus status) {
-        return new EmbeddingShadowResponse(status.model(), status.previousActive(), status.filled(), status.total(),
-                status.indexReady(), status.complete());
-    }
 }

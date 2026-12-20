@@ -2822,4 +2822,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminPopularityPending => 'Popularity not counted yet';
+
+  @override
+  String get listSeparator => ' · ';
 }

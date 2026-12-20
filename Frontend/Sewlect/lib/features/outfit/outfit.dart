@@ -7,7 +7,6 @@ export 'domain/enums/saved_segment.dart';
 export 'domain/models/alternative.dart';
 export 'domain/models/outfit.dart';
 export 'domain/models/outfit_item.dart';
-export 'domain/models/outfit_list_page.dart';
 export 'domain/models/outfit_rails.dart';
 export 'domain/models/product_detail.dart';
 export 'domain/models/rail.dart';

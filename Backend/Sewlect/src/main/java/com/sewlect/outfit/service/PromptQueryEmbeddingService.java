@@ -3,7 +3,7 @@ package com.sewlect.outfit.service;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.ai.config.DeepInfraConfig;
 import com.sewlect.common.ai.service.AiModelSelection;
-import com.sewlect.common.ai.util.EmbeddingVectorTruncator;
+import com.sewlect.common.ai.support.EmbeddingVectorTruncator;
 import com.sewlect.common.logging.enums.ExternalCallOutcome;
 import com.sewlect.common.logging.support.ExternalCallLogger;
 import lombok.AllArgsConstructor;

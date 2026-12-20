@@ -3381,5 +3381,7 @@
     }
   },
   "adminPopularityPending": "Popularity not counted yet",
-  "@adminPopularityPending": {"description": "Console, Feed and outfits: the popular outfits haven't been counted yet."}
+  "@adminPopularityPending": {"description": "Console, Feed and outfits: the popular outfits haven't been counted yet."},
+  "listSeparator": " · ",
+  "@listSeparator": {"description": "Joins short facts on one line, such as a price and a garment role, or a date and a count."}
 }

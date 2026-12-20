@@ -9,6 +9,7 @@ import java.time.Duration;
 @Validated
 @ConfigurationProperties(prefix = "common.http-client")
 public record HttpClientProperties(
-        @NotNull Duration connectTimeout
+        @NotNull Duration connectTimeout,
+        @NotNull Duration responseTimeout
 ) {
 }

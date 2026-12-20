@@ -43,7 +43,7 @@ class SavedSegmentView extends ConsumerWidget {
     );
 
     return switch (list) {
-      AsyncValue(:final value?) when value.isEmpty => centered(
+      AsyncValue(:final value?) when value.outfits.isEmpty => centered(
         SewlectEmptyState(
           icon: switch (segment) {
             SavedSegment.saved => SewlectIconName.bookmark,
@@ -62,7 +62,7 @@ class SavedSegmentView extends ConsumerWidget {
         ),
       ),
       AsyncValue(:final value?) => SavedGrid(
-        state: value,
+        state: value.outfits,
         onOpen: onOpenOutfit,
         onNearEnd: () => unawaited(controller.loadMore()),
         onRetry: () => unawaited(controller.retryLoadMore()),

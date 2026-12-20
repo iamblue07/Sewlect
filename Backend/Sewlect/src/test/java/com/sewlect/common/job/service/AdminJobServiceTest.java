@@ -12,6 +12,7 @@ import com.sewlect.common.job.dto.StartJobRequest;
 import com.sewlect.common.job.entity.AdminJob;
 import com.sewlect.common.job.enums.AdminJobStatus;
 import com.sewlect.common.job.enums.JobUnavailableReason;
+import com.sewlect.common.job.properties.AdminJobProperties;
 import com.sewlect.common.job.repository.AdminJobRepository;
 import com.sewlect.common.job.support.AdminJobJsonCodec;
 import com.sewlect.common.job.support.AdminJobResponseAssembler;
@@ -32,6 +33,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -83,7 +85,8 @@ class AdminJobServiceTest {
                 new TestJobHandler(AI_TYPE, AI_GROUP, context -> {
                 }).withAvailability(JobAvailability.unavailable(JobUnavailableReason.PROVIDER_NOT_CONFIGURED))));
         service = new AdminJobService(adminJobRepository, persistenceService, runner, registry,
-                new AdminJobResponseAssembler(codec), executor, securityEventLogger);
+                new AdminJobResponseAssembler(codec), executor, securityEventLogger,
+                new AdminJobProperties(Duration.ofMinutes(5), Duration.ofSeconds(30), 2, 2, 4, 20, 100, 50));
     }
 
     @Test
@@ -293,7 +296,7 @@ class AdminJobServiceTest {
         when(adminJobRepository.findAllByOrderByCreatedAtDescIdDesc(pageable))
                 .thenReturn(new PageImpl<>(List.of(job(AdminJobStatus.SUCCEEDED)), pageable, 1));
 
-        assertThat(service.list(null, null, pageable).items()).hasSize(1);
+        assertThat(service.list(null, null, 0, 20).items()).hasSize(1);
     }
 
     @Test
@@ -302,7 +305,7 @@ class AdminJobServiceTest {
         when(adminJobRepository.findByTypeInOrderByCreatedAtDescIdDesc(Set.of(TYPE), pageable))
                 .thenReturn(new PageImpl<>(List.of(job(AdminJobStatus.SUCCEEDED)), pageable, 1));
 
-        assertThat(service.list(null, List.of(TYPE), pageable).items()).extracting(AdminJobResponse::type)
+        assertThat(service.list(null, List.of(TYPE), 0, 20).items()).extracting(AdminJobResponse::type)
                 .containsExactly(TYPE);
     }
 
@@ -313,14 +316,14 @@ class AdminJobServiceTest {
                 Set.of(TYPE, AI_TYPE), pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        assertThat(service.list(AdminJobStatus.FAILED, List.of(TYPE, AI_TYPE, TYPE), pageable).items()).isEmpty();
+        assertThat(service.list(AdminJobStatus.FAILED, List.of(TYPE, AI_TYPE, TYPE), 0, 20).items()).isEmpty();
         verify(adminJobRepository).findByStatusAndTypeInOrderByCreatedAtDescIdDesc(AdminJobStatus.FAILED,
                 Set.of(TYPE, AI_TYPE), pageable);
     }
 
     @Test
     void list_unknownType_isAFieldErrorOnType() {
-        assertThatThrownBy(() -> service.list(null, List.of(TYPE, "NOPE"), PageRequest.of(0, 20)))
+        assertThatThrownBy(() -> service.list(null, List.of(TYPE, "NOPE"), 0, 20))
                 .isInstanceOfSatisfying(FieldValidationException.class,
                         exception -> assertThat(exception.getFieldErrors()).containsKey("type"));
     }

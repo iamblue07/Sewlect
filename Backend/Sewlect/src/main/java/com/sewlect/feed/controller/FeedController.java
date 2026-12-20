@@ -38,10 +38,11 @@ public class FeedController {
 
     @Operation(summary = "Get one page of the feed; pass the returned nextCursor to fetch the following page",
             description = "The feed is a queue: every entry is served once, in the order it was queued. A short queue "
-                    + "is topped up before the page is read, so a first page or a page near the end can take "
-                    + "about 30 s. A request that finds nothing waiting while a background refill runs waits up "
-                    + "to 10 s for it. nextCursor is null only when nothing more could be produced right now. An unreadable "
-                    + "cursor, such as one issued before the queue existed, is treated as no cursor.")
+                    + "is topped up before the page is read. A request that finds nothing waiting while a background "
+                    + "build runs waits a short while for it; otherwise the top-up runs synchronously, so a first page "
+                    + "or a page near the end can be slow. nextCursor is null only when nothing more could be produced "
+                    + "right now. An unreadable cursor, such as one issued before the queue existed, is treated as no "
+                    + "cursor.")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "A page of the caller's feed")
     @GetMapping
@@ -60,7 +61,7 @@ public class FeedController {
     @StandardApiErrors
     @ApiResponse(responseCode = "204", description = "The unseen feed was discarded")
     @ApiResponse(responseCode = "429",
-            description = "The caller's hourly feed-reset budget is exhausted",
+            description = "The caller's feed-reset budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/reset")

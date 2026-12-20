@@ -19,6 +19,7 @@ abstract class RefinePrompt with _$RefinePrompt {
 
   const factory _valid({required String value}) = _RefinePrompt;
 
+  /// Mirrors `PromptRefinementRequest.prompt` in the API.
   static const maxLength = 1000;
 
   static RefinePromptIssue? validate(String input) {

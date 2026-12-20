@@ -19,6 +19,7 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 @EnableCaching
 public class CacheConfig implements CachingConfigurer {
 
+    // Redis key prefixes are a storage format: changing one orphans the entries already cached.
     private static final String CACHE_KEY_PREFIX = "sewlect:cache:v1:";
 
     @Bean

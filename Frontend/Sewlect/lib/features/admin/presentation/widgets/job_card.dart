@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
@@ -178,9 +179,10 @@ abstract final class JobCaptions {
       format.format(job.processed),
       format.format(job.total),
     );
-    return job.failed > 0
-        ? '$done · ${l10n.adminJobFailedCount(job.failed)}'
-        : done;
+    return joinParts(l10n, [
+      done,
+      if (job.failed > 0) l10n.adminJobFailedCount(job.failed),
+    ]);
   }
 
   /// Rate and finish time, for a job that is moving.
@@ -201,7 +203,7 @@ abstract final class JobCaptions {
       if (finish != null)
         l10n.adminJobEta(DateFormat.Hm().format(finish.toLocal())),
     ];
-    return parts.isEmpty ? null : parts.join(' · ');
+    return parts.isEmpty ? null : joinParts(l10n, parts);
   }
 
   /// When a settled job ended. One that was interrupted has no finish time, so

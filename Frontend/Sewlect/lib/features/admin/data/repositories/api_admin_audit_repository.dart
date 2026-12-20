@@ -1,4 +1,6 @@
 import 'package:sewlect/core/network/guard_api_call.dart';
+import 'package:sewlect/core/paging/paged.dart';
+import 'package:sewlect/core/paging/paging_tuning.dart';
 import 'package:sewlect/features/admin/data/mappers/catalog_audit_mapper.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_review_status.dart';
@@ -14,19 +16,19 @@ final class ApiAdminAuditRepository implements AdminAuditRepository {
   final AdminCatalogAuditClient _client;
 
   @override
-  Future<AuditPage> list({
+  Future<Paged<CatalogAudit>> list({
     AuditReviewStatus status = AuditReviewStatus.open,
     AuditVerdict? verdict,
     AuditRole? role,
     int page = 0,
-    int size = 20,
+    int? size,
   }) async => (await guardApiCall(
     () => _client.list2(
       status: List2Status.fromJson(status.wire),
       verdict: verdict == null ? null : List2Verdict.fromJson(verdict.wire),
       role: role == null ? null : List2Role.fromJson(role.wire),
       page: page,
-      size: size,
+      size: size ?? PagingTuning.pageSize,
     ),
   )).toDomain();
 

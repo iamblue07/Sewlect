@@ -15,6 +15,7 @@ public record SharedOutfitPage(
         @Nullable String openInAppUrl
 ) {
 
+    // The number of cells in the share page's grid template.
     private static final int GRID_CAPACITY = 5;
 
     public List<SharedPiece> gridPieces() {

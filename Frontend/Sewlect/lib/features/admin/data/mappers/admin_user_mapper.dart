@@ -1,6 +1,6 @@
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_user_role.dart';
 import 'package:sewlect/features/admin/domain/models/admin_user.dart';
-import 'package:sewlect/features/admin/domain/models/admin_user_page.dart';
 import 'package:sewlect_api/sewlect_api.dart' as api;
 
 extension AdminUserMapper on api.AdminUserResponse {
@@ -27,7 +27,7 @@ extension AdminUserMapper on api.AdminUserResponse {
 }
 
 extension AdminUserPageMapper on api.AdminUserPageResponse {
-  AdminUserPage toDomain() => AdminUserPage(
+  Paged<AdminUser> toDomain() => Paged.of(
     items: [for (final user in items) user.toDomain()],
     page: page,
     totalPages: totalPages,

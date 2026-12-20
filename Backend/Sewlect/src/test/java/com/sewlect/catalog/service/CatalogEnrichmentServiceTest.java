@@ -1,17 +1,19 @@
 package com.sewlect.catalog.service;
 
+import com.sewlect.catalog.dto.EnrichmentTriggerResponse;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.entity.ProductStyleTag;
 import com.sewlect.catalog.properties.CatalogEnrichmentProperties;
 import com.sewlect.catalog.domain.ProductEnrichmentResult;
+import com.sewlect.catalog.properties.CatalogProperties;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.repository.ProductStyleTagRepository;
 import com.sewlect.common.taxonomy.entity.StyleTag;
 import com.sewlect.common.taxonomy.repository.StyleTagRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -44,8 +46,13 @@ class CatalogEnrichmentServiceTest {
     @Mock
     private CatalogEnrichmentProperties properties;
 
-    @InjectMocks
     private CatalogEnrichmentService catalogEnrichmentService;
+
+    @BeforeEach
+    void setUp() {
+        catalogEnrichmentService = new CatalogEnrichmentService(enrichmentService, productRepository,
+                productStyleTagRepository, styleTagRepository, properties, new CatalogProperties("EUR"));
+    }
 
     @Test
     void enrichNext_limitReached_returnsEmpty() {
@@ -57,6 +64,22 @@ class CatalogEnrichmentServiceTest {
 
         assertThat(result).isEmpty();
         verify(productRepository, never()).findFirstByDescriptionIsNullOrderByCreatedAtAsc();
+    }
+
+    @Test
+    void triggerNext_describesTheEnrichedProductOrSaysNoneWasLeft() {
+        Product product = Product.builder().id(UUID.randomUUID()).productDisplayName("Blue Cotton Shirt").build();
+        when(properties.limitEnabled()).thenReturn(false);
+        when(productRepository.findFirstByDescriptionIsNullOrderByCreatedAtAsc())
+                .thenReturn(Optional.of(product), Optional.empty());
+        when(enrichmentService.enrich(product)).thenReturn(new ProductEnrichmentResult(
+                "slim", "straight", "solid", "cotton", "casual", "A top.", "work",
+                "black", null, "base", List.of(), BigDecimal.ONE));
+
+        assertThat(catalogEnrichmentService.triggerNext())
+                .isEqualTo(new EnrichmentTriggerResponse(true, product.getId(), "Blue Cotton Shirt"));
+        assertThat(catalogEnrichmentService.triggerNext())
+                .isEqualTo(new EnrichmentTriggerResponse(false, null, null));
     }
 
     @Test

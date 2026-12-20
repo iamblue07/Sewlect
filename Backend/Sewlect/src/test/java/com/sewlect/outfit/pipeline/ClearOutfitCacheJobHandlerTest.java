@@ -2,6 +2,7 @@ package com.sewlect.outfit.pipeline;
 
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.outfit.support.OutfitViewCache;
+import com.sewlect.support.ChunkedJobRunners;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class ClearOutfitCacheJobHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new ClearOutfitCacheJobHandler(outfitViewCache);
+        handler = new ClearOutfitCacheJobHandler(outfitViewCache, ChunkedJobRunners.create());
     }
 
     @Test

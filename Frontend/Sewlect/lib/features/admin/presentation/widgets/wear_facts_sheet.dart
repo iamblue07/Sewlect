@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_role.dart';
 import 'package:sewlect/features/admin/domain/enums/wear_attribute.dart';
@@ -183,11 +184,12 @@ class _Loaded extends StatelessWidget {
     );
   }
 
-  static String _kind(AppLocalizations l10n, WearProfile profile) => [
-    ?profile.articleType,
-    if (AuditRole.fromWire(profile.garmentRole) case final role?)
-      l10n.roleLabel(role),
-  ].join(' · ');
+  static String _kind(AppLocalizations l10n, WearProfile profile) =>
+      joinParts(l10n, [
+        profile.articleType,
+        if (AuditRole.fromWire(profile.garmentRole) case final role?)
+          l10n.roleLabel(role),
+      ]);
 }
 
 class _FactRow extends StatelessWidget {

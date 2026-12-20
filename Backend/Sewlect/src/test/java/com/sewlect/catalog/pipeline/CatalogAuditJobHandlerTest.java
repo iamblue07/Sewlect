@@ -18,6 +18,7 @@ import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.enums.JobUnavailableReason;
+import com.sewlect.support.ChunkedJobRunners;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,7 +71,7 @@ class CatalogAuditJobHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new CatalogAuditJobHandler(productRepository, catalogAuditService, persistenceService,
-                vocabularyQueryService, aiModelSelection, decisionModelClient, new CatalogAuditProperties(2, 10));
+                vocabularyQueryService, aiModelSelection, decisionModelClient, new CatalogAuditProperties(2, 10), ChunkedJobRunners.create());
     }
 
     @Test

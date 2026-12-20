@@ -17,6 +17,7 @@ import java.util.List;
 @EnableConfigurationProperties(CatalogVocabularyCacheProperties.class)
 public class CatalogVocabularyCacheConfig {
 
+    // Cache names link this configuration to the annotations that use it.
     public static final String CATALOG_OCCASIONS_CACHE = "catalogOccasions";
 
     @Bean

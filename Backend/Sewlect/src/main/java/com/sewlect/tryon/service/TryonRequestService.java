@@ -1,15 +1,15 @@
 package com.sewlect.tryon.service;
 
-import com.sewlect.common.time.util.UtcInstants;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.PremiumRequiredException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.common.exception.ServiceUnavailableException;
+import com.sewlect.common.persistence.support.PageRequests;
+import com.sewlect.common.persistence.support.PageSizes;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.ratelimit.domain.RateLimitUsage;
-import com.sewlect.common.storage.service.StorageService;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.enums.PhotoType;
 import com.sewlect.identity.enums.TryonAccess;
@@ -25,11 +25,14 @@ import com.sewlect.tryon.dto.TryonSummaryResponse;
 import com.sewlect.tryon.entity.TryonRequest;
 import com.sewlect.tryon.enums.TryonRequestItemStatus;
 import com.sewlect.tryon.enums.TryonRequestStatus;
+import com.sewlect.tryon.properties.TryonHistoryProperties;
 import com.sewlect.tryon.properties.TryonProperties;
 import com.sewlect.tryon.repository.TryonRequestItemRepository;
 import com.sewlect.tryon.repository.TryonRequestRepository;
+import com.sewlect.tryon.support.TryonResponseMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.task.AsyncTaskExecutor;
@@ -50,11 +53,9 @@ import java.util.UUID;
 @Slf4j
 @Service
 @AllArgsConstructor
-@EnableConfigurationProperties(TryonProperties.class)
+@EnableConfigurationProperties({TryonProperties.class, TryonHistoryProperties.class})
 public class TryonRequestService {
 
-    private static final String RATE_LIMIT_OPERATION_KEY = "tryon-submit";
-    static final String QUEUE_FULL_MESSAGE = "The try-on queue is full - try again shortly";
 
     private static final Set<TryonRequestStatus> IN_FLIGHT_STATUSES =
             Set.of(TryonRequestStatus.PENDING, TryonRequestStatus.PROCESSING);
@@ -68,7 +69,8 @@ public class TryonRequestService {
     private final TryonRequestItemRepository tryonRequestItemRepository;
     private final UserReferenceQueryService userReferenceQueryService;
     private final PhotoService photoService;
-    private final StorageService storageService;
+    private final TryonResponseMapper responseMapper;
+    private final TryonHistoryProperties historyProperties;
     private final TryonProperties properties;
     private final Clock clock;
     private final TryonJobExecutor tryonJobExecutor;
@@ -106,10 +108,9 @@ public class TryonRequestService {
             throw new PremiumRequiredException(PremiumRequiredException.TRYON_MESSAGE);
         }
 
-        boolean consumed = rateLimiter.tryConsume(
-                userId.toString(), RATE_LIMIT_OPERATION_KEY, properties.rateLimitPerHour(), Duration.ofHours(1));
+        boolean consumed = rateLimiter.tryConsume(userId.toString(), properties.submitPolicy());
         if (!consumed) {
-            throw new RateLimitExceededException("Rate limit exceeded for this operation - try again later");
+            throw RateLimitExceededException.generic();
         }
 
         User user = userReferenceQueryService.getReference(userId);
@@ -141,8 +142,9 @@ public class TryonRequestService {
             });
         } catch (TaskRejectedException e) {
             log.warn("Tryon request {} was rejected by a full executor", tryonRequestId);
-            tryonPersistenceService.markRequestFailed(tryonRequestId, QUEUE_FULL_MESSAGE);
-            throw new ServiceUnavailableException(QUEUE_FULL_MESSAGE);
+            ServiceUnavailableException queueFull = ServiceUnavailableException.queueFull("try-on");
+            tryonPersistenceService.markRequestFailed(tryonRequestId, queueFull.getMessage());
+            throw queueFull;
         }
 
         return toStatusResponse(tryonRequest);
@@ -169,17 +171,18 @@ public class TryonRequestService {
     public TryonQuotaResponse getQuota(UUID userId) {
         boolean freeTryonAvailable = tryonEntitlementService.access(userId) == TryonAccess.FREE_TRIAL;
         int limit = properties.rateLimitPerHour();
-        RateLimitUsage usage = rateLimiter.usage(userId.toString(), RATE_LIMIT_OPERATION_KEY);
+        RateLimitUsage usage = rateLimiter.usage(userId.toString(), properties.submitPolicy());
         Instant resetsAt = usage.windowRemaining() == null ? null : clock.instant().plus(usage.windowRemaining());
         return new TryonQuotaResponse(limit, Math.max(0, limit - usage.used()), resetsAt, freeTryonAvailable);
     }
 
-    public TryonPageResponse listOwn(UUID userId, Pageable pageable) {
+    public TryonPageResponse listOwn(UUID userId, int pageNumber, @Nullable Integer size) {
+        Pageable pageable = PageRequests.of(pageNumber, PageSizes.clamp(size, historyProperties.pageLimits()));
         Page<TryonRequest> page = tryonRequestRepository
                 .findByUserIdAndStatusInOrderByCreatedAtDesc(userId, HISTORY_STATUSES, pageable);
 
         List<TryonSummaryResponse> items = page.getContent().stream()
-                .map(this::toSummaryResponse)
+                .map(responseMapper::toSummary)
                 .toList();
 
         return new TryonPageResponse(items, page.getNumber(), page.getSize(),
@@ -200,25 +203,9 @@ public class TryonRequestService {
                     .orElse(null);
         }
 
-        return new TryonStatusResponse(requestId, tryonRequest.getStatus(), resultImageUrl(tryonRequest),
-                tryonRequest.getErrorMessage(), totalSteps, completedSteps, currentProductId);
+        return responseMapper.toStatus(tryonRequest, totalSteps, completedSteps, currentProductId);
     }
 
-    private TryonSummaryResponse toSummaryResponse(TryonRequest tryonRequest) {
-        UUID outfitId = tryonRequest.getOutfit() != null ? tryonRequest.getOutfit().getId() : null;
-        return new TryonSummaryResponse(tryonRequest.getId(), outfitId, tryonRequest.getStatus(),
-                resultImageUrl(tryonRequest), UtcInstants.fromUtc(tryonRequest.getCreatedAt()),
-                UtcInstants.fromUtc(tryonRequest.getCompletedAt()));
-    }
-
-    private String resultImageUrl(TryonRequest tryonRequest) {
-        if (tryonRequest.getStatus() != TryonRequestStatus.COMPLETE) {
-            return null;
-        }
-        return storageService
-                .generateDownloadUrl(tryonRequest.getResultImageStorageKey(), StorageService.DEFAULT_TTL)
-                .toString();
-    }
 
     private Optional<TryonRequest> findLiveInFlight(UUID userId, UUID outfitId) {
         Optional<TryonRequest> inFlight = tryonRequestRepository

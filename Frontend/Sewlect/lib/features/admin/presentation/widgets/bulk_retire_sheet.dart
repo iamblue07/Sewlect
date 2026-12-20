@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/async/debouncer.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
-import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_audit_lookups.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_job_starter.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
+import 'package:sewlect/features/admin/presentation/state/admin_tuning.dart';
 import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -25,8 +26,6 @@ Future<String?> showBulkRetireSheet(BuildContext context) =>
 class BulkRetireSheet extends ConsumerStatefulWidget {
   const new({super.key});
 
-  static const debounce = Duration(milliseconds: 300);
-
   @override
   ConsumerState<BulkRetireSheet> createState() => _BulkRetireSheetState();
 }
@@ -35,28 +34,23 @@ class _BulkRetireSheetState extends ConsumerState<BulkRetireSheet> {
   static const _step = 5;
   static const _stops = 11;
   static const _initialIndex = 4;
-  static const _staleOpacity = 0.4;
 
+  final Debouncer _debouncer = Debouncer(AdminTuning.previewDebounce);
   int _index = _initialIndex;
 
   /// The stop the preview was last asked for.
   int _asked = _initialIndex;
-  Timer? _debounce;
   int? _count;
   String? _failure;
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _debouncer.dispose();
     super.dispose();
   }
 
   void _slide(int index) {
-    _debounce?.cancel();
-    _debounce = Timer(
-      BulkRetireSheet.debounce,
-      () => setState(() => _asked = index),
-    );
+    _debouncer.run(() => setState(() => _asked = index));
     setState(() {
       _index = index;
       _failure = null;
@@ -74,39 +68,20 @@ class _BulkRetireSheetState extends ConsumerState<BulkRetireSheet> {
     if (!confirmed || !mounted) {
       return;
     }
-    List<JobTypeInfo> types;
-    try {
-      types = await ref.read(adminJobTypesProvider.future);
-    } on Object {
-      types = const [];
-    }
-    if (!mounted) {
-      return;
-    }
-    final type = types.where((t) => t.kind == AdminJobKind.auditBulkRetire);
-    if (type.isEmpty) {
-      setState(() => _failure = l10n.adminUnavailable);
-      return;
-    }
     final outcome = await ref
         .read(adminJobStarterProvider.notifier)
-        .start(type.first, JobParameters(maxScore: maxScore));
+        .startKind(
+          AdminJobKind.auditBulkRetire,
+          JobParameters(maxScore: maxScore),
+        );
     if (!mounted) {
       return;
     }
-    switch (outcome) {
-      case JobStarted(:final job):
-        Navigator.of(context).pop(job.id);
-      case JobConflict(:final inTheWay):
-        setState(
-          () => _failure = l10n.adminFailureText(
-            const ConflictFailure(),
-            inTheWay: inTheWay,
-          ),
-        );
-      case JobStartFailed(:final failure):
-        setState(() => _failure = l10n.adminFailureText(failure));
+    if (outcome case JobStarted(:final job)) {
+      Navigator.of(context).pop(job.id);
+      return;
     }
+    setState(() => _failure = l10n.startOutcomeText(outcome));
   }
 
   @override
@@ -174,7 +149,7 @@ class _BulkRetireSheetState extends ConsumerState<BulkRetireSheet> {
             liveRegion: true,
             child: Opacity(
               opacity: stale && count != null && error == null
-                  ? _staleOpacity
+                  ? theme.admin.staleCountOpacity
                   : 1,
               child: Text(
                 switch (error) {

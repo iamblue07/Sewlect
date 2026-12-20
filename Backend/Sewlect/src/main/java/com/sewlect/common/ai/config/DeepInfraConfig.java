@@ -1,7 +1,7 @@
 package com.sewlect.common.ai.config;
 
 import com.sewlect.common.ai.properties.DeepInfraProperties;
-import com.sewlect.common.ai.util.TimeoutRequestFactories;
+import com.sewlect.common.ai.support.TimeoutRequestFactories;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.OpenAiEmbeddingModel;
@@ -12,7 +12,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.web.client.RestClient;
 
-import java.time.Duration;
 
 @Configuration
 @EnableConfigurationProperties(DeepInfraProperties.class)
@@ -20,9 +19,6 @@ public class DeepInfraConfig {
 
     public static final String PROVIDER = "deepinfra";
     public static final String DISPLAY_NAME = "DeepInfra";
-
-    private static final int GUARD_MAX_TOKENS = 20;
-    private static final Duration DECISION_CONNECT_TIMEOUT = Duration.ofSeconds(5);
 
     private final DeepInfraProperties properties;
 
@@ -69,8 +65,8 @@ public class DeepInfraConfig {
                 .baseUrl(properties.baseUrl())
                 .apiKey(properties.apiKey())
                 .model(properties.guardModel())
-                .temperature(0.0)
-                .maxTokens(GUARD_MAX_TOKENS)
+                .temperature(properties.guardTemperature())
+                .maxTokens(properties.guardMaxTokens())
                 .timeout(properties.guardTimeout())
                 .maxRetries(properties.maxRetries())
                 .build();
@@ -82,7 +78,7 @@ public class DeepInfraConfig {
     @Bean
     public RestClient deepInfraDecisionRestClient() {
         return RestClient.builder()
-                .requestFactory(TimeoutRequestFactories.create(DECISION_CONNECT_TIMEOUT, properties.timeout()))
+                .requestFactory(TimeoutRequestFactories.create(properties.decisionConnectTimeout(), properties.timeout()))
                 .build();
     }
 }

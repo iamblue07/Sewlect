@@ -18,7 +18,9 @@ import com.sewlect.common.ai.domain.DecisionRequest;
 import com.sewlect.common.ai.domain.DecisionResult;
 import com.sewlect.common.ai.domain.DecisionUsage;
 import com.sewlect.common.ai.service.DecisionModelClient;
+import com.sewlect.common.ai.support.PromptTemplates;
 import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
+import com.sewlect.support.DeepInfraTestProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,9 +57,10 @@ class CatalogAuditServiceTest {
 
     @BeforeEach
     void setUp() {
-        CatalogAuditQuestions questions = new CatalogAuditQuestions(new AuditAttributePins(new PinnedAttributeValues()));
+        CatalogAuditQuestions questions = new CatalogAuditQuestions(new AuditAttributePins(new PinnedAttributeValues()),
+                new PromptTemplates());
         service = new CatalogAuditService(decisionModelClient, questions, new AuditOptionSelector(),
-                new AuditVerdictResolver());
+                new AuditVerdictResolver(), DeepInfraTestProperties.withKey("key"));
         settings = new AuditRunSettings(MODEL, Map.of(AuditCheck.ARTICLE_TYPE, 0.6), Map.of(
                 AuditAttribute.GENDER, List.of(new VocabularyEntry("Men", 10), new VocabularyEntry("Women", 9)),
                 AuditAttribute.ARTICLE_TYPE, List.of(new VocabularyEntry("Tshirts", 10), new VocabularyEntry("Shirts", 8)),

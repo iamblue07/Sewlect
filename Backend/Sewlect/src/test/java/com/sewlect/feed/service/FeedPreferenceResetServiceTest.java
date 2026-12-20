@@ -1,5 +1,6 @@
 package com.sewlect.feed.service;
 
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.feed.properties.FeedProperties;
 import com.sewlect.identity.entity.UserProfile;
@@ -55,9 +56,9 @@ class FeedPreferenceResetServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new FeedPreferenceResetService(feedEntryPersistenceService, feedGenerationService,
-                userProfileQueryService, userStylePreferenceQueryService,
-                new FeedProperties(20, 30, 300000, RESET_BUDGET, 60), rateLimiter);
+        service = new FeedPreferenceResetService(
+                new FeedResetService(feedEntryPersistenceService, new FeedProperties(20, 30, 300000, RESET_BUDGET, 60, Duration.ofHours(1), Duration.ofHours(1)), rateLimiter),
+                feedGenerationService, userProfileQueryService, userStylePreferenceQueryService);
     }
 
     @AfterEach
@@ -153,8 +154,8 @@ class FeedPreferenceResetServiceTest {
     }
 
     private void resetAllowed(boolean allowed) {
-        when(rateLimiter.tryConsume(userId.toString(), FeedGenerationService.RESET_OPERATION_KEY, RESET_BUDGET,
-                Duration.ofHours(1))).thenReturn(allowed);
+        when(rateLimiter.tryConsume(userId.toString(),
+                new RateLimitPolicy("feed-reset", RESET_BUDGET, Duration.ofHours(1)))).thenReturn(allowed);
     }
 
     private void clearedThenRefilled() {

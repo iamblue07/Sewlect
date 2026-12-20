@@ -39,6 +39,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Vector;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -49,7 +50,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -92,7 +92,7 @@ class PromptOutfitGenerationServiceTest {
                 outfitAssemblyEngine, new OutfitGenderFilterResolver(),
                 new OutfitBatchPersistenceService(outfitPersistenceService), userProfileQueryService,
                 aiPromptQueryService, budgetCeilingResolver,
-                new OutfitPromptProperties(2, 200, BATCH_SIZE, "simple everyday outfit"));
+                new OutfitPromptProperties(2, 200, BATCH_SIZE, "simple everyday outfit", Duration.ofHours(1)));
 
         lenient().when(aiPromptQueryService.logSuccess(any(), any(), any(), anyBoolean(), any(), any()))
                 .thenAnswer(invocation -> AiPromptQuery.builder().id(UUID.randomUUID()).build());

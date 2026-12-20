@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
 import 'package:sewlect/features/tryon/domain/models/tryon_summary.dart';
 import 'package:sewlect/features/tryon/presentation/controllers/tryon_history_controller.dart';
-import 'package:sewlect/features/tryon/presentation/state/tryon_history_state.dart';
 import 'package:sewlect/features/tryon/presentation/state/tryon_tuning.dart';
 import 'package:sewlect/features/tryon/presentation/widgets/tryon_tile.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -78,7 +78,7 @@ class _TryonHistoryStripState extends ConsumerState<TryonHistoryStrip> {
     );
   }
 
-  Widget _content(BuildContext context, TryonHistoryState state) {
+  Widget _content(BuildContext context, PagedListState<TryonSummary> state) {
     final theme = context.sewlect;
     final l10n = context.l10n;
     final items = state.items.take(TryonTuning.historyStripCount).toList();

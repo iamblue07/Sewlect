@@ -3,8 +3,10 @@ package com.sewlect.catalog.repository;
 import com.sewlect.catalog.domain.ProductDescription;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.enums.EmbeddingTarget;
-import com.sewlect.common.persistence.util.VectorLiteralFormatter;
+import com.sewlect.catalog.properties.CatalogHnswProperties;
+import com.sewlect.common.persistence.support.VectorLiteralFormatter;
 import lombok.AllArgsConstructor;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -16,6 +18,7 @@ import java.util.UUID;
 
 @Repository
 @AllArgsConstructor
+@EnableConfigurationProperties(CatalogHnswProperties.class)
 public class ProductEmbeddingColumnRepository {
 
     public static final UUID FIRST_ID = new UUID(0L, 0L);
@@ -30,6 +33,7 @@ public class ProductEmbeddingColumnRepository {
             new ProductDescription(rs.getObject("id", UUID.class), rs.getString("description"));
 
     private final JdbcTemplate jdbcTemplate;
+    private final CatalogHnswProperties hnsw;
 
     public List<ProductDescription> findMissingAfter(EmbeddingTarget target, UUID after, int limit) {
         return jdbcTemplate.query("SELECT id, description FROM products WHERE description IS NOT NULL AND "
@@ -73,7 +77,7 @@ public class ProductEmbeddingColumnRepository {
         jdbcTemplate.execute("DROP INDEX CONCURRENTLY IF EXISTS " + SHADOW_INDEX);
         jdbcTemplate.execute("CREATE INDEX CONCURRENTLY " + SHADOW_INDEX + " ON products USING hnsw (("
                 + EmbeddingTarget.SHADOW.column() + "::" + HALFVEC_TYPE + ") halfvec_cosine_ops)"
-                + " WITH (m = 16, ef_construction = 64)");
+                + " WITH (m = " + hnsw.m() + ", ef_construction = " + hnsw.efConstruction() + ")");
     }
 
     public void resetShadow() {

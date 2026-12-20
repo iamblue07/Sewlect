@@ -37,7 +37,7 @@ final class AdminAuditControllerProvider
 }
 
 String _$adminAuditControllerHash() =>
-    r'2fff8f8f2b12b45d7fbd6534c35281ac09707120';
+    r'5de029b1eb20d3fbab18f8b9300faa1c76fae8cc';
 
 /// The review queue: open audits worst first, or the ones already decided.
 

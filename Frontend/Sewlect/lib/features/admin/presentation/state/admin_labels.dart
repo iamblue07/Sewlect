@@ -12,6 +12,7 @@ import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart'
 import 'package:sewlect/features/admin/domain/enums/model_role.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/presentation/state/section_status.dart';
+import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 
 /// Words for the admin console's enums.
@@ -97,6 +98,17 @@ extension AdminLabels on AppLocalizations {
         UnavailableFailure(:final message) => message ?? adminUnavailable,
         _ => failure.userMessage(this),
       };
+
+  /// Why a start did not go through, or null when the job started.
+  String? startOutcomeText(StartOutcome outcome) => switch (outcome) {
+    JobStarted() => null,
+    JobConflict(:final inTheWay) => adminFailureText(
+      const ConflictFailure(),
+      inTheWay: inTheWay,
+    ),
+    JobTypeUnavailable() => adminUnavailable,
+    JobStartFailed(:final failure) => adminFailureText(failure),
+  };
 
   String sectionName(AdminSection section) => switch (section) {
     AdminSection.embeddings => adminSectionEmbeddings,

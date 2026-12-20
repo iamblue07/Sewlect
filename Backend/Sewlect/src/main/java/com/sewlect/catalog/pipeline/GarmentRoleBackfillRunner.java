@@ -20,8 +20,6 @@ import java.util.*;
 @EnableConfigurationProperties(GarmentRoleBackfillProperties.class)
 public class GarmentRoleBackfillRunner implements CommandLineRunner {
 
-    private static final int PAGE_SIZE = 500;
-
     private final GarmentRoleBackfillProperties properties;
     private final ProductRepository productRepository;
     private final GarmentRoleResolver garmentRoleResolver;
@@ -47,8 +45,8 @@ public class GarmentRoleBackfillRunner implements CommandLineRunner {
 
     private List<Product> nextPage(Set<UUID> unresolvedIds) {
         return unresolvedIds.isEmpty()
-                ? productRepository.findAllByGarmentRoleIsNull(Limit.of(PAGE_SIZE))
-                : productRepository.findAllByGarmentRoleIsNullAndIdNotIn(unresolvedIds, Limit.of(PAGE_SIZE));
+                ? productRepository.findAllByGarmentRoleIsNull(Limit.of(properties.pageSize()))
+                : productRepository.findAllByGarmentRoleIsNullAndIdNotIn(unresolvedIds, Limit.of(properties.pageSize()));
     }
 
     private int backfillPage(List<Product> page, Set<UUID> unresolvedIds) {

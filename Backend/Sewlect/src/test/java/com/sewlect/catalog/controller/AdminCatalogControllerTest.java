@@ -1,6 +1,6 @@
 package com.sewlect.catalog.controller;
 
-import com.sewlect.catalog.entity.Product;
+import com.sewlect.catalog.dto.EnrichmentTriggerResponse;
 import com.sewlect.catalog.service.CatalogEnrichmentService;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -43,8 +42,8 @@ class AdminCatalogControllerTest {
     @Test
     void enrichNext_success_returns200WithEnrichedTrue() throws Exception {
         UUID productId = UUID.randomUUID();
-        Product product = Product.builder().id(productId).productDisplayName("Blue Cotton Shirt").build();
-        when(catalogEnrichmentService.enrichNext()).thenReturn(Optional.of(product));
+        when(catalogEnrichmentService.triggerNext())
+                .thenReturn(new EnrichmentTriggerResponse(true, productId, "Blue Cotton Shirt"));
 
         mockMvc.perform(post(ENRICH_NEXT_PATH)
                         .header(HttpHeaders.AUTHORIZATION,
@@ -57,7 +56,7 @@ class AdminCatalogControllerTest {
 
     @Test
     void enrichNext_nothingLeftToEnrich_returns200WithEnrichedFalse() throws Exception {
-        when(catalogEnrichmentService.enrichNext()).thenReturn(Optional.empty());
+        when(catalogEnrichmentService.triggerNext()).thenReturn(new EnrichmentTriggerResponse(false, null, null));
 
         mockMvc.perform(post(ENRICH_NEXT_PATH)
                         .header(HttpHeaders.AUTHORIZATION,

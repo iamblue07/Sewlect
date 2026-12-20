@@ -1,9 +1,11 @@
 package com.sewlect.feed.pipeline;
 
 import com.sewlect.common.job.domain.JobParameters;
+import com.sewlect.feed.properties.FeedUpkeepProperties;
 import com.sewlect.feed.service.FeedUpkeepService;
 import com.sewlect.outfit.enums.OutfitDefect;
 import com.sewlect.outfit.service.OutfitDefectService;
+import com.sewlect.support.ChunkedJobRunners;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class DropRetiredFeedEntriesJobHandlerTest {
 
+    private static final int DELETE_CHUNK = 500;
+
     @Mock
     private FeedUpkeepService feedUpkeepService;
 
@@ -40,7 +44,8 @@ class DropRetiredFeedEntriesJobHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new DropRetiredFeedEntriesJobHandler(feedUpkeepService, outfitDefectService);
+        handler = new DropRetiredFeedEntriesJobHandler(feedUpkeepService, outfitDefectService,
+                new FeedUpkeepProperties(DELETE_CHUNK), ChunkedJobRunners.create());
     }
 
     @Test
@@ -59,8 +64,8 @@ class DropRetiredFeedEntriesJobHandlerTest {
     @Test
     void run_dropsTheUnseenEntriesOfEveryDefectiveOutfitAndCountsThemByDefect() {
         List<UUID> chunk = List.of(retired, unprofiled, ruleBreaking, healthy);
-        when(feedUpkeepService.findQueuedOutfitIdsAfter(null, FeedUpkeepService.DELETE_CHUNK)).thenReturn(chunk);
-        when(feedUpkeepService.findQueuedOutfitIdsAfter(healthy, FeedUpkeepService.DELETE_CHUNK)).thenReturn(List.of());
+        when(feedUpkeepService.findQueuedOutfitIdsAfter(null, DELETE_CHUNK)).thenReturn(chunk);
+        when(feedUpkeepService.findQueuedOutfitIdsAfter(healthy, DELETE_CHUNK)).thenReturn(List.of());
         when(outfitDefectService.findDefects(chunk)).thenReturn(Map.of(
                 OutfitDefect.RETIRED, List.of(retired),
                 OutfitDefect.UNPROFILED, List.of(unprofiled),
@@ -84,20 +89,20 @@ class DropRetiredFeedEntriesJobHandlerTest {
 
     @Test
     void run_resumed_continuesAfterTheCheckpoint() {
-        when(feedUpkeepService.findQueuedOutfitIdsAfter(retired, FeedUpkeepService.DELETE_CHUNK)).thenReturn(List.of());
+        when(feedUpkeepService.findQueuedOutfitIdsAfter(retired, DELETE_CHUNK)).thenReturn(List.of());
         RecordingJobContext context = new RecordingJobContext(JobParameters.NONE, 3)
                 .withProcessed(1)
                 .withCheckpoint(retired.toString());
 
         handler.run(context);
 
-        verify(feedUpkeepService).findQueuedOutfitIdsAfter(retired, FeedUpkeepService.DELETE_CHUNK);
+        verify(feedUpkeepService).findQueuedOutfitIdsAfter(retired, DELETE_CHUNK);
         verify(outfitDefectService, never()).findDefects(any());
     }
 
     @Test
     void run_cancelBetweenChunks_stopsBeforeTheNextChunk() {
-        when(feedUpkeepService.findQueuedOutfitIdsAfter(null, FeedUpkeepService.DELETE_CHUNK))
+        when(feedUpkeepService.findQueuedOutfitIdsAfter(null, DELETE_CHUNK))
                 .thenReturn(List.of(healthy));
         when(outfitDefectService.findDefects(List.of(healthy))).thenReturn(Map.of());
         RecordingJobContext context = new RecordingJobContext(JobParameters.NONE, 50).cancelAfterReports(1);

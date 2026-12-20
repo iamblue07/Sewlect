@@ -17,7 +17,7 @@ import java.lang.annotation.Target;
 @Documented
 @ApiResponses({
         @ApiResponse(responseCode = "429",
-                description = "The caller's hourly or daily stylist budget is exhausted, "
+                description = "One of the caller's stylist budgets is exhausted, "
                         + "or the stylist is paused for this account after repeated blocked messages",
                 content = @Content(mediaType = "application/json",
                         schema = @Schema(implementation = ErrorResponse.class))),

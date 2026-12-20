@@ -4,6 +4,7 @@ import com.openai.errors.OpenAIIoException;
 import com.sewlect.common.ai.domain.SafetyVerdict;
 import com.sewlect.common.ai.service.AiModelSelection;
 import com.sewlect.common.ai.service.ContentSafetyService;
+import com.sewlect.common.ai.support.PromptTemplates;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.exception.ServiceUnavailableException;
 import com.sewlect.common.logging.enums.ExternalCallOutcome;
@@ -15,6 +16,7 @@ import com.sewlect.stylist.domain.StylistPromptContext;
 import com.sewlect.stylist.entity.StylistMessage;
 import com.sewlect.stylist.enums.AssistantTurnState;
 import com.sewlect.stylist.enums.MessageRole;
+import com.sewlect.stylist.properties.StylistChatProperties;
 import com.sewlect.stylist.properties.StylistGuardrailProperties;
 import com.sewlect.stylist.support.SearchProposalCodec;
 import com.sewlect.stylist.support.StylistSystemPromptComposer;
@@ -96,12 +98,13 @@ class StylistChatModelServiceTest {
     @BeforeEach
     void setUp() {
         StylistGuardrailProperties guardrailProperties = new StylistGuardrailProperties(
-                1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", REFUSAL, "de", REFUSAL_GERMAN));
+                1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", REFUSAL, "de", REFUSAL_GERMAN), Duration.ofDays(1), Duration.ofDays(1));
         codec = new SearchProposalCodec(JsonMapper.builder().build());
         service = new StylistChatModelService(chatModel,
-                new StylistSystemPromptComposer(guardrailProperties),
+                new StylistSystemPromptComposer(guardrailProperties, new PromptTemplates()),
                 new StylistTurnValidator(guardrailProperties, LanguageDetectors.production()), new StylistTurnRenderer(codec),
-                contentSafetyService, externalCallLogger, guardrailProperties, LanguageDetectors.production(), aiModelSelection);
+                contentSafetyService, externalCallLogger, guardrailProperties, LanguageDetectors.production(), aiModelSelection,
+                new StylistChatProperties(2));
         lenient().when(aiModelSelection.chatModel()).thenReturn("openai/gpt-oss-120b");
         lenient().when(contentSafetyService.checkAssistantReply(any(), any())).thenReturn(SafetyVerdict.SAFE);
         lenient().when(chatModel.getOptions()).thenReturn(OpenAiChatOptions.builder().build());

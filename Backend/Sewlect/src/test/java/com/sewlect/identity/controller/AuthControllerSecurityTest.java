@@ -1,9 +1,9 @@
 package com.sewlect.identity.controller;
 
-import com.sewlect.common.security.support.RateLimitSubjectHasher;
-import com.sewlect.common.ratelimit.RateLimiter;
-import com.sewlect.common.security.filter.AuthRateLimitFilter;
 import com.sewlect.common.logging.filter.CorrelationIdFilter;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
+import com.sewlect.common.ratelimit.RateLimiter;
+import com.sewlect.common.security.support.RateLimitSubjectHasher;
 import com.sewlect.identity.service.AuthService;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.Duration;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -40,6 +39,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         WebSliceTestConfig.SUBJECT_HASH_SECRET_PROPERTY
 })
 class AuthControllerSecurityTest {
+
+    private static final RateLimitPolicy IP_POLICY = new RateLimitPolicy("auth-ip", 20, Duration.ofMinutes(15));
+    private static final RateLimitPolicy EMAIL_POLICY = new RateLimitPolicy("auth-email", 10, Duration.ofMinutes(15));
 
     @Autowired
     private MockMvc mockMvc;
@@ -82,7 +84,7 @@ class AuthControllerSecurityTest {
     @Test
     void login_ipBudgetExhausted_returns429ThroughTheRealChainBeforeReachingTheController() throws Exception {
         when(inMemoryRateLimiter.tryConsume(
-                any(), eq(AuthRateLimitFilter.IP_OPERATION_KEY), anyInt(), any(Duration.class)))
+                any(), eq(IP_POLICY)))
                 .thenReturn(false);
 
         String body = """
@@ -100,16 +102,16 @@ class AuthControllerSecurityTest {
 
         verifyNoInteractions(authService);
         verify(inMemoryRateLimiter, never()).tryConsume(
-                any(), eq(AuthRateLimitFilter.EMAIL_OPERATION_KEY), anyInt(), any(Duration.class));
+                any(), eq(EMAIL_POLICY));
     }
 
     @Test
     void login_ipBudgetAvailableButEmailBudgetExhausted_returns429ThroughTheRealChain() throws Exception {
         when(inMemoryRateLimiter.tryConsume(
-                any(), eq(AuthRateLimitFilter.IP_OPERATION_KEY), anyInt(), any(Duration.class)))
+                any(), eq(IP_POLICY)))
                 .thenReturn(true);
         when(inMemoryRateLimiter.tryConsume(
-                eq(subjectHasher.hash("valid@example.com")), eq(AuthRateLimitFilter.EMAIL_OPERATION_KEY), anyInt(), any(Duration.class)))
+                eq(subjectHasher.hash("valid@example.com")), eq(EMAIL_POLICY)))
                 .thenReturn(false);
 
         String body = """

@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
+import 'package:sewlect/features/stylist/domain/models/conversation_summary.dart';
 import 'package:sewlect/features/stylist/presentation/controllers/stylist_deletions.dart';
 import 'package:sewlect/features/stylist/presentation/controllers/stylist_history_controller.dart';
 import 'package:sewlect/features/stylist/presentation/controllers/stylist_landing_provider.dart';
-import 'package:sewlect/features/stylist/presentation/state/stylist_history_state.dart';
 
 import '../../../../helpers/app_test_harness.dart';
 import '../../../../helpers/fake_stylist_repository.dart';
@@ -19,7 +20,7 @@ void main() {
   StylistHistoryController controller() =>
       container.read(stylistHistoryControllerProvider.notifier);
 
-  StylistHistoryState state() =>
+  PagedListState<ConversationSummary> state() =>
       container.read(stylistHistoryControllerProvider).requireValue;
 
   List<String> ids() => [for (final item in state().items) item.id];

@@ -18,6 +18,7 @@ import java.util.List;
 @EnableConfigurationProperties(StyleTagCacheProperties.class)
 public class StyleTagCacheConfig {
 
+    // Cache names link this configuration to the annotations that use it.
     public static final String STYLE_TAGS_CACHE = "styleTags";
 
     @Bean

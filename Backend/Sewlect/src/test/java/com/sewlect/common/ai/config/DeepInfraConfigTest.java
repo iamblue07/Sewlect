@@ -29,7 +29,12 @@ class DeepInfraConfigTest {
                     "deepinfra.decisions-url=https://api.deepinfra.test/v1/decisions",
                     "deepinfra.decision-max-retries=2",
                     "deepinfra.decision-retry-backoff=2s",
-                    "deepinfra.decision-max-retry-after=30s");
+                    "deepinfra.decision-max-retry-after=30s",
+                    "deepinfra.decision-connect-timeout=5s",
+                    "deepinfra.guard-max-tokens=20",
+                    "deepinfra.guard-temperature=0.0",
+                    "deepinfra.decision-limits.default.max-questions=16",
+                    "deepinfra.decision-limits.default.max-choice-options=52");
 
     @Test
     void emptyApiKey_stillStartsWithEveryModelAndTheDecisionClient() {

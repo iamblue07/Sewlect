@@ -5,6 +5,7 @@ import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.service.JobContext;
 import com.sewlect.common.job.service.JobHandler;
+import com.sewlect.common.job.support.ChunkedJobRunner;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -19,12 +20,14 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AuditBulkRetireJobHandler implements JobHandler {
 
+    // The job type is stored with every job and sent by the admin app, so it is part of the contract.
     public static final String TYPE = "AUDIT_BULK_RETIRE";
+    // Summary keys are part of the job API: stored results and the admin app read them by name.
     public static final String RETIRED = "retired";
     public static final String SKIPPED = "skipped";
-    private static final int PROGRESS_EVERY = 50;
 
     private final CatalogAuditReviewService reviewService;
+    private final ChunkedJobRunner runner;
 
     @Override
     public String type() {
@@ -65,29 +68,11 @@ public class AuditBulkRetireJobHandler implements JobHandler {
     public void run(JobContext context) {
         double maxScore = maxScore(context.parameters());
         List<UUID> candidates = reviewService.findBulkRetireCandidates(maxScore);
-        long processed = 0;
-        long failed = 0;
-        for (UUID auditId : candidates) {
-            if (context.remaining() - processed <= 0 || context.cancelRequested()) {
-                break;
-            }
-            try {
-                boolean retired = reviewService.retireIfStillCandidate(auditId, maxScore, context.startedBy());
-                context.incrementSummary(retired ? RETIRED : SKIPPED, 1);
-                processed++;
-            } catch (RuntimeException exception) {
-                log.warn("Bulk retire failed for audit {} in job {}: {}", auditId, context.jobId(),
-                        exception.getMessage());
-                context.recordItemError(auditId.toString(), String.valueOf(exception.getMessage()));
-                failed++;
-            }
-            if (processed + failed >= PROGRESS_EVERY) {
-                context.reportProgress(processed, failed);
-                processed = 0;
-                failed = 0;
-            }
-        }
-        context.reportProgress(processed, failed);
+        runner.forEachItem(context, candidates, UUID::toString, auditId -> {
+            boolean retired = reviewService.retireIfStillCandidate(auditId, maxScore, context.startedBy());
+            context.incrementSummary(retired ? RETIRED : SKIPPED, 1);
+        }, (auditId, failure) -> log.warn("Bulk retire failed for audit {} in job {}: {}", auditId, context.jobId(),
+                failure.getMessage()));
     }
 
     private double maxScore(JobParameters parameters) {

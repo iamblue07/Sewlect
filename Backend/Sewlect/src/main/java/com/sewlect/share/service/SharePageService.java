@@ -1,5 +1,6 @@
 package com.sewlect.share.service;
 
+import com.sewlect.catalog.properties.CatalogProperties;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.outfit.dto.PublicOutfitItemResponse;
 import com.sewlect.outfit.dto.PublicOutfitResponse;
@@ -10,6 +11,7 @@ import com.sewlect.share.properties.ShareProperties;
 import com.sewlect.share.support.SharePriceFormatter;
 import lombok.AllArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -24,6 +26,7 @@ import java.util.stream.Stream;
 
 @Service
 @AllArgsConstructor
+@EnableConfigurationProperties(CatalogProperties.class)
 public class SharePageService {
 
     private static final List<GarmentRole> HEAD_TO_TOE = List.of(
@@ -37,10 +40,10 @@ public class SharePageService {
     private static final String TITLE_PREFIX = "An outfit on Sewlect · ";
     private static final String UNNAMED_PIECE = "Piece";
     private static final String ELLIPSIS = "…";
-    private static final int DESCRIPTION_LIMIT = 150;
 
     private final PublicOutfitQueryService publicOutfitQueryService;
     private final ShareProperties properties;
+    private final CatalogProperties catalogProperties;
 
     public SharedOutfitPage getPage(UUID outfitId, String requestOrigin, boolean android) {
         PublicOutfitResponse outfit = publicOutfitQueryService.getPublicView(outfitId);
@@ -48,7 +51,7 @@ public class SharePageService {
                 .sorted(Comparator.comparingInt(item -> HEAD_TO_TOE.indexOf(item.slot())))
                 .toList();
         List<SharedPiece> pieces = items.stream().map(this::toPiece).toList();
-        String total = SharePriceFormatter.format(outfit.totalPrice());
+        String total = SharePriceFormatter.format(outfit.totalPrice(), catalogProperties.currencySymbol());
         String canonicalUrl = canonicalUrl(outfitId, requestOrigin);
 
         return new SharedOutfitPage(
@@ -67,7 +70,7 @@ public class SharePageService {
                 label(item.slot()),
                 Objects.requireNonNullElse(item.productDisplayName(), UNNAMED_PIECE),
                 item.imageUrl(),
-                SharePriceFormatter.format(item.basePrice()),
+                SharePriceFormatter.format(item.basePrice(), catalogProperties.currencySymbol()),
                 item.available());
     }
 
@@ -88,14 +91,15 @@ public class SharePageService {
         return trimmed + "/o/" + outfitId;
     }
 
-    private static String describe(List<SharedPiece> pieces) {
+    private String describe(List<SharedPiece> pieces) {
+        int limit = properties.descriptionLimit();
         String names = pieces.stream().map(SharedPiece::name).collect(Collectors.joining(", "));
-        if (names.length() <= DESCRIPTION_LIMIT) {
+        if (names.length() <= limit) {
             return names;
         }
-        String head = names.substring(0, DESCRIPTION_LIMIT + 1);
+        String head = names.substring(0, limit + 1);
         int lastSpace = head.lastIndexOf(' ');
-        String cut = lastSpace > 0 ? head.substring(0, lastSpace) : head.substring(0, DESCRIPTION_LIMIT);
+        String cut = lastSpace > 0 ? head.substring(0, lastSpace) : head.substring(0, limit);
         return (cut.endsWith(",") ? cut.substring(0, cut.length() - 1) : cut) + ELLIPSIS;
     }
 

@@ -1,6 +1,7 @@
 package com.sewlect.common.security.filter;
 
 import com.sewlect.common.exception.support.ErrorResponseFactory;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.security.properties.AuthRateLimitProperties;
 import com.sewlect.common.security.properties.PublicApiRateLimitProperties;
@@ -26,8 +27,6 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -64,7 +63,7 @@ class PublicApiRateLimitFilterTest {
         MockHttpServletRequest request = request("/api/v1/public/outfits/123");
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
-        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PublicApiRateLimitFilter.IP_OPERATION_KEY, 60, WINDOW))
+        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PROPERTIES.ipPolicy()))
                 .thenReturn(true);
 
         filter.doFilterInternal(request, response, chain);
@@ -78,7 +77,7 @@ class PublicApiRateLimitFilterTest {
         MockHttpServletRequest request = request("/api/v1/public/outfits/123");
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
-        when(rateLimiter.tryConsume(eq(HASHED_CLIENT_IP), eq(PublicApiRateLimitFilter.IP_OPERATION_KEY), anyInt(), eq(WINDOW)))
+        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PROPERTIES.ipPolicy()))
                 .thenReturn(false);
 
         filter.doFilterInternal(request, response, chain);
@@ -94,7 +93,7 @@ class PublicApiRateLimitFilterTest {
     void sharePageOverBudget_isRejectedByThePageWriterOnly() throws Exception {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
-        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PublicApiRateLimitFilter.IP_OPERATION_KEY, 60, WINDOW))
+        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PROPERTIES.ipPolicy()))
                 .thenReturn(false);
 
         filter.doFilterInternal(request("/o/123"), response, chain);
@@ -120,12 +119,12 @@ class PublicApiRateLimitFilterTest {
 
     @Test
     void rawClientIpNeverReachesTheLimiter_onlyItsHash() throws Exception {
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
 
         filter.doFilterInternal(request("/api/v1/public/outfits/123"), new MockHttpServletResponse(), new MockFilterChain());
 
         ArgumentCaptor<String> subjectCaptor = ArgumentCaptor.forClass(String.class);
-        verify(rateLimiter).tryConsume(subjectCaptor.capture(), any(), anyInt(), any());
+        verify(rateLimiter).tryConsume(subjectCaptor.capture(), any(RateLimitPolicy.class));
         assertThat(subjectCaptor.getValue()).isEqualTo(HASHED_CLIENT_IP);
         assertThat(subjectCaptor.getValue()).doesNotContain(CLIENT_IP);
         assertThat(subjectCaptor.getValue()).matches("[0-9a-f]{64}");

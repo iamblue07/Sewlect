@@ -4773,6 +4773,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Popularity not counted yet'**
   String get adminPopularityPending;
+
+  /// Joins short facts on one line, such as a price and a garment role, or a date and a count.
+  ///
+  /// In en, this message translates to:
+  /// **' · '**
+  String get listSeparator;
 }
 
 class _AppLocalizationsDelegate

@@ -67,7 +67,7 @@ class _SavedPageState extends ConsumerState<SavedPage> {
         children: [
           SavedHeader(
             segment: _segment,
-            count: list.value?.totalCount,
+            count: list.value?.outfits.totalCount,
             onSegment: _show,
           ),
           Expanded(

@@ -2,17 +2,17 @@ package com.sewlect.outfit.controller;
 
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.ratelimit.InMemoryRateLimiter;
-import com.sewlect.identity.enums.Role;
 import com.sewlect.identity.entity.User;
+import com.sewlect.identity.enums.Role;
 import com.sewlect.identity.service.UserReferenceQueryService;
-import com.sewlect.outfit.properties.OutfitPromptProperties;
 import com.sewlect.outfit.dto.OutfitResponse;
-import com.sewlect.outfit.dto.PromptSearchResponse;
 import com.sewlect.outfit.dto.PromptGenerationRequest;
+import com.sewlect.outfit.dto.PromptSearchResponse;
+import com.sewlect.outfit.properties.OutfitPromptProperties;
 import com.sewlect.outfit.service.PromptGenerationQuotaService;
+import com.sewlect.outfit.service.PromptRefinementService;
 import com.sewlect.outfit.service.PromptSearchService;
 import com.sewlect.outfit.support.PromptRateLimitResolver;
-import com.sewlect.outfit.service.PromptRefinementService;
 import com.sewlect.outfit.support.SlotEditTargetResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -53,11 +54,12 @@ class PromptControllerRateLimitTest {
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
         InMemoryRateLimiter rateLimiter = new InMemoryRateLimiter(clock);
-        OutfitPromptProperties properties = new OutfitPromptProperties(2, 200, 50, "simple everyday outfit");
+        OutfitPromptProperties properties = new OutfitPromptProperties(2, 200, 50, "simple everyday outfit", Duration.ofHours(1));
         PromptRateLimitResolver rateLimitResolver = new PromptRateLimitResolver(properties);
 
         PromptGenerationQuotaService quotaService =
-                new PromptGenerationQuotaService(rateLimiter, rateLimitResolver, userReferenceQueryService);
+                new PromptGenerationQuotaService(rateLimiter, rateLimitResolver, properties,
+                        userReferenceQueryService);
         controller = new PromptController(
                 promptSearchService, promptRefinementService, quotaService, slotEditTargetResolver);
     }

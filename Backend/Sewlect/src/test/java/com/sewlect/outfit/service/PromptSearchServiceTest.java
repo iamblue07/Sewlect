@@ -33,6 +33,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -87,7 +88,7 @@ class PromptSearchServiceTest {
         service = new PromptSearchService(contentSafetyService, securityEventLogger, promptExtractionService,
                 promptOutfitGenerationService, LanguageDetectors.production(), userProfileQueryService,
                 new OutfitGenderFilterResolver(), budgetCeilingResolver, aiPromptQueryService, outfitResponseAssembler,
-                new OutfitPromptProperties(2, 200, 50, GENERIC_PHRASE));
+                new OutfitPromptProperties(2, 200, 50, GENERIC_PHRASE, Duration.ofHours(1)));
 
         lenient().when(contentSafetyService.checkUserMessage(any())).thenReturn(SafetyVerdict.SAFE);
         lenient().when(userProfileQueryService.getById(userId)).thenReturn(profile(Sex.FEMALE, new BigDecimal("200")));

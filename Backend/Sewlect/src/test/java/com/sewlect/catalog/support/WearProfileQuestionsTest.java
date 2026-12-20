@@ -5,7 +5,9 @@ import com.sewlect.catalog.enums.WearAttribute;
 import com.sewlect.common.ai.domain.DecisionModelLimits;
 import com.sewlect.common.ai.domain.DecisionQuestion;
 import com.sewlect.common.ai.domain.DecisionRequest;
+import com.sewlect.common.ai.support.PromptTemplates;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
+import com.sewlect.support.DeepInfraTestProperties;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WearProfileQuestionsTest {
 
-    private final WearProfileQuestions questions = new WearProfileQuestions();
+    private final WearProfileQuestions questions = new WearProfileQuestions(new PromptTemplates());
 
     @Test
     void build_asksOneChoicePerOpenAttributeOnly() {
@@ -110,7 +112,7 @@ class WearProfileQuestionsTest {
                 WearAttribute.LAYER_TYPE));
 
         assertThat(request.questions()).hasSizeLessThanOrEqualTo(WearProfileQuestions.MAX_QUESTIONS);
-        DecisionModelLimits.of(DecisionModelLimits.DREX_MAX_V2).check(DecisionModelLimits.DREX_MAX_V2, request);
+        DeepInfraTestProperties.limits().of(DecisionModelLimits.DREX_MAX_V2).check(DecisionModelLimits.DREX_MAX_V2, request);
     }
 
     private WearProfileSubject subject(GarmentRole role) {

@@ -1,12 +1,15 @@
 package com.sewlect.catalog.support;
 
 import com.sewlect.catalog.domain.AuditedProduct;
-import com.sewlect.catalog.enums.AuditAttribute;
 import com.sewlect.catalog.domain.VocabularyEntry;
+import com.sewlect.catalog.enums.AuditAttribute;
 import com.sewlect.common.ai.domain.DecisionModelLimits;
 import com.sewlect.common.ai.domain.DecisionQuestion;
 import com.sewlect.common.ai.domain.DecisionRequest;
+import com.sewlect.common.ai.enums.PromptName;
+import com.sewlect.common.ai.support.PromptTemplates;
 import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
+import com.sewlect.support.DeepInfraTestProperties;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
@@ -19,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CatalogAuditQuestionsTest {
 
-    private final CatalogAuditQuestions questions = new CatalogAuditQuestions(new AuditAttributePins(new PinnedAttributeValues()));
+    private final CatalogAuditQuestions questions = new CatalogAuditQuestions(new AuditAttributePins(new PinnedAttributeValues()),
+            new PromptTemplates());
 
     @Test
     void pass1_asksOneYesNoQuestionPerCheckAndPutsTheProductInTheState() {
@@ -62,7 +66,7 @@ class CatalogAuditQuestionsTest {
         AuditedProduct product = new AuditedProduct(UUID.randomUUID(), "A navy cotton shirt with long sleeves.",
                 "Navy Shirt", "Men", "Shirts", "Navy Blue", "Casual");
         for (String model : List.of(DecisionModelLimits.DREX_MAX_V2, "example/unlisted-judge")) {
-            DecisionModelLimits limits = DecisionModelLimits.of(model);
+            DecisionModelLimits limits = DeepInfraTestProperties.limits().of(model);
             AuditOptionSelector selector = new AuditOptionSelector();
             Map<AuditAttribute, List<String>> options = new EnumMap<>(AuditAttribute.class);
             for (AuditAttribute attribute : AuditAttribute.values()) {
@@ -163,7 +167,7 @@ class CatalogAuditQuestionsTest {
                 + "dupattas or juttis, whatever the occasion.");
         assertThat(usage.criteria().get("Casual")).startsWith("The item described suits the usage Casual: ");
         assertThat(usage.criteria()).containsEntry("NA", "The item described suits the usage NA.");
-        assertThat(CatalogAuditQuestions.USAGE_DEFINITIONS).doesNotContainKey("NA");
+        assertThat(new PromptTemplates().hasSection(PromptName.CATALOG_AUDIT_QUESTIONS, "usage.NA")).isFalse();
     }
 
     @Test

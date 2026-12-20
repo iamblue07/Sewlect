@@ -1,10 +1,10 @@
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/admin/domain/models/admin_user.dart';
-import 'package:sewlect/features/admin/domain/models/admin_user_page.dart';
 
 abstract interface class AdminUsersRepository {
   /// Accounts whose email starts with [query], ordered by email. An empty
   /// [query] lists everyone.
-  Future<AdminUserPage> search({
+  Future<Paged<AdminUser>> search({
     required String query,
     required int page,
     required int size,

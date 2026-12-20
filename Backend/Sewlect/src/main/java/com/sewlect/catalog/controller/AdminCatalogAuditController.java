@@ -12,7 +12,6 @@ import com.sewlect.catalog.enums.AuditVerdict;
 import com.sewlect.catalog.service.CatalogAuditReviewService;
 import com.sewlect.catalog.service.ProductRetirementService;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
-import com.sewlect.common.persistence.util.PageRequests;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -42,12 +41,10 @@ import java.util.UUID;
 @Tag(name = "Admin - catalog audit", description = "Review the catalog audit: apply fixes, retire, dismiss and undo; requires the ADMIN role")
 public class AdminCatalogAuditController {
 
-    private static final int MAX_PAGE_SIZE = 100;
-
     private final CatalogAuditReviewService reviewService;
     private final ProductRetirementService productRetirementService;
 
-    @Operation(summary = "List audits worst score first; status defaults to OPEN; size is clamped to 100")
+    @Operation(summary = "List audits worst score first; status defaults to OPEN; size is clamped to the configured maximum")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "A page of audits")
     @GetMapping("/audits")
@@ -55,9 +52,8 @@ public class AdminCatalogAuditController {
                                                          @RequestParam(required = false) @Nullable AuditVerdict verdict,
                                                          @RequestParam(required = false) @Nullable GarmentRole role,
                                                          @RequestParam(defaultValue = "0") int page,
-                                                         @RequestParam(defaultValue = "20") int size) {
-        int clamped = Math.clamp(size, 1, MAX_PAGE_SIZE);
-        return ResponseEntity.ok(reviewService.list(status, verdict, role, PageRequests.of(page, clamped)));
+                                                         @RequestParam(defaultValue = "${catalog.audit.review.default-page-size}") int size) {
+        return ResponseEntity.ok(reviewService.list(status, verdict, role, page, size));
     }
 
     @Operation(summary = "Get one audit with its product snapshot, scores and suggestions")

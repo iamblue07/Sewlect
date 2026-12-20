@@ -9,12 +9,9 @@ import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.identity.enums.Role;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -27,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -60,7 +58,7 @@ class AdminUserControllerTest {
 
     @Test
     void search_returnsThePageWithEveryField() throws Exception {
-        when(adminUserService.search("ana", PageRequest.of(0, 20))).thenReturn(new AdminUserPageResponse(
+        when(adminUserService.search("ana", 0, 20)).thenReturn(new AdminUserPageResponse(
                 List.of(new AdminUserResponse(USER_ID, "ana@sewlect.test", "Ana", Role.PREMIUM,
                         Instant.parse("2026-12-01T09:00:00Z"), 3, true)), 0, 20, 1, 1));
 
@@ -78,34 +76,23 @@ class AdminUserControllerTest {
 
     @Test
     void search_withoutAQuery_listsEveryAccount() throws Exception {
-        when(adminUserService.search(eq(""), any())).thenReturn(new AdminUserPageResponse(List.of(), 0, 20, 0, 0));
+        when(adminUserService.search(eq(""), anyInt(), any())).thenReturn(new AdminUserPageResponse(List.of(), 0, 20, 0, 0));
 
         mockMvc.perform(get("/api/v1/admin/users").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
 
-        verify(adminUserService).search("", PageRequest.of(0, 20));
-    }
-
-    @ParameterizedTest(name = "size {0} -> {1}")
-    @CsvSource({"1, 1", "50, 50", "51, 50", "1000, 50", "0, 20", "-5, 20"})
-    void search_clampsTheSize(int requested, int expected) throws Exception {
-        when(adminUserService.search(eq(""), any())).thenReturn(new AdminUserPageResponse(List.of(), 0, 20, 0, 0));
-
-        mockMvc.perform(get("/api/v1/admin/users").param("size", String.valueOf(requested))
-                        .header(HttpHeaders.AUTHORIZATION, token))
-                .andExpect(status().isOk());
-
-        verify(adminUserService).search("", PageRequest.of(0, expected));
+        verify(adminUserService).search("", 0, 20);
     }
 
     @Test
-    void search_aNegativePage_isTheFirstPage() throws Exception {
-        when(adminUserService.search(eq(""), any())).thenReturn(new AdminUserPageResponse(List.of(), 0, 20, 0, 0));
+    void search_passesThePageAndSizeThroughUnchanged() throws Exception {
+        when(adminUserService.search(eq(""), anyInt(), any())).thenReturn(new AdminUserPageResponse(List.of(), 0, 20, 0, 0));
 
-        mockMvc.perform(get("/api/v1/admin/users").param("page", "-3").header(HttpHeaders.AUTHORIZATION, token))
+        mockMvc.perform(get("/api/v1/admin/users").param("page", "-3").param("size", "1000")
+                        .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
 
-        verify(adminUserService).search("", PageRequest.of(0, 20));
+        verify(adminUserService).search("", -3, 1000);
     }
 
     @Test

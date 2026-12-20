@@ -68,6 +68,9 @@ class AuthController extends _$AuthController {
     }
   }
 
+  /// Ends the session here and on the server.
+  Future<void> signOut() => ref.read(authRepositoryProvider).signOut();
+
   static bool _isShownInline(AppFailure failure, AuthMode mode) =>
       switch (failure) {
         ValidationFailure() || RateLimitedFailure() => true,

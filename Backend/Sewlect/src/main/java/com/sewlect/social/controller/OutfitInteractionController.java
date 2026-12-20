@@ -1,18 +1,14 @@
 package com.sewlect.social.controller;
 
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
-import com.sewlect.common.persistence.util.PageRequests;
 import com.sewlect.social.dto.InteractionStateResponse;
 import com.sewlect.social.dto.SavedOutfitsResponse;
 import com.sewlect.social.enums.InteractionType;
-import com.sewlect.social.properties.SocialProperties;
 import com.sewlect.social.service.OutfitInteractionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -30,12 +26,11 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/outfits")
 @AllArgsConstructor
-@EnableConfigurationProperties(SocialProperties.class)
+
 @Tag(name = "Social interactions", description = "Likes and saves on outfits, and the caller's saved and liked lists")
 public class OutfitInteractionController {
 
     private final OutfitInteractionService outfitInteractionService;
-    private final SocialProperties socialProperties;
 
     @Operation(summary = "Like an outfit; idempotent, liking an already-liked outfit is a no-op")
     @StandardApiErrors
@@ -83,10 +78,9 @@ public class OutfitInteractionController {
     @GetMapping("/saved")
     public ResponseEntity<SavedOutfitsResponse> listSaved(@AuthenticationPrincipal Jwt jwt,
                                                           @RequestParam(defaultValue = "0") int page,
-                                                          @RequestParam(defaultValue = "20") int size) {
+                                                          @RequestParam(defaultValue = "${social.default-page-size}") int size) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        Pageable pageable = PageRequests.of(page, clampSize(size));
-        return ResponseEntity.ok(outfitInteractionService.listSaved(userId, pageable));
+        return ResponseEntity.ok(outfitInteractionService.listSaved(userId, page, size));
     }
 
     @Operation(summary = "List the caller's liked outfits, most recently liked first; size is clamped to the configured maximum")
@@ -95,10 +89,9 @@ public class OutfitInteractionController {
     @GetMapping("/liked")
     public ResponseEntity<SavedOutfitsResponse> listLiked(@AuthenticationPrincipal Jwt jwt,
                                                           @RequestParam(defaultValue = "0") int page,
-                                                          @RequestParam(defaultValue = "20") int size) {
+                                                          @RequestParam(defaultValue = "${social.default-page-size}") int size) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        Pageable pageable = PageRequests.of(page, clampSize(size));
-        return ResponseEntity.ok(outfitInteractionService.listLiked(userId, pageable));
+        return ResponseEntity.ok(outfitInteractionService.listLiked(userId, page, size));
     }
 
     @Operation(summary = "Get every outfit id the caller has liked or saved, so a client can reconcile heart and bookmark state locally. "
@@ -112,10 +105,4 @@ public class OutfitInteractionController {
         return ResponseEntity.ok(outfitInteractionService.listInteractedOutfitIds(userId, type));
     }
 
-    private int clampSize(int size) {
-        if (size < 1) {
-            return socialProperties.defaultPageSize();
-        }
-        return Math.min(size, socialProperties.maxPageSize());
-    }
 }

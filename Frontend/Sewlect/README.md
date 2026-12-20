@@ -69,7 +69,8 @@ When committing, set the version in `pubspec.yaml` first. A new feature is `1.(Y
 | 1.8.0 | `42541c9` | Outfit rules, variety and the season (WP22) |
 | 1.9.0 | `c45952b` | Feed mix: new styles, outfits others liked (WP23) |
 | 1.9.1 | `14a6047` | Settings redesign, system bar back, tag caption and thread |
-| 1.9.2 | next | Feed header, trailing rope, this versioning |
+| 1.9.2 | `b398c07` | Feed header, trailing rope, this versioning |
+| 1.10.0 | next | Code quality: shared paging, debouncer and job starts, translated separators, secrets redacted, architecture and contract tests (WP24) |
 
 ## Code generation
 
@@ -101,6 +102,10 @@ flutter test
 
 The design system and the gallery have their own suites: run `flutter test` in `packages/sewlect_ui` and in `packages/sewlect_ui/example`. Goldens are tagged `golden` and generated on Windows.
 
+Two suites guard the structure. Run them from `Frontend/Sewlect`, since they read files relative to it:
+- `test/architecture/` checks that domain code imports no data, Flutter or API code; that presentation takes only providers from `data/`; that features use each other only through their public file; that `core` and `sewlect_ui` import no feature; and that there are no raw colours or literal texts outside the design system.
+- `test/contract/` checks the app's input limits against `maxLength` in the API spec.
+
 ### Integration tests
 
 These run on the emulator against the **local backend** and aren't part of `flutter test`:
@@ -127,4 +132,4 @@ A pub workspace:
 | `packages/sewlect_ui/` | the Glass Atelier design system |
 | `packages/sewlect_api/` | the API client generated from the backend's OpenAPI spec |
 
-Features use each other only through their public file (for example `features/feed/feed.dart`).
+Features use each other only through their public file (for example `features/feed/feed.dart`). Shared building blocks live in `lib/core/`: `paging/` (the page model and the load-more mixin), `async/` (the debouncer), `polling/` and `l10n/` (separators and countdowns).

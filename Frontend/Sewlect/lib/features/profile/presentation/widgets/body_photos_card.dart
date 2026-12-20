@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
-import 'package:sewlect/features/profile/data/repositories/default_model_repository_provider.dart';
 import 'package:sewlect/features/profile/domain/enums/photo_type.dart';
 import 'package:sewlect/features/profile/domain/models/default_model.dart';
 import 'package:sewlect/features/profile/presentation/controllers/body_photos.dart';
 import 'package:sewlect/features/profile/presentation/controllers/current_profile.dart';
+import 'package:sewlect/features/profile/presentation/controllers/default_models.dart';
 import 'package:sewlect/features/profile/presentation/controllers/profile_image_factory.dart';
 import 'package:sewlect/features/profile/presentation/state/body_photos_state.dart';
 import 'package:sewlect/features/profile/presentation/widgets/body_photo_sheet.dart';
@@ -100,7 +100,7 @@ class BodyPhotosCard extends ConsumerWidget {
       type: type,
       warn: type == PhotoType.front && exists,
       models: type == PhotoType.front && sex != null
-          ? ref.read(defaultModelRepositoryProvider).modelsFor(sex)
+          ? ref.read(defaultModelsProvider(sex))
           : const <DefaultModel>[],
     );
     switch (choice) {

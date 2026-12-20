@@ -11,7 +11,7 @@ import com.sewlect.stylist.properties.StylistProperties;
 import com.sewlect.stylist.repository.StylistMessageRepository;
 import com.sewlect.stylist.support.StylistPromptContextFactory;
 import com.sewlect.stylist.support.StylistResponseAssembler;
-import com.sewlect.stylist.util.StylistTurnCounter;
+import com.sewlect.stylist.support.StylistTurnCounter;
 import lombok.AllArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;

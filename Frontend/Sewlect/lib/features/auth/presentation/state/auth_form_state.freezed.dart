@@ -37,11 +37,6 @@ int get hashCode {
   return Object.hash(runtimeType,_this.email,_this.password,_this.submitted,_this.submitting,_this.failure);
 }
 
-@override
-String toString() {
-  final _this = this as AuthFormState;
-  return 'AuthFormState(email: ${_this.email}, password: ${_this.password}, submitted: ${_this.submitted}, submitting: ${_this.submitting}, failure: ${_this.failure})';
-}
 
 
 }
@@ -256,10 +251,6 @@ int get hashCode {
     return Object.hash(runtimeType,email,password,submitted,submitting,failure);
 }
 
-@override
-String toString() {
-    return 'AuthFormState(email: $email, password: $password, submitted: $submitted, submitting: $submitting, failure: $failure)';
-}
 
 
 }

@@ -33,7 +33,7 @@ public class StylistSearchExecutor {
     public void run(UUID conversationId) {
         Instant deadline = clock.instant().plus(properties.executionTimeout());
         StylistConversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new ResourceNotFoundException("Conversation not found: " + conversationId));
+                .orElseThrow(() -> ResourceNotFoundException.conversation(conversationId));
         UUID userId = conversation.getUser().getId();
 
         List<StylistSearch> pending = searchRepository.findByConversationIdAndStatusOrderByPositionAsc(

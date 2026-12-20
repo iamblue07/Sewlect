@@ -2,7 +2,7 @@ package com.sewlect.catalog.service;
 
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.properties.CatalogEmbeddingProperties;
-import com.sewlect.common.ai.util.EmbeddingVectorTruncator;
+import com.sewlect.common.ai.support.EmbeddingVectorTruncator;
 import lombok.AllArgsConstructor;
 import org.springframework.ai.ollama.OllamaEmbeddingModel;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

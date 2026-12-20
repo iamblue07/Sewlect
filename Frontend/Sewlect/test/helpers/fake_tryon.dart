@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/tryon/tryon.dart';
 
 final Uri testResultUrl = Uri.parse('https://storage.test/result.png');
@@ -38,7 +39,7 @@ final class FakeTryonRepository implements TryonRepository {
   submitHandler;
   Future<TryonStatus> Function(String requestId)? statusHandler;
   Future<TryonQuota> Function()? quotaHandler;
-  Future<TryonListPage> Function(int page)? historyHandler;
+  Future<Paged<TryonSummary>> Function(int page)? historyHandler;
 
   final List<String> calls = [];
 
@@ -78,7 +79,7 @@ final class FakeTryonRepository implements TryonRepository {
   }
 
   @override
-  Future<TryonListPage> history({required int page, int size = 20}) {
+  Future<Paged<TryonSummary>> history({required int page, int? size}) {
     calls.add('history:$page');
     return historyHandler?.call(page) ??
         Future.value(testTryonPage(const [], pageIndex: page));
@@ -96,12 +97,12 @@ TryonSummary testTryonSummary(
   completedAt: completedAt ?? DateTime(2026, 11, 12, 10),
 );
 
-TryonListPage testTryonPage(
+Paged<TryonSummary> testTryonPage(
   List<TryonSummary> items, {
   int pageIndex = 0,
   int? totalCount,
   bool hasMore = false,
-}) => TryonListPage(
+}) => Paged(
   items: items,
   totalCount: totalCount ?? items.length,
   pageIndex: pageIndex,

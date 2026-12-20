@@ -2,6 +2,8 @@ package com.sewlect.admin.service;
 
 import com.sewlect.admin.dto.AdminUserPageResponse;
 import com.sewlect.admin.dto.AdminUserResponse;
+import com.sewlect.admin.properties.AdminUserProperties;
+import com.sewlect.admin.support.AdminResponseMapper;
 import com.sewlect.identity.domain.UserSummary;
 import com.sewlect.identity.enums.Role;
 import com.sewlect.identity.service.UserAdministrationService;
@@ -39,7 +41,8 @@ class AdminUserServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminUserService(userAdministrationService, tryonUsageQueryService);
+        service = new AdminUserService(userAdministrationService, tryonUsageQueryService,
+                new AdminUserProperties(20, 50), new AdminResponseMapper());
     }
 
     @Test
@@ -52,7 +55,7 @@ class AdminUserServiceTest {
         when(tryonUsageQueryService.countCompletedByUser(List.of(ana.id(), bob.id())))
                 .thenReturn(Map.of(ana.id(), 4L));
 
-        AdminUserPageResponse response = service.search("a", pageable);
+        AdminUserPageResponse response = service.search("a", 2, 2);
 
         assertThat(response.items()).containsExactly(
                 new AdminUserResponse(ana.id(), "ana@sewlect.test", "Name", Role.PREMIUM,

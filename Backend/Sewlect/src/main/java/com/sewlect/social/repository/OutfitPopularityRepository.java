@@ -1,6 +1,6 @@
 package com.sewlect.social.repository;
 
-import com.sewlect.catalog.repository.ProductRepository;
+import com.sewlect.catalog.support.CatalogSqlFragments;
 import com.sewlect.social.entity.OutfitPopularity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -58,7 +58,7 @@ public interface OutfitPopularityRepository extends JpaRepository<OutfitPopulari
                               JOIN products p ON p.id = oi.product_id
                               WHERE oi.outfit_id = pop.outfit_id
                                 AND NOT (COALESCE(p.base_price <= :priceCeiling, false) AND
-            """ + ProductRepository.OUTFIT_READY + """
+            """ + CatalogSqlFragments.OUTFIT_READY + """
                                 ))
             ORDER BY pop.likes_recent DESC, pop.likes_total DESC, pop.outfit_id
             LIMIT :limit

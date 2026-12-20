@@ -1,6 +1,7 @@
-import 'package:sewlect/features/tryon/domain/models/tryon_list_page.dart';
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/tryon/domain/models/tryon_quota.dart';
 import 'package:sewlect/features/tryon/domain/models/tryon_status.dart';
+import 'package:sewlect/features/tryon/domain/models/tryon_summary.dart';
 
 abstract interface class TryonRepository {
   Future<TryonStatus?> latest(String outfitId);
@@ -11,5 +12,6 @@ abstract interface class TryonRepository {
 
   Future<TryonQuota> quota();
 
-  Future<TryonListPage> history({required int page, int size = 20});
+  /// No [size] means the usual page size.
+  Future<Paged<TryonSummary>> history({required int page, int? size});
 }

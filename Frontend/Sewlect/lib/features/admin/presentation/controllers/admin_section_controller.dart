@@ -4,6 +4,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
 import 'package:sewlect/core/polling/app_foreground_provider.dart';
+import 'package:sewlect/core/polling/poll_cadence.dart';
+import 'package:sewlect/core/polling/progress_polling.dart';
 import 'package:sewlect/core/polling/visible_foreground.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
@@ -13,7 +15,6 @@ import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_jobs_repository.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_failure_toast.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
-import 'package:sewlect/features/admin/presentation/controllers/progress_polling.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_section_state.dart';
 
 part 'admin_section_controller.g.dart';
@@ -104,7 +105,8 @@ class AdminSectionController extends _$AdminSectionController {
   }
 
   /// A resumed job can be older than the latest few; the overview still lists
-  /// it while it runs.
+  /// it while it runs. Without the overview the section still shows its
+  /// history, which lists every job that started recently, running or not.
   Future<List<AdminJob>> _activeFromOverview() async {
     try {
       final overview = await ref.read(adminOverviewControllerProvider.future);
@@ -112,7 +114,7 @@ class AdminSectionController extends _$AdminSectionController {
         for (final job in overview.jobs)
           if (section.kinds.contains(job.kind)) job,
       ];
-    } on Object {
+    } on AppFailure {
       return const [];
     }
   }
@@ -167,6 +169,7 @@ class AdminSectionController extends _$AdminSectionController {
       ]),
       isFinished: (jobs) => jobs.every((job) => job.status.settled),
       fingerprint: (jobs) => jobs.map((job) => job.fingerprint).join(';'),
+      cadence: PollCadence.adminJobs,
       onResult: _onPolled,
       onError: (error) {
         if (error is AppFailure && ref.mounted) {

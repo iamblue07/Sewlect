@@ -1,6 +1,7 @@
 import 'package:sewlect/core/network/guard_api_call.dart';
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/outfit/data/mappers/outfit_list_mapper.dart';
-import 'package:sewlect/features/outfit/domain/models/outfit_list_page.dart';
+import 'package:sewlect/features/outfit/domain/models/outfit.dart';
 import 'package:sewlect/features/outfit/domain/repositories/saved_outfits_repository.dart';
 import 'package:sewlect_api/sewlect_api.dart';
 
@@ -10,7 +11,7 @@ final class ApiSavedOutfitsRepository implements SavedOutfitsRepository {
   final SocialInteractionsClient _interactions;
 
   @override
-  Future<OutfitListPage> saved({
+  Future<Paged<Outfit>> saved({
     required int pageIndex,
     required int size,
   }) async => (await guardApiCall(
@@ -18,7 +19,7 @@ final class ApiSavedOutfitsRepository implements SavedOutfitsRepository {
   )).toDomain();
 
   @override
-  Future<OutfitListPage> liked({
+  Future<Paged<Outfit>> liked({
     required int pageIndex,
     required int size,
   }) async => (await guardApiCall(

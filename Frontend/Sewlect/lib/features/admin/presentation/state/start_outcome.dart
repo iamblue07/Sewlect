@@ -19,6 +19,11 @@ final class JobConflict extends StartOutcome {
   final AdminJob? inTheWay;
 }
 
+/// The server does not offer this kind of job.
+final class JobTypeUnavailable extends StartOutcome {
+  const new();
+}
+
 final class JobStartFailed extends StartOutcome {
   const new(this.failure);
 

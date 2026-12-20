@@ -15,6 +15,7 @@ import com.sewlect.common.ai.domain.DecisionAnswer;
 import com.sewlect.common.ai.domain.DecisionModelLimits;
 import com.sewlect.common.ai.domain.DecisionResult;
 import com.sewlect.common.ai.domain.DecisionUsage;
+import com.sewlect.common.ai.properties.DeepInfraProperties;
 import com.sewlect.common.ai.service.DecisionModelClient;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ import java.util.Map;
 @AllArgsConstructor
 public class CatalogAuditService {
 
+    // Part of the stored audit format: the review screens show this many alternatives per check.
     public static final int TOP_OPTIONS = 5;
     private static final int MIN_CHOICE_OPTIONS = 2;
 
@@ -36,9 +38,10 @@ public class CatalogAuditService {
     private final CatalogAuditQuestions questions;
     private final AuditOptionSelector optionSelector;
     private final AuditVerdictResolver verdictResolver;
+    private final DeepInfraProperties deepInfraProperties;
 
     public AuditOutcome audit(AuditedProduct product, AuditRunSettings settings) {
-        DecisionModelLimits limits = DecisionModelLimits.of(settings.model());
+        DecisionModelLimits limits = deepInfraProperties.decisionLimits().of(settings.model());
         DecisionResult pass1 = decisionModelClient.decide(settings.model(), questions.pass1(product));
         Map<AuditCheck, Double> scores = readScores(product, pass1);
 

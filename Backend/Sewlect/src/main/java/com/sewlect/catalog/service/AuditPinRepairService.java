@@ -17,7 +17,7 @@ import com.sewlect.catalog.support.AuditAttributePins;
 import com.sewlect.catalog.support.AuditVerdictResolver;
 import com.sewlect.catalog.support.CatalogAuditJsonCodec;
 import com.sewlect.catalog.support.ProductChangeNotifier;
-import com.sewlect.common.persistence.util.DatabaseUuidOrder;
+import com.sewlect.common.persistence.support.DatabaseUuidOrder;
 import com.sewlect.common.taxonomy.enums.PinnedAttribute;
 import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
 import lombok.AllArgsConstructor;

@@ -1,9 +1,9 @@
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect/features/stylist/domain/enums/conversation_status.dart';
 import 'package:sewlect/features/stylist/domain/enums/message_role.dart';
 import 'package:sewlect/features/stylist/domain/enums/search_status.dart';
 import 'package:sewlect/features/stylist/domain/models/conversation.dart';
-import 'package:sewlect/features/stylist/domain/models/conversation_page.dart';
 import 'package:sewlect/features/stylist/domain/models/conversation_summary.dart';
 import 'package:sewlect/features/stylist/domain/models/proposal.dart';
 import 'package:sewlect/features/stylist/domain/models/stylist_message.dart';
@@ -70,10 +70,11 @@ extension ConversationSummaryResponseMapper on api.ConversationSummaryResponse {
 }
 
 extension ConversationPageResponseMapper on api.ConversationPageResponse {
-  ConversationPage toDomain() => ConversationPage(
+  Paged<ConversationSummary> toDomain() => Paged.of(
     items: [for (final item in items) item.toDomain()],
-    pageIndex: page,
-    hasMore: page + 1 < totalPages,
+    page: page,
+    totalPages: totalPages,
+    totalElements: totalElements,
   );
 }
 

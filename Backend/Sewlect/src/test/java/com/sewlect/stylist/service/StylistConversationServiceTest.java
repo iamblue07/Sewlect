@@ -8,6 +8,7 @@ import com.sewlect.common.exception.ContentPolicyViolationException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.outfit.service.PromptResultQueryService;
 import com.sewlect.stylist.domain.AssistantTurn;
@@ -47,9 +48,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -91,13 +90,13 @@ class StylistConversationServiceTest {
     void setUp() {
         codec = new SearchProposalCodec(JsonMapper.builder().build());
         StylistProperties properties = new StylistProperties(
-                15, 1000, 60, Duration.ofMinutes(10), Duration.ofMinutes(15), 300000L, 20, 100);
+                15, 1000, 60, Duration.ofMinutes(10), Duration.ofMinutes(15), 300000L, 20, 100, Duration.ofHours(1));
         StylistResponseAssembler assembler = new StylistResponseAssembler(codec, properties);
         StylistConversationQueryService queryService = new StylistConversationQueryService(conversationRepository,
                 messageRepository, searchRepository, resultQueryService, assembler, properties);
         StylistGuardrailService guardrailService = new StylistGuardrailService(rateLimiter, contentSafetyService,
                 new StylistInputSanitizer(), securityEventLogger, properties, new StylistGuardrailProperties(
-                        1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", "Outfits only.")), Clock.systemUTC());
+                        1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", "Outfits only."), Duration.ofDays(1), Duration.ofDays(1)), Clock.systemUTC());
         service = new StylistConversationService(queryService, messageRepository, persistenceService,
                 chatModelService, contextFactory, guardrailService, assembler, properties);
         lenient().when(contentSafetyService.checkUserMessage(any())).thenReturn(SafetyVerdict.SAFE);
@@ -105,7 +104,7 @@ class StylistConversationServiceTest {
 
     @Test
     void start_messageBudgetExhausted_throwsRateLimitExceededAndCallsNothingElse() {
-        when(rateLimiter.tryConsume(userId.toString(), "stylist-message", 60, Duration.ofHours(1))).thenReturn(false);
+        when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("stylist-message", 60, Duration.ofHours(1)))).thenReturn(false);
 
         assertThatThrownBy(() -> service.start(userId, "hello")).isInstanceOf(RateLimitExceededException.class);
         verifyNoInteractions(chatModelService, persistenceService);
@@ -231,7 +230,7 @@ class StylistConversationServiceTest {
     }
 
     private void allowMessages() {
-        when(rateLimiter.tryConsume(eq(userId.toString()), anyString(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
     }
 
     private StylistConversation owned(ConversationStatus status) {
@@ -302,7 +301,7 @@ class StylistConversationServiceTest {
     @Test
     void start_dailyChatLimitReached_throwsRateLimitExceededBeforeAnyModelCall() {
         allowMessages();
-        when(rateLimiter.tryConsume(userId.toString(), "stylist-conversation-daily", 10, Duration.ofDays(1)))
+        when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("stylist-conversation-daily", 10, Duration.ofDays(1))))
                 .thenReturn(false);
 
         assertThatThrownBy(() -> service.start(userId, "hello")).isInstanceOf(RateLimitExceededException.class);
@@ -324,7 +323,7 @@ class StylistConversationServiceTest {
 
         assertThat(response.assistantMessage().content()).isEqualTo("I can only help with outfits.");
         verify(securityEventLogger).stylistStrikeRecorded(userId, "DECLINED_TURN");
-        verify(rateLimiter).tryConsume(userId.toString(), "stylist-strike", 3, Duration.ofHours(24));
+        verify(rateLimiter).tryConsume(userId.toString(), new RateLimitPolicy("stylist-strike", 3, Duration.ofHours(24)));
     }
 
     @Test
@@ -344,7 +343,7 @@ class StylistConversationServiceTest {
 
     @Test
     void sendMessage_pausedAccount_throwsRateLimitExceededBeforeAnythingElse() {
-        when(rateLimiter.isExhausted(userId.toString(), "stylist-pause", 1)).thenReturn(true);
+        when(rateLimiter.isExhausted(userId.toString(), new RateLimitPolicy("stylist-pause", 1, Duration.ofHours(24)))).thenReturn(true);
 
         assertThatThrownBy(() -> service.sendMessage(userId, conversationId, "hi"))
                 .isInstanceOf(RateLimitExceededException.class)

@@ -5,6 +5,9 @@ import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_action.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
 import 'package:sewlect/core/l10n/localized_text.dart';
+import 'package:sewlect/core/paging/paged.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
+import 'package:sewlect/core/paging/paged_loading.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
@@ -20,7 +23,8 @@ part 'admin_audit_controller.g.dart';
 
 /// The review queue: open audits worst first, or the ones already decided.
 @Riverpod(retry: noAutomaticRetry)
-class AdminAuditController extends _$AdminAuditController {
+class AdminAuditController extends _$AdminAuditController
+    with PagedLoading<CatalogAudit> {
   /// When fewer cards than this are left, the next ones are fetched.
   static const prefetchBelow = 5;
 
@@ -63,28 +67,68 @@ class AdminAuditController extends _$AdminAuditController {
   }
 
   Future<AuditQueueState> _load() async {
+    restartPaging();
+    final audits = firstPage(await fetchPage(0));
+    return _reviewed
+        ? AuditQueueState(audits: audits, reviewed: true)
+        : AuditQueueState(audits: audits, verdict: _verdict, role: _role);
+  }
+
+  /// The reviewed list is the decided audits of every kind, a page of each.
+  /// Decided cards leave the open set, so the open queue always asks for its
+  /// first page again and keeps what it has not seen.
+  @override
+  Future<Paged<CatalogAudit>> fetchPage(int pageIndex) => _reviewed
+      ? _reviewedPage(pageIndex)
+      : ref
+            .read(adminAuditRepositoryProvider)
+            .list(verdict: _verdict, role: _role);
+
+  Future<Paged<CatalogAudit>> _reviewedPage(int pageIndex) async {
     final repository = ref.read(adminAuditRepositoryProvider);
-    if (_reviewed) {
-      final pages = await Future.wait([
-        for (final status in _decided) repository.list(status: status),
-      ]);
-      return AuditQueueState(
-        items: _byReviewTime([for (final page in pages) ...page.items]),
-        total: pages.fold(0, (sum, page) => sum + page.totalElements),
-        page: 0,
-        hasMore: pages.any((page) => page.hasMore),
-        reviewed: true,
-      );
-    }
-    final page = await repository.list(verdict: _verdict, role: _role);
-    return AuditQueueState(
-      items: page.items,
-      total: page.totalElements,
-      page: 0,
-      hasMore: page.hasMore,
-      verdict: _verdict,
-      role: _role,
+    final pages = await Future.wait([
+      for (final status in _decided)
+        repository.list(status: status, page: pageIndex),
+    ]);
+    return Paged(
+      items: [for (final page in pages) ...page.items],
+      pageIndex: pageIndex,
+      totalCount: pages.fold(0, (sum, page) => sum + page.totalCount),
+      hasMore: pages.any((page) => page.hasMore),
     );
+  }
+
+  @override
+  PagedListState<CatalogAudit>? get pagedList => state.value?.audits;
+
+  @override
+  void writePagedList(PagedListState<CatalogAudit> list) {
+    if (state.value case final current?) {
+      state = AsyncData(current.copyWith(audits: list));
+    }
+  }
+
+  @override
+  bool get pagingMounted => ref.mounted;
+
+  @override
+  Object pagedKey(CatalogAudit item) => item.auditId;
+
+  @override
+  List<CatalogAudit> mergePage(
+    List<CatalogAudit> existing,
+    Paged<CatalogAudit> page,
+  ) {
+    final merged = super.mergePage(existing, page);
+    return _reviewed ? _byReviewTime(merged) : merged;
+  }
+
+  @override
+  int? nextPageAfter(Paged<CatalogAudit> page, List<CatalogAudit> merged) {
+    if (_reviewed) {
+      return super.nextPageAfter(page, merged);
+    }
+    return page.totalCount > merged.length ? 0 : null;
   }
 
   static List<CatalogAudit> _byReviewTime(List<CatalogAudit> audits) => audits
@@ -92,73 +136,6 @@ class AdminAuditController extends _$AdminAuditController {
       (a, b) =>
           (b.reviewedAt ?? b.createdAt).compareTo(a.reviewedAt ?? a.createdAt),
     );
-
-  /// Fetches the next cards. Decided cards leave the open set, so the open
-  /// queue always asks for its first page again and keeps what it has not seen.
-  Future<void> loadMore() async {
-    final current = state.value;
-    if (current == null || current.loadingMore || !current.hasMore) {
-      return;
-    }
-    state = AsyncData(
-      current.copyWith(loadingMore: true, loadMoreFailure: null),
-    );
-    final repository = ref.read(adminAuditRepositoryProvider);
-    try {
-      final AuditState next;
-      if (current.reviewed) {
-        final pages = await Future.wait([
-          for (final status in _decided)
-            repository.list(status: status, page: current.page + 1),
-        ]);
-        next = (
-          items: [for (final page in pages) ...page.items],
-          total: pages.fold(0, (sum, page) => sum + page.totalElements),
-          page: current.page + 1,
-          hasMore: pages.any((page) => page.hasMore),
-        );
-      } else {
-        final page = await repository.list(
-          verdict: current.verdict,
-          role: current.role,
-        );
-        next = (
-          items: page.items,
-          total: page.totalElements,
-          page: 0,
-          hasMore: false,
-        );
-      }
-      if (!ref.mounted) {
-        return;
-      }
-      final latest = state.value ?? current;
-      final known = {for (final audit in latest.items) audit.auditId};
-      final fresh = [
-        for (final audit in next.items)
-          if (!known.contains(audit.auditId)) audit,
-      ];
-      final items = [...latest.items, ...fresh];
-      state = AsyncData(
-        latest.copyWith(
-          items: latest.reviewed ? _byReviewTime(items) : items,
-          total: next.total,
-          page: next.page,
-          hasMore: latest.reviewed ? next.hasMore : next.total > items.length,
-          loadingMore: false,
-        ),
-      );
-    } on AppFailure catch (failure) {
-      if (ref.mounted) {
-        state = AsyncData(
-          (state.value ?? current).copyWith(
-            loadingMore: false,
-            loadMoreFailure: failure,
-          ),
-        );
-      }
-    }
-  }
 
   void toggleChange(String auditId, AuditAttribute attribute) {
     final current = state.value;
@@ -313,14 +290,17 @@ class AdminAuditController extends _$AdminAuditController {
       }
       final current = state.value;
       if (current != null && !current.reviewed) {
+        final audits = current.audits;
         state = AsyncData(
           current.copyWith(
-            items: [
-              restored,
-              for (final item in current.items)
-                if (item.auditId != restored.auditId) item,
-            ],
-            total: current.total + 1,
+            audits: audits.copyWith(
+              items: [
+                restored,
+                for (final item in audits.items)
+                  if (item.auditId != restored.auditId) item,
+              ],
+              totalCount: audits.totalCount + 1,
+            ),
           ),
         );
       }
@@ -335,13 +315,16 @@ class AdminAuditController extends _$AdminAuditController {
     if (current == null) {
       return;
     }
+    final audits = current.audits;
     state = AsyncData(
       current.copyWith(
-        items: [
-          for (final item in current.items)
-            if (item.auditId != auditId) item,
-        ],
-        total: current.total > 0 ? current.total - 1 : 0,
+        audits: audits.copyWith(
+          items: [
+            for (final item in audits.items)
+              if (item.auditId != auditId) item,
+          ],
+          totalCount: audits.totalCount > 0 ? audits.totalCount - 1 : 0,
+        ),
         acting: {...current.acting}..remove(auditId),
         drafts: {...current.drafts}..remove(auditId),
       ),
@@ -361,16 +344,9 @@ class AdminAuditController extends _$AdminAuditController {
     final current = state.value;
     if (ref.mounted &&
         current != null &&
-        current.items.length < prefetchBelow &&
-        current.hasMore) {
-      unawaited(loadMore());
+        current.audits.items.length < prefetchBelow &&
+        current.audits.hasMore) {
+      unawaited(retryLoadMore());
     }
   }
 }
-
-typedef AuditState = ({
-  List<CatalogAudit> items,
-  int total,
-  int page,
-  bool hasMore,
-});

@@ -1,7 +1,7 @@
 package com.sewlect.outfit.engine;
 
 import com.sewlect.catalog.entity.Product;
-import com.sewlect.common.ai.util.EmbeddingVectorCentroid;
+import com.sewlect.common.ai.support.EmbeddingVectorCentroid;
 
 import java.util.List;
 

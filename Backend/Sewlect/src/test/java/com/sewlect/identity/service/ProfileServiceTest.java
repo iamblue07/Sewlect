@@ -2,6 +2,7 @@ package com.sewlect.identity.service;
 
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.FieldValidationException;
+import com.sewlect.common.storage.service.StorageService;
 import com.sewlect.identity.dto.StyleTagResponse;
 import com.sewlect.identity.dto.UserProfileResponse;
 import com.sewlect.identity.dto.UserProfileUpdateRequest;
@@ -16,6 +17,8 @@ import com.sewlect.common.taxonomy.repository.StyleTagRepository;
 import com.sewlect.identity.repository.UserProfileRepository;
 import com.sewlect.identity.repository.UserRepository;
 import com.sewlect.identity.repository.UserStylePreferenceRepository;
+import com.sewlect.identity.support.IdentityResponseMapper;
+import com.sewlect.support.R2TestProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +27,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -65,7 +69,8 @@ class ProfileServiceTest {
     @BeforeEach
     void setUp() {
         profileService = new ProfileService(userRepository, userProfileRepository, styleTagRepository,
-                userStylePreferenceRepository, List.of(feedPreferenceListener));
+                userStylePreferenceRepository, List.of(feedPreferenceListener),
+                new IdentityResponseMapper(Mockito.mock(StorageService.class), R2TestProperties.create()));
     }
 
     @Test

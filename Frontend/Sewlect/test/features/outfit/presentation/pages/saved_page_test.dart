@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/outfit/outfit.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -86,7 +87,7 @@ void main() {
     await pumpPage(
       tester,
       FakeSavedOutfitsRepository(
-        savedHandler: (_, _) => Completer<OutfitListPage>().future,
+        savedHandler: (_, _) => Completer<Paged<Outfit>>().future,
       ),
       animating: true,
     );
@@ -134,7 +135,7 @@ void main() {
     tester,
   ) async {
     final all = savedOutfits(24);
-    var next = Completer<OutfitListPage>();
+    var next = Completer<Paged<Outfit>>();
     await pumpPage(
       tester,
       FakeSavedOutfitsRepository(
@@ -158,7 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(testL10n.savedLoadMoreFailed), findsOneWidget);
 
-    next = Completer<OutfitListPage>()
+    next = Completer<Paged<Outfit>>()
       ..complete(FakeSavedOutfitsRepository.pageOf(all, 1, 20));
     await tester.tap(find.text(testL10n.failureRetry));
     await tester.pumpAndSettle();
@@ -212,7 +213,7 @@ void main() {
     await pumpPage(
       tester,
       FakeSavedOutfitsRepository(
-        savedHandler: (_, _) => Completer<OutfitListPage>().future,
+        savedHandler: (_, _) => Completer<Paged<Outfit>>().future,
       ),
       animating: true,
     );

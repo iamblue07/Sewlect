@@ -2,12 +2,10 @@ package com.sewlect.tryon.controller;
 
 import com.sewlect.common.exception.dto.ErrorResponse;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
-import com.sewlect.common.persistence.util.PageRequests;
 import com.sewlect.tryon.dto.TryonPageResponse;
 import com.sewlect.tryon.dto.TryonQuotaResponse;
 import com.sewlect.tryon.dto.TryonStatusResponse;
 import com.sewlect.tryon.dto.TryonSubmitRequest;
-import com.sewlect.tryon.properties.TryonHistoryProperties;
 import com.sewlect.tryon.service.TryonRequestService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -16,8 +14,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,12 +31,11 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/tryon")
 @AllArgsConstructor
-@EnableConfigurationProperties(TryonHistoryProperties.class)
+
 @Tag(name = "Virtual try-on", description = "Asynchronous try-on jobs rendering the caller wearing an outfit")
 public class TryonController {
 
     private final TryonRequestService tryonRequestService;
-    private final TryonHistoryProperties historyProperties;
 
     @Operation(summary = "Submit a try-on job; returns immediately with a PENDING job, poll the status endpoint for the result",
             description = "Returning the in-flight job or reusing a completed render is free and always allowed. A new "
@@ -53,7 +48,7 @@ public class TryonController {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "429",
-            description = "The caller's hourly try-on submission budget is exhausted",
+            description = "The caller's try-on submission budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "503",
@@ -69,12 +64,12 @@ public class TryonController {
                 .body(tryonRequestService.submit(userId, request.outfitId(), Boolean.TRUE.equals(request.fresh())));
     }
 
-    @Operation(summary = "Get the caller's try-on submission budget for the current hour; never rate-limited and consumes nothing",
+    @Operation(summary = "Get the caller's try-on submission budget for the current window; never rate-limited and consumes nothing",
             description = "resetsAt is null when nothing was submitted in the current window; freeTryonAvailable says "
                     + "whether a USER account can still start its one free render; 503 when the rate limiter is "
                     + "unavailable")
     @StandardApiErrors
-    @ApiResponse(responseCode = "200", description = "The caller's remaining try-on renders this hour")
+    @ApiResponse(responseCode = "200", description = "The caller's remaining try-on renders in the current window")
     @ApiResponse(responseCode = "503",
             description = "The rate limiter is unavailable; hide the count, submit still answers for itself",
             content = @Content(mediaType = "application/json",
@@ -91,10 +86,9 @@ public class TryonController {
     @GetMapping
     public ResponseEntity<TryonPageResponse> listOwn(@AuthenticationPrincipal Jwt jwt,
                                                      @RequestParam(defaultValue = "0") int page,
-                                                     @RequestParam(defaultValue = "20") int size) {
+                                                     @RequestParam(defaultValue = "${tryon.history.default-page-size}") int size) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        Pageable pageable = PageRequests.of(page, clampSize(size));
-        return ResponseEntity.ok(tryonRequestService.listOwn(userId, pageable));
+        return ResponseEntity.ok(tryonRequestService.listOwn(userId, page, size));
     }
 
     @Operation(summary = "Get the caller's current try-on for an outfit without submitting one: the in-flight job, else the newest COMPLETE render still valid for the current front photo",
@@ -119,10 +113,4 @@ public class TryonController {
         return ResponseEntity.ok(tryonRequestService.getStatus(userId, requestId));
     }
 
-    private int clampSize(int size) {
-        if (size < 1) {
-            return historyProperties.defaultPageSize();
-        }
-        return Math.min(size, historyProperties.maxPageSize());
-    }
 }

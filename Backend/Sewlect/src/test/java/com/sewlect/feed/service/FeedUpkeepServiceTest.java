@@ -1,6 +1,7 @@
 package com.sewlect.feed.service;
 
 import com.sewlect.catalog.enums.ProductChangeKind;
+import com.sewlect.feed.properties.FeedUpkeepProperties;
 import com.sewlect.feed.repository.FeedEntryRepository;
 import com.sewlect.outfit.service.OutfitItemQueryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +25,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class FeedUpkeepServiceTest {
 
+    private static final int DELETE_CHUNK = 500;
+
     @Mock
     private OutfitItemQueryService outfitItemQueryService;
 
@@ -37,7 +40,8 @@ class FeedUpkeepServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new FeedUpkeepService(outfitItemQueryService, feedEntryPersistenceService, feedEntryRepository);
+        service = new FeedUpkeepService(outfitItemQueryService, feedEntryPersistenceService, feedEntryRepository,
+                new FeedUpkeepProperties(DELETE_CHUNK));
     }
 
     @Test
@@ -60,7 +64,7 @@ class FeedUpkeepServiceTest {
 
     @Test
     void dropUnseenEntries_deletesInChunksAndSumsTheCount() {
-        List<UUID> outfitIds = IntStream.range(0, FeedUpkeepService.DELETE_CHUNK + 1).mapToObj(i -> UUID.randomUUID()).toList();
+        List<UUID> outfitIds = IntStream.range(0, DELETE_CHUNK + 1).mapToObj(i -> UUID.randomUUID()).toList();
         when(feedEntryPersistenceService.deleteUnseenForOutfits(any())).thenReturn(3, 1);
 
         long deleted = service.dropUnseenEntries(outfitIds);

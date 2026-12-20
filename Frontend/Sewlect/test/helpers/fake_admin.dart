@@ -1,4 +1,6 @@
 import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/paging/paged.dart';
+import 'package:sewlect/core/paging/paging_tuning.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
@@ -11,7 +13,6 @@ import 'package:sewlect/features/admin/domain/enums/model_role.dart';
 import 'package:sewlect/features/admin/domain/enums/wear_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/wear_source.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
-import 'package:sewlect/features/admin/domain/models/admin_job_page.dart';
 import 'package:sewlect/features/admin/domain/models/admin_models.dart';
 import 'package:sewlect/features/admin/domain/models/admin_overview.dart';
 import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
@@ -283,6 +284,7 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
   final List<Set<AdminJobKind>> listed = [];
 
   /// What the next calls throw, by operation.
+  AppFailure? typesFailure;
   AppFailure? listFailure;
   AppFailure? startFailure;
   AppFailure? actionFailure;
@@ -291,14 +293,19 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
   final List<AdminJob> script = [];
 
   @override
-  Future<List<JobTypeInfo>> types() async => typeInfos;
+  Future<List<JobTypeInfo>> types() async {
+    if (typesFailure case final failure?) {
+      throw failure;
+    }
+    return typeInfos;
+  }
 
   @override
-  Future<AdminJobPage> list({
+  Future<Paged<AdminJob>> list({
     AdminJobStatus? status,
     Set<AdminJobKind> types = const {},
     int page = 0,
-    int size = 20,
+    int? size,
   }) async {
     if (listFailure case final failure?) {
       throw failure;
@@ -310,11 +317,11 @@ final class FakeAdminJobsRepository implements AdminJobsRepository {
             (types.isEmpty || types.contains(job.kind)))
           job,
     ];
-    return AdminJobPage(
-      items: items.take(size).toList(),
-      page: 0,
-      totalPages: 1,
-      totalElements: items.length,
+    return Paged(
+      items: items.take(size ?? PagingTuning.pageSize).toList(),
+      pageIndex: 0,
+      totalCount: items.length,
+      hasMore: false,
     );
   }
 
@@ -564,12 +571,12 @@ final class FakeAdminAuditRepository implements AdminAuditRepository {
   }
 
   @override
-  Future<AuditPage> list({
+  Future<Paged<CatalogAudit>> list({
     AuditReviewStatus status = AuditReviewStatus.open,
     AuditVerdict? verdict,
     AuditRole? role,
     int page = 0,
-    int size = 20,
+    int? size,
   }) async {
     _check();
     final source = status == AuditReviewStatus.open ? open : decided;
@@ -580,11 +587,11 @@ final class FakeAdminAuditRepository implements AdminAuditRepository {
             (role == null || audit.product.role == role))
           audit,
     ];
-    return AuditPage(
+    return Paged(
       items: items,
-      page: 0,
-      totalPages: 1,
-      totalElements: items.length,
+      pageIndex: 0,
+      totalCount: items.length,
+      hasMore: false,
     );
   }
 

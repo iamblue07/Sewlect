@@ -37,11 +37,6 @@ int get hashCode {
   return Object.hash(runtimeType,_this.accessToken,_this.refreshToken,_this.accessExpiresAt);
 }
 
-@override
-String toString() {
-  final _this = this as TokenPair;
-  return 'TokenPair(accessToken: ${_this.accessToken}, refreshToken: ${_this.refreshToken}, accessExpiresAt: ${_this.accessExpiresAt})';
-}
 
 
 }
@@ -240,10 +235,6 @@ int get hashCode {
     return Object.hash(runtimeType,accessToken,refreshToken,accessExpiresAt);
 }
 
-@override
-String toString() {
-    return 'TokenPair(accessToken: $accessToken, refreshToken: $refreshToken, accessExpiresAt: $accessExpiresAt)';
-}
 
 
 }

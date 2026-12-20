@@ -1,0 +1,19 @@
+# gender (choice)
+Using product.description and product.article_type, choose the gender the item described is made for.
+- Men: The item described is made for Men.
+- Women: The item described is made for Women.
+# base_colour (choice)
+Using product.description and product.article_type, choose the main colour of the item described.
+- Blue: The main colour of the item described is Blue.
+- Navy Blue: The main colour of the item described is Navy Blue.
+# usage (choice)
+Using product.description and product.article_type, choose the usage the item described suits best.
+- Casual: The item described suits the usage Casual: relaxed everyday wear for informal settings, such as t-shirts, jeans, casual shirts, sneakers or everyday bags.
+- Ethnic: The item described suits the usage Ethnic: traditional South Asian or other cultural wear, such as kurtas, sarees, salwar, lehengas, dupattas or juttis, whatever the occasion.
+- Formal: The item described suits the usage Formal: business or formal wear, such as suits, blazers, formal shirts and trousers, ties or formal shoes.
+- Sports: The item described suits the usage Sports: athletic wear made for exercise or sport, such as gym and running wear, track pants, sports shoes or sports bags.
+- Smart Casual: The item described suits the usage Smart Casual: polished but relaxed wear between casual and formal, such as chinos, polo shirts or loafers.
+- Party: The item described suits the usage Party: dressy wear for parties and evenings out, such as sequinned, embellished or statement pieces.
+- Travel: The item described suits the usage Travel: items made for travelling, such as luggage, trolley and duffel bags or travel accessories.
+- Home: The item described suits the usage Home: wear for staying at home, such as house slippers or loungewear.
+- Unlisted: The item described suits the usage Unlisted.

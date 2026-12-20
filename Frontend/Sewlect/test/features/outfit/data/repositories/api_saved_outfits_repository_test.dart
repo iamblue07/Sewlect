@@ -53,8 +53,8 @@ void main() {
     final request = adapter.requests.single;
     expect(request.path, '/api/v1/outfits/saved');
     expect(request.queryParameters, {'page': 0, 'size': 20});
-    expect(page.outfits.single.outfitId, 'o1');
-    expect(page.outfits.single.engagement.savedByViewer, isTrue);
+    expect(page.items.single.outfitId, 'o1');
+    expect(page.items.single.engagement.savedByViewer, isTrue);
     expect(page.totalCount, 24);
     expect(page.pageIndex, 0);
     expect(page.hasMore, isTrue);

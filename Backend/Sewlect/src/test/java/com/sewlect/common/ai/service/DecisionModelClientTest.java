@@ -23,12 +23,14 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -138,6 +140,42 @@ class DecisionModelClientTest {
         mockServer.verify();
         verify(externalCallLogger, times(2)).logCall(eq("deepinfra"), eq("decision"), anyLong(),
                 eq(ExternalCallOutcome.RETRYABLE_FAILURE));
+    }
+
+    @Test
+    void decide_retryAfterLongerThanTheConfiguredBackoff_isWaitedFor() {
+        DecisionModelClient waiting = clientWithRetryDelays(Duration.ZERO, Duration.ofSeconds(30));
+        rateLimitedOnceThenAnswered("1");
+        long startedAt = System.nanoTime();
+
+        waiting.decide(MODEL, noulRequest());
+
+        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isGreaterThanOrEqualTo(Duration.ofSeconds(1));
+        mockServer.verify();
+    }
+
+    @Test
+    void decide_retryAfterBeyondTheCeiling_isCapped() {
+        DecisionModelClient capped = clientWithRetryDelays(Duration.ZERO, Duration.ofMillis(20));
+        rateLimitedOnceThenAnswered("3600");
+
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> capped.decide(MODEL, noulRequest()));
+        mockServer.verify();
+    }
+
+    private DecisionModelClient clientWithRetryDelays(Duration backoff, Duration maxRetryAfter) {
+        return new DecisionModelClient(restClient,
+                DeepInfraTestProperties.withRetryDelays(backoff, maxRetryAfter), externalCallLogger,
+                JsonMapper.builder().build());
+    }
+
+    private void rateLimitedOnceThenAnswered(String retryAfter) {
+        mockServer.expect(requestTo(URL))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header(HttpHeaders.RETRY_AFTER, retryAfter));
+        mockServer.expect(requestTo(URL))
+                .andRespond(withSuccess("""
+                        {"answers":{"article_type":{"type":"noul","noul":0.9}}}
+                        """, MediaType.APPLICATION_JSON));
     }
 
     @Test

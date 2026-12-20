@@ -1,3 +1,4 @@
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_review_status.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_role.dart';
@@ -5,12 +6,13 @@ import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
 import 'package:sewlect/features/admin/domain/models/catalog_audit.dart';
 
 abstract interface class AdminAuditRepository {
-  Future<AuditPage> list({
+  /// No [size] means the usual page size.
+  Future<Paged<CatalogAudit>> list({
     AuditReviewStatus status = AuditReviewStatus.open,
     AuditVerdict? verdict,
     AuditRole? role,
     int page = 0,
-    int size = 20,
+    int? size,
   });
 
   Future<List<VocabularyValue>> vocabulary(AuditAttribute attribute);

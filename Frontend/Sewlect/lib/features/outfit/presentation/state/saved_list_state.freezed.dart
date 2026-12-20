@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SavedListState {
 
- List<Outfit> get outfits; int get totalCount; int? get nextPage; bool get loadingMore; AppFailure? get loadMoreFailure; bool get stale;
+ PagedListState<Outfit> get outfits;/// An outfit changed elsewhere, so the list is read again when shown.
+ bool get stale;
 /// Create a copy of SavedListState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $SavedListStateCopyWith<SavedListState> get copyWith => _$SavedListStateCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as SavedListState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedListState&&const DeepCollectionEquality().equals(other.outfits, _this.outfits)&&(identical(other.totalCount, _this.totalCount) || other.totalCount == _this.totalCount)&&(identical(other.nextPage, _this.nextPage) || other.nextPage == _this.nextPage)&&(identical(other.loadingMore, _this.loadingMore) || other.loadingMore == _this.loadingMore)&&(identical(other.loadMoreFailure, _this.loadMoreFailure) || other.loadMoreFailure == _this.loadMoreFailure)&&(identical(other.stale, _this.stale) || other.stale == _this.stale));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedListState&&(identical(other.outfits, _this.outfits) || other.outfits == _this.outfits)&&(identical(other.stale, _this.stale) || other.stale == _this.stale));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SavedListState;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.outfits),_this.totalCount,_this.nextPage,_this.loadingMore,_this.loadMoreFailure,_this.stale);
+  return Object.hash(runtimeType,_this.outfits,_this.stale);
 }
 
 @override
 String toString() {
   final _this = this as SavedListState;
-  return 'SavedListState(outfits: ${_this.outfits}, totalCount: ${_this.totalCount}, nextPage: ${_this.nextPage}, loadingMore: ${_this.loadingMore}, loadMoreFailure: ${_this.loadMoreFailure}, stale: ${_this.stale})';
+  return 'SavedListState(outfits: ${_this.outfits}, stale: ${_this.stale})';
 }
 
 
@@ -51,11 +52,11 @@ abstract mixin class $SavedListStateCopyWith<$Res>  {
   factory $SavedListStateCopyWith(SavedListState value, $Res Function(SavedListState) _then) = _$SavedListStateCopyWithImpl;
 @useResult
 $Res call({
- List<Outfit> outfits, int totalCount, int? nextPage, bool loadingMore, AppFailure? loadMoreFailure, bool stale
+ PagedListState<Outfit> outfits, bool stale
 });
 
 
-$AppFailureCopyWith<$Res>? get loadMoreFailure;
+$PagedListStateCopyWith<Outfit, $Res> get outfits;
 
 }
 /// @nodoc
@@ -68,14 +69,10 @@ class _$SavedListStateCopyWithImpl<$Res>
 
 /// Create a copy of SavedListState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? outfits = null,Object? totalCount = null,Object? nextPage = freezed,Object? loadingMore = null,Object? loadMoreFailure = freezed,Object? stale = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? outfits = null,Object? stale = null,}) {
   return _then(SavedListState(
 outfits: null == outfits ? _self.outfits : outfits // ignore: cast_nullable_to_non_nullable
-as List<Outfit>,totalCount: null == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
-as int,nextPage: freezed == nextPage ? _self.nextPage : nextPage // ignore: cast_nullable_to_non_nullable
-as int?,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
-as bool,loadMoreFailure: freezed == loadMoreFailure ? _self.loadMoreFailure : loadMoreFailure // ignore: cast_nullable_to_non_nullable
-as AppFailure?,stale: null == stale ? _self.stale : stale // ignore: cast_nullable_to_non_nullable
+as PagedListState<Outfit>,stale: null == stale ? _self.stale : stale // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -83,13 +80,10 @@ as bool,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppFailureCopyWith<$Res>? get loadMoreFailure {
-    if (_self.loadMoreFailure == null) {
-    return null;
-  }
-
-  return $AppFailureCopyWith<$Res>(_self.loadMoreFailure!, (value) {
-    return _then(_self.copyWith(loadMoreFailure: value));
+$PagedListStateCopyWith<Outfit, $Res> get outfits {
+  
+  return $PagedListStateCopyWith<Outfit, $Res>(_self.outfits, (value) {
+    return _then(_self.copyWith(outfits: value));
   });
 }
 }
@@ -173,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Outfit> outfits,  int totalCount,  int? nextPage,  bool loadingMore,  AppFailure? loadMoreFailure,  bool stale)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PagedListState<Outfit> outfits,  bool stale)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SavedListState() when $default != null:
-return $default(_that.outfits,_that.totalCount,_that.nextPage,_that.loadingMore,_that.loadMoreFailure,_that.stale);case _:
+return $default(_that.outfits,_that.stale);case _:
   return orElse();
 
 }
@@ -194,10 +188,10 @@ return $default(_that.outfits,_that.totalCount,_that.nextPage,_that.loadingMore,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Outfit> outfits,  int totalCount,  int? nextPage,  bool loadingMore,  AppFailure? loadMoreFailure,  bool stale)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PagedListState<Outfit> outfits,  bool stale)  $default,) {final _that = this;
 switch (_that) {
 case _SavedListState():
-return $default(_that.outfits,_that.totalCount,_that.nextPage,_that.loadingMore,_that.loadMoreFailure,_that.stale);case _:
+return $default(_that.outfits,_that.stale);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -214,10 +208,10 @@ return $default(_that.outfits,_that.totalCount,_that.nextPage,_that.loadingMore,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Outfit> outfits,  int totalCount,  int? nextPage,  bool loadingMore,  AppFailure? loadMoreFailure,  bool stale)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PagedListState<Outfit> outfits,  bool stale)?  $default,) {final _that = this;
 switch (_that) {
 case _SavedListState() when $default != null:
-return $default(_that.outfits,_that.totalCount,_that.nextPage,_that.loadingMore,_that.loadMoreFailure,_that.stale);case _:
+return $default(_that.outfits,_that.stale);case _:
   return null;
 
 }
@@ -228,21 +222,12 @@ return $default(_that.outfits,_that.totalCount,_that.nextPage,_that.loadingMore,
 /// @nodoc
 
 
-class _SavedListState extends SavedListState {
-  const _SavedListState({required  List<Outfit> outfits, required this.totalCount, this.nextPage, this.loadingMore = false, this.loadMoreFailure, this.stale = false}): _outfits = outfits,super._();
+class _SavedListState implements SavedListState {
+  const _SavedListState({required this.outfits, this.stale = false});
   
 
- final  List<Outfit> _outfits;
-@override List<Outfit> get outfits {
-  if (_outfits is EqualUnmodifiableListView) return _outfits;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_outfits);
-}
-
-@override final  int totalCount;
-@override final  int? nextPage;
-@override@JsonKey() final  bool loadingMore;
-@override final  AppFailure? loadMoreFailure;
+@override final  PagedListState<Outfit> outfits;
+/// An outfit changed elsewhere, so the list is read again when shown.
 @override@JsonKey() final  bool stale;
 
 /// Create a copy of SavedListState
@@ -255,18 +240,18 @@ _$SavedListStateCopyWith<_SavedListState> get copyWith => __$SavedListStateCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedListState&&const DeepCollectionEquality().equals(other.outfits, _outfits)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount)&&(identical(other.nextPage, nextPage) || other.nextPage == nextPage)&&(identical(other.loadingMore, loadingMore) || other.loadingMore == loadingMore)&&(identical(other.loadMoreFailure, loadMoreFailure) || other.loadMoreFailure == loadMoreFailure)&&(identical(other.stale, stale) || other.stale == stale));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedListState&&(identical(other.outfits, outfits) || other.outfits == outfits)&&(identical(other.stale, stale) || other.stale == stale));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_outfits),totalCount,nextPage,loadingMore,loadMoreFailure,stale);
+    return Object.hash(runtimeType,outfits,stale);
 }
 
 @override
 String toString() {
-    return 'SavedListState(outfits: $outfits, totalCount: $totalCount, nextPage: $nextPage, loadingMore: $loadingMore, loadMoreFailure: $loadMoreFailure, stale: $stale)';
+    return 'SavedListState(outfits: $outfits, stale: $stale)';
 }
 
 
@@ -277,11 +262,11 @@ abstract mixin class _$SavedListStateCopyWith<$Res> implements $SavedListStateCo
   factory _$SavedListStateCopyWith(_SavedListState value, $Res Function(_SavedListState) _then) = __$SavedListStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<Outfit> outfits, int totalCount, int? nextPage, bool loadingMore, AppFailure? loadMoreFailure, bool stale
+ PagedListState<Outfit> outfits, bool stale
 });
 
 
-@override $AppFailureCopyWith<$Res>? get loadMoreFailure;
+@override $PagedListStateCopyWith<Outfit, $Res> get outfits;
 
 }
 /// @nodoc
@@ -294,14 +279,10 @@ class __$SavedListStateCopyWithImpl<$Res>
 
 /// Create a copy of SavedListState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? outfits = null,Object? totalCount = null,Object? nextPage = freezed,Object? loadingMore = null,Object? loadMoreFailure = freezed,Object? stale = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? outfits = null,Object? stale = null,}) {
   return _then(_SavedListState(
-outfits: null == outfits ? _self._outfits : outfits // ignore: cast_nullable_to_non_nullable
-as List<Outfit>,totalCount: null == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
-as int,nextPage: freezed == nextPage ? _self.nextPage : nextPage // ignore: cast_nullable_to_non_nullable
-as int?,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
-as bool,loadMoreFailure: freezed == loadMoreFailure ? _self.loadMoreFailure : loadMoreFailure // ignore: cast_nullable_to_non_nullable
-as AppFailure?,stale: null == stale ? _self.stale : stale // ignore: cast_nullable_to_non_nullable
+outfits: null == outfits ? _self.outfits : outfits // ignore: cast_nullable_to_non_nullable
+as PagedListState<Outfit>,stale: null == stale ? _self.stale : stale // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -310,13 +291,10 @@ as bool,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppFailureCopyWith<$Res>? get loadMoreFailure {
-    if (_self.loadMoreFailure == null) {
-    return null;
-  }
-
-  return $AppFailureCopyWith<$Res>(_self.loadMoreFailure!, (value) {
-    return _then(_self.copyWith(loadMoreFailure: value));
+$PagedListStateCopyWith<Outfit, $Res> get outfits {
+  
+  return $PagedListStateCopyWith<Outfit, $Res>(_self.outfits, (value) {
+    return _then(_self.copyWith(outfits: value));
   });
 }
 }

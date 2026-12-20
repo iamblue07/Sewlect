@@ -8,11 +8,13 @@ import com.sewlect.common.ai.service.LanguageDetectionService;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.logging.enums.ExternalCallOutcome;
 import com.sewlect.common.logging.support.ExternalCallLogger;
+import com.sewlect.common.retry.support.Retries;
 import com.sewlect.stylist.domain.AssistantTurn;
 import com.sewlect.stylist.domain.StylistPromptContext;
 import com.sewlect.stylist.entity.StylistMessage;
 import com.sewlect.stylist.enums.AssistantTurnState;
 import com.sewlect.stylist.enums.MessageRole;
+import com.sewlect.stylist.properties.StylistChatProperties;
 import com.sewlect.stylist.properties.StylistGuardrailProperties;
 import com.sewlect.stylist.support.StylistSystemPromptComposer;
 import com.sewlect.stylist.support.StylistTurnRenderer;
@@ -27,8 +29,10 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -38,11 +42,11 @@ import java.util.UUID;
 @Slf4j
 @Service
 @AllArgsConstructor
+@EnableConfigurationProperties(StylistChatProperties.class)
 public class StylistChatModelService {
 
     private static final String OPERATION_TURN = "stylist-turn";
     private static final String PROPOSAL_REQUEST_CONTEXT = "Please propose outfits for me.";
-    private static final int MAX_ATTEMPTS = 2;
 
     private final OpenAiChatModel chatModel;
     private final StylistSystemPromptComposer systemPromptComposer;
@@ -53,6 +57,7 @@ public class StylistChatModelService {
     private final StylistGuardrailProperties guardrailProperties;
     private final LanguageDetectionService languageDetectionService;
     private final AiModelSelection aiModelSelection;
+    private final StylistChatProperties chatProperties;
 
     public AssistantTurn nextTurn(StylistPromptContext context, List<StylistMessage> history,
                                   String newUserContentOrNull, boolean proposalRequested) {
@@ -62,30 +67,43 @@ public class StylistChatModelService {
                 expectedLanguage);
         String userContext = newUserContentOrNull != null ? newUserContentOrNull : lastUserContent(history);
 
-        List<String> fallbackReplies = new ArrayList<>();
-        boolean blocked = false;
-        AssistantTurn wrongLanguageTurn = null;
-        for (int attemptNumber = 0; attemptNumber < MAX_ATTEMPTS; attemptNumber++) {
-            switch (attempt(messages, canary, userContext, expectedLanguage)) {
-                case Attempt.Accepted accepted -> {
-                    return accepted.turn();
-                }
-                case Attempt.WrongLanguage wrongLanguage -> wrongLanguageTurn = wrongLanguage.turn();
-                case Attempt.Fallback fallback -> fallbackReplies.addFirst(fallback.reply());
-                case Attempt.Blocked _ -> blocked = true;
-                case Attempt.Rejected _ -> {
-                }
+        RejectedAnswers rejected = new RejectedAnswers();
+        try {
+            return Retries.call(chatProperties.maxAttempts() - 1,
+                    UnusableAnswer.class::isInstance,
+                    (failure, retry) -> Duration.ZERO,
+                    () -> accepted(attempt(messages, canary, userContext, expectedLanguage), rejected));
+        } catch (UnusableAnswer noneAccepted) {
+            return bestOf(rejected, userContext, expectedLanguage);
+        }
+    }
+
+    private AssistantTurn accepted(Attempt attempt, RejectedAnswers rejected) {
+        switch (attempt) {
+            case Attempt.Accepted accepted -> {
+                return accepted.turn();
+            }
+            case Attempt.WrongLanguage wrongLanguage -> rejected.wrongLanguageTurn = wrongLanguage.turn();
+            case Attempt.Fallback fallback -> rejected.fallbackReplies.addFirst(fallback.reply());
+            case Attempt.Blocked _ -> rejected.blocked = true;
+            case Attempt.Rejected _ -> {
             }
         }
-        if (wrongLanguageTurn != null) {
-            if (isSafe(userContext, wrongLanguageTurn)) {
+        throw new UnusableAnswer();
+    }
+
+    private AssistantTurn bestOf(RejectedAnswers rejected, String userContext, @Nullable Locale expectedLanguage) {
+        boolean blocked = rejected.blocked;
+        if (rejected.wrongLanguageTurn != null) {
+            if (isSafe(userContext, rejected.wrongLanguageTurn)) {
                 log.warn("Stylist turn kept answering outside the expected language {}; accepting it rather than refusing",
                         expectedLanguage);
-                return wrongLanguageTurn;
+                return rejected.wrongLanguageTurn;
             }
             blocked = true;
         }
-        return fallbackTurn(userContext, fallbackReplies, blocked, expectedLanguage);
+
+        return fallbackTurn(userContext, rejected.fallbackReplies, blocked, expectedLanguage);
     }
 
     private AssistantTurn fallbackTurn(String userContext, List<String> fallbackReplies, boolean blocked,
@@ -217,6 +235,20 @@ public class StylistChatModelService {
             }
         }
         return false;
+    }
+
+    private static final class RejectedAnswers {
+
+        private final List<String> fallbackReplies = new ArrayList<>();
+        private boolean blocked;
+        private @Nullable AssistantTurn wrongLanguageTurn;
+    }
+
+    private static final class UnusableAnswer extends RuntimeException {
+
+        private UnusableAnswer() {
+            super(null, null, false, false);
+        }
     }
 
     private sealed interface Attempt {

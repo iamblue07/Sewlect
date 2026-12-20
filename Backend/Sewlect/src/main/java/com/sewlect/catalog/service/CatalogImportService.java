@@ -4,6 +4,7 @@ import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.entity.ProductVariant;
 import com.sewlect.catalog.pipeline.CatalogCsvReader;
 import com.sewlect.catalog.pipeline.StyleCsvRecord;
+import com.sewlect.catalog.properties.CatalogImportProperties;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.repository.ProductVariantRepository;
 import lombok.AllArgsConstructor;
@@ -23,14 +24,13 @@ import java.util.Set;
 @AllArgsConstructor
 public class CatalogImportService {
 
-    private static final int BATCH_SIZE = 500;
     private static final List<String> VARIANT_SIZES = List.of("S", "M", "L", "XL");
-    private static final int MAX_STOCK_QUANTITY = 50;
     private  final Random random;
 
     private final CatalogCsvReader catalogCsvReader;
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
+    private final CatalogImportProperties properties;
 
     public void importCatalog(Path stylesCsvPath, Path imagesCsvPath) {
         Map<String, String> imageLinksByFilename = catalogCsvReader.readImageLinks(imagesCsvPath);
@@ -41,7 +41,7 @@ public class CatalogImportService {
         int created = 0;
         int skippedDuplicate = 0;
         int skippedNoImage = 0;
-        List<Product> pendingProducts = new ArrayList<>(BATCH_SIZE);
+        List<Product> pendingProducts = new ArrayList<>(properties.batchSize());
 
         for (StyleCsvRecord record : styleRecords) {
             String imageUrl = imageLinksByFilename.get(record.id() + ".jpg");
@@ -61,7 +61,7 @@ public class CatalogImportService {
             pendingProducts.add(product);
             created++;
 
-            if (pendingProducts.size() == BATCH_SIZE) {
+            if (pendingProducts.size() == properties.batchSize()) {
                 saveChunk(pendingProducts);
                 pendingProducts.clear();
             }
@@ -110,7 +110,7 @@ public class CatalogImportService {
         return ProductVariant.builder()
                 .product(product)
                 .size(size)
-                .stockQuantity(random.nextInt(MAX_STOCK_QUANTITY + 1))
+                .stockQuantity(random.nextInt(properties.maxStockQuantity() + 1))
                 .build();
     }
 

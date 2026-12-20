@@ -4,8 +4,9 @@ import com.sewlect.catalog.entity.Product;
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.PremiumRequiredException;
 import com.sewlect.common.exception.RateLimitExceededException;
-import com.sewlect.common.exception.ServiceUnavailableException;
 import com.sewlect.common.exception.ResourceNotFoundException;
+import com.sewlect.common.exception.ServiceUnavailableException;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import com.sewlect.common.storage.service.StorageService;
@@ -17,13 +18,16 @@ import com.sewlect.identity.service.TryonEntitlementService;
 import com.sewlect.identity.service.UserReferenceQueryService;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitItemQueryService;
+import com.sewlect.support.R2TestProperties;
 import com.sewlect.tryon.dto.TryonQuotaResponse;
 import com.sewlect.tryon.dto.TryonStatusResponse;
 import com.sewlect.tryon.entity.TryonRequest;
 import com.sewlect.tryon.enums.TryonRequestStatus;
+import com.sewlect.tryon.properties.TryonHistoryProperties;
 import com.sewlect.tryon.properties.TryonProperties;
 import com.sewlect.tryon.repository.TryonRequestItemRepository;
 import com.sewlect.tryon.repository.TryonRequestRepository;
+import com.sewlect.tryon.support.TryonResponseMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -101,10 +105,12 @@ class TryonRequestServiceTest {
 
     @BeforeEach
     void setUp() {
-        properties = new TryonProperties(20, 1, 2000, 3000, 180000, 900000, STALE_THRESHOLD_MS, 300000);
+        properties = new TryonProperties(20, 1, 2000, 3000, 180000, 900000, STALE_THRESHOLD_MS, 300000, Duration.ofHours(1));
         service = new TryonRequestService(
                 outfitItemQueryService, inMemoryRateLimiter, tryonPersistenceService, tryonRequestRepository,
-                tryonRequestItemRepository, userReferenceQueryService, photoService, storageService, properties,
+                tryonRequestItemRepository, userReferenceQueryService, photoService,
+                new TryonResponseMapper(storageService, R2TestProperties.create()),
+                new TryonHistoryProperties(20, 100), properties,
                 Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC), tryonJobExecutor, tryonEntitlementService, tryonExecutor);
         lenient().when(tryonEntitlementService.access(any())).thenReturn(TryonAccess.PREMIUM);
 
@@ -181,7 +187,7 @@ class TryonRequestServiceTest {
                 .build();
         when(tryonRequestRepository.findFirstByUserIdAndOutfitIdAndStatusInOrderByCreatedAtDesc(
                 userId, outfitId, IN_FLIGHT)).thenReturn(Optional.of(wedged));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID newRequestId = stubHappyPathAfterRateLimit(product);
 
         TryonStatusResponse response = service.submit(userId, outfitId, false);
@@ -199,7 +205,7 @@ class TryonRequestServiceTest {
                 .id(UUID.randomUUID()).status(TryonRequestStatus.PENDING).build();
         when(tryonRequestRepository.findFirstByUserIdAndOutfitIdAndStatusInOrderByCreatedAtDesc(
                 userId, outfitId, IN_FLIGHT)).thenReturn(Optional.of(wedged));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID newRequestId = stubHappyPathAfterRateLimit(product);
 
         TryonStatusResponse response = service.submit(userId, outfitId, false);
@@ -228,7 +234,7 @@ class TryonRequestServiceTest {
         when(photoService.getLastModifiedAt(userId, PhotoType.FRONT))
                 .thenReturn(Optional.of(LocalDateTime.of(2026, 9, 4, 11, 0)));
         when(tryonRequestRepository.findById(completedId)).thenReturn(Optional.of(completed));
-        when(storageService.generateDownloadUrl(storageKey, StorageService.DEFAULT_TTL))
+        when(storageService.generateDownloadUrl(storageKey, R2TestProperties.URL_TTL))
                 .thenReturn(URI.create("https://r2.example.com/reused-presigned"));
 
         TryonStatusResponse response = service.submit(userId, outfitId, false);
@@ -257,14 +263,14 @@ class TryonRequestServiceTest {
                 userId, outfitId, TryonRequestStatus.COMPLETE)).thenReturn(Optional.of(completed));
         when(photoService.getLastModifiedAt(userId, PhotoType.FRONT))
                 .thenReturn(Optional.of(LocalDateTime.of(2026, 9, 4, 11, 30)));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID newRequestId = stubHappyPathAfterRateLimit(product);
 
         TryonStatusResponse response = service.submit(userId, outfitId, false);
 
         assertThat(response.id()).isEqualTo(newRequestId);
         assertThat(response.status()).isEqualTo(TryonRequestStatus.PENDING);
-        verify(inMemoryRateLimiter).tryConsume(userId.toString(), "tryon-submit", 20, Duration.ofHours(1));
+        verify(inMemoryRateLimiter).tryConsume(userId.toString(), properties.submitPolicy());
         verify(tryonExecutor).submit(any(Runnable.class));
         verify(storageService, never()).generateDownloadUrl(any(), any());
     }
@@ -283,7 +289,7 @@ class TryonRequestServiceTest {
         when(tryonRequestRepository.findFirstByUserIdAndOutfitIdAndStatusOrderByCompletedAtDesc(
                 userId, outfitId, TryonRequestStatus.COMPLETE)).thenReturn(Optional.of(completed));
         when(photoService.getLastModifiedAt(userId, PhotoType.FRONT)).thenReturn(Optional.empty());
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID newRequestId = stubHappyPathAfterRateLimit(product);
 
         TryonStatusResponse response = service.submit(userId, outfitId, false);
@@ -299,7 +305,7 @@ class TryonRequestServiceTest {
     void submit_rateLimitExceeded_throwsRateLimitExceededExceptionAndNeverCreatesRequest() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(userId.toString(), "tryon-submit", 20, Duration.ofHours(1)))
+        when(inMemoryRateLimiter.tryConsume(userId.toString(), properties.submitPolicy()))
                 .thenReturn(false);
 
         assertThatThrownBy(() -> service.submit(userId, outfitId, false))
@@ -313,19 +319,19 @@ class TryonRequestServiceTest {
     void submit_rateLimitCheck_usesConfiguredLimitAndOneHourWindow() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         stubHappyPathAfterRateLimit(product);
 
         service.submit(userId, outfitId, false);
 
-        verify(inMemoryRateLimiter).tryConsume(userId.toString(), "tryon-submit", 20, Duration.ofHours(1));
+        verify(inMemoryRateLimiter).tryConsume(userId.toString(), properties.submitPolicy());
     }
 
     @Test
     void submit_success_returnsPendingStatusResponseWithNullResultAndErrorFields() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID requestId = stubHappyPathAfterRateLimit(product);
 
         TryonStatusResponse response = service.submit(userId, outfitId, false);
@@ -340,7 +346,7 @@ class TryonRequestServiceTest {
     void submit_success_submitsBackgroundJobToTryonExecutor() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         stubHappyPathAfterRateLimit(product);
 
         service.submit(userId, outfitId, false);
@@ -352,7 +358,7 @@ class TryonRequestServiceTest {
     void submit_backgroundJobRunsSuccessfully_neverCallsMarkRequestFailed() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID requestId = stubHappyPathAfterRateLimit(product);
         ArgumentCaptor<Runnable> taskCaptor = ArgumentCaptor.forClass(Runnable.class);
         stubExecutorSubmit(taskCaptor);
@@ -368,7 +374,7 @@ class TryonRequestServiceTest {
     void submit_backgroundJobThrowsRuntimeException_caughtAndMarksRequestFailedRatherThanPropagating() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID requestId = stubHappyPathAfterRateLimit(product);
         ArgumentCaptor<Runnable> taskCaptor = ArgumentCaptor.forClass(Runnable.class);
         stubExecutorSubmit(taskCaptor);
@@ -430,7 +436,7 @@ class TryonRequestServiceTest {
                 .resultImageStorageKey(storageKey).build();
         when(tryonRequestRepository.findById(requestId)).thenReturn(Optional.of(request));
         URI presignedUrl = URI.create("https://r2.example.com/tryon-result-presigned");
-        when(storageService.generateDownloadUrl(storageKey, StorageService.DEFAULT_TTL)).thenReturn(presignedUrl);
+        when(storageService.generateDownloadUrl(storageKey, R2TestProperties.URL_TTL)).thenReturn(presignedUrl);
 
         TryonStatusResponse response = service.getStatus(userId, requestId);
 
@@ -446,7 +452,7 @@ class TryonRequestServiceTest {
                 .id(requestId).user(user).status(TryonRequestStatus.COMPLETE)
                 .resultImageStorageKey(storageKey).build();
         when(tryonRequestRepository.findById(requestId)).thenReturn(Optional.of(request));
-        when(storageService.generateDownloadUrl(eq(storageKey), eq(StorageService.DEFAULT_TTL)))
+        when(storageService.generateDownloadUrl(eq(storageKey), eq(R2TestProperties.URL_TTL)))
                 .thenReturn(URI.create("https://r2.example.com/first"))
                 .thenReturn(URI.create("https://r2.example.com/second"));
 
@@ -454,7 +460,7 @@ class TryonRequestServiceTest {
         TryonStatusResponse second = service.getStatus(userId, requestId);
 
         assertThat(first.resultImageUrl()).isNotEqualTo(second.resultImageUrl());
-        verify(storageService, times(2)).generateDownloadUrl(storageKey, StorageService.DEFAULT_TTL);
+        verify(storageService, times(2)).generateDownloadUrl(storageKey, R2TestProperties.URL_TTL);
     }
 
     @Test
@@ -500,7 +506,7 @@ class TryonRequestServiceTest {
     void submit_freshWithValidCompletedResult_skipsReuseAndRendersAgainConsumingOnce() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID newRequestId = stubHappyPathAfterRateLimit(product);
 
         TryonStatusResponse response = service.submit(userId, outfitId, true);
@@ -510,7 +516,7 @@ class TryonRequestServiceTest {
         verify(tryonRequestRepository, never()).findFirstByUserIdAndOutfitIdAndStatusOrderByCompletedAtDesc(
                 any(), any(), any());
         verify(inMemoryRateLimiter, times(1))
-                .tryConsume(userId.toString(), "tryon-submit", 20, Duration.ofHours(1));
+                .tryConsume(userId.toString(), properties.submitPolicy());
         verify(tryonExecutor).submit(any(Runnable.class));
     }
 
@@ -518,7 +524,7 @@ class TryonRequestServiceTest {
     void submit_freshWithRateLimitExhausted_throwsRateLimitExceededAndNeverCreatesRequest() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(userId.toString(), "tryon-submit", 20, Duration.ofHours(1)))
+        when(inMemoryRateLimiter.tryConsume(userId.toString(), properties.submitPolicy()))
                 .thenReturn(false);
 
         assertThatThrownBy(() -> service.submit(userId, outfitId, true))
@@ -557,7 +563,7 @@ class TryonRequestServiceTest {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
         when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.FREE_TRIAL);
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         User user = User.builder().id(userId).build();
         Outfit outfit = Outfit.builder().id(outfitId).build();
         when(userReferenceQueryService.getReference(userId)).thenReturn(user);
@@ -577,7 +583,7 @@ class TryonRequestServiceTest {
     void submit_premiumAccount_rendersWithoutTouchingTheFreeRender() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID requestId = stubHappyPathAfterRateLimit(product);
 
         assertThat(service.submit(userId, outfitId, false).id()).isEqualTo(requestId);
@@ -619,7 +625,7 @@ class TryonRequestServiceTest {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
         when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.FREE_TRIAL);
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         TryonRequest winner = TryonRequest.builder().id(UUID.randomUUID()).status(TryonRequestStatus.PENDING)
                 .updatedAt(NOW).build();
         when(tryonRequestRepository.findFirstByUserIdAndOutfitIdAndStatusInOrderByCreatedAtDesc(
@@ -637,7 +643,7 @@ class TryonRequestServiceTest {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
         when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.FREE_TRIAL);
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         when(tryonPersistenceService.createPendingWithFreeClaim(any(), any(), any()))
                 .thenThrow(new PremiumRequiredException(PremiumRequiredException.TRYON_MESSAGE));
 
@@ -651,20 +657,20 @@ class TryonRequestServiceTest {
     void submit_executorFull_failsTheRequestSoTheFreeRenderReturnsAndIs503() {
         Product product = Product.builder().id(UUID.randomUUID()).build();
         when(outfitItemQueryService.findProductsForTryon(outfitId)).thenReturn(List.of(product));
-        when(inMemoryRateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(inMemoryRateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
         UUID requestId = stubHappyPathAfterRateLimit(product);
         when(tryonExecutor.submit(any(Runnable.class))).thenThrow(new TaskRejectedException("full"));
 
         assertThatThrownBy(() -> service.submit(userId, outfitId, false))
                 .isInstanceOf(ServiceUnavailableException.class)
-                .hasMessage(TryonRequestService.QUEUE_FULL_MESSAGE);
+                .hasMessage("The try-on queue is full - try again shortly");
 
-        verify(tryonPersistenceService).markRequestFailed(requestId, TryonRequestService.QUEUE_FULL_MESSAGE);
+        verify(tryonPersistenceService).markRequestFailed(requestId, "The try-on queue is full - try again shortly");
     }
 
     @Test
     void getQuota_reportsWhetherTheFreeRenderIsAvailable() {
-        when(inMemoryRateLimiter.usage(userId.toString(), "tryon-submit")).thenReturn(RateLimitUsage.none());
+        when(inMemoryRateLimiter.usage(userId.toString(), properties.submitPolicy())).thenReturn(RateLimitUsage.none());
 
         when(tryonEntitlementService.access(userId)).thenReturn(TryonAccess.FREE_TRIAL);
         assertThat(service.getQuota(userId).freeTryonAvailable()).isTrue();
@@ -680,7 +686,7 @@ class TryonRequestServiceTest {
 
     @Test
     void getQuota_nothingUsed_returnsFullLimitAndNullResetsAt() {
-        when(inMemoryRateLimiter.usage(userId.toString(), "tryon-submit")).thenReturn(RateLimitUsage.none());
+        when(inMemoryRateLimiter.usage(userId.toString(), properties.submitPolicy())).thenReturn(RateLimitUsage.none());
 
         TryonQuotaResponse quota = service.getQuota(userId);
 
@@ -691,7 +697,7 @@ class TryonRequestServiceTest {
 
     @Test
     void getQuota_twoUsed_returnsLimitMinusTwoAndResetsAtWindowEnd() {
-        when(inMemoryRateLimiter.usage(userId.toString(), "tryon-submit"))
+        when(inMemoryRateLimiter.usage(userId.toString(), properties.submitPolicy()))
                 .thenReturn(new RateLimitUsage(2, Duration.ofMinutes(40)));
 
         TryonQuotaResponse quota = service.getQuota(userId);
@@ -702,7 +708,7 @@ class TryonRequestServiceTest {
 
     @Test
     void getQuota_exhausted_returnsZeroRemaining() {
-        when(inMemoryRateLimiter.usage(userId.toString(), "tryon-submit"))
+        when(inMemoryRateLimiter.usage(userId.toString(), properties.submitPolicy()))
                 .thenReturn(new RateLimitUsage(20, Duration.ofMinutes(5)));
 
         assertThat(service.getQuota(userId).remaining()).isZero();
@@ -710,7 +716,7 @@ class TryonRequestServiceTest {
 
     @Test
     void getQuota_rateLimiterUnavailable_propagatesServiceUnavailable() {
-        when(inMemoryRateLimiter.usage(userId.toString(), "tryon-submit"))
+        when(inMemoryRateLimiter.usage(userId.toString(), properties.submitPolicy()))
                 .thenThrow(new ServiceUnavailableException("Rate limit usage is unavailable - try again later"));
 
         assertThatThrownBy(() -> service.getQuota(userId)).isInstanceOf(ServiceUnavailableException.class);
@@ -718,12 +724,12 @@ class TryonRequestServiceTest {
 
     @Test
     void getQuota_neverConsumesBudget() {
-        when(inMemoryRateLimiter.usage(userId.toString(), "tryon-submit")).thenReturn(RateLimitUsage.none());
+        when(inMemoryRateLimiter.usage(userId.toString(), properties.submitPolicy())).thenReturn(RateLimitUsage.none());
 
         service.getQuota(userId);
 
-        verify(inMemoryRateLimiter, never()).tryConsume(any(), any(), anyInt(), any());
-        verify(inMemoryRateLimiter, never()).tryConsume(any(), any(), anyInt(), any(), anyInt());
+        verify(inMemoryRateLimiter, never()).tryConsume(any(), any(RateLimitPolicy.class));
+        verify(inMemoryRateLimiter, never()).tryConsume(any(), any(RateLimitPolicy.class), anyInt());
     }
 
     private UUID stubHappyPathAfterRateLimit(Product product) {

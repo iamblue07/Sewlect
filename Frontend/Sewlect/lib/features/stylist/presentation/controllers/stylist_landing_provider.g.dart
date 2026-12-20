@@ -40,4 +40,4 @@ final class StylistLandingProvider
   }
 }
 
-String _$stylistLandingHash() => r'd65f9de98e907323689c3c27ad90c6f3ba0c211c';
+String _$stylistLandingHash() => r'1fb7da62befb60d08e6d77f2a7a4a74481b9ba98';

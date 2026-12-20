@@ -15,7 +15,7 @@ import java.util.TreeSet;
 @Component
 public class PinnedAttributeValues {
 
-    public static final String ETHNIC = "Ethnic";
+    public static final String ETHNIC = CatalogVocabulary.USAGE_ETHNIC;
 
     private static final Map<PinnedAttribute, String> ETHNIC_WEAR = Map.of(PinnedAttribute.USAGE, ETHNIC);
 

@@ -1,6 +1,7 @@
 package com.sewlect.feed.service;
 
 import com.sewlect.common.exception.RateLimitExceededException;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.feed.domain.PopularOutfits;
 import com.sewlect.feed.dto.FeedCursor;
@@ -53,8 +54,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
@@ -94,7 +97,7 @@ class FeedGenerationServiceTest {
     @Mock
     private FeedRefillAwaiter feedRefillAwaiter;
 
-    private final FeedProperties feedProperties = new FeedProperties(PAGE_SIZE, 30, 300000, 20, TOP_UP_BUDGET);
+    private final FeedProperties feedProperties = new FeedProperties(PAGE_SIZE, 30, 300000, 20, TOP_UP_BUDGET, Duration.ofHours(1), Duration.ofHours(1));
     private final FeedCursorCodec feedCursorCodec = new FeedCursorCodec();
 
     private FeedGenerationService service;
@@ -110,6 +113,7 @@ class FeedGenerationServiceTest {
         service = new FeedGenerationService(userProfileQueryService, userStylePreferenceQueryService, composer,
                 popularFeedService, feedEntryRepository, feedEntryPersistenceService, feedRankingService,
                 feedCursorCodec, feedRefillGuard, feedRefillAwaiter, feedRefillExecutor, feedProperties, rateLimiter,
+                new FeedResetService(feedEntryPersistenceService, feedProperties, rateLimiter),
                 new FeedRefillProperties(2));
 
         userId = UUID.randomUUID();
@@ -118,7 +122,7 @@ class FeedGenerationServiceTest {
         lenient().when(userProfileQueryService.getById(userId)).thenReturn(profile);
         lenient().when(popularFeedService.pick(eq(profile), anyInt())).thenReturn(PopularOutfits.NONE);
         lenient().when(feedRefillAwaiter.await(eq(userId), any())).thenReturn(RefillWait.NO_REFILL);
-        lenient().when(rateLimiter.tryConsume(userId.toString(), "feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1)))
+        lenient().when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1))))
                 .thenReturn(true);
     }
 
@@ -316,7 +320,7 @@ class FeedGenerationServiceTest {
 
     @Test
     void getPage_theTopUpBudgetIsSpent_servesWhatIsWaitingWithoutGenerating() {
-        when(rateLimiter.tryConsume(userId.toString(), "feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1)))
+        when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1))))
                 .thenReturn(false);
         when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(5L);
         when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of(entryAt(1), entryAt(2)));
@@ -331,7 +335,7 @@ class FeedGenerationServiceTest {
 
     @Test
     void getPage_nothingWaitingAndTheTopUpBudgetIsSpent_isAnEmptyPageNotAGeneration() {
-        when(rateLimiter.tryConsume(userId.toString(), "feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1)))
+        when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("feed-top-up", TOP_UP_BUDGET, Duration.ofHours(1))))
                 .thenReturn(false);
         when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(0L);
         when(feedEntryPersistenceService.takePage(userId, null, PAGE_SIZE)).thenReturn(List.of());
@@ -352,7 +356,7 @@ class FeedGenerationServiceTest {
 
         service.getPage(userId, null, PAGE_SIZE);
 
-        verify(rateLimiter, never()).tryConsume(any(), eq("feed-top-up"), anyInt(), any());
+        verify(rateLimiter, never()).tryConsume(any(), argThat((RateLimitPolicy policy) -> policy != null && policy.operationKey().equals("feed-top-up")));
     }
 
     @Test
@@ -445,7 +449,7 @@ class FeedGenerationServiceTest {
 
         assertThat(page.entries()).hasSize(1);
         verifyNoInteractions(outfitCandidateGenerator);
-        verify(rateLimiter, never()).tryConsume(any(), eq("feed-top-up"), anyInt(), any());
+        verify(rateLimiter, never()).tryConsume(any(), argThat((RateLimitPolicy policy) -> policy != null && policy.operationKey().equals("feed-top-up")));
     }
 
     @Test
@@ -505,18 +509,18 @@ class FeedGenerationServiceTest {
 
     @Test
     void reset_underTheLimit_consumesTheFeedResetKeyThenDeletesTheUnseenEntries() {
-        when(rateLimiter.tryConsume(userId.toString(), "feed-reset", 20, Duration.ofHours(1))).thenReturn(true);
+        when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("feed-reset", 20, Duration.ofHours(1)))).thenReturn(true);
 
         service.reset(userId);
 
         InOrder order = inOrder(rateLimiter, feedEntryPersistenceService);
-        order.verify(rateLimiter).tryConsume(userId.toString(), "feed-reset", 20, Duration.ofHours(1));
+        order.verify(rateLimiter).tryConsume(userId.toString(), new RateLimitPolicy("feed-reset", 20, Duration.ofHours(1)));
         order.verify(feedEntryPersistenceService).deleteUnseen(userId);
     }
 
     @Test
     void reset_limitExhausted_throwsRateLimitExceededAndDeletesNothing() {
-        when(rateLimiter.tryConsume(userId.toString(), "feed-reset", 20, Duration.ofHours(1))).thenReturn(false);
+        when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("feed-reset", 20, Duration.ofHours(1)))).thenReturn(false);
 
         assertThatThrownBy(() -> service.reset(userId)).isInstanceOf(RateLimitExceededException.class);
 
@@ -525,7 +529,7 @@ class FeedGenerationServiceTest {
 
     @Test
     void reset_neverRegeneratesTheFeedItself() {
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
 
         service.reset(userId);
 

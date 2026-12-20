@@ -104,14 +104,14 @@ public class OutfitItemQueryService {
 
     public List<OutfitItem> findItems(UUID outfitId) {
         outfitRepository.findById(outfitId)
-                .orElseThrow(() -> new ResourceNotFoundException("Outfit not found: " + outfitId));
+                .orElseThrow(() -> ResourceNotFoundException.outfit(outfitId));
 
         return outfitItemRepository.findByOutfitId(outfitId);
     }
 
     public List<Product> findProductsForTryon(UUID outfitId) {
         outfitRepository.findById(outfitId)
-                .orElseThrow(() -> new ResourceNotFoundException("Outfit not found: " + outfitId));
+                .orElseThrow(() -> ResourceNotFoundException.outfit(outfitId));
 
         return outfitItemRepository.findByOutfitId(outfitId).stream()
                 .sorted(Comparator.comparingInt(item -> TRY_ON_ORDER.indexOf(item.getSlot())))
@@ -134,6 +134,6 @@ public class OutfitItemQueryService {
 
     public Outfit getById(UUID outfitId) {
         return outfitRepository.findById(outfitId)
-                .orElseThrow(() -> new ResourceNotFoundException("Outfit not found: " + outfitId));
+                .orElseThrow(() -> ResourceNotFoundException.outfit(outfitId));
     }
 }

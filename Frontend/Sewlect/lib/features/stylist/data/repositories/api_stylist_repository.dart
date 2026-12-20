@@ -1,7 +1,7 @@
 import 'package:sewlect/core/network/guard_api_call.dart';
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/stylist/data/mappers/stylist_mapper.dart';
 import 'package:sewlect/features/stylist/domain/models/conversation.dart';
-import 'package:sewlect/features/stylist/domain/models/conversation_page.dart';
 import 'package:sewlect/features/stylist/domain/models/conversation_summary.dart';
 import 'package:sewlect/features/stylist/domain/models/stylist_results.dart';
 import 'package:sewlect/features/stylist/domain/models/turn.dart';
@@ -55,7 +55,7 @@ final class ApiStylistRepository implements StylistRepository {
           .toDomain();
 
   @override
-  Future<ConversationPage> history({
+  Future<Paged<ConversationSummary>> history({
     required int pageIndex,
     required int size,
   }) async =>

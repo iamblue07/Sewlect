@@ -57,7 +57,7 @@ final class AdminJobsControllerProvider
 }
 
 String _$adminJobsControllerHash() =>
-    r'd3128a1d3b0e46f63180b41adcb3472f1e5ce97f';
+    r'87a18688a7939b2c500b6f7e56f7b8f6b665c81d';
 
 /// One section's full history, newest first. Running jobs keep their progress
 /// fresh while the page is visible.

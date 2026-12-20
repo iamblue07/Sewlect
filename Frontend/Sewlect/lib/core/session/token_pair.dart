@@ -25,4 +25,9 @@ abstract class TokenPair with _$TokenPair {
 
   bool isAccessValidAt(DateTime instant, {required Duration margin}) =>
       instant.add(margin).isBefore(accessExpiresAt);
+
+  @override
+  String toString() =>
+      'TokenPair(accessToken: ***, refreshToken: ***, '
+      'accessExpiresAt: $accessExpiresAt)';
 }

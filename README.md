@@ -42,7 +42,7 @@ The repository holds both halves:
 - [DeepInfra](https://deepinfra.com) for request-time AI: `gpt-oss-120b` (chat), `Qwen3-Embedding-4B` (embeddings), `Llama-Guard-4-12B` (content safety)
 - Local [Ollama](https://ollama.com) for the one-time catalog enrichment and embedding jobs
 - Docker and Docker Compose; GitHub Actions for CI
-- JUnit 5, Mockito and Testcontainers for tests
+- JUnit 5, Mockito and Testcontainers for tests; ArchUnit for the architecture rules
 
 **Frontend**
 - Flutter 3.50.1, Dart 3.14, as a pub workspace with a generated API client (`sewlect_api`) and the Glass Atelier design system (`sewlect_ui`)
@@ -88,7 +88,7 @@ Then run `SewlectApplication`. It reads `.env.local` automatically.
 
 ### Tests
 
-Docker must be running; Testcontainers starts its own Postgres and Redis.
+Docker must be running; Testcontainers starts its own Postgres and Redis. `ArchitectureTest` also checks the layering (controller → service → repository), that no feature uses another feature's repository, that features have no cycles, and that every settings class is validated.
 
 ```bash
 ./mvnw verify
@@ -114,7 +114,7 @@ Every response has an `X-Correlation-Id` header. Include it when reporting a pro
 
 ### Project structure
 
-Code is organized by feature under `src/main/java/com/sewlect`: `identity`, `catalog`, `outfit`, `feed`, `social`, `tryon`, `stylist`, with shared infrastructure in `common`. Database migrations are in `src/main/resources/db/migration`.
+Code is organized by feature under `src/main/java/com/sewlect`: `identity`, `catalog`, `outfit`, `feed`, `social`, `tryon`, `stylist`, with shared infrastructure in `common`. Database migrations are in `src/main/resources/db/migration`. AI prompts are template files in `src/main/resources/prompts`. Every tunable value (sizes, limits, timeouts, retries, cache times) is a setting in `application.properties`, read through validated `@ConfigurationProperties` records.
 
 ## Frontend
 

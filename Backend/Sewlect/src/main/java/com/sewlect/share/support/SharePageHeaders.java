@@ -12,13 +12,12 @@ public final class SharePageHeaders {
     private static final String CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'self'; font-src 'self'; "
             + "img-src 'self' https:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     private static final String REFERRER_POLICY = "strict-origin-when-cross-origin";
-    private static final Duration OUTFIT_MAX_AGE = Duration.ofMinutes(5);
 
     private SharePageHeaders() {
     }
 
-    public static HttpHeaders forOutfit() {
-        HttpHeaders headers = common(CacheControl.maxAge(OUTFIT_MAX_AGE).cachePublic());
+    public static HttpHeaders forOutfit(Duration maxAge) {
+        HttpHeaders headers = common(CacheControl.maxAge(maxAge).cachePublic());
         headers.add(HttpHeaders.VARY, HttpHeaders.USER_AGENT);
         return headers;
     }

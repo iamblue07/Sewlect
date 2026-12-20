@@ -14,6 +14,7 @@ import com.sewlect.identity.enums.ClearableProfileField;
 import com.sewlect.identity.enums.FeedPreferenceChange;
 import com.sewlect.identity.enums.Sex;
 import com.sewlect.identity.repository.*;
+import com.sewlect.identity.support.IdentityResponseMapper;
 import lombok.AllArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -41,11 +42,12 @@ public class ProfileService {
    private final StyleTagRepository styleTagRepository;
    private final UserStylePreferenceRepository userStylePreferenceRepository;
    private final List<FeedPreferenceListener> feedPreferenceListeners;
+   private final IdentityResponseMapper responseMapper;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID userId) {
         UserProfile profile = loadProfile(userId);
-        return toResponse(profile, currentStyleTags(userId), null);
+        return responseMapper.toProfile(profile, currentStyleTags(userId), null);
     }
 
     @Transactional
@@ -95,7 +97,7 @@ public class ProfileService {
             feedCleared = announce(userId, FeedPreferenceChange.BUDGET);
         }
 
-        return toResponse(profile, currentStyleTags(userId), feedCleared);
+        return responseMapper.toProfile(profile, currentStyleTags(userId), feedCleared);
     }
 
     @Transactional
@@ -213,23 +215,6 @@ public class ProfileService {
 
     private static boolean sameAmount(@Nullable BigDecimal first, @Nullable BigDecimal second) {
         return first == null || second == null ? first == second : first.compareTo(second) == 0;
-    }
-
-    private UserProfileResponse toResponse(UserProfile profile, List<StyleTagResponse> styleTags,
-                                           @Nullable Boolean feedCleared) {
-        return new UserProfileResponse(
-                profile.getDisplayName(),
-                profile.getBirthDate(),
-                profile.getSex(),
-                profile.getHeightCm(),
-                profile.getWeightKg(),
-                profile.getFootLengthCm(),
-                profile.getAverageBudgetPerOutfit(),
-                profile.getCurrency(),
-                styleTags,
-                profile.isMatchCurrentSeason(),
-                feedCleared
-        );
     }
 
 

@@ -17,7 +17,7 @@ public class PublicApiRateLimitFilter extends OncePerRequestFilter {
 
     public static final String PUBLIC_PATH_PREFIX = "/api/v1/public/";
     public static final String SHARE_PAGE_PATH_PREFIX = "/o/";
-    public static final String IP_OPERATION_KEY = "public-ip";
+
 
     private static final String REJECTION_MESSAGE = "Too many requests - try again later";
 
@@ -48,8 +48,7 @@ public class PublicApiRateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (!rateLimiter.tryConsume(subjectHasher.hash(request.getRemoteAddr()), IP_OPERATION_KEY,
-                properties.perIpLimit(), properties.window())) {
+        if (!rateLimiter.tryConsume(subjectHasher.hash(request.getRemoteAddr()), properties.ipPolicy())) {
             if (sharePage) {
                 pageRejectionWriter.write(response);
             } else {

@@ -1,15 +1,17 @@
 package com.sewlect.outfit.support;
 
-import com.sewlect.identity.enums.Role;
 import com.sewlect.identity.entity.User;
+import com.sewlect.identity.enums.Role;
 import com.sewlect.outfit.properties.OutfitPromptProperties;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class PromptRateLimitResolverTest {
 
-    private final OutfitPromptProperties properties = new OutfitPromptProperties(2, 200, 50, "simple everyday outfit");
+    private final OutfitPromptProperties properties = new OutfitPromptProperties(2, 200, 50, "simple everyday outfit", Duration.ofHours(1));
     private final PromptRateLimitResolver resolver = new PromptRateLimitResolver(properties);
 
     @Test

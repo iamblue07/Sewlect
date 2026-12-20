@@ -1,0 +1,4 @@
+# article_type (choice)
+Using only product.description, choose the article type of the item described.
+- Shirts: The item described is of the article type Shirts.
+- Tshirts: The item described is of the article type Tshirts.

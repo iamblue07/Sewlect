@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_user_role.dart';
 import 'package:sewlect/features/admin/domain/models/admin_user.dart';
-import 'package:sewlect/features/admin/domain/models/admin_user_page.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_users_repository.dart';
 
 AdminUser testAdminUser(
@@ -39,7 +39,7 @@ final class FakeAdminUsersRepository implements AdminUsersRepository {
   Completer<void>? gate;
 
   @override
-  Future<AdminUserPage> search({
+  Future<Paged<AdminUser>> search({
     required String query,
     required int page,
     required int size,
@@ -53,7 +53,7 @@ final class FakeAdminUsersRepository implements AdminUsersRepository {
         if (user.email.startsWith(query)) user,
     ];
     final start = page * size;
-    return AdminUserPage(
+    return Paged.of(
       items: matching.skip(start).take(size).toList(),
       page: page,
       totalPages: (matching.length / size).ceil(),

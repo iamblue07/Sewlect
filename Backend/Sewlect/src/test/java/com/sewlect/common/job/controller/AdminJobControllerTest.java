@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
@@ -74,7 +75,7 @@ class AdminJobControllerTest {
 
     @Test
     void list_repeatedTypeAndStatus_reachTheService() throws Exception {
-        when(adminJobService.list(eq(AdminJobStatus.FAILED), eq(List.of("EMBED_MISSING", "REEMBED_ALL")), any()))
+        when(adminJobService.list(eq(AdminJobStatus.FAILED), eq(List.of("EMBED_MISSING", "REEMBED_ALL")), anyInt(), any()))
                 .thenReturn(new AdminJobPageResponse(List.of(), 0, 20, 0, 0));
 
         mockMvc.perform(get("/api/v1/admin/jobs")
@@ -85,22 +86,22 @@ class AdminJobControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isEmpty());
 
-        verify(adminJobService).list(eq(AdminJobStatus.FAILED), eq(List.of("EMBED_MISSING", "REEMBED_ALL")), any());
+        verify(adminJobService).list(eq(AdminJobStatus.FAILED), eq(List.of("EMBED_MISSING", "REEMBED_ALL")), anyInt(), any());
     }
 
     @Test
     void list_withoutType_passesNoFilter() throws Exception {
-        when(adminJobService.list(isNull(), isNull(), any())).thenReturn(new AdminJobPageResponse(List.of(), 0, 20, 0, 0));
+        when(adminJobService.list(isNull(), isNull(), anyInt(), any())).thenReturn(new AdminJobPageResponse(List.of(), 0, 20, 0, 0));
 
         mockMvc.perform(get("/api/v1/admin/jobs").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
 
-        verify(adminJobService).list(isNull(), isNull(), any());
+        verify(adminJobService).list(isNull(), isNull(), anyInt(), any());
     }
 
     @Test
     void list_unknownType_is400OnTheTypeField() throws Exception {
-        when(adminJobService.list(any(), eq(List.of("NOPE")), any()))
+        when(adminJobService.list(any(), eq(List.of("NOPE")), anyInt(), any()))
                 .thenThrow(new FieldValidationException(Map.of("type", "contains unknown job types: NOPE")));
 
         mockMvc.perform(get("/api/v1/admin/jobs").param("type", "NOPE").header(HttpHeaders.AUTHORIZATION, token))
@@ -127,7 +128,7 @@ class AdminJobControllerTest {
 
         @Bean
         AdminJobProperties adminJobProperties() {
-            return new AdminJobProperties(Duration.ofMinutes(5), Duration.ofSeconds(30), 2, 2, 4, 20, 100);
+            return new AdminJobProperties(Duration.ofMinutes(5), Duration.ofSeconds(30), 2, 2, 4, 20, 100, 50);
         }
     }
 }

@@ -13,10 +13,13 @@ import com.sewlect.social.dto.InteractionStateResponse;
 import com.sewlect.social.dto.SavedOutfitsResponse;
 import com.sewlect.social.entity.UserOutfitInteraction;
 import com.sewlect.social.enums.InteractionType;
+import com.sewlect.social.properties.SocialProperties;
 import com.sewlect.social.repository.UserOutfitInteractionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -70,7 +73,7 @@ class OutfitInteractionServiceTest {
                 new OutfitViewAssembler(outfitItemQueryService, outfitViewCache), outfitEngagementService);
         service = new OutfitInteractionService(
                 userOutfitInteractionRepository, outfitItemQueryService, outfitResponseAssembler,
-                userReferenceQueryService, outfitEngagementService);
+                userReferenceQueryService, outfitEngagementService, new SocialProperties(20, 100));
     }
 
     // ---------- activate ----------
@@ -285,6 +288,20 @@ class OutfitInteractionServiceTest {
                 .deleteByUserIdAndOutfitIdAndInteractionType(userId, outfitId, InteractionType.SHARE);
     }
 
+    // ---------- paging ----------
+
+    @ParameterizedTest(name = "size {0} -> {1}")
+    @CsvSource({"0, 20", "-5, 20", "100, 100", "5000, 100"})
+    void listSaved_clampsTheRequestedSize(int requested, int expected) {
+        UUID userId = UUID.randomUUID();
+        Pageable pageable = PageRequest.of(0, expected);
+        when(userOutfitInteractionRepository
+                .findByUserIdAndInteractionTypeOrderByCreatedAtDesc(userId, InteractionType.SAVE, pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        assertThat(service.listSaved(userId, -3, requested).size()).isEqualTo(expected);
+    }
+
     // ---------- listSaved ----------
 
     @Test
@@ -296,7 +313,7 @@ class OutfitInteractionServiceTest {
         stubSavedPage(userId, pageable, List.of(outfitWith(savedOutfitId)), 1);
         stubEmptyItemLookups(List.of(savedOutfitId));
 
-        SavedOutfitsResponse response = service.listSaved(userId, pageable);
+        SavedOutfitsResponse response = service.listSaved(userId, pageable.getPageNumber(), pageable.getPageSize());
 
         assertThat(response.items()).extracting(r -> r.outfitId()).containsExactly(savedOutfitId);
         verify(userOutfitInteractionRepository)
@@ -319,7 +336,7 @@ class OutfitInteractionServiceTest {
                 List.of(outfitWith(newestOutfitId), outfitWith(middleOutfitId), outfitWith(oldestOutfitId)), 3);
         stubEmptyItemLookups(List.of(newestOutfitId, middleOutfitId, oldestOutfitId));
 
-        SavedOutfitsResponse response = service.listSaved(userId, pageable);
+        SavedOutfitsResponse response = service.listSaved(userId, pageable.getPageNumber(), pageable.getPageSize());
 
         assertThat(response.items()).extracting(r -> r.outfitId())
                 .containsExactly(newestOutfitId, middleOutfitId, oldestOutfitId);
@@ -334,7 +351,7 @@ class OutfitInteractionServiceTest {
                 .findByUserIdAndInteractionTypeOrderByCreatedAtDesc(userId, InteractionType.SAVE, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        SavedOutfitsResponse response = service.listSaved(userId, pageable);
+        SavedOutfitsResponse response = service.listSaved(userId, pageable.getPageNumber(), pageable.getPageSize());
 
         assertThat(response.items()).isEmpty();
         assertThat(response.page()).isZero();
@@ -352,7 +369,7 @@ class OutfitInteractionServiceTest {
                 .findByUserIdAndInteractionTypeOrderByCreatedAtDesc(userId, InteractionType.SAVE, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        service.listSaved(userId, pageable);
+        service.listSaved(userId, pageable.getPageNumber(), pageable.getPageSize());
 
         verify(outfitItemQueryService, never()).findItemViewsForOutfits(anyList());
         verify(outfitItemQueryService, never()).sumBasePriceForOutfits(anyList());
@@ -368,7 +385,7 @@ class OutfitInteractionServiceTest {
         stubSavedPage(userId, pageable, List.of(outfitWith(firstOutfitId), outfitWith(secondOutfitId)), 2);
         stubEmptyItemLookups(List.of(firstOutfitId, secondOutfitId));
 
-        SavedOutfitsResponse response = service.listSaved(userId, pageable);
+        SavedOutfitsResponse response = service.listSaved(userId, pageable.getPageNumber(), pageable.getPageSize());
 
         assertThat(response.items()).hasSize(2);
         assertThat(response.page()).isZero();
@@ -386,7 +403,7 @@ class OutfitInteractionServiceTest {
                 .findByUserIdAndInteractionTypeOrderByCreatedAtDesc(userId, InteractionType.SAVE, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 3));
 
-        SavedOutfitsResponse response = service.listSaved(userId, pageable);
+        SavedOutfitsResponse response = service.listSaved(userId, pageable.getPageNumber(), pageable.getPageSize());
 
         assertThat(response.items()).isEmpty();
         assertThat(response.page()).isEqualTo(5);
@@ -404,7 +421,7 @@ class OutfitInteractionServiceTest {
         stubSavedPage(callingUserId, pageable, List.of(outfitWith(ownSavedOutfitId)), 1);
         stubEmptyItemLookups(List.of(ownSavedOutfitId));
 
-        SavedOutfitsResponse response = service.listSaved(callingUserId, pageable);
+        SavedOutfitsResponse response = service.listSaved(callingUserId, pageable.getPageNumber(), pageable.getPageSize());
 
         assertThat(response.items()).extracting(r -> r.outfitId()).containsExactly(ownSavedOutfitId);
 

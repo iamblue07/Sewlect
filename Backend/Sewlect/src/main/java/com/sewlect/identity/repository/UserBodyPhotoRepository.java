@@ -21,10 +21,12 @@ public interface UserBodyPhotoRepository extends JpaRepository<UserBodyPhoto, UU
 
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("""
-            UPDATE UserBodyPhoto p SET p.storageKey = :storageKey, p.updatedAt = :uploadedAt
-            WHERE p.user.id = :userId AND p.photoType = :photoType
-            """)
-    int recordUpload(@Param("userId") UUID userId, @Param("photoType") PhotoType photoType,
-                     @Param("storageKey") String storageKey, @Param("uploadedAt") LocalDateTime uploadedAt);
+    @Query(value = """
+            INSERT INTO user_body_photos (id, user_id, photo_type, storage_key, created_at, updated_at)
+            VALUES (gen_random_uuid(), :userId, :photoType, :storageKey, :uploadedAt, :uploadedAt)
+            ON CONFLICT (user_id, photo_type)
+            DO UPDATE SET storage_key = EXCLUDED.storage_key, updated_at = EXCLUDED.updated_at
+            """, nativeQuery = true)
+    void upsertUpload(@Param("userId") UUID userId, @Param("photoType") String photoType,
+                      @Param("storageKey") String storageKey, @Param("uploadedAt") LocalDateTime uploadedAt);
 }

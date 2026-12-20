@@ -7,11 +7,9 @@ import com.sewlect.social.enums.InteractionType;
 import com.sewlect.social.service.OutfitInteractionService;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -21,8 +19,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -119,58 +117,14 @@ class OutfitInteractionControllerTest {
     }
 
     @Test
-    void listSaved_sizeZero_clampsToTheConfiguredDefaultSize() throws Exception {
+    void listSaved_passesThePageAndSizeThroughUnchanged() throws Exception {
         stubEmptySavedPage();
 
-        mockMvc.perform(get("/api/v1/outfits/saved").param("size", "0")
+        mockMvc.perform(get("/api/v1/outfits/saved").param("page", "-3").param("size", "5000")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken()))
                 .andExpect(status().isOk());
 
-        assertPageable(0, 20);
-    }
-
-    @Test
-    void listSaved_negativeSize_clampsToTheConfiguredDefaultSize() throws Exception {
-        stubEmptySavedPage();
-
-        mockMvc.perform(get("/api/v1/outfits/saved").param("size", "-5")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken()))
-                .andExpect(status().isOk());
-
-        assertPageable(0, 20);
-    }
-
-    @Test
-    void listSaved_sizeAboveMax_clampsToTheConfiguredMaximum() throws Exception {
-        stubEmptySavedPage();
-
-        mockMvc.perform(get("/api/v1/outfits/saved").param("size", "5000")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken()))
-                .andExpect(status().isOk());
-
-        assertPageable(0, 100);
-    }
-
-    @Test
-    void listSaved_sizeExactlyAtMax_staysUnclamped() throws Exception {
-        stubEmptySavedPage();
-
-        mockMvc.perform(get("/api/v1/outfits/saved").param("size", "100")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken()))
-                .andExpect(status().isOk());
-
-        assertPageable(0, 100);
-    }
-
-    @Test
-    void listSaved_negativePage_clampsToZero() throws Exception {
-        stubEmptySavedPage();
-
-        mockMvc.perform(get("/api/v1/outfits/saved").param("page", "-3")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + WebSliceTestConfig.accessToken()))
-                .andExpect(status().isOk());
-
-        assertPageable(0, 20);
+        assertPageable(-3, 5000);
     }
 
     @Test
@@ -222,14 +176,11 @@ class OutfitInteractionControllerTest {
     }
 
     private void stubEmptySavedPage() {
-        when(outfitInteractionService.listSaved(any(), any()))
+        when(outfitInteractionService.listSaved(any(), anyInt(), any()))
                 .thenReturn(new SavedOutfitsResponse(List.of(), 0, 20, 0L, 0));
     }
 
     private void assertPageable(int expectedPage, int expectedSize) {
-        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(outfitInteractionService).listSaved(any(), captor.capture());
-        assertThat(captor.getValue().getPageNumber()).isEqualTo(expectedPage);
-        assertThat(captor.getValue().getPageSize()).isEqualTo(expectedSize);
+        verify(outfitInteractionService).listSaved(any(), eq(expectedPage), eq(expectedSize));
     }
 }

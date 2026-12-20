@@ -2,6 +2,7 @@ package com.sewlect.share.controller;
 
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.share.enums.SharePageError;
+import com.sewlect.share.properties.ShareProperties;
 import com.sewlect.share.service.SharePageService;
 import com.sewlect.share.support.SharePageHeaders;
 import com.sewlect.share.support.SharePageRenderer;
@@ -31,6 +32,7 @@ public class SharePageController {
 
     private final SharePageService sharePageService;
     private final SharePageRenderer renderer;
+    private final ShareProperties properties;
 
     @GetMapping("/o/{outfitId}")
     public ResponseEntity<String> outfit(
@@ -46,7 +48,7 @@ public class SharePageController {
         String origin = ServletUriComponentsBuilder.fromContextPath(request).build().toUriString();
         boolean android = userAgent != null && userAgent.contains("Android");
         return ResponseEntity.ok()
-                .headers(SharePageHeaders.forOutfit())
+                .headers(SharePageHeaders.forOutfit(properties.outfitPageMaxAge()))
                 .body(renderer.outfit(sharePageService.getPage(id, origin, android)));
     }
 

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/async/debouncer.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
@@ -18,11 +18,11 @@ import 'package:sewlect/features/admin/presentation/controllers/admin_audit_look
 import 'package:sewlect/features/admin/presentation/controllers/admin_job_starter.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
+import 'package:sewlect/features/admin/presentation/state/admin_tuning.dart';
 import 'package:sewlect/features/admin/presentation/state/start_outcome.dart';
 import 'package:sewlect/features/admin/presentation/state/wear_labels.dart';
 import 'package:sewlect/features/admin/presentation/widgets/admin_confirm.dart';
-import 'package:sewlect/features/admin/presentation/widgets/bulk_retire_sheet.dart';
-import 'package:sewlect/features/admin/presentation/widgets/low_confidence_note.dart';
+import 'package:sewlect/features/admin/presentation/widgets/bulk_confidence_picker.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 /// Opens the start sheet. Returns the id of the job to look at: the one just
@@ -64,14 +64,12 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
   /// The percent the preview was last asked for. It trails
   /// [_confidenceIndex] by the debounce.
   int _confidenceAsked = BulkConfidenceScale.defaultIndex;
-  Timer? _debounce;
-  ({int audits, int changes})? _counts;
+  final Debouncer _debouncer = Debouncer(AdminTuning.previewDebounce);
   bool _invalid = false;
   StartOutcome? _outcome;
 
   void _slideConfidence(int index) {
-    _debounce?.cancel();
-    _debounce = Timer(BulkRetireSheet.debounce, () {
+    _debouncer.run(() {
       // A sheet on its way out asks for nothing.
       if (ModalRoute.of(context)?.isActive ?? true) {
         setState(() => _confidenceAsked = index);
@@ -90,7 +88,7 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _debouncer.dispose();
     _limit.dispose();
     for (final controller in _thresholds.values) {
       controller.dispose();
@@ -150,7 +148,7 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
     }
     final outcome = await ref
         .read(adminJobStarterProvider.notifier)
-        .start(type, parameters);
+        .startKind(widget.kind, parameters);
     if (!mounted) {
       return;
     }
@@ -270,14 +268,7 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
         .roleOf(ModelRole.embedding);
 
     final outcome = _outcome;
-    final message = switch (outcome) {
-      JobConflict(:final inTheWay) => l10n.adminFailureText(
-        const ConflictFailure(),
-        inTheWay: inTheWay,
-      ),
-      JobStartFailed(:final failure) => l10n.adminFailureText(failure),
-      _ => null,
-    };
+    final message = outcome == null ? null : l10n.startOutcomeText(outcome);
 
     return SewlectSheet(
       primary: SewlectSheetAction(
@@ -409,7 +400,12 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
           ],
           if (accepts.contains(JobParameter.minConfidence)) ...[
             SizedBox(height: spacing.s16),
-            _confidence(context),
+            BulkConfidencePicker(
+              index: _confidenceIndex,
+              asked: _confidenceAsked,
+              onChanged: _slideConfidence,
+              label: l10n.adminParamMinConfidence,
+            ),
           ],
           if (message != null) ...[
             SizedBox(height: spacing.s16),
@@ -422,47 +418,6 @@ class _StartJobSheetState extends ConsumerState<StartJobSheet> {
           ],
         ],
       ),
-    );
-  }
-
-  Widget _confidence(BuildContext context) {
-    final theme = context.sewlect;
-    final spacing = theme.spacing;
-    final l10n = context.l10n;
-    final preview = ref.watch(adminBulkPreviewProvider(_confidenceAsked));
-    final fresh = preview.value;
-    if (fresh != null) {
-      _counts = (audits: fresh.audits, changes: fresh.changes);
-    }
-    final counts = _counts;
-    final stale = _confidenceIndex != _confidenceAsked || fresh == null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.adminParamMinConfidence, style: theme.text.labelStrongMuted),
-        SizedBox(height: spacing.s8),
-        SewlectTapeSlider(
-          stops: BulkConfidenceScale.stops,
-          index: _confidenceIndex,
-          onChanged: _slideConfidence,
-          semanticLabel: l10n.adminParamMinConfidence,
-          valueLabelOf: l10n.adminPercent,
-          startLabel: l10n.adminPercent(BulkConfidenceScale.startPercent),
-          endLabel: l10n.adminPercent(BulkConfidenceScale.endPercent),
-        ),
-        SizedBox(height: spacing.s8),
-        Opacity(
-          opacity: stale && counts != null ? 0.4 : 1,
-          child: Text(
-            counts == null
-                ? l10n.adminLoading
-                : l10n.adminBulkCounts(counts.audits, counts.changes),
-            style: theme.text.labelStrong,
-            textAlign: TextAlign.center,
-          ),
-        ),
-        LowConfidenceNote(index: _confidenceIndex),
-      ],
     );
   }
 }

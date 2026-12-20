@@ -7,7 +7,7 @@ import com.openai.errors.UnexpectedStatusCodeException;
 import com.openai.models.ErrorObject;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.properties.CatalogEmbeddingProperties;
-import com.sewlect.common.ai.util.EmbeddingVectorTruncator;
+import com.sewlect.common.ai.support.EmbeddingVectorTruncator;
 import com.sewlect.common.exception.ProviderAccountException;
 import com.sewlect.common.logging.support.ExternalCallLogger;
 import com.sewlect.support.DeepInfraTestProperties;

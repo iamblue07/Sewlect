@@ -12,6 +12,7 @@ import com.sewlect.common.ai.domain.DecisionRequest;
 import com.sewlect.common.ai.domain.DecisionResult;
 import com.sewlect.common.ai.domain.DecisionUsage;
 import com.sewlect.common.ai.service.DecisionModelClient;
+import com.sewlect.common.ai.support.PromptTemplates;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.exception.ProviderAccountException;
 import com.sewlect.common.taxonomy.enums.FormalityLevel;
@@ -51,7 +52,7 @@ class WearProfileServiceTest {
     @BeforeEach
     void setUp() {
         service = new WearProfileService(new WearProfileResolver(new PinnedAttributeValues()),
-                new WearProfileQuestions(), decisionModelClient);
+                new WearProfileQuestions(new PromptTemplates()), decisionModelClient);
     }
 
     @Test

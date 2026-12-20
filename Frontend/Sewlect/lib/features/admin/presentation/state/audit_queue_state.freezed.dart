@@ -294,7 +294,7 @@ as Map<AuditAttribute, String>,
 /// @nodoc
 mixin _$AuditQueueState {
 
- List<CatalogAudit> get items; int get total; int get page; bool get hasMore; bool get reviewed; AuditVerdict? get verdict; AuditRole? get role; bool get loadingMore; AppFailure? get loadMoreFailure; Map<String, AuditDraft> get drafts; Set<String> get acting;
+ PagedListState<CatalogAudit> get audits; bool get reviewed; AuditVerdict? get verdict; AuditRole? get role; Map<String, AuditDraft> get drafts; Set<String> get acting;
 /// Create a copy of AuditQueueState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -306,20 +306,20 @@ $AuditQueueStateCopyWith<AuditQueueState> get copyWith => _$AuditQueueStateCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as AuditQueueState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuditQueueState&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.total, _this.total) || other.total == _this.total)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.hasMore, _this.hasMore) || other.hasMore == _this.hasMore)&&(identical(other.reviewed, _this.reviewed) || other.reviewed == _this.reviewed)&&(identical(other.verdict, _this.verdict) || other.verdict == _this.verdict)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.loadingMore, _this.loadingMore) || other.loadingMore == _this.loadingMore)&&(identical(other.loadMoreFailure, _this.loadMoreFailure) || other.loadMoreFailure == _this.loadMoreFailure)&&const DeepCollectionEquality().equals(other.drafts, _this.drafts)&&const DeepCollectionEquality().equals(other.acting, _this.acting));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuditQueueState&&(identical(other.audits, _this.audits) || other.audits == _this.audits)&&(identical(other.reviewed, _this.reviewed) || other.reviewed == _this.reviewed)&&(identical(other.verdict, _this.verdict) || other.verdict == _this.verdict)&&(identical(other.role, _this.role) || other.role == _this.role)&&const DeepCollectionEquality().equals(other.drafts, _this.drafts)&&const DeepCollectionEquality().equals(other.acting, _this.acting));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AuditQueueState;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.total,_this.page,_this.hasMore,_this.reviewed,_this.verdict,_this.role,_this.loadingMore,_this.loadMoreFailure,const DeepCollectionEquality().hash(_this.drafts),const DeepCollectionEquality().hash(_this.acting));
+  return Object.hash(runtimeType,_this.audits,_this.reviewed,_this.verdict,_this.role,const DeepCollectionEquality().hash(_this.drafts),const DeepCollectionEquality().hash(_this.acting));
 }
 
 @override
 String toString() {
   final _this = this as AuditQueueState;
-  return 'AuditQueueState(items: ${_this.items}, total: ${_this.total}, page: ${_this.page}, hasMore: ${_this.hasMore}, reviewed: ${_this.reviewed}, verdict: ${_this.verdict}, role: ${_this.role}, loadingMore: ${_this.loadingMore}, loadMoreFailure: ${_this.loadMoreFailure}, drafts: ${_this.drafts}, acting: ${_this.acting})';
+  return 'AuditQueueState(audits: ${_this.audits}, reviewed: ${_this.reviewed}, verdict: ${_this.verdict}, role: ${_this.role}, drafts: ${_this.drafts}, acting: ${_this.acting})';
 }
 
 
@@ -330,11 +330,11 @@ abstract mixin class $AuditQueueStateCopyWith<$Res>  {
   factory $AuditQueueStateCopyWith(AuditQueueState value, $Res Function(AuditQueueState) _then) = _$AuditQueueStateCopyWithImpl;
 @useResult
 $Res call({
- List<CatalogAudit> items, int total, int page, bool hasMore, bool reviewed, AuditVerdict? verdict, AuditRole? role, bool loadingMore, AppFailure? loadMoreFailure, Map<String, AuditDraft> drafts, Set<String> acting
+ PagedListState<CatalogAudit> audits, bool reviewed, AuditVerdict? verdict, AuditRole? role, Map<String, AuditDraft> drafts, Set<String> acting
 });
 
 
-$AppFailureCopyWith<$Res>? get loadMoreFailure;
+$PagedListStateCopyWith<CatalogAudit, $Res> get audits;
 
 }
 /// @nodoc
@@ -347,18 +347,13 @@ class _$AuditQueueStateCopyWithImpl<$Res>
 
 /// Create a copy of AuditQueueState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? total = null,Object? page = null,Object? hasMore = null,Object? reviewed = null,Object? verdict = freezed,Object? role = freezed,Object? loadingMore = null,Object? loadMoreFailure = freezed,Object? drafts = null,Object? acting = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? audits = null,Object? reviewed = null,Object? verdict = freezed,Object? role = freezed,Object? drafts = null,Object? acting = null,}) {
   return _then(AuditQueueState(
-items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
-as List<CatalogAudit>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
-as int,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
-as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
-as bool,reviewed: null == reviewed ? _self.reviewed : reviewed // ignore: cast_nullable_to_non_nullable
+audits: null == audits ? _self.audits : audits // ignore: cast_nullable_to_non_nullable
+as PagedListState<CatalogAudit>,reviewed: null == reviewed ? _self.reviewed : reviewed // ignore: cast_nullable_to_non_nullable
 as bool,verdict: freezed == verdict ? _self.verdict : verdict // ignore: cast_nullable_to_non_nullable
 as AuditVerdict?,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
-as AuditRole?,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
-as bool,loadMoreFailure: freezed == loadMoreFailure ? _self.loadMoreFailure : loadMoreFailure // ignore: cast_nullable_to_non_nullable
-as AppFailure?,drafts: null == drafts ? _self.drafts : drafts // ignore: cast_nullable_to_non_nullable
+as AuditRole?,drafts: null == drafts ? _self.drafts : drafts // ignore: cast_nullable_to_non_nullable
 as Map<String, AuditDraft>,acting: null == acting ? _self.acting : acting // ignore: cast_nullable_to_non_nullable
 as Set<String>,
   ));
@@ -367,13 +362,10 @@ as Set<String>,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppFailureCopyWith<$Res>? get loadMoreFailure {
-    if (_self.loadMoreFailure == null) {
-    return null;
-  }
-
-  return $AppFailureCopyWith<$Res>(_self.loadMoreFailure!, (value) {
-    return _then(_self.copyWith(loadMoreFailure: value));
+$PagedListStateCopyWith<CatalogAudit, $Res> get audits {
+  
+  return $PagedListStateCopyWith<CatalogAudit, $Res>(_self.audits, (value) {
+    return _then(_self.copyWith(audits: value));
   });
 }
 }
@@ -457,10 +449,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<CatalogAudit> items,  int total,  int page,  bool hasMore,  bool reviewed,  AuditVerdict? verdict,  AuditRole? role,  bool loadingMore,  AppFailure? loadMoreFailure,  Map<String, AuditDraft> drafts,  Set<String> acting)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PagedListState<CatalogAudit> audits,  bool reviewed,  AuditVerdict? verdict,  AuditRole? role,  Map<String, AuditDraft> drafts,  Set<String> acting)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuditQueueState() when $default != null:
-return $default(_that.items,_that.total,_that.page,_that.hasMore,_that.reviewed,_that.verdict,_that.role,_that.loadingMore,_that.loadMoreFailure,_that.drafts,_that.acting);case _:
+return $default(_that.audits,_that.reviewed,_that.verdict,_that.role,_that.drafts,_that.acting);case _:
   return orElse();
 
 }
@@ -478,10 +470,10 @@ return $default(_that.items,_that.total,_that.page,_that.hasMore,_that.reviewed,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<CatalogAudit> items,  int total,  int page,  bool hasMore,  bool reviewed,  AuditVerdict? verdict,  AuditRole? role,  bool loadingMore,  AppFailure? loadMoreFailure,  Map<String, AuditDraft> drafts,  Set<String> acting)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PagedListState<CatalogAudit> audits,  bool reviewed,  AuditVerdict? verdict,  AuditRole? role,  Map<String, AuditDraft> drafts,  Set<String> acting)  $default,) {final _that = this;
 switch (_that) {
 case _AuditQueueState():
-return $default(_that.items,_that.total,_that.page,_that.hasMore,_that.reviewed,_that.verdict,_that.role,_that.loadingMore,_that.loadMoreFailure,_that.drafts,_that.acting);case _:
+return $default(_that.audits,_that.reviewed,_that.verdict,_that.role,_that.drafts,_that.acting);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -498,10 +490,10 @@ return $default(_that.items,_that.total,_that.page,_that.hasMore,_that.reviewed,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<CatalogAudit> items,  int total,  int page,  bool hasMore,  bool reviewed,  AuditVerdict? verdict,  AuditRole? role,  bool loadingMore,  AppFailure? loadMoreFailure,  Map<String, AuditDraft> drafts,  Set<String> acting)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PagedListState<CatalogAudit> audits,  bool reviewed,  AuditVerdict? verdict,  AuditRole? role,  Map<String, AuditDraft> drafts,  Set<String> acting)?  $default,) {final _that = this;
 switch (_that) {
 case _AuditQueueState() when $default != null:
-return $default(_that.items,_that.total,_that.page,_that.hasMore,_that.reviewed,_that.verdict,_that.role,_that.loadingMore,_that.loadMoreFailure,_that.drafts,_that.acting);case _:
+return $default(_that.audits,_that.reviewed,_that.verdict,_that.role,_that.drafts,_that.acting);case _:
   return null;
 
 }
@@ -513,24 +505,13 @@ return $default(_that.items,_that.total,_that.page,_that.hasMore,_that.reviewed,
 
 
 class _AuditQueueState extends AuditQueueState {
-  const _AuditQueueState({required  List<CatalogAudit> items, required this.total, required this.page, required this.hasMore, this.reviewed = false, this.verdict, this.role, this.loadingMore = false, this.loadMoreFailure,  Map<String, AuditDraft> drafts = const <String, AuditDraft>{},  Set<String> acting = const <String>{}}): _items = items,_drafts = drafts,_acting = acting,super._();
+  const _AuditQueueState({required this.audits, this.reviewed = false, this.verdict, this.role,  Map<String, AuditDraft> drafts = const <String, AuditDraft>{},  Set<String> acting = const <String>{}}): _drafts = drafts,_acting = acting,super._();
   
 
- final  List<CatalogAudit> _items;
-@override List<CatalogAudit> get items {
-  if (_items is EqualUnmodifiableListView) return _items;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_items);
-}
-
-@override final  int total;
-@override final  int page;
-@override final  bool hasMore;
+@override final  PagedListState<CatalogAudit> audits;
 @override@JsonKey() final  bool reviewed;
 @override final  AuditVerdict? verdict;
 @override final  AuditRole? role;
-@override@JsonKey() final  bool loadingMore;
-@override final  AppFailure? loadMoreFailure;
  final  Map<String, AuditDraft> _drafts;
 @override@JsonKey() Map<String, AuditDraft> get drafts {
   if (_drafts is EqualUnmodifiableMapView) return _drafts;
@@ -556,18 +537,18 @@ _$AuditQueueStateCopyWith<_AuditQueueState> get copyWith => __$AuditQueueStateCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuditQueueState&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.total, total) || other.total == total)&&(identical(other.page, page) || other.page == page)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.reviewed, reviewed) || other.reviewed == reviewed)&&(identical(other.verdict, verdict) || other.verdict == verdict)&&(identical(other.role, role) || other.role == role)&&(identical(other.loadingMore, loadingMore) || other.loadingMore == loadingMore)&&(identical(other.loadMoreFailure, loadMoreFailure) || other.loadMoreFailure == loadMoreFailure)&&const DeepCollectionEquality().equals(other.drafts, _drafts)&&const DeepCollectionEquality().equals(other.acting, _acting));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuditQueueState&&(identical(other.audits, audits) || other.audits == audits)&&(identical(other.reviewed, reviewed) || other.reviewed == reviewed)&&(identical(other.verdict, verdict) || other.verdict == verdict)&&(identical(other.role, role) || other.role == role)&&const DeepCollectionEquality().equals(other.drafts, _drafts)&&const DeepCollectionEquality().equals(other.acting, _acting));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),total,page,hasMore,reviewed,verdict,role,loadingMore,loadMoreFailure,const DeepCollectionEquality().hash(_drafts),const DeepCollectionEquality().hash(_acting));
+    return Object.hash(runtimeType,audits,reviewed,verdict,role,const DeepCollectionEquality().hash(_drafts),const DeepCollectionEquality().hash(_acting));
 }
 
 @override
 String toString() {
-    return 'AuditQueueState(items: $items, total: $total, page: $page, hasMore: $hasMore, reviewed: $reviewed, verdict: $verdict, role: $role, loadingMore: $loadingMore, loadMoreFailure: $loadMoreFailure, drafts: $drafts, acting: $acting)';
+    return 'AuditQueueState(audits: $audits, reviewed: $reviewed, verdict: $verdict, role: $role, drafts: $drafts, acting: $acting)';
 }
 
 
@@ -578,11 +559,11 @@ abstract mixin class _$AuditQueueStateCopyWith<$Res> implements $AuditQueueState
   factory _$AuditQueueStateCopyWith(_AuditQueueState value, $Res Function(_AuditQueueState) _then) = __$AuditQueueStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<CatalogAudit> items, int total, int page, bool hasMore, bool reviewed, AuditVerdict? verdict, AuditRole? role, bool loadingMore, AppFailure? loadMoreFailure, Map<String, AuditDraft> drafts, Set<String> acting
+ PagedListState<CatalogAudit> audits, bool reviewed, AuditVerdict? verdict, AuditRole? role, Map<String, AuditDraft> drafts, Set<String> acting
 });
 
 
-@override $AppFailureCopyWith<$Res>? get loadMoreFailure;
+@override $PagedListStateCopyWith<CatalogAudit, $Res> get audits;
 
 }
 /// @nodoc
@@ -595,18 +576,13 @@ class __$AuditQueueStateCopyWithImpl<$Res>
 
 /// Create a copy of AuditQueueState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? total = null,Object? page = null,Object? hasMore = null,Object? reviewed = null,Object? verdict = freezed,Object? role = freezed,Object? loadingMore = null,Object? loadMoreFailure = freezed,Object? drafts = null,Object? acting = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? audits = null,Object? reviewed = null,Object? verdict = freezed,Object? role = freezed,Object? drafts = null,Object? acting = null,}) {
   return _then(_AuditQueueState(
-items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
-as List<CatalogAudit>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
-as int,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
-as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
-as bool,reviewed: null == reviewed ? _self.reviewed : reviewed // ignore: cast_nullable_to_non_nullable
+audits: null == audits ? _self.audits : audits // ignore: cast_nullable_to_non_nullable
+as PagedListState<CatalogAudit>,reviewed: null == reviewed ? _self.reviewed : reviewed // ignore: cast_nullable_to_non_nullable
 as bool,verdict: freezed == verdict ? _self.verdict : verdict // ignore: cast_nullable_to_non_nullable
 as AuditVerdict?,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
-as AuditRole?,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
-as bool,loadMoreFailure: freezed == loadMoreFailure ? _self.loadMoreFailure : loadMoreFailure // ignore: cast_nullable_to_non_nullable
-as AppFailure?,drafts: null == drafts ? _self._drafts : drafts // ignore: cast_nullable_to_non_nullable
+as AuditRole?,drafts: null == drafts ? _self._drafts : drafts // ignore: cast_nullable_to_non_nullable
 as Map<String, AuditDraft>,acting: null == acting ? _self._acting : acting // ignore: cast_nullable_to_non_nullable
 as Set<String>,
   ));
@@ -616,13 +592,10 @@ as Set<String>,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppFailureCopyWith<$Res>? get loadMoreFailure {
-    if (_self.loadMoreFailure == null) {
-    return null;
-  }
-
-  return $AppFailureCopyWith<$Res>(_self.loadMoreFailure!, (value) {
-    return _then(_self.copyWith(loadMoreFailure: value));
+$PagedListStateCopyWith<CatalogAudit, $Res> get audits {
+  
+  return $PagedListStateCopyWith<CatalogAudit, $Res>(_self.audits, (value) {
+    return _then(_self.copyWith(audits: value));
   });
 }
 }

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AdminJobsState {
 
- List<AdminJob> get jobs; int get page; bool get hasMore; bool get loadingMore; AppFailure? get loadMoreFailure;
+ PagedListState<AdminJob> get jobs;
 /// Create a copy of AdminJobsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $AdminJobsStateCopyWith<AdminJobsState> get copyWith => _$AdminJobsStateCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as AdminJobsState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdminJobsState&&const DeepCollectionEquality().equals(other.jobs, _this.jobs)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.hasMore, _this.hasMore) || other.hasMore == _this.hasMore)&&(identical(other.loadingMore, _this.loadingMore) || other.loadingMore == _this.loadingMore)&&(identical(other.loadMoreFailure, _this.loadMoreFailure) || other.loadMoreFailure == _this.loadMoreFailure));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdminJobsState&&(identical(other.jobs, _this.jobs) || other.jobs == _this.jobs));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AdminJobsState;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.jobs),_this.page,_this.hasMore,_this.loadingMore,_this.loadMoreFailure);
+  return Object.hash(runtimeType,_this.jobs);
 }
 
 @override
 String toString() {
   final _this = this as AdminJobsState;
-  return 'AdminJobsState(jobs: ${_this.jobs}, page: ${_this.page}, hasMore: ${_this.hasMore}, loadingMore: ${_this.loadingMore}, loadMoreFailure: ${_this.loadMoreFailure})';
+  return 'AdminJobsState(jobs: ${_this.jobs})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $AdminJobsStateCopyWith<$Res>  {
   factory $AdminJobsStateCopyWith(AdminJobsState value, $Res Function(AdminJobsState) _then) = _$AdminJobsStateCopyWithImpl;
 @useResult
 $Res call({
- List<AdminJob> jobs, int page, bool hasMore, bool loadingMore, AppFailure? loadMoreFailure
+ PagedListState<AdminJob> jobs
 });
 
 
-$AppFailureCopyWith<$Res>? get loadMoreFailure;
+$PagedListStateCopyWith<AdminJob, $Res> get jobs;
 
 }
 /// @nodoc
@@ -68,27 +68,20 @@ class _$AdminJobsStateCopyWithImpl<$Res>
 
 /// Create a copy of AdminJobsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? jobs = null,Object? page = null,Object? hasMore = null,Object? loadingMore = null,Object? loadMoreFailure = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? jobs = null,}) {
   return _then(AdminJobsState(
 jobs: null == jobs ? _self.jobs : jobs // ignore: cast_nullable_to_non_nullable
-as List<AdminJob>,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
-as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
-as bool,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
-as bool,loadMoreFailure: freezed == loadMoreFailure ? _self.loadMoreFailure : loadMoreFailure // ignore: cast_nullable_to_non_nullable
-as AppFailure?,
+as PagedListState<AdminJob>,
   ));
 }
 /// Create a copy of AdminJobsState
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppFailureCopyWith<$Res>? get loadMoreFailure {
-    if (_self.loadMoreFailure == null) {
-    return null;
-  }
-
-  return $AppFailureCopyWith<$Res>(_self.loadMoreFailure!, (value) {
-    return _then(_self.copyWith(loadMoreFailure: value));
+$PagedListStateCopyWith<AdminJob, $Res> get jobs {
+  
+  return $PagedListStateCopyWith<AdminJob, $Res>(_self.jobs, (value) {
+    return _then(_self.copyWith(jobs: value));
   });
 }
 }
@@ -172,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<AdminJob> jobs,  int page,  bool hasMore,  bool loadingMore,  AppFailure? loadMoreFailure)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PagedListState<AdminJob> jobs)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AdminJobsState() when $default != null:
-return $default(_that.jobs,_that.page,_that.hasMore,_that.loadingMore,_that.loadMoreFailure);case _:
+return $default(_that.jobs);case _:
   return orElse();
 
 }
@@ -193,10 +186,10 @@ return $default(_that.jobs,_that.page,_that.hasMore,_that.loadingMore,_that.load
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<AdminJob> jobs,  int page,  bool hasMore,  bool loadingMore,  AppFailure? loadMoreFailure)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PagedListState<AdminJob> jobs)  $default,) {final _that = this;
 switch (_that) {
 case _AdminJobsState():
-return $default(_that.jobs,_that.page,_that.hasMore,_that.loadingMore,_that.loadMoreFailure);case _:
+return $default(_that.jobs);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -213,10 +206,10 @@ return $default(_that.jobs,_that.page,_that.hasMore,_that.loadingMore,_that.load
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<AdminJob> jobs,  int page,  bool hasMore,  bool loadingMore,  AppFailure? loadMoreFailure)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PagedListState<AdminJob> jobs)?  $default,) {final _that = this;
 switch (_that) {
 case _AdminJobsState() when $default != null:
-return $default(_that.jobs,_that.page,_that.hasMore,_that.loadingMore,_that.loadMoreFailure);case _:
+return $default(_that.jobs);case _:
   return null;
 
 }
@@ -228,20 +221,10 @@ return $default(_that.jobs,_that.page,_that.hasMore,_that.loadingMore,_that.load
 
 
 class _AdminJobsState extends AdminJobsState {
-  const _AdminJobsState({required  List<AdminJob> jobs, required this.page, required this.hasMore, this.loadingMore = false, this.loadMoreFailure}): _jobs = jobs,super._();
+  const _AdminJobsState({required this.jobs}): super._();
   
 
- final  List<AdminJob> _jobs;
-@override List<AdminJob> get jobs {
-  if (_jobs is EqualUnmodifiableListView) return _jobs;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_jobs);
-}
-
-@override final  int page;
-@override final  bool hasMore;
-@override@JsonKey() final  bool loadingMore;
-@override final  AppFailure? loadMoreFailure;
+@override final  PagedListState<AdminJob> jobs;
 
 /// Create a copy of AdminJobsState
 /// with the given fields replaced by the non-null parameter values.
@@ -253,18 +236,18 @@ _$AdminJobsStateCopyWith<_AdminJobsState> get copyWith => __$AdminJobsStateCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AdminJobsState&&const DeepCollectionEquality().equals(other.jobs, _jobs)&&(identical(other.page, page) || other.page == page)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.loadingMore, loadingMore) || other.loadingMore == loadingMore)&&(identical(other.loadMoreFailure, loadMoreFailure) || other.loadMoreFailure == loadMoreFailure));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AdminJobsState&&(identical(other.jobs, jobs) || other.jobs == jobs));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_jobs),page,hasMore,loadingMore,loadMoreFailure);
+    return Object.hash(runtimeType,jobs);
 }
 
 @override
 String toString() {
-    return 'AdminJobsState(jobs: $jobs, page: $page, hasMore: $hasMore, loadingMore: $loadingMore, loadMoreFailure: $loadMoreFailure)';
+    return 'AdminJobsState(jobs: $jobs)';
 }
 
 
@@ -275,11 +258,11 @@ abstract mixin class _$AdminJobsStateCopyWith<$Res> implements $AdminJobsStateCo
   factory _$AdminJobsStateCopyWith(_AdminJobsState value, $Res Function(_AdminJobsState) _then) = __$AdminJobsStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<AdminJob> jobs, int page, bool hasMore, bool loadingMore, AppFailure? loadMoreFailure
+ PagedListState<AdminJob> jobs
 });
 
 
-@override $AppFailureCopyWith<$Res>? get loadMoreFailure;
+@override $PagedListStateCopyWith<AdminJob, $Res> get jobs;
 
 }
 /// @nodoc
@@ -292,14 +275,10 @@ class __$AdminJobsStateCopyWithImpl<$Res>
 
 /// Create a copy of AdminJobsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? jobs = null,Object? page = null,Object? hasMore = null,Object? loadingMore = null,Object? loadMoreFailure = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? jobs = null,}) {
   return _then(_AdminJobsState(
-jobs: null == jobs ? _self._jobs : jobs // ignore: cast_nullable_to_non_nullable
-as List<AdminJob>,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
-as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
-as bool,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
-as bool,loadMoreFailure: freezed == loadMoreFailure ? _self.loadMoreFailure : loadMoreFailure // ignore: cast_nullable_to_non_nullable
-as AppFailure?,
+jobs: null == jobs ? _self.jobs : jobs // ignore: cast_nullable_to_non_nullable
+as PagedListState<AdminJob>,
   ));
 }
 
@@ -307,13 +286,10 @@ as AppFailure?,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppFailureCopyWith<$Res>? get loadMoreFailure {
-    if (_self.loadMoreFailure == null) {
-    return null;
-  }
-
-  return $AppFailureCopyWith<$Res>(_self.loadMoreFailure!, (value) {
-    return _then(_self.copyWith(loadMoreFailure: value));
+$PagedListStateCopyWith<AdminJob, $Res> get jobs {
+  
+  return $PagedListStateCopyWith<AdminJob, $Res>(_self.jobs, (value) {
+    return _then(_self.copyWith(jobs: value));
   });
 }
 }

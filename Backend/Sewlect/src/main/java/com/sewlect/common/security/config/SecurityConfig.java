@@ -7,6 +7,7 @@ import com.sewlect.common.security.filter.PublicApiRateLimitFilter;
 import com.sewlect.common.security.properties.AuthRateLimitProperties;
 import com.sewlect.common.security.properties.CorsProperties;
 import com.sewlect.common.security.properties.PublicApiRateLimitProperties;
+import com.sewlect.common.security.properties.SecurityHeaderProperties;
 import com.sewlect.common.security.support.PageRateLimitRejectionWriter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -41,10 +42,9 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@EnableConfigurationProperties({AuthRateLimitProperties.class, CorsProperties.class, PublicApiRateLimitProperties.class})
+@EnableConfigurationProperties({AuthRateLimitProperties.class, CorsProperties.class, PublicApiRateLimitProperties.class,
+        SecurityHeaderProperties.class})
 public class SecurityConfig {
-
-    private static final long HSTS_MAX_AGE_SECONDS = 31536000L;
 
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/v1/auth/register",
@@ -111,6 +111,7 @@ public class SecurityConfig {
                                                    RateLimitSubjectHasher rateLimitSubjectHasher,
                                                    AuthRateLimitProperties authRateLimitProperties,
                                                    PublicApiRateLimitProperties publicApiRateLimitProperties,
+                                                   SecurityHeaderProperties securityHeaderProperties,
                                                    RateLimitRejectionWriter rateLimitRejectionWriter,
                                                    PageRateLimitRejectionWriter pageRateLimitRejectionWriter,
                                                    JsonMapper jsonMapper) throws Exception {
@@ -129,7 +130,7 @@ public class SecurityConfig {
                                 .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
                         .httpStrictTransportSecurity(hsts -> hsts
                                 .includeSubDomains(true)
-                                .maxAgeInSeconds(HSTS_MAX_AGE_SECONDS))
+                                .maxAgeInSeconds(securityHeaderProperties.hstsMaxAge().toSeconds()))
                 )
                 .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(publicApiRateLimitFilter, UsernamePasswordAuthenticationFilter.class)

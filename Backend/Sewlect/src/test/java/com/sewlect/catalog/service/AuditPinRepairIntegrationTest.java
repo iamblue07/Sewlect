@@ -18,6 +18,8 @@ import com.sewlect.catalog.support.AuditVerdictResolver;
 import com.sewlect.catalog.support.CatalogAuditJsonCodec;
 import com.sewlect.catalog.support.ProductChangeNotifier;
 import com.sewlect.common.job.domain.JobParameters;
+import com.sewlect.common.job.properties.AdminJobProperties;
+import com.sewlect.common.job.support.ChunkedJobRunner;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.common.taxonomy.support.GarmentRoleResolver;
@@ -29,6 +31,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -51,13 +54,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 @DataJpaTest
-@Import({JpaAuditingConfig.class, AuditPinRepairService.class, AuditPinRepairJobHandler.class,
+@Import({JpaAuditingConfig.class, ChunkedJobRunner.class, AuditPinRepairService.class, AuditPinRepairJobHandler.class,
         ProductAttributeEditor.class, GarmentRoleResolver.class, AuditAttributePins.class,
         PinnedAttributeValues.class, CatalogAuditJsonCodec.class, AuditVerdictResolver.class,
         AuditPinRepairIntegrationTest.Beans.class})
 class AuditPinRepairIntegrationTest extends AbstractPostgresIntegrationTest {
 
     @TestConfiguration
+    @EnableConfigurationProperties(AdminJobProperties.class)
     static class Beans {
 
         @Bean

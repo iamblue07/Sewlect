@@ -12,6 +12,7 @@ import com.sewlect.common.taxonomy.enums.PatternLevel;
 import com.sewlect.common.taxonomy.enums.PinnedAttribute;
 import com.sewlect.common.taxonomy.enums.Tradition;
 import com.sewlect.common.taxonomy.enums.Warmth;
+import com.sewlect.common.taxonomy.support.CatalogVocabulary;
 import com.sewlect.common.taxonomy.support.PinnedAttributeValues;
 import lombok.AllArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -31,8 +32,8 @@ import java.util.regex.Pattern;
 @AllArgsConstructor
 public class WearProfileResolver {
 
-    static final String SPORTS_USAGE = "Sports";
-    static final String PARTY_USAGE = "Party";
+    static final String SPORTS_USAGE = CatalogVocabulary.USAGE_SPORTS;
+    static final String PARTY_USAGE = CatalogVocabulary.USAGE_PARTY;
 
     static final Set<String> ATHLETIC_ARTICLE_TYPES = Set.of("Track Pants", "Sports Shoes", "Sports Sandals",
             "Wristbands");
@@ -67,7 +68,8 @@ public class WearProfileResolver {
             "Clutches", "Cufflinks", "Duffel Bag", "Earrings", "Hair Accessory", "Handbags", "Headband",
             "Jewellery Set", "Laptop Bag", "Messenger Bag", "Mobile Pouch", "Necklace and Chains", "Pendant", "Ring",
             "Rucksacks", "Suspenders", "Tablet Sleeve", "Ties", "Ties and Cufflinks", "Travel Accessory",
-            "Trolley Bag", "Waist Pouch", "Wallets", "Watches", "Wristbands");
+            "Trolley Bag", "Waist Pouch", "Wallets", CatalogVocabulary.ARTICLE_TYPE_WATCHES,
+            "Wristbands");
     static final List<String> HEAVY_MATERIALS = List.of("wool", "fleece", "flannel", "quilt", "puffer", "thermal",
             "sherpa");
     static final List<String> HEAVY_WHOLE_WORDS = List.of("down");

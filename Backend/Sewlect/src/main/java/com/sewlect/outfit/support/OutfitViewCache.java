@@ -24,9 +24,9 @@ import java.util.UUID;
 @AllArgsConstructor
 public class OutfitViewCache {
 
+    // Redis key prefixes are a storage format: changing one orphans the entries already cached.
     public static final String KEY_PATTERN = "sewlect:outfit:view:*";
     private static final String KEY_PREFIX = "sewlect:outfit:view:v6:";
-    private static final int SCAN_BATCH = 500;
 
     private final RedisTemplate<String, OutfitView> outfitViewRedisTemplate;
     private final CacheSwitch cacheSwitch;
@@ -90,12 +90,12 @@ public class OutfitViewCache {
             return 0;
         }
         long deleted = 0;
-        ScanOptions options = ScanOptions.scanOptions().match(KEY_PATTERN).count(SCAN_BATCH).build();
-        List<String> batch = new ArrayList<>(SCAN_BATCH);
+        ScanOptions options = ScanOptions.scanOptions().match(KEY_PATTERN).count(properties.scanBatch()).build();
+        List<String> batch = new ArrayList<>(properties.scanBatch());
         try (Cursor<String> cursor = outfitViewRedisTemplate.scan(options)) {
             while (cursor.hasNext()) {
                 batch.add(cursor.next());
-                if (batch.size() == SCAN_BATCH) {
+                if (batch.size() == properties.scanBatch()) {
                     deleted += deleteBatch(batch);
                 }
             }

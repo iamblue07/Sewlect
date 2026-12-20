@@ -1,10 +1,10 @@
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_status.dart';
 import 'package:sewlect/features/admin/domain/enums/job_parameter.dart';
 import 'package:sewlect/features/admin/domain/enums/job_unavailable_reason.dart';
 import 'package:sewlect/features/admin/domain/enums/wear_profile_mode.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
-import 'package:sewlect/features/admin/domain/models/admin_job_page.dart';
 import 'package:sewlect/features/admin/domain/models/job_error.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
 import 'package:sewlect/features/admin/domain/models/job_type_info.dart';
@@ -57,7 +57,7 @@ extension JobParametersMapper on api.JobParameters {
 }
 
 extension AdminJobPageMapper on api.AdminJobPageResponse {
-  AdminJobPage toDomain() => AdminJobPage(
+  Paged<AdminJob> toDomain() => Paged.of(
     items: [for (final job in items) job.toDomain()],
     page: page,
     totalPages: totalPages,

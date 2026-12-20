@@ -1,16 +1,16 @@
 package com.sewlect.common.ai.service;
 
 import com.sewlect.common.ai.config.DeepInfraConfig;
-import com.sewlect.common.ai.domain.DecisionModelLimits;
 import com.sewlect.common.ai.domain.DecisionRequest;
 import com.sewlect.common.ai.domain.DecisionResult;
 import com.sewlect.common.ai.properties.DeepInfraProperties;
-import com.sewlect.common.ai.util.ProviderErrorReasons;
+import com.sewlect.common.ai.support.ProviderErrorReasons;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.exception.ProviderAccountException;
 import com.sewlect.common.exception.ServiceUnavailableException;
 import com.sewlect.common.logging.enums.ExternalCallOutcome;
 import com.sewlect.common.logging.support.ExternalCallLogger;
+import com.sewlect.common.retry.support.Retries;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -28,6 +28,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
 @Service
@@ -60,45 +61,59 @@ public class DecisionModelClient {
         if (!configured()) {
             throw new ServiceUnavailableException(NOT_CONFIGURED_MESSAGE);
         }
-        DecisionModelLimits.of(model).check(model, request);
+        properties.decisionLimits().of(model).check(model, request);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("state", request.state());
         body.put("questions", request.questions());
-        for (int attempt = 0; ; attempt++) {
-            long startedAt = System.nanoTime();
-            RawResponse response;
-            try {
-                response = send(body);
-            } catch (RestClientException e) {
-                logCall(startedAt, ExternalCallOutcome.PERMANENT_FAILURE);
-                throw new ExternalServiceException("The judge call failed: " + e.getMessage());
+        AtomicInteger attempts = new AtomicInteger();
+        try {
+            return Retries.call(properties.decisionMaxRetries(),
+                    RetryableJudgeFailure.class::isInstance,
+                    (failure, retry) -> retryDelay(((RetryableJudgeFailure) failure).retryAfter, retry),
+                    () -> attempt(body, attempts.getAndIncrement()));
+        } catch (RetryableJudgeFailure failure) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new ExternalServiceException("Interrupted while waiting to retry the judge");
             }
-
-            int status = response.status();
-            if (status >= 200 && status < 300) {
-                DecisionResult result = parse(response.body());
-                logCall(startedAt, result != null ? ExternalCallOutcome.SUCCESS : ExternalCallOutcome.PERMANENT_FAILURE);
-                if (result == null) {
-                    throw new ExternalServiceException("The judge returned a response without answers");
-                }
-                return result;
-            }
-
-            if (ProviderAccountException.isAccountStatus(status)) {
-                logCall(startedAt, ExternalCallOutcome.PERMANENT_FAILURE);
-                throw new ProviderAccountException(DeepInfraConfig.DISPLAY_NAME, status,
-                        ProviderErrorReasons.fromBody(jsonMapper, response.body(), status));
-            }
-            if (RETRYABLE_STATUSES.contains(status) && attempt < properties.decisionMaxRetries()) {
-                logCall(startedAt, ExternalCallOutcome.RETRYABLE_FAILURE);
-                pause(retryDelay(response.retryAfter(), attempt));
-                continue;
-            }
-            logCall(startedAt, ExternalCallOutcome.PERMANENT_FAILURE);
-            throw new ExternalServiceException("The judge returned HTTP " + status + ": "
-                    + ProviderErrorReasons.fromBody(jsonMapper, response.body(), status));
+            throw failure;
         }
+    }
+
+    private DecisionResult attempt(Map<String, Object> body, int attempt) {
+        long startedAt = System.nanoTime();
+        RawResponse response;
+        try {
+            response = send(body);
+        } catch (RestClientException e) {
+            logCall(startedAt, ExternalCallOutcome.PERMANENT_FAILURE);
+            throw new ExternalServiceException("The judge call failed: " + e.getMessage());
+        }
+
+        int status = response.status();
+        if (status >= 200 && status < 300) {
+            DecisionResult result = parse(response.body());
+            logCall(startedAt, result != null ? ExternalCallOutcome.SUCCESS : ExternalCallOutcome.PERMANENT_FAILURE);
+            if (result == null) {
+                throw new ExternalServiceException("The judge returned a response without answers");
+            }
+            return result;
+        }
+        if (ProviderAccountException.isAccountStatus(status)) {
+            logCall(startedAt, ExternalCallOutcome.PERMANENT_FAILURE);
+            throw new ProviderAccountException(DeepInfraConfig.DISPLAY_NAME, status,
+                    ProviderErrorReasons.fromBody(jsonMapper, response.body(), status));
+        }
+        boolean retryable = RETRYABLE_STATUSES.contains(status);
+        logCall(startedAt, retryable && attempt < properties.decisionMaxRetries()
+                ? ExternalCallOutcome.RETRYABLE_FAILURE
+                : ExternalCallOutcome.PERMANENT_FAILURE);
+        String message = "The judge returned HTTP " + status + ": "
+                + ProviderErrorReasons.fromBody(jsonMapper, response.body(), status);
+        if (retryable) {
+            throw new RetryableJudgeFailure(message, response.retryAfter());
+        }
+        throw new ExternalServiceException(message);
     }
 
     private RawResponse send(Map<String, Object> body) {
@@ -140,23 +155,21 @@ public class DecisionModelClient {
         return delay.compareTo(ceiling) > 0 ? ceiling : delay;
     }
 
-    private void pause(Duration delay) {
-        if (delay.isZero() || delay.isNegative()) {
-            return;
-        }
-        try {
-            Thread.sleep(delay);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ExternalServiceException("Interrupted while waiting to retry the judge");
-        }
-    }
-
     private void logCall(long startedAt, ExternalCallOutcome outcome) {
         externalCallLogger.logCall(DeepInfraConfig.PROVIDER, OPERATION,
                 ExternalCallLogger.elapsedMillisSince(startedAt), outcome);
     }
 
     private record RawResponse(int status, @Nullable String retryAfter, String body) {
+    }
+
+    private static final class RetryableJudgeFailure extends ExternalServiceException {
+
+        private final @Nullable String retryAfter;
+
+        private RetryableJudgeFailure(String message, @Nullable String retryAfter) {
+            super(message);
+            this.retryAfter = retryAfter;
+        }
     }
 }

@@ -4,12 +4,13 @@ import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.entity.ProductVariant;
 import com.sewlect.catalog.pipeline.CatalogCsvReader;
 import com.sewlect.catalog.pipeline.StyleCsvRecord;
+import com.sewlect.catalog.properties.CatalogImportProperties;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.repository.ProductVariantRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -42,8 +43,13 @@ class CatalogImportServiceTest {
     @Mock
     private Random random;
 
-    @InjectMocks
     private CatalogImportService catalogImportService;
+
+    @BeforeEach
+    void setUp() {
+        catalogImportService = new CatalogImportService(random, catalogCsvReader, productRepository,
+                productVariantRepository, new CatalogImportProperties(false, "", "", 500, 50));
+    }
 
 
     private final Path stylesPath = Path.of("styles.csv");

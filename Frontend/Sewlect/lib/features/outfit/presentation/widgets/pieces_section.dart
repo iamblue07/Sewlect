@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/images/product_image_factory.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/outfit/domain/models/budget_standing.dart';
 import 'package:sewlect/features/outfit/domain/models/look_summary.dart';
@@ -86,11 +87,14 @@ class PiecesSection extends ConsumerWidget {
     final name = item.productName ?? l10n.outfitUnnamedPiece;
     final detail = switch (facts) {
       PieceFactsLoaded(:final detail) => LookSummary.clean(
-        [
-          detail.colours.firstOrNull,
-          detail.material,
-          detail.fit,
-        ].map(LookSummary.clean).nonNulls.join(' · '),
+        joinParts(
+          l10n,
+          [
+            detail.colours.firstOrNull,
+            detail.material,
+            detail.fit,
+          ].map(LookSummary.clean),
+        ),
       ),
       _ => null,
     };

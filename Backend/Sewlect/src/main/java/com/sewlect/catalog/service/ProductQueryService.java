@@ -22,7 +22,7 @@ public class ProductQueryService {
     @Transactional(readOnly = true)
     public ProductDetailResponse findDetail(UUID productId) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+                .orElseThrow(() -> ResourceNotFoundException.product(productId));
 
         List<ProductStyleTagResponse> styleTags = productStyleTagQueryService.findStyleTagsForProduct(productId).stream()
                 .map(tag -> new ProductStyleTagResponse(tag.getId(), tag.getName()))

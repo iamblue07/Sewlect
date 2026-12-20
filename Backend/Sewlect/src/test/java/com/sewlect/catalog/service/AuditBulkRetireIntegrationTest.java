@@ -15,6 +15,8 @@ import com.sewlect.catalog.support.CatalogAuditJsonCodec;
 import com.sewlect.catalog.support.CatalogAuditResponseAssembler;
 import com.sewlect.catalog.support.ProductChangeNotifier;
 import com.sewlect.common.job.domain.JobParameters;
+import com.sewlect.common.job.properties.AdminJobProperties;
+import com.sewlect.common.job.support.ChunkedJobRunner;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
@@ -26,6 +28,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -43,13 +46,14 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import({JpaAuditingConfig.class, CatalogAuditPersistenceService.class, CatalogAuditJsonCodec.class,
+@Import({JpaAuditingConfig.class, ChunkedJobRunner.class, CatalogAuditPersistenceService.class, CatalogAuditJsonCodec.class,
         CatalogAuditReviewService.class, ProductAttributeEditor.class, GarmentRoleResolver.class, AuditAttributePins.class, PinnedAttributeValues.class,
         ProductRetirementService.class, CatalogAuditResponseAssembler.class, AuditBulkRetireJobHandler.class,
         AuditBulkRetireIntegrationTest.Beans.class})
 class AuditBulkRetireIntegrationTest extends AbstractPostgresIntegrationTest {
 
     @TestConfiguration
+    @EnableConfigurationProperties(AdminJobProperties.class)
     static class Beans {
 
         @Bean

@@ -2,6 +2,7 @@ package com.sewlect.catalog.support;
 
 import com.sewlect.catalog.domain.VocabularyEntry;
 import com.sewlect.common.ai.domain.DecisionModelLimits;
+import com.sewlect.support.DeepInfraTestProperties;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,8 +14,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AuditOptionSelectorTest {
 
     private static final int WIDE_OPTIONS = 255;
-    private static final int DREX_MAX_V2_OPTIONS = DecisionModelLimits.of(DecisionModelLimits.DREX_MAX_V2).maxChoiceOptions();
-    private static final int DEFAULT_OPTIONS = DecisionModelLimits.DEFAULT.maxChoiceOptions();
+    private static final int DREX_MAX_V2_OPTIONS = DeepInfraTestProperties.limits().of(DecisionModelLimits.DREX_MAX_V2).maxChoiceOptions();
+    private static final int DEFAULT_OPTIONS = DeepInfraTestProperties.limits().fallback().maxChoiceOptions();
 
     private final AuditOptionSelector selector = new AuditOptionSelector();
 

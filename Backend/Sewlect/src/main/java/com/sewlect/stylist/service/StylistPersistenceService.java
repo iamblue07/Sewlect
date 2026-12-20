@@ -59,7 +59,7 @@ public class StylistPersistenceService {
                 ? conversationRepository.touch(conversationId, ConversationStatus.OPEN, now)
                 : conversationRepository.touchAndRetitle(conversationId, ConversationStatus.OPEN, title, now);
         if (touched == 0) {
-            throw new ConflictException("The conversation is no longer open");
+            throw ConflictException.conversationClosed();
         }
 
         StylistConversation conversation = conversationRepository.getReferenceById(conversationId);
@@ -81,7 +81,7 @@ public class StylistPersistenceService {
     public StylistSearch startExecution(UUID conversationId, UUID proposalMessageId, SearchProposal proposal) {
         if (conversationRepository.transitionStatus(conversationId, ConversationStatus.OPEN,
                 ConversationStatus.EXECUTING, LocalDateTime.now(clock)) == 0) {
-            throw new ConflictException("The conversation is no longer open");
+            throw ConflictException.conversationClosed();
         }
 
         return searchRepository.save(StylistSearch.builder()

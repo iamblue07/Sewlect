@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_labels.dart';
@@ -64,10 +65,10 @@ class JobHistoryRow extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    [
+                    joinParts(l10n, [
                       JobCaptions.progress(l10n, job),
-                      ?JobCaptions.when(l10n, job),
-                    ].join(' · '),
+                      JobCaptions.when(l10n, job),
+                    ]),
                     style: theme.text.labelMuted,
                   ),
                 ],

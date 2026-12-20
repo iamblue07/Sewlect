@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect_ui/src/foundations/tokens/acrylic_spec.dart';
+import 'package:sewlect_ui/src/foundations/tokens/admin_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/brand_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/button_spec.dart';
 import 'package:sewlect_ui/src/foundations/tokens/chip_spec.dart';
@@ -92,6 +93,7 @@ final class SewlectTheme extends ThemeExtension<SewlectTheme> {
   StylistSpec get stylist => const StylistSpec();
   SearchSpec get search => const SearchSpec();
   ProfileSpec get profile => const ProfileSpec();
+  AdminSpec get admin => const AdminSpec();
   SwatchShades get swatches => const SwatchShades();
 
   @override

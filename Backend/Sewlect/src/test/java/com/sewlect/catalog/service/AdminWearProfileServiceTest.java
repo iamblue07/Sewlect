@@ -7,6 +7,7 @@ import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.enums.WearAttribute;
 import com.sewlect.catalog.enums.WearSource;
 import com.sewlect.catalog.repository.ProductRepository;
+import com.sewlect.catalog.support.CatalogResponseMapper;
 import com.sewlect.catalog.support.WearProfileMetaCodec;
 import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.common.exception.ResourceNotFoundException;
@@ -54,7 +55,8 @@ class AdminWearProfileServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminWearProfileService(productRepository, metaCodec, securityEventLogger);
+        service = new AdminWearProfileService(productRepository, metaCodec, securityEventLogger,
+                new CatalogResponseMapper(metaCodec));
         shirt = Product.builder()
                 .id(UUID.randomUUID())
                 .productDisplayName("Oxford shirt")

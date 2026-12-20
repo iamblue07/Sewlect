@@ -1,9 +1,11 @@
 package com.sewlect.catalog.service;
 
+import com.sewlect.catalog.dto.EnrichmentTriggerResponse;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.entity.ProductStyleTag;
 import com.sewlect.catalog.properties.CatalogEnrichmentProperties;
 import com.sewlect.catalog.domain.ProductEnrichmentResult;
+import com.sewlect.catalog.properties.CatalogProperties;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.repository.ProductStyleTagRepository;
 import com.sewlect.common.taxonomy.entity.StyleTag;
@@ -11,6 +13,7 @@ import com.sewlect.common.taxonomy.repository.StyleTagRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,7 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 @ConditionalOnProperty(name = "spring.ai.model.chat", havingValue = "ollama", matchIfMissing = true)
+@EnableConfigurationProperties(CatalogProperties.class)
 public class CatalogEnrichmentService {
 
     private final EnrichmentService enrichmentService;
@@ -31,6 +35,14 @@ public class CatalogEnrichmentService {
     private final ProductStyleTagRepository productStyleTagRepository;
     private final StyleTagRepository styleTagRepository;
     private final CatalogEnrichmentProperties properties;
+    private final CatalogProperties catalogProperties;
+
+    @Transactional
+    public EnrichmentTriggerResponse triggerNext() {
+        return enrichNext()
+                .map(product -> new EnrichmentTriggerResponse(true, product.getId(), product.getProductDisplayName()))
+                .orElseGet(() -> new EnrichmentTriggerResponse(false, null, null));
+    }
 
     @Transactional
     public Optional<Product> enrichNext() {
@@ -72,7 +84,7 @@ public class CatalogEnrichmentService {
         product.setSecondaryColor(result.secondaryColor());
         product.setLayeringRole(result.layeringRole());
         product.setBasePrice(result.basePrice());
-        product.setCurrency("EUR");
+        product.setCurrency(catalogProperties.currency());
     }
 
     private List<ProductStyleTag> resolveStyleTags(Product product, List<String> styleTagNames) {

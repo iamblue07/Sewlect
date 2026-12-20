@@ -20,7 +20,7 @@ public class TryonEntitlementService {
     @Transactional(readOnly = true)
     public TryonAccess access(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+                .orElseThrow(() -> ResourceNotFoundException.user(userId));
         if (user.getRole().mayRenderTryons()) {
             return TryonAccess.PREMIUM;
         }

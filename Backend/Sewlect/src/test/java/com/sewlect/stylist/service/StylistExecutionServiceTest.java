@@ -77,7 +77,7 @@ class StylistExecutionServiceTest {
     void setUp() {
         codec = new SearchProposalCodec(JsonMapper.builder().build());
         StylistProperties properties = new StylistProperties(
-                15, 1000, 60, Duration.ofMinutes(10), Duration.ofMinutes(15), 300000L, 20, 100);
+                15, 1000, 60, Duration.ofMinutes(10), Duration.ofMinutes(15), 300000L, 20, 100, Duration.ofHours(1));
         StylistResponseAssembler assembler = new StylistResponseAssembler(codec, properties);
         StylistConversationQueryService queryService = new StylistConversationQueryService(conversationRepository,
                 messageRepository, searchRepository, resultQueryService, assembler, properties);

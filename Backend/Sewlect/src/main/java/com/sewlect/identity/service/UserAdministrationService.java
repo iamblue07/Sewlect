@@ -43,7 +43,7 @@ public class UserAdministrationService {
             throw new FieldValidationException(Map.of(ROLE_FIELD, "must be USER or PREMIUM"));
         }
         User user = userRepository.findForUpdate(targetId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + targetId));
+                .orElseThrow(() -> ResourceNotFoundException.user(targetId));
         if (user.getId().equals(actorId)) {
             throw new ConflictException("You can't change your own role");
         }

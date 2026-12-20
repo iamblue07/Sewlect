@@ -1,6 +1,7 @@
 package com.sewlect.identity.service;
 
 import com.sewlect.common.logging.support.SecurityEventLogger;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.storage.service.StorageService;
 import com.sewlect.identity.dto.AccountResponse;
@@ -13,7 +14,6 @@ import com.sewlect.identity.properties.PasswordChangeProperties;
 import com.sewlect.identity.repository.UserProfileRepository;
 import com.sewlect.identity.repository.UserRepository;
 import com.sewlect.identity.repository.UserStylePreferenceRepository;
-import com.sewlect.tryon.service.TryonStorageQueryService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,9 +33,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -57,7 +57,7 @@ class AccountServiceTest {
     private AvatarService avatarService;
 
     @Mock
-    private TryonStorageQueryService tryonStorageQueryService;
+    private UserStorageContributor storageContributor;
 
     @Mock
     private StorageService storageService;
@@ -78,7 +78,7 @@ class AccountServiceTest {
     @BeforeEach
     void setUp() {
         accountService = new AccountService(userRepository, userProfileRepository, userStylePreferenceRepository,
-                photoService, avatarService, tryonStorageQueryService, storageService, passwordEncoder, rateLimiter,
+                photoService, avatarService, List.of(storageContributor), storageService, passwordEncoder, rateLimiter,
                 new PasswordChangeProperties(5, Duration.ofMinutes(15)), securityEventLogger);
         userId = UUID.randomUUID();
         user = User.builder().id(userId).email("a@sewlect.test").passwordHash("hash").role(Role.USER)
@@ -118,11 +118,11 @@ class AccountServiceTest {
 
     @Test
     void deleteAccount_alsoDeletesTheAvatarObjectAfterCommit() {
-        when(rateLimiter.tryConsume(anyString(), anyString(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("secret", "hash")).thenReturn(true);
         when(photoService.findStorageKeys(userId)).thenReturn(List.of("photos/front.jpg"));
-        when(tryonStorageQueryService.findResultKeys(userId)).thenReturn(List.of());
+        when(storageContributor.storageKeys(userId)).thenReturn(List.of("tryon/result.jpg"));
         TransactionSynchronizationManager.initSynchronization();
 
         accountService.deleteAccount(userId, "secret");
@@ -130,6 +130,23 @@ class AccountServiceTest {
 
         verify(userRepository).delete(user);
         verify(storageService).delete("photos/front.jpg");
+        verify(storageService).delete("tryon/result.jpg");
         verify(storageService).delete("avatars/" + userId + ".jpg");
+    }
+
+    @Test
+    void deleteAccount_keepsEveryStoredObjectWhenTheDeletionRollsBack() {
+        when(rateLimiter.tryConsume(anyString(), any(RateLimitPolicy.class))).thenReturn(true);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("secret", "hash")).thenReturn(true);
+        when(photoService.findStorageKeys(userId)).thenReturn(List.of("photos/front.jpg"));
+        when(storageContributor.storageKeys(userId)).thenReturn(List.of("tryon/result.jpg"));
+        TransactionSynchronizationManager.initSynchronization();
+
+        accountService.deleteAccount(userId, "secret");
+        TransactionSynchronizationManager.getSynchronizations().forEach(synchronization ->
+                synchronization.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+        verifyNoInteractions(storageService);
     }
 }

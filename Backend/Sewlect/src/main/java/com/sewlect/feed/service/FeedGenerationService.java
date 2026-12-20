@@ -29,7 +29,6 @@ import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,8 +41,7 @@ import java.util.stream.Collectors;
 @EnableConfigurationProperties({FeedProperties.class, FeedRefillProperties.class})
 public class FeedGenerationService {
 
-    static final String RESET_OPERATION_KEY = "feed-reset";
-    private static final String TOP_UP_OPERATION_KEY = "feed-top-up";
+
 
     private final UserProfileQueryService userProfileQueryService;
     private final UserStylePreferenceQueryService userStylePreferenceQueryService;
@@ -61,6 +59,7 @@ public class FeedGenerationService {
 
     private final FeedProperties feedProperties;
     private final RateLimiter rateLimiter;
+    private final FeedResetService feedResetService;
     private final FeedRefillProperties refillProperties;
 
     public int refillFor(UUID userId) {
@@ -137,11 +136,8 @@ public class FeedGenerationService {
     }
 
     public void reset(UUID userId) {
-        if (!rateLimiter.tryConsume(userId.toString(), RESET_OPERATION_KEY,
-                feedProperties.resetRateLimitPerHour(), Duration.ofHours(1))) {
-            throw new RateLimitExceededException("Feed reset limit exceeded - try again later");
-        }
-        int deleted = feedEntryPersistenceService.deleteUnseen(userId);
+        int deleted = feedResetService.tryClearUnseen(userId)
+                .orElseThrow(() -> new RateLimitExceededException("Feed reset limit exceeded - try again later"));
         log.debug("Feed reset for user {}: {} unseen entries deleted", userId, deleted);
     }
 
@@ -169,8 +165,7 @@ public class FeedGenerationService {
         if (waiting == 0 && servedByRunningRefill(userId, after, pageSize)) {
             return;
         }
-        if (!rateLimiter.tryConsume(userId.toString(), TOP_UP_OPERATION_KEY,
-                feedProperties.topUpRateLimitPerHour(), Duration.ofHours(1))) {
+        if (!rateLimiter.tryConsume(userId.toString(), feedProperties.topUpPolicy())) {
             log.warn("Synchronous feed top-up for user {} skipped: the hourly budget is spent; serving the {} waiting entries",
                     userId, waiting);
             return;

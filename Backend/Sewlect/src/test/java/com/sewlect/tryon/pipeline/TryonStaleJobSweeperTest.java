@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -121,6 +122,6 @@ class TryonStaleJobSweeperTest {
     }
 
     private TryonProperties propertiesWith(long staleInFlightThresholdMs) {
-        return new TryonProperties(20, 1, 2000, 3000, 180000, JOB_TIMEOUT_MS, staleInFlightThresholdMs, 300000);
+        return new TryonProperties(20, 1, 2000, 3000, 180000, JOB_TIMEOUT_MS, staleInFlightThresholdMs, 300000, Duration.ofHours(1));
     }
 }

@@ -14,13 +14,14 @@ import com.sewlect.identity.dto.LogoutRequest;
 import com.sewlect.identity.dto.RefreshRequest;
 import com.sewlect.identity.dto.RegisterRequest;
 import com.sewlect.identity.entity.RefreshToken;
-import com.sewlect.identity.enums.Role;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.entity.UserProfile;
+import com.sewlect.identity.enums.Role;
 import com.sewlect.identity.properties.PasswordChangeProperties;
 import com.sewlect.identity.repository.RefreshTokenRepository;
 import com.sewlect.identity.repository.UserProfileRepository;
 import com.sewlect.identity.repository.UserRepository;
+import com.sewlect.identity.support.EmailNormalizer;
 import lombok.AllArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -41,7 +42,7 @@ import java.util.UUID;
 @EnableConfigurationProperties(PasswordChangeProperties.class)
 public class AuthService {
 
-    public static final String PASSWORD_CHANGE_OPERATION_KEY = "password-change";
+
     private static final int MAX_PASSWORD_BYTES = 72;
 
     private final UserRepository userRepository;
@@ -58,11 +59,11 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String email = request.email().toLowerCase();
+        String email = EmailNormalizer.normalize(request.email());
         requireBcryptCompatible(request.password());
 
         if (userRepository.existsByEmail(email)) {
-            throw new ConflictException("An account with this email already exists");
+            throw ConflictException.emailTaken();
         }
 
         User user = User.builder()
@@ -73,7 +74,7 @@ public class AuthService {
         try {
             user = userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            throw new ConflictException("An account with this email already exists");
+            throw ConflictException.emailTaken();
         }
 
         UserProfile profile = UserProfile.builder()
@@ -88,7 +89,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        String email = request.email().toLowerCase();
+        String email = EmailNormalizer.normalize(request.email());
 
         try {
             authenticationManager.authenticate(
@@ -147,8 +148,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse changePassword(UUID userId, ChangePasswordRequest request) {
-        if (!rateLimiter.tryConsume(userId.toString(), PASSWORD_CHANGE_OPERATION_KEY,
-                passwordChangeProperties.rateLimit(), passwordChangeProperties.window())) {
+        if (!rateLimiter.tryConsume(userId.toString(), passwordChangeProperties.policy())) {
             throw new RateLimitExceededException("Too many password change attempts - try again later");
         }
 

@@ -3,17 +3,20 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
+import 'package:sewlect/core/paging/paged.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
+import 'package:sewlect/core/paging/paged_loading.dart';
 import 'package:sewlect/core/polling/app_foreground_provider.dart';
+import 'package:sewlect/core/polling/poll_cadence.dart';
+import 'package:sewlect/core/polling/progress_polling.dart';
 import 'package:sewlect/core/polling/visible_foreground.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
-import 'package:sewlect/features/admin/domain/models/admin_job_page.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_failure_toast.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_section_controller.dart';
-import 'package:sewlect/features/admin/presentation/controllers/progress_polling.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_jobs_state.dart';
 
 part 'admin_jobs_controller.g.dart';
@@ -21,9 +24,10 @@ part 'admin_jobs_controller.g.dart';
 /// One section's full history, newest first. Running jobs keep their progress
 /// fresh while the page is visible.
 @Riverpod(retry: noAutomaticRetry)
-class AdminJobsController extends _$AdminJobsController {
+class AdminJobsController extends _$AdminJobsController
+    with PagedLoading<AdminJob> {
   late VisibleForeground _gate;
-  ProgressPolling<AdminJobPage>? _polling;
+  ProgressPolling<Paged<AdminJob>>? _polling;
   final Set<String> _acting = {};
 
   @override
@@ -32,23 +36,36 @@ class AdminJobsController extends _$AdminJobsController {
     _gate = gate;
     _polling = null;
     _acting.clear();
+    restartPaging();
     ref.onDispose(() {
       _polling?.stop();
       gate.dispose();
     });
-    final page = await _page(0);
-    final loaded = AdminJobsState(
-      jobs: page.items,
-      page: page.page,
-      hasMore: page.hasMore,
-    );
+    final loaded = AdminJobsState(jobs: firstPage(await fetchPage(0)));
     _follow(loaded);
     return loaded;
   }
 
-  Future<AdminJobPage> _page(int page) => ref
+  @override
+  Future<Paged<AdminJob>> fetchPage(int pageIndex) => ref
       .read(adminJobsRepositoryProvider)
-      .list(types: section.kinds, page: page);
+      .list(types: section.kinds, page: pageIndex);
+
+  @override
+  PagedListState<AdminJob>? get pagedList => state.value?.jobs;
+
+  @override
+  void writePagedList(PagedListState<AdminJob> list) {
+    if (state.value case final current?) {
+      state = AsyncData(current.copyWith(jobs: list));
+    }
+  }
+
+  @override
+  bool get pagingMounted => ref.mounted;
+
+  @override
+  Object pagedKey(AdminJob item) => item.id;
 
   void setVisible({required bool visible}) {
     if (_gate.visible != visible) {
@@ -87,10 +104,12 @@ class AdminJobsController extends _$AdminJobsController {
       return;
     }
     final updated = current.copyWith(
-      jobs: [
-        for (final job in current.jobs)
-          if (job.id == jobId) changed else job,
-      ],
+      jobs: current.jobs.copyWith(
+        items: [
+          for (final job in current.jobs.items)
+            if (job.id == jobId) changed else job,
+        ],
+      ),
     );
     state = AsyncData(updated);
     _follow(updated);
@@ -99,54 +118,16 @@ class AdminJobsController extends _$AdminJobsController {
       ..invalidate(adminSectionControllerProvider(section));
   }
 
-  Future<void> loadMore() async {
-    final current = state.value;
-    if (current == null || current.loadingMore || !current.hasMore) {
-      return;
-    }
-    state = AsyncData(
-      current.copyWith(loadingMore: true, loadMoreFailure: null),
-    );
-    try {
-      final next = await _page(current.page + 1);
-      if (!ref.mounted) {
-        return;
-      }
-      final latest = state.value ?? current;
-      final known = {for (final job in latest.jobs) job.id};
-      state = AsyncData(
-        latest.copyWith(
-          jobs: [
-            ...latest.jobs,
-            for (final job in next.items)
-              if (!known.contains(job.id)) job,
-          ],
-          page: next.page,
-          hasMore: next.hasMore,
-          loadingMore: false,
-        ),
-      );
-    } on AppFailure catch (failure) {
-      if (ref.mounted) {
-        state = AsyncData(
-          (state.value ?? current).copyWith(
-            loadingMore: false,
-            loadMoreFailure: failure,
-          ),
-        );
-      }
-    }
-  }
-
   void _follow(AdminJobsState loaded) {
-    final polling = _polling ??= ProgressPolling<AdminJobPage>(
+    final polling = _polling ??= ProgressPolling<Paged<AdminJob>>(
       foreground: _gate,
-      fetch: () => _page(0),
+      fetch: () => fetchPage(0),
       isFinished: (page) => !page.items.any((job) => job.status.active),
       fingerprint: (page) => page.items
           .where((job) => job.status.active)
           .map((job) => job.fingerprint)
           .join(';'),
+      cadence: PollCadence.adminJobs,
       onResult: _merge,
       onError: (error) {
         if (error is AppFailure && ref.mounted) {
@@ -161,7 +142,7 @@ class AdminJobsController extends _$AdminJobsController {
     }
   }
 
-  void _merge(AdminJobPage fresh) {
+  void _merge(Paged<AdminJob> fresh) {
     final current = state.value;
     if (!ref.mounted || current == null) {
       return;
@@ -169,11 +150,13 @@ class AdminJobsController extends _$AdminJobsController {
     final updated = {for (final job in fresh.items) job.id: job};
     state = AsyncData(
       current.copyWith(
-        jobs: [
-          ...fresh.items,
-          for (final job in current.jobs)
-            if (!updated.containsKey(job.id)) job,
-        ],
+        jobs: current.jobs.copyWith(
+          items: [
+            ...fresh.items,
+            for (final job in current.jobs.items)
+              if (!updated.containsKey(job.id)) job,
+          ],
+        ),
       ),
     );
   }

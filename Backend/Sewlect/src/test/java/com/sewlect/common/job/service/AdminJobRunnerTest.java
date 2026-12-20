@@ -123,7 +123,7 @@ class AdminJobRunnerTest {
     }
 
     private AdminJobRunner runnerFor(Consumer<JobContext> body) {
-        AdminJobProperties properties = new AdminJobProperties(Duration.ofMinutes(5), Duration.ofSeconds(30), 2, 2, 4, 20, 100);
+        AdminJobProperties properties = new AdminJobProperties(Duration.ofMinutes(5), Duration.ofSeconds(30), 2, 2, 4, 20, 100, 50);
         return new AdminJobRunner(persistenceService, new JobHandlerRegistry(List.of(new TestJobHandler(TYPE, TYPE, body))),
                 codec, taskScheduler, properties, Clock.systemUTC());
     }

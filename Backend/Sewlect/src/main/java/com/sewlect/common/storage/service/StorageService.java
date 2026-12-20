@@ -5,8 +5,6 @@ import java.time.Duration;
 
 public interface StorageService {
 
-    Duration DEFAULT_TTL = Duration.ofMinutes(15);
-
     URI generateUploadUrl(String key, String contentType, Duration ttl);
 
     URI generateDownloadUrl(String key, Duration ttl);

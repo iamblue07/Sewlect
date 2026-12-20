@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/profile/domain/enums/profile_section.dart';
 import 'package:sewlect/features/profile/domain/models/body_measurement.dart';
@@ -12,7 +13,6 @@ import 'package:sewlect/features/profile/presentation/widgets/season_row.dart';
 import 'package:sewlect/l10n/app_localizations.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
-const _separator = ' · ';
 const _shownStyles = 3;
 
 class ProfileDetailsCard extends StatelessWidget {
@@ -26,7 +26,7 @@ class ProfileDetailsCard extends StatelessWidget {
     return _ProfileCard(
       title: l10n.profileDetailsHeading,
       rows: (profile) {
-        final identity = _identity(profile);
+        final identity = _identity(profile, l10n);
         final measurements = _measurements(profile, l10n);
         return [
           SewlectListRow(
@@ -44,13 +44,13 @@ class ProfileDetailsCard extends StatelessWidget {
     );
   }
 
-  static String? _identity(UserProfile profile) {
+  static String? _identity(UserProfile profile, AppLocalizations l10n) {
     final parts = [
       ?profile.displayName,
       if (profile.birthDate case final date?)
         DateFormat('d MMM y').format(date),
     ];
-    return parts.isEmpty ? null : parts.join(_separator);
+    return parts.isEmpty ? null : joinParts(l10n, parts);
   }
 
   static String? _measurements(UserProfile profile, AppLocalizations l10n) {
@@ -62,7 +62,7 @@ class ProfileDetailsCard extends StatelessWidget {
       if (profile.footLengthCm case final length?)
         l10n.profileFootValue(BodyMeasurement.format(length)),
     ];
-    return parts.isEmpty ? null : parts.join(_separator);
+    return parts.isEmpty ? null : joinParts(l10n, parts);
   }
 }
 
@@ -127,11 +127,11 @@ class _ProfilePreferencesCardState extends State<ProfilePreferencesCard> {
     if (names.isEmpty) {
       return l10n.profileNotSet;
     }
-    return [
+    return joinParts(l10n, [
       ...names.take(_shownStyles),
       if (names.length > _shownStyles)
         l10n.profileMoreStyles(names.length - _shownStyles),
-    ].join(_separator);
+    ]);
   }
 }
 

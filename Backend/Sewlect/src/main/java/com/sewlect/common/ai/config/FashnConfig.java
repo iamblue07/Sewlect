@@ -1,7 +1,7 @@
 package com.sewlect.common.ai.config;
 
 import com.sewlect.common.ai.properties.FashnProperties;
-import com.sewlect.common.ai.util.TimeoutRequestFactories;
+import com.sewlect.common.ai.support.TimeoutRequestFactories;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

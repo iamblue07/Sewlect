@@ -40,7 +40,7 @@ class StylistStaleExecutionSweeperTest {
     @BeforeEach
     void setUp() {
         StylistProperties properties = new StylistProperties(
-                15, 1000, 60, Duration.ofMinutes(10), Duration.ofMinutes(15), 300000L, 20, 100);
+                15, 1000, 60, Duration.ofMinutes(10), Duration.ofMinutes(15), 300000L, 20, 100, Duration.ofHours(1));
         sweeper = new StylistStaleExecutionSweeper(conversationRepository, persistenceService, properties, CLOCK);
     }
 

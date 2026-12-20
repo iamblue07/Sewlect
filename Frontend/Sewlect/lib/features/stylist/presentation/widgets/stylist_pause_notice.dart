@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/l10n/countdown_format.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/features/stylist/presentation/state/stylist_tuning.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
 class StylistPauseNotice extends StatefulWidget {
@@ -22,7 +24,7 @@ class _StylistPauseNoticeState extends State<StylistPauseNotice> {
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _ticker = Timer.periodic(StylistTuning.pauseTick, (_) => _tick());
   }
 
   @override
@@ -42,10 +44,9 @@ class _StylistPauseNoticeState extends State<StylistPauseNotice> {
 
   String _timeLeft() {
     final milliseconds = widget.until.difference(clock.now()).inMilliseconds;
-    final left = Duration(seconds: math.max(0, (milliseconds / 1000).ceil()));
-    String two(int value) => value.toString().padLeft(2, '0');
-    return '${left.inHours}:${two(left.inMinutes % 60)}'
-        ':${two(left.inSeconds % 60)}';
+    return formatCountdown(
+      Duration(seconds: math.max(0, (milliseconds / 1000).ceil())),
+    );
   }
 
   @override

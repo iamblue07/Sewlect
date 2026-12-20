@@ -13,7 +13,7 @@ import com.sewlect.common.job.service.AdminJobService;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
 import com.sewlect.common.persistence.support.ConnectionPoolRefresher;
-import com.sewlect.common.persistence.util.VectorLiteralFormatter;
+import com.sewlect.common.persistence.support.VectorLiteralFormatter;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.support.AbstractPostgresIntegrationTest;
 import com.sewlect.support.DeepInfraTestProperties;

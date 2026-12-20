@@ -6,6 +6,9 @@ import com.sewlect.identity.dto.AvatarResponse;
 import com.sewlect.identity.dto.PresignedUploadResponse;
 import com.sewlect.identity.entity.UserProfile;
 import com.sewlect.identity.repository.UserProfileRepository;
+import com.sewlect.identity.support.IdentityResponseMapper;
+import com.sewlect.identity.support.JpegUploadFlow;
+import com.sewlect.support.R2TestProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +52,10 @@ class AvatarServiceTest {
 
     @BeforeEach
     void setUp() {
-        avatarService = new AvatarService(userProfileRepository, storageService, Clock.fixed(NOW, ZoneOffset.UTC));
+        avatarService = new AvatarService(userProfileRepository, storageService,
+                new JpegUploadFlow(storageService, R2TestProperties.create(), Clock.fixed(NOW, ZoneOffset.UTC)),
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                new IdentityResponseMapper(storageService, R2TestProperties.create()));
         userId = UUID.randomUUID();
         key = "avatars/" + userId + ".jpg";
     }
@@ -63,13 +69,13 @@ class AvatarServiceTest {
 
     @Test
     void generateUploadUrl_signsTheDeterministicJpegKey() {
-        when(storageService.generateUploadUrl(key, "image/jpeg", StorageService.DEFAULT_TTL))
+        when(storageService.generateUploadUrl(key, "image/jpeg", R2TestProperties.URL_TTL))
                 .thenReturn(URI.create("https://r2.test/upload"));
 
         PresignedUploadResponse response = avatarService.generateUploadUrl(userId);
 
         assertThat(response.uploadUrl()).isEqualTo("https://r2.test/upload");
-        assertThat(response.expiresAt()).isEqualTo(NOW.plus(StorageService.DEFAULT_TTL));
+        assertThat(response.expiresAt()).isEqualTo(NOW.plus(R2TestProperties.URL_TTL));
     }
 
     @Test
@@ -87,7 +93,7 @@ class AvatarServiceTest {
         UserProfile profile = UserProfile.builder().userId(userId).build();
         when(storageService.exists(key)).thenReturn(true);
         when(userProfileRepository.findById(userId)).thenReturn(Optional.of(profile));
-        when(storageService.generateDownloadUrl(key, StorageService.DEFAULT_TTL))
+        when(storageService.generateDownloadUrl(key, R2TestProperties.URL_TTL))
                 .thenReturn(URI.create("https://r2.test/avatar"));
 
         AvatarResponse response = avatarService.confirmUpload(userId);
@@ -136,7 +142,7 @@ class AvatarServiceTest {
     void findAvatar_withAKey_signsADownloadUrl() {
         UserProfile profile = UserProfile.builder().userId(userId)
                 .avatarStorageKey(key).avatarUpdatedAt(LocalDateTime.ofInstant(NOW, ZoneOffset.UTC)).build();
-        when(storageService.generateDownloadUrl(key, StorageService.DEFAULT_TTL))
+        when(storageService.generateDownloadUrl(key, R2TestProperties.URL_TTL))
                 .thenReturn(URI.create("https://r2.test/avatar"));
 
         assertThat(avatarService.findAvatar(profile)).get()

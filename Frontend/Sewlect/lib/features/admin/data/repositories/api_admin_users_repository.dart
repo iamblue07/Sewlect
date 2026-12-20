@@ -1,7 +1,7 @@
 import 'package:sewlect/core/network/guard_api_call.dart';
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/admin/data/mappers/admin_user_mapper.dart';
 import 'package:sewlect/features/admin/domain/models/admin_user.dart';
-import 'package:sewlect/features/admin/domain/models/admin_user_page.dart';
 import 'package:sewlect/features/admin/domain/repositories/admin_users_repository.dart';
 import 'package:sewlect_api/sewlect_api.dart';
 
@@ -11,7 +11,7 @@ final class ApiAdminUsersRepository implements AdminUsersRepository {
   final AdminUsersClient _client;
 
   @override
-  Future<AdminUserPage> search({
+  Future<Paged<AdminUser>> search({
     required String query,
     required int page,
     required int size,

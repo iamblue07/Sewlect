@@ -1,8 +1,10 @@
 package com.sewlect.support;
 
+import com.sewlect.common.ai.domain.DecisionModelLimits;
 import com.sewlect.common.ai.properties.DeepInfraProperties;
 
 import java.time.Duration;
+import java.util.Map;
 
 public final class DeepInfraTestProperties {
 
@@ -16,7 +18,18 @@ public final class DeepInfraTestProperties {
     public static DeepInfraProperties of(String apiKey, String embeddingModel, String chatModel) {
         return new DeepInfraProperties("https://api.deepinfra.test/v1/openai", apiKey, embeddingModel, chatModel,
                 "meta-llama/Llama-Guard-4-12B", "low", Duration.ofSeconds(60), Duration.ofSeconds(10), 1,
-                DECISIONS_URL, 2, Duration.ZERO, Duration.ofSeconds(30));
+                DECISIONS_URL, 2, Duration.ZERO, Duration.ofSeconds(30), Duration.ofSeconds(5), 20, 0.0, limits());
+    }
+
+    public static DeepInfraProperties.DecisionLimits limits() {
+        DecisionModelLimits standard = new DecisionModelLimits(16, 52);
+        return new DeepInfraProperties.DecisionLimits(standard, Map.of(DecisionModelLimits.DREX_MAX_V2, standard));
+    }
+
+    public static DeepInfraProperties withRetryDelays(Duration backoff, Duration maxRetryAfter) {
+        return new DeepInfraProperties("https://api.deepinfra.test/v1/openai", "key-1", EMBEDDING_MODEL, CHAT_MODEL,
+                "meta-llama/Llama-Guard-4-12B", "low", Duration.ofSeconds(60), Duration.ofSeconds(10), 1,
+                DECISIONS_URL, 2, backoff, maxRetryAfter, Duration.ofSeconds(5), 20, 0.0, limits());
     }
 
     public static DeepInfraProperties withKey(String apiKey) {

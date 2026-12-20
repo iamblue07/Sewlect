@@ -4,6 +4,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/feedback/toast_controller.dart';
 import 'package:sewlect/core/polling/app_foreground_provider.dart';
+import 'package:sewlect/core/polling/poll_cadence.dart';
+import 'package:sewlect/core/polling/progress_polling.dart';
 import 'package:sewlect/core/polling/visible_foreground.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
@@ -14,7 +16,6 @@ import 'package:sewlect/features/admin/presentation/controllers/admin_failure_to
 import 'package:sewlect/features/admin/presentation/controllers/admin_jobs_controller.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_overview_controller.dart';
 import 'package:sewlect/features/admin/presentation/controllers/admin_section_controller.dart';
-import 'package:sewlect/features/admin/presentation/controllers/progress_polling.dart';
 import 'package:sewlect/features/admin/presentation/state/admin_job_state.dart';
 
 part 'admin_job_controller.g.dart';
@@ -108,6 +109,7 @@ class AdminJobController extends _$AdminJobController {
       fetch: () => ref.read(adminJobsRepositoryProvider).get(id),
       isFinished: (job) => job.status.settled,
       fingerprint: (job) => job.fingerprint,
+      cadence: PollCadence.adminJobs,
       onResult: (job) {
         if (!ref.mounted) {
           return;

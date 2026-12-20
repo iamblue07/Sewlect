@@ -10,6 +10,7 @@ import com.sewlect.common.exception.ProviderAccountException;
 import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobUnavailableReason;
+import com.sewlect.support.ChunkedJobRunners;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class EmbedMissingJobHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new EmbedMissingJobHandler(catalogEmbeddingService, embeddingColumnRepository, aiModelSelection);
+        handler = new EmbedMissingJobHandler(catalogEmbeddingService, embeddingColumnRepository, aiModelSelection, ChunkedJobRunners.create());
     }
 
     @Test

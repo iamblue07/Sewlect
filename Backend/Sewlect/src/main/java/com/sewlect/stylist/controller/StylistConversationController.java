@@ -67,7 +67,7 @@ public class StylistConversationController {
     @GetMapping
     public ResponseEntity<ConversationPageResponse> list(@AuthenticationPrincipal Jwt jwt,
                                                          @RequestParam(defaultValue = "0") int page,
-                                                         @RequestParam(defaultValue = "20") int size) {
+                                                         @RequestParam(defaultValue = "${stylist.default-page-size}") int size) {
         return ResponseEntity.ok(stylistConversationQueryService.list(userId(jwt), page, size));
     }
 
@@ -109,10 +109,10 @@ public class StylistConversationController {
 
     @Operation(summary = "Confirm the latest summary; its outfit search runs in the background and the chat closes",
             description = "409 when the message is not the chat's latest summary or the chat is not open. The search "
-                    + "consumes one unit of the shared hourly prompt-generation budget.")
+                    + "consumes one unit of the shared prompt-generation budget.")
     @StandardApiErrors
     @ApiResponse(responseCode = "202", description = "The searches were queued; poll the chat or its results")
-    @ApiResponse(responseCode = "429", description = "The caller's hourly prompt-generation budget is exhausted",
+    @ApiResponse(responseCode = "429", description = "The caller's prompt-generation budget is exhausted",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "503", description = "The search queue is full; the chat stays open, confirm again later",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))

@@ -3,31 +3,32 @@ package com.sewlect.identity.service;
 import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.ExternalServiceException;
 import com.sewlect.common.exception.ResourceNotFoundException;
-import com.sewlect.common.storage.util.StorageKeys;
 import com.sewlect.common.storage.service.StorageService;
+import com.sewlect.common.storage.support.StorageKeys;
 import com.sewlect.identity.dto.PresignedUploadResponse;
 import com.sewlect.identity.dto.UserPhotoResponse;
-import com.sewlect.identity.enums.PhotoType;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.entity.UserBodyPhoto;
+import com.sewlect.identity.enums.PhotoType;
 import com.sewlect.identity.repository.UserBodyPhotoRepository;
-import com.sewlect.identity.repository.UserRepository;
+import com.sewlect.identity.support.IdentityResponseMapper;
+import com.sewlect.identity.support.JpegUploadFlow;
+import com.sewlect.support.R2TestProperties;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.net.URI;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.mockito.Spy;
-import java.time.Clock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -44,17 +45,20 @@ class PhotoServiceTest {
     @Mock
     private UserBodyPhotoRepository userBodyPhotoRepository;
 
-    @Mock
-    private UserRepository userRepository;
 
     @Mock
     private StorageService storageService;
 
-    @Spy
-    private Clock clock = Clock.systemUTC();
+    private final Clock clock = Clock.systemUTC();
 
-    @InjectMocks
     private PhotoService photoService;
+
+    @BeforeEach
+    void setUp() {
+        photoService = new PhotoService(userBodyPhotoRepository,
+                new JpegUploadFlow(storageService, R2TestProperties.create(), clock), clock,
+                new IdentityResponseMapper(storageService, R2TestProperties.create()));
+    }
 
     @Test
     void generateUploadUrl_buildsKeyViaStorageKeysAndDelegatesToStorageService() {
@@ -62,16 +66,16 @@ class PhotoServiceTest {
         String expectedKey = StorageKeys.bodyPhotoKey(userId, "front");
         URI presignedUrl = URI.create("https://r2.example.com/presigned-put");
 
-        when(storageService.generateUploadUrl(expectedKey, "image/jpeg", StorageService.DEFAULT_TTL))
+        when(storageService.generateUploadUrl(expectedKey, "image/jpeg", R2TestProperties.URL_TTL))
                 .thenReturn(presignedUrl);
 
         PresignedUploadResponse response = photoService.generateUploadUrl(userId, PhotoType.FRONT);
 
         assertThat(response.uploadUrl()).isEqualTo(presignedUrl.toString());
         assertThat(response.expiresAt())
-                .isCloseTo(Instant.now().plus(StorageService.DEFAULT_TTL), within(5, ChronoUnit.SECONDS));
+                .isCloseTo(Instant.now().plus(R2TestProperties.URL_TTL), within(5, ChronoUnit.SECONDS));
 
-        verify(storageService).generateUploadUrl(expectedKey, "image/jpeg", StorageService.DEFAULT_TTL);
+        verify(storageService).generateUploadUrl(expectedKey, "image/jpeg", R2TestProperties.URL_TTL);
     }
 
     @Test
@@ -85,51 +89,25 @@ class PhotoServiceTest {
                 .isInstanceOf(BadRequestException.class);
 
         verify(userBodyPhotoRepository, never()).findByUserIdAndPhotoType(any(), any());
-        verify(userBodyPhotoRepository, never()).save(any());
+        verify(userBodyPhotoRepository, never()).upsertUpload(any(), any(), any(), any());
     }
 
     @Test
-    void confirmUpload_newPhotoType_insertsRowWithTheKey() {
+    void confirmUpload_storesTheKeyWithOneUpsert() {
         UUID userId = UUID.randomUUID();
         String key = StorageKeys.bodyPhotoKey(userId, "front");
-        User userRef = User.builder().id(userId).build();
         URI downloadUrl = URI.create("https://r2.example.com/presigned-get");
 
         when(storageService.exists(key)).thenReturn(true);
-        when(userBodyPhotoRepository.recordUpload(eq(userId), eq(PhotoType.FRONT), eq(key), any(LocalDateTime.class)))
-                .thenReturn(0);
-        when(userRepository.getReferenceById(userId)).thenReturn(userRef);
-        when(storageService.generateDownloadUrl(key, StorageService.DEFAULT_TTL)).thenReturn(downloadUrl);
+        when(storageService.generateDownloadUrl(key, R2TestProperties.URL_TTL)).thenReturn(downloadUrl);
 
         UserPhotoResponse response = photoService.confirmUpload(userId, PhotoType.FRONT);
 
-        ArgumentCaptor<UserBodyPhoto> captor = ArgumentCaptor.forClass(UserBodyPhoto.class);
-        verify(userBodyPhotoRepository).save(captor.capture());
-        assertThat(captor.getValue().getUser()).isEqualTo(userRef);
-        assertThat(captor.getValue().getPhotoType()).isEqualTo(PhotoType.FRONT);
-        assertThat(captor.getValue().getStorageKey()).isEqualTo(key);
-
+        verify(userBodyPhotoRepository).upsertUpload(eq(userId), eq("FRONT"), eq(key), any(LocalDateTime.class));
         assertThat(response.photoType()).isEqualTo(PhotoType.FRONT);
         assertThat(response.downloadUrl()).isEqualTo(downloadUrl.toString());
     }
 
-    @Test
-    void confirmUpload_existingPhotoType_updatesRowRatherThanInserting() {
-        UUID userId = UUID.randomUUID();
-        String key = StorageKeys.bodyPhotoKey(userId, "front");
-        URI downloadUrl = URI.create("https://r2.example.com/presigned-get");
-
-        when(storageService.exists(key)).thenReturn(true);
-        when(userBodyPhotoRepository.recordUpload(eq(userId), eq(PhotoType.FRONT), eq(key), any(LocalDateTime.class)))
-                .thenReturn(1);
-        when(storageService.generateDownloadUrl(key, StorageService.DEFAULT_TTL)).thenReturn(downloadUrl);
-
-        UserPhotoResponse response = photoService.confirmUpload(userId, PhotoType.FRONT);
-
-        verify(userBodyPhotoRepository, never()).save(any());
-        verify(userRepository, never()).getReferenceById(any());
-        assertThat(response.downloadUrl()).isEqualTo(downloadUrl.toString());
-    }
 
     @Test
     void listPhotos_generatesFreshPresignedUrlPerPhoto() {
@@ -152,8 +130,8 @@ class PhotoServiceTest {
         URI backUrl = URI.create("https://r2.example.com/back-get");
 
         when(userBodyPhotoRepository.findAllByUserId(userId)).thenReturn(List.of(frontPhoto, backPhoto));
-        when(storageService.generateDownloadUrl(frontKey, StorageService.DEFAULT_TTL)).thenReturn(frontUrl);
-        when(storageService.generateDownloadUrl(backKey, StorageService.DEFAULT_TTL)).thenReturn(backUrl);
+        when(storageService.generateDownloadUrl(frontKey, R2TestProperties.URL_TTL)).thenReturn(frontUrl);
+        when(storageService.generateDownloadUrl(backKey, R2TestProperties.URL_TTL)).thenReturn(backUrl);
 
         List<UserPhotoResponse> result = photoService.listPhotos(userId);
 
@@ -161,8 +139,8 @@ class PhotoServiceTest {
                 new UserPhotoResponse(PhotoType.FRONT, frontUrl.toString()),
                 new UserPhotoResponse(PhotoType.BACK, backUrl.toString()));
 
-        verify(storageService).generateDownloadUrl(frontKey, StorageService.DEFAULT_TTL);
-        verify(storageService).generateDownloadUrl(backKey, StorageService.DEFAULT_TTL);
+        verify(storageService).generateDownloadUrl(frontKey, R2TestProperties.URL_TTL);
+        verify(storageService).generateDownloadUrl(backKey, R2TestProperties.URL_TTL);
     }
 
     @Test
@@ -171,13 +149,13 @@ class PhotoServiceTest {
         String expectedKey = StorageKeys.bodyPhotoKey(userId, "back");
         URI presignedUrl = URI.create("https://r2.example.com/presigned-put-back");
 
-        when(storageService.generateUploadUrl(expectedKey, "image/jpeg", StorageService.DEFAULT_TTL))
+        when(storageService.generateUploadUrl(expectedKey, "image/jpeg", R2TestProperties.URL_TTL))
                 .thenReturn(presignedUrl);
 
         PresignedUploadResponse response = photoService.generateUploadUrl(userId, PhotoType.BACK);
 
         assertThat(response.uploadUrl()).isEqualTo(presignedUrl.toString());
-        verify(storageService).generateUploadUrl(expectedKey, "image/jpeg", StorageService.DEFAULT_TTL);
+        verify(storageService).generateUploadUrl(expectedKey, "image/jpeg", R2TestProperties.URL_TTL);
     }
 
     @Test
@@ -186,15 +164,13 @@ class PhotoServiceTest {
         String key = StorageKeys.bodyPhotoKey(userId, "front");
 
         when(storageService.exists(key)).thenReturn(true);
-        when(userBodyPhotoRepository.recordUpload(eq(userId), eq(PhotoType.FRONT), eq(key), any(LocalDateTime.class)))
-                .thenReturn(1);
-        when(storageService.generateDownloadUrl(key, StorageService.DEFAULT_TTL))
+        when(storageService.generateDownloadUrl(key, R2TestProperties.URL_TTL))
                 .thenReturn(URI.create("https://r2.example.com/get"));
 
         photoService.confirmUpload(userId, PhotoType.FRONT);
 
         ArgumentCaptor<LocalDateTime> uploadedAt = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(userBodyPhotoRepository).recordUpload(eq(userId), eq(PhotoType.FRONT), eq(key), uploadedAt.capture());
+        verify(userBodyPhotoRepository).upsertUpload(eq(userId), eq("FRONT"), eq(key), uploadedAt.capture());
         assertThat(uploadedAt.getValue()).isCloseTo(LocalDateTime.now(clock), within(5, ChronoUnit.SECONDS));
     }
 

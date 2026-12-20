@@ -5,6 +5,7 @@ import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.service.JobContext;
 import com.sewlect.common.job.service.JobHandler;
+import com.sewlect.common.job.support.ChunkedJobRunner;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -19,12 +20,14 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AuditBulkApplyJobHandler implements JobHandler {
 
+    // The job type is stored with every job and sent by the admin app, so it is part of the contract.
     public static final String TYPE = "AUDIT_BULK_APPLY";
+    // Summary keys are part of the job API: stored results and the admin app read them by name.
     public static final String APPLIED = "applied";
     public static final String SKIPPED = "skipped";
-    private static final int PROGRESS_EVERY = 50;
 
     private final CatalogAuditReviewService reviewService;
+    private final ChunkedJobRunner runner;
 
     @Override
     public String type() {
@@ -65,28 +68,11 @@ public class AuditBulkApplyJobHandler implements JobHandler {
     public void run(JobContext context) {
         double minConfidence = minConfidence(context.parameters());
         List<UUID> candidates = reviewService.findBulkCandidates(minConfidence);
-        long processed = 0;
-        long failed = 0;
-        for (UUID auditId : candidates) {
-            if (context.remaining() - processed <= 0 || context.cancelRequested()) {
-                break;
-            }
-            try {
-                boolean applied = reviewService.applySuggested(auditId, minConfidence, context.startedBy());
-                context.incrementSummary(applied ? APPLIED : SKIPPED, 1);
-                processed++;
-            } catch (RuntimeException exception) {
-                log.warn("Bulk apply failed for audit {} in job {}: {}", auditId, context.jobId(), exception.getMessage());
-                context.recordItemError(auditId.toString(), String.valueOf(exception.getMessage()));
-                failed++;
-            }
-            if (processed + failed >= PROGRESS_EVERY) {
-                context.reportProgress(processed, failed);
-                processed = 0;
-                failed = 0;
-            }
-        }
-        context.reportProgress(processed, failed);
+        runner.forEachItem(context, candidates, UUID::toString, auditId -> {
+            boolean applied = reviewService.applySuggested(auditId, minConfidence, context.startedBy());
+            context.incrementSummary(applied ? APPLIED : SKIPPED, 1);
+        }, (auditId, failure) -> log.warn("Bulk apply failed for audit {} in job {}: {}", auditId, context.jobId(),
+                failure.getMessage()));
     }
 
     private double minConfidence(JobParameters parameters) {

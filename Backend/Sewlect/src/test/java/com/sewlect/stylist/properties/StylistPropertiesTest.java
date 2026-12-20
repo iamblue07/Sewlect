@@ -37,6 +37,6 @@ class StylistPropertiesTest {
     }
 
     private StylistProperties withTimeouts(Duration executionTimeout, Duration staleThreshold) {
-        return new StylistProperties(15, 1000, 60, executionTimeout, staleThreshold, 300000L, 20, 100);
+        return new StylistProperties(15, 1000, 60, executionTimeout, staleThreshold, 300000L, 20, 100, Duration.ofHours(1));
     }
 }

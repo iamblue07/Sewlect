@@ -2,7 +2,8 @@ package com.sewlect.stylist.service;
 
 import com.sewlect.common.exception.ConflictException;
 import com.sewlect.common.exception.ResourceNotFoundException;
-import com.sewlect.common.persistence.util.PageRequests;
+import com.sewlect.common.persistence.support.PageRequests;
+import com.sewlect.common.persistence.support.PageSizes;
 import com.sewlect.outfit.domain.PromptQueryResult;
 import com.sewlect.outfit.service.PromptResultQueryService;
 import com.sewlect.stylist.dto.ConversationPageResponse;
@@ -40,7 +41,7 @@ public class StylistConversationQueryService {
 
     public StylistConversation getOwned(UUID userId, UUID conversationId) {
         return conversationRepository.findByIdAndUserId(conversationId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Conversation not found: " + conversationId));
+                .orElseThrow(() -> ResourceNotFoundException.conversation(conversationId));
     }
 
     public StylistConversation getOwnedOpen(UUID userId, UUID conversationId) {
@@ -53,7 +54,7 @@ public class StylistConversationQueryService {
 
     public ConversationPageResponse list(UUID userId, int page, int size) {
         Page<StylistConversation> conversations = conversationRepository.findPageByUserId(
-                userId, PageRequests.of(page, clampSize(size)));
+                userId, PageRequests.of(page, PageSizes.clamp(size, properties.pageLimits())));
         return new ConversationPageResponse(
                 conversations.getContent().stream().map(responseAssembler::toSummary).toList(),
                 conversations.getNumber(), conversations.getSize(),
@@ -84,12 +85,5 @@ public class StylistConversationQueryService {
                     result == null ? List.of() : result.outfits()));
         }
         return new ConversationResultsResponse(conversation.getId(), conversation.getStatus(), results);
-    }
-
-    private int clampSize(int size) {
-        if (size < 1) {
-            return properties.defaultPageSize();
-        }
-        return Math.min(size, properties.maxPageSize());
     }
 }

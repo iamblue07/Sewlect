@@ -136,7 +136,7 @@ class AdminEndpointsSecurityTest {
 
         @Bean
         AdminJobProperties adminJobProperties() {
-            return new AdminJobProperties(Duration.ofMinutes(5), Duration.ofSeconds(30), 2, 2, 4, 20, 100);
+            return new AdminJobProperties(Duration.ofMinutes(5), Duration.ofSeconds(30), 2, 2, 4, 20, 100, 50);
         }
     }
 }

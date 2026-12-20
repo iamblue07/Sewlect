@@ -9,7 +9,7 @@ import com.sewlect.catalog.dto.FieldChangeResponse;
 import com.sewlect.catalog.dto.RankedOptionResponse;
 import com.sewlect.catalog.entity.CatalogAudit;
 import com.sewlect.catalog.entity.Product;
-import com.sewlect.common.time.util.UtcInstants;
+import com.sewlect.common.time.support.UtcInstants;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;

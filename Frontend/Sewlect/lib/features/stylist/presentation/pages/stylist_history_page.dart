@@ -5,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
+import 'package:sewlect/features/stylist/domain/models/conversation_summary.dart';
 import 'package:sewlect/features/stylist/presentation/controllers/stylist_history_controller.dart';
-import 'package:sewlect/features/stylist/presentation/state/stylist_history_state.dart';
 import 'package:sewlect/features/stylist/presentation/state/stylist_tuning.dart';
 import 'package:sewlect/features/stylist/presentation/widgets/stylist_history_entry.dart';
 import 'package:sewlect/features/stylist/presentation/widgets/stylist_loading_view.dart';
@@ -53,17 +54,15 @@ class StylistHistoryPage extends ConsumerWidget {
           ),
           Expanded(
             child: switch (history) {
-              AsyncValue(:final value?)
-                  when value.items.isEmpty && value.nextPage == null =>
-                centered(
-                  SewlectEmptyState(
-                    icon: SewlectIconName.history,
-                    title: l10n.stylistHistoryEmptyTitle,
-                    message: l10n.stylistHistoryEmpty,
-                    actionLabel: l10n.stylistStartChat,
-                    onAction: onStartChat,
-                  ),
+              AsyncValue(:final value?) when value.isEmpty => centered(
+                SewlectEmptyState(
+                  icon: SewlectIconName.history,
+                  title: l10n.stylistHistoryEmptyTitle,
+                  message: l10n.stylistHistoryEmpty,
+                  actionLabel: l10n.stylistStartChat,
+                  onAction: onStartChat,
                 ),
+              ),
               AsyncValue(:final value?) => _list(context, ref, value),
               AsyncValue(isLoading: false, :final error?) => centered(
                 FailureErrorState(
@@ -81,7 +80,11 @@ class StylistHistoryPage extends ConsumerWidget {
     );
   }
 
-  Widget _list(BuildContext context, WidgetRef ref, StylistHistoryState state) {
+  Widget _list(
+    BuildContext context,
+    WidgetRef ref,
+    PagedListState<ConversationSummary> state,
+  ) {
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final controller = ref.read(stylistHistoryControllerProvider.notifier);

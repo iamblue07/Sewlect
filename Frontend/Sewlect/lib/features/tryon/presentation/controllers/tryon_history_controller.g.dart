@@ -8,12 +8,22 @@ part of 'tryon_history_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The person's try-ons, newest first. A page whose image links expired is
+/// read again, once.
 
 @ProviderFor(TryonHistoryController)
 final tryonHistoryControllerProvider = TryonHistoryControllerProvider._();
 
+/// The person's try-ons, newest first. A page whose image links expired is
+/// read again, once.
 final class TryonHistoryControllerProvider
-    extends $AsyncNotifierProvider<TryonHistoryController, TryonHistoryState> {
+    extends
+        $AsyncNotifierProvider<
+          TryonHistoryController,
+          PagedListState<TryonSummary>
+        > {
+  /// The person's try-ons, newest first. A page whose image links expired is
+  /// read again, once.
   TryonHistoryControllerProvider._()
     : super(
         from: null,
@@ -34,21 +44,31 @@ final class TryonHistoryControllerProvider
 }
 
 String _$tryonHistoryControllerHash() =>
-    r'9ee5b7d13f33b83d0646cb47fdf932b09f4472de';
+    r'1abc5f52119f5d94e71eb58f750abb31af0ba989';
+
+/// The person's try-ons, newest first. A page whose image links expired is
+/// read again, once.
 
 abstract class _$TryonHistoryController
-    extends $AsyncNotifier<TryonHistoryState> {
-  FutureOr<TryonHistoryState> build();
+    extends $AsyncNotifier<PagedListState<TryonSummary>> {
+  FutureOr<PagedListState<TryonSummary>> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
     final ref =
-        this.ref as $Ref<AsyncValue<TryonHistoryState>, TryonHistoryState>;
+        this.ref
+            as $Ref<
+              AsyncValue<PagedListState<TryonSummary>>,
+              PagedListState<TryonSummary>
+            >;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<TryonHistoryState>, TryonHistoryState>,
-              AsyncValue<TryonHistoryState>,
+              AnyNotifier<
+                AsyncValue<PagedListState<TryonSummary>>,
+                PagedListState<TryonSummary>
+              >,
+              AsyncValue<PagedListState<TryonSummary>>,
               Object?,
               Object?
             >;

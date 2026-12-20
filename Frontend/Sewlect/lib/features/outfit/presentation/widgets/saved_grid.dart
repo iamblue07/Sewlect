@@ -1,8 +1,8 @@
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
 import 'package:sewlect/features/outfit/domain/models/outfit.dart';
-import 'package:sewlect/features/outfit/presentation/state/saved_list_state.dart';
 import 'package:sewlect/features/outfit/presentation/state/saved_tuning.dart';
 import 'package:sewlect/features/outfit/presentation/widgets/piece_image.dart';
 import 'package:sewlect/features/outfit/presentation/widgets/saved_end_tile.dart';
@@ -18,7 +18,7 @@ class SavedGrid extends StatelessWidget {
     super.key,
   });
 
-  final SavedListState state;
+  final PagedListState<Outfit> state;
   final ValueChanged<Outfit> onOpen;
   final VoidCallback onNearEnd;
   final VoidCallback onRetry;
@@ -26,7 +26,7 @@ class SavedGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final outfits = state.outfits;
+    final outfits = state.items;
     final failed = state.loadMoreFailure != null;
     final hasEndTile = state.loadingMore || failed || outfits.isEmpty;
     final nearEndFrom = outfits.length - SavedTuning.loadMoreLookahead;

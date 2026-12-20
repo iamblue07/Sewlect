@@ -35,6 +35,7 @@ export 'src/foundations/theme/sewlect_context.dart';
 export 'src/foundations/theme/sewlect_theme.dart';
 export 'src/foundations/theme/sewlect_theme_data.dart';
 export 'src/foundations/tokens/acrylic_spec.dart';
+export 'src/foundations/tokens/admin_spec.dart';
 export 'src/foundations/tokens/brand_spec.dart';
 export 'src/foundations/tokens/button_spec.dart';
 export 'src/foundations/tokens/chip_spec.dart';

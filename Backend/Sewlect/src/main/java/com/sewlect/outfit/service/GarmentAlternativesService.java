@@ -1,7 +1,7 @@
 package com.sewlect.outfit.service;
 
 import com.sewlect.catalog.entity.Product;
-import com.sewlect.common.ai.util.EmbeddingVectorCentroid;
+import com.sewlect.common.ai.support.EmbeddingVectorCentroid;
 import com.sewlect.outfit.domain.SlotEditTarget;
 import com.sewlect.outfit.dto.AlternativeCandidateResponse;
 import com.sewlect.outfit.engine.CompatibleSlotSearch;

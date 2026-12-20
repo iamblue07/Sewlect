@@ -1,6 +1,7 @@
 package com.sewlect.common.storage.service;
 
 import com.sewlect.common.exception.ExternalServiceException;
+import com.sewlect.common.retry.support.Retries;
 import com.sewlect.common.storage.properties.R2Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,9 +30,6 @@ import java.util.function.Supplier;
 public class R2StorageService implements StorageService {
 
     private static final Logger log = LoggerFactory.getLogger(R2StorageService.class);
-
-    private static final int MAX_ATTEMPTS = 3;
-    private static final Duration INITIAL_BACKOFF = Duration.ofMillis(200);
 
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
@@ -153,33 +151,16 @@ public class R2StorageService implements StorageService {
     }
 
     private <T> T withRetry(String operation, String key, Supplier<T> action) {
-        SdkException lastException;
-        int attempt = 1;
-
-        while (true) {
-            try {
-                return action.get();
-            } catch (SdkException e) {
-                lastException = e;
-
-                if (!isRetryable(e) || attempt == MAX_ATTEMPTS) {
-                    throw e;
-                }
-
-                Duration backoff = INITIAL_BACKOFF.multipliedBy(1L << (attempt - 1));
-                log.warn("R2 {} failed for key: {} (attempt {}/{}), retrying in {}ms",
-                        operation, key, attempt, MAX_ATTEMPTS, backoff.toMillis(), e);
-
-                try {
-                    Thread.sleep(backoff.toMillis());
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    throw lastException;
-                }
-
-                attempt++;
-            }
-        }
+        int maxAttempts = properties.retry().maxAttempts();
+        return Retries.call(maxAttempts - 1,
+                failure -> failure instanceof SdkException sdkException && isRetryable(sdkException),
+                (failure, retry) -> {
+                    Duration backoff = properties.retry().initialBackoff().multipliedBy(1L << retry);
+                    log.warn("R2 {} failed for key: {} (attempt {}/{}), retrying in {}ms",
+                            operation, key, retry + 1, maxAttempts, backoff.toMillis(), failure);
+                    return backoff;
+                },
+                action);
     }
 
     private boolean isRetryable(SdkException e) {

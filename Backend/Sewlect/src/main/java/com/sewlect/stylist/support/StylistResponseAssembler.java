@@ -1,6 +1,6 @@
 package com.sewlect.stylist.support;
 
-import com.sewlect.common.time.util.UtcInstants;
+import com.sewlect.common.time.support.UtcInstants;
 import com.sewlect.stylist.domain.SearchProposal;
 import com.sewlect.stylist.domain.TurnRecord;
 import com.sewlect.stylist.dto.ConversationResponse;
@@ -12,7 +12,7 @@ import com.sewlect.stylist.entity.StylistConversation;
 import com.sewlect.stylist.entity.StylistMessage;
 import com.sewlect.stylist.enums.ConversationStatus;
 import com.sewlect.stylist.properties.StylistProperties;
-import com.sewlect.stylist.util.StylistTurnCounter;
+import com.sewlect.stylist.support.StylistTurnCounter;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 

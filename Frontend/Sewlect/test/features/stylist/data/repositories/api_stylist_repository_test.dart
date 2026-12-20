@@ -200,6 +200,8 @@ void main() {
     expectCall('GET', base);
     expect(adapter.requests.single.queryParameters, {'page': 1, 'size': 20});
     expect(result.items.single.id, 'c1');
+    expect(result.pageIndex, 1);
+    expect(result.totalCount, 41);
     expect(result.hasMore, isTrue);
   });
 

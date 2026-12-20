@@ -8,16 +8,15 @@ class JobIcon extends StatelessWidget {
 
   final AdminJobKind kind;
 
-  static const _size = 28.0;
-
   @override
   Widget build(BuildContext context) {
     final theme = context.sewlect;
+    final size = theme.admin.jobIconSize;
     if (kind.usesAi) {
-      return const AiOrb(size: _size);
+      return AiOrb(size: size);
     }
     return SizedBox.square(
-      dimension: _size,
+      dimension: size,
       child: Center(
         child: SewlectIcon(
           SewlectIconName.hanger,

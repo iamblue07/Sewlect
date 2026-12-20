@@ -16,6 +16,6 @@ public class UserProfileQueryService {
 
     public UserProfile getById(UUID userId) {
         return userProfileRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User profile not found: " + userId));
+                .orElseThrow(() -> ResourceNotFoundException.userProfile(userId));
     }
 }

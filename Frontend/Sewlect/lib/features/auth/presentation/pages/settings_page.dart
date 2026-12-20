@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/core/platform/app_version.dart';
-import 'package:sewlect/features/auth/data/repositories/auth_repository_provider.dart';
+import 'package:sewlect/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:sewlect/features/auth/presentation/widgets/delete_account_sheet.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
 
@@ -77,7 +77,7 @@ class _AboutBlock extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SewlectMark(size: 40),
+        SewlectMark(size: theme.brand.aboutMarkSize),
         SizedBox(height: theme.spacing.s8),
         Text(
           context.l10n.settingsAppName,
@@ -123,7 +123,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       return;
     }
     setState(() => _signingOut = true);
-    await ref.read(authRepositoryProvider).signOut();
+    await ref.read(authControllerProvider.notifier).signOut();
     if (mounted) {
       setState(() => _signingOut = false);
     }

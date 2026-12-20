@@ -2,9 +2,7 @@ package com.sewlect.outfit.controller;
 
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import com.sewlect.outfit.dto.OutfitResponse;
-import com.sewlect.outfit.entity.Outfit;
-import com.sewlect.outfit.service.OutfitItemQueryService;
-import com.sewlect.outfit.support.OutfitResponseAssembler;
+import com.sewlect.outfit.service.OutfitLookupService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,8 +23,7 @@ import java.util.UUID;
 @Tag(name = "Outfits", description = "Direct lookup of a single outfit, as a share link resolves it")
 public class OutfitController {
 
-    private final OutfitItemQueryService outfitItemQueryService;
-    private final OutfitResponseAssembler outfitResponseAssembler;
+    private final OutfitLookupService outfitLookupService;
 
     @Operation(summary = "Get one outfit by id; outfits are shared, profile-independent rows so any authenticated caller can resolve one")
     @StandardApiErrors
@@ -35,7 +32,6 @@ public class OutfitController {
     public ResponseEntity<OutfitResponse> getOutfit(@AuthenticationPrincipal Jwt jwt,
                                                     @PathVariable UUID outfitId) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        Outfit outfit = outfitItemQueryService.getById(outfitId);
-        return ResponseEntity.ok(outfitResponseAssembler.toResponse(outfit, userId));
+        return ResponseEntity.ok(outfitLookupService.getById(outfitId, userId));
     }
 }

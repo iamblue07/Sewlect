@@ -116,12 +116,13 @@ class _BodyState extends ConsumerState<_Body> {
     final spacing = theme.spacing;
     final l10n = context.l10n;
     final controller = ref.read(adminAuditControllerProvider.notifier);
+    final audits = state.audits;
 
     if (state.reviewed) {
       return AdminScroll(
         onRefresh: controller.refresh,
         children: [
-          if (state.items.isEmpty)
+          if (audits.items.isEmpty)
             Padding(
               padding: EdgeInsets.only(top: spacing.s32),
               child: Text(
@@ -130,7 +131,7 @@ class _BodyState extends ConsumerState<_Body> {
                 textAlign: TextAlign.center,
               ),
             ),
-          for (final audit in state.items)
+          for (final audit in audits.items)
             ReviewedAuditTile(
               key: ValueKey(audit.auditId),
               audit: audit,
@@ -141,23 +142,23 @@ class _BodyState extends ConsumerState<_Body> {
                     : controller.reopen(audit),
               ),
             ),
-          if (state.loadMoreFailure case final failure?)
+          if (audits.loadMoreFailure case final failure?)
             SewlectNotice(message: failure.userMessage(l10n)),
-          if (state.hasMore)
+          if (audits.hasMore)
             SewlectButton.secondary(
               label: l10n.adminLoadMore,
-              busy: state.loadingMore,
+              busy: audits.loadingMore,
               busyLabel: l10n.adminLoading,
               expand: true,
-              onPressed: state.loadingMore
+              onPressed: audits.loadingMore
                   ? null
-                  : () => unawaited(controller.loadMore()),
+                  : () => unawaited(controller.retryLoadMore()),
             ),
         ],
       );
     }
 
-    final current = state.items.isEmpty ? null : state.items.first;
+    final current = audits.items.firstOrNull;
     final filtersOn = [state.verdict, state.role].nonNulls.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,7 +172,7 @@ class _BodyState extends ConsumerState<_Body> {
             children: [
               Expanded(
                 child: Text(
-                  l10n.adminAuditCount(state.total),
+                  l10n.adminAuditCount(audits.totalCount),
                   style: theme.text.labelStrongMuted,
                 ),
               ),
@@ -190,7 +191,7 @@ class _BodyState extends ConsumerState<_Body> {
           child: current == null
               ? Center(
                   child: Text(
-                    state.loadingMore
+                    audits.loadingMore
                         ? l10n.adminLoading
                         : l10n.adminAuditEmpty,
                     style: theme.text.bodyMuted,

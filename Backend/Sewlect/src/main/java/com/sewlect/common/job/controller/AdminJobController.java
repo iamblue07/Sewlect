@@ -5,11 +5,9 @@ import com.sewlect.common.job.dto.AdminJobResponse;
 import com.sewlect.common.job.dto.JobTypeResponse;
 import com.sewlect.common.job.dto.StartJobRequest;
 import com.sewlect.common.job.enums.AdminJobStatus;
-import com.sewlect.common.job.properties.AdminJobProperties;
 import com.sewlect.common.job.service.AdminJobService;
 import com.sewlect.common.exception.dto.ErrorResponse;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
-import com.sewlect.common.persistence.util.PageRequests;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -43,7 +41,6 @@ import java.util.UUID;
 public class AdminJobController {
 
     private final AdminJobService adminJobService;
-    private final AdminJobProperties properties;
 
     @Operation(summary = "List the job types with their label key, conflict group, accepted parameters and availability",
             description = "available is false, with an unavailableReason, when a job of that type can't start now.")
@@ -77,9 +74,8 @@ public class AdminJobController {
             @Parameter(description = "Job types to include, as listed by /types; repeatable")
             @RequestParam(name = "type", required = false) @Nullable List<String> type,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        int clamped = Math.clamp(size, 1, properties.maxPageSize());
-        return ResponseEntity.ok(adminJobService.list(status, type, PageRequests.of(page, clamped)));
+            @RequestParam(defaultValue = "${common.job.default-page-size}") int size) {
+        return ResponseEntity.ok(adminJobService.list(status, type, page, size));
     }
 
     @Operation(summary = "Get one job with its progress, rate and estimated finish")

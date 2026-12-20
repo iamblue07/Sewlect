@@ -15,7 +15,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
 import com.sewlect.common.security.support.RateLimitRejectionWriter;
-import com.sewlect.common.security.support.RateLimitRejectionWriter;
 import com.sewlect.common.security.support.RateLimitSubjectHasher;
 
 import java.io.ByteArrayInputStream;
@@ -26,8 +25,7 @@ import java.util.Set;
 
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
-    public static final String IP_OPERATION_KEY = "auth-ip";
-    public static final String EMAIL_OPERATION_KEY = "auth-email";
+
 
     public static final String REGISTER_PATH = "/api/v1/auth/register";
     public static final String LOGIN_PATH = "/api/v1/auth/login";
@@ -65,8 +63,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (!rateLimiter.tryConsume(subjectHasher.hash(resolveClientIp(request)), IP_OPERATION_KEY,
-                properties.perIpLimit(), properties.window())) {
+        if (!rateLimiter.tryConsume(subjectHasher.hash(resolveClientIp(request)), properties.ipPolicy())) {
             reject(request, response);
             return;
         }
@@ -79,8 +76,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         byte[] body = StreamUtils.copyToByteArray(request.getInputStream());
         String email = extractEmail(body);
 
-        if (email != null && !rateLimiter.tryConsume(subjectHasher.hash(email), EMAIL_OPERATION_KEY,
-                properties.perEmailLimit(), properties.window())) {
+        if (email != null && !rateLimiter.tryConsume(subjectHasher.hash(email), properties.emailPolicy())) {
             reject(request, response);
             return;
         }

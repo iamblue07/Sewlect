@@ -14,7 +14,10 @@ final stylistHistoryControllerProvider = StylistHistoryControllerProvider._();
 
 final class StylistHistoryControllerProvider
     extends
-        $AsyncNotifierProvider<StylistHistoryController, StylistHistoryState> {
+        $AsyncNotifierProvider<
+          StylistHistoryController,
+          PagedListState<ConversationSummary>
+        > {
   StylistHistoryControllerProvider._()
     : super(
         from: null,
@@ -35,21 +38,28 @@ final class StylistHistoryControllerProvider
 }
 
 String _$stylistHistoryControllerHash() =>
-    r'3127ae0aab7645a5672ae1caf30f87bed9e2b9c1';
+    r'ae14fe25513422079fa8f2161b72ece8e95361e0';
 
 abstract class _$StylistHistoryController
-    extends $AsyncNotifier<StylistHistoryState> {
-  FutureOr<StylistHistoryState> build();
+    extends $AsyncNotifier<PagedListState<ConversationSummary>> {
+  FutureOr<PagedListState<ConversationSummary>> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
     final ref =
-        this.ref as $Ref<AsyncValue<StylistHistoryState>, StylistHistoryState>;
+        this.ref
+            as $Ref<
+              AsyncValue<PagedListState<ConversationSummary>>,
+              PagedListState<ConversationSummary>
+            >;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<StylistHistoryState>, StylistHistoryState>,
-              AsyncValue<StylistHistoryState>,
+              AnyNotifier<
+                AsyncValue<PagedListState<ConversationSummary>>,
+                PagedListState<ConversationSummary>
+              >,
+              AsyncValue<PagedListState<ConversationSummary>>,
               Object?,
               Object?
             >;

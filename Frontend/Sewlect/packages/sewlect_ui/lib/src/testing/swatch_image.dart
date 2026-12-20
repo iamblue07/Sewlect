@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:sewlect_ui/src/foundations/tokens/sewlect_colors.dart';
 
 @immutable
 final class SwatchImage extends ImageProvider<SwatchImage> {
@@ -21,7 +22,11 @@ final class SwatchImage extends ImageProvider<SwatchImage> {
     ImageDecoderCallback decode,
   ) => OneFrameImageStreamCompleter(_render());
 
+  /// How much of the white the highlight on a swatch keeps, out of 255.
+  static const _highlightAlpha = 0x66;
+
   Future<ImageInfo> _render() async {
+    final white = const SewlectColors().white;
     final bounds = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
     final recorder = ui.PictureRecorder();
     Canvas(recorder)
@@ -31,13 +36,13 @@ final class SwatchImage extends ImageProvider<SwatchImage> {
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color.lerp(color, const Color(0xFFFFFFFF), 0.35)!, color],
+            colors: [Color.lerp(color, white, 0.35)!, color],
           ).createShader(bounds),
       )
       ..drawCircle(
         Offset(bounds.width / 2, bounds.height * 0.22),
         bounds.width * 0.14,
-        Paint()..color = const Color(0x66FFFFFF),
+        Paint()..color = white.withAlpha(_highlightAlpha),
       );
     final image = await recorder.endRecording().toImage(width, height);
     return ImageInfo(image: image);

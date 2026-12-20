@@ -38,7 +38,7 @@ public class CatalogEnrichmentRunner implements CommandLineRunner {
             try {
                 catalogEnrichmentService.enrichOne(product);
                 enrichedCount++;
-                if (enrichedCount % 50 == 0) {
+                if (enrichedCount % properties.logEvery() == 0) {
                     log.info("Enrichment progress: {} completed", enrichedCount);
                 }
             } catch (Exception e) {

@@ -5,7 +5,6 @@ import com.sewlect.admin.dto.AdminUserResponse;
 import com.sewlect.admin.dto.ChangeUserRoleRequest;
 import com.sewlect.admin.service.AdminUserService;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
-import com.sewlect.common.persistence.util.PageRequests;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -33,14 +32,11 @@ import java.util.UUID;
 @Tag(name = "Admin - users", description = "Find accounts by email and grant or remove Premium; requires the ADMIN role")
 public class AdminUserController {
 
-    public static final int DEFAULT_PAGE_SIZE = 20;
-    public static final int MAX_PAGE_SIZE = 50;
-
     private final AdminUserService adminUserService;
 
     @Operation(summary = "Find accounts whose email starts with the query, ordered by email",
             description = "The query is trimmed and lower-cased; an empty query lists every account. size is "
-                    + "clamped to 50.")
+                    + "clamped to the configured maximum.")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "A page of accounts with their role, sign-up date, completed "
             + "try-ons and free-render state")
@@ -48,8 +44,8 @@ public class AdminUserController {
     public ResponseEntity<AdminUserPageResponse> search(
             @Parameter(description = "The start of the email address") @RequestParam(defaultValue = "") String query,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(adminUserService.search(query, PageRequests.of(page, clampSize(size))));
+            @RequestParam(defaultValue = "${admin.users.default-page-size}") int size) {
+        return ResponseEntity.ok(adminUserService.search(query, page, size));
     }
 
     @Operation(summary = "Grant or remove Premium",
@@ -65,10 +61,4 @@ public class AdminUserController {
         return ResponseEntity.ok(adminUserService.changeRole(adminId, userId, request.role()));
     }
 
-    private int clampSize(int size) {
-        if (size < 1) {
-            return DEFAULT_PAGE_SIZE;
-        }
-        return Math.min(size, MAX_PAGE_SIZE);
-    }
 }

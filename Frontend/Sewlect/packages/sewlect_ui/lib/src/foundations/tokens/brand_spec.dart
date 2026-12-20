@@ -42,6 +42,7 @@ final class BrandSpec {
   double get authMarkSize => 56;
   double get authWordmarkSize => 34;
   double get headerMarkSize => 28;
+  double get aboutMarkSize => 40;
   double get headerWordmarkSize => 18;
   double get panelOrbSize => 56;
 

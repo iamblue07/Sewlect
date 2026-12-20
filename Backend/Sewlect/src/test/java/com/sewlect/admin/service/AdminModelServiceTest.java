@@ -2,6 +2,7 @@ package com.sewlect.admin.service;
 
 import com.sewlect.admin.dto.AdminModelsResponse;
 import com.sewlect.admin.dto.ModelRoleResponse;
+import com.sewlect.admin.support.AdminResponseMapper;
 import com.sewlect.catalog.domain.EmbeddingShadowStatus;
 import com.sewlect.catalog.service.EmbeddingSwapService;
 import com.sewlect.common.ai.enums.AiModelRole;
@@ -45,7 +46,8 @@ class AdminModelServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminModelService(aiModelSelection, embeddingSwapService, securityEventLogger);
+        service = new AdminModelService(aiModelSelection, embeddingSwapService, securityEventLogger,
+                new AdminResponseMapper());
         adminId = UUID.randomUUID();
         lenient().when(aiModelSelection.chatModel()).thenReturn("openai/gpt-oss-120b");
         lenient().when(aiModelSelection.classifierModel()).thenReturn("nace-ai/drex-max-v2");

@@ -13,12 +13,14 @@ import com.sewlect.catalog.service.WearProfileService;
 import com.sewlect.catalog.support.WearProfileMetaCodec;
 import com.sewlect.common.ai.service.AiModelSelection;
 import com.sewlect.common.ai.service.DecisionModelClient;
-import com.sewlect.common.exception.ProviderAccountException;
+import com.sewlect.common.job.domain.ChunkPlan;
+import com.sewlect.common.job.domain.ChunkResult;
 import com.sewlect.common.job.domain.JobAvailability;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.service.JobContext;
 import com.sewlect.common.job.service.JobHandler;
+import com.sewlect.common.job.support.ChunkedJobRunner;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -26,16 +28,13 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.function.Function;
 
 @Slf4j
@@ -43,7 +42,9 @@ import java.util.function.Function;
 @AllArgsConstructor
 public class WearProfileJobHandler implements JobHandler {
 
+    // The job type is stored with every job and sent by the admin app, so it is part of the contract.
     public static final String TYPE = "WEAR_PROFILE";
+    // Summary keys are part of the job API: stored results and the admin app read them by name.
     public static final String PROFILED = "profiled";
     public static final String SKIPPED = "skipped";
     public static final String JUDGE_CALLS = "judgeCalls";
@@ -60,6 +61,7 @@ public class WearProfileJobHandler implements JobHandler {
     private final DecisionModelClient decisionModelClient;
     private final CatalogWearProfileProperties properties;
     private final Clock clock;
+    private final ChunkedJobRunner runner;
 
     @Override
     public String type() {
@@ -101,21 +103,21 @@ public class WearProfileJobHandler implements JobHandler {
         UUID cursor = resumed.map(Checkpoint::after).orElse(ProductEmbeddingColumnRepository.FIRST_ID);
         context.saveCheckpoint(new Checkpoint(cutoff, cursor).format());
         Function<WearProfileSubject, WearProfileOutcome> profiler = profiler(mode);
-        try (ExecutorService pool = Executors.newFixedThreadPool(properties.concurrency(),
-                Thread.ofPlatform().name("wear-profile-", 0).daemon(true).factory())) {
-            while (context.remaining() > 0 && !context.cancelRequested()) {
-                int size = (int) Math.min(properties.chunkSize(), context.remaining());
-                List<WearProfileSubject> chunk = productRepository.findWearProfilableAfter(cursor, size, mode, cutoff)
+        ChunkPlan<WearProfileSubject> plan = ChunkPlan.<WearProfileSubject>builder()
+                .startAfter(cursor)
+                .chunkSize(properties.chunkSize())
+                .limitedToRemaining(true)
+                .nextChunk((after, size) -> productRepository.findWearProfilableAfter(after, size, mode, cutoff)
                         .stream()
                         .map(product -> WearProfileSubject.of(product, metaCodec.currentValues(product)))
-                        .toList();
-                if (chunk.isEmpty()) {
-                    return;
-                }
-                Checkpoint next = new Checkpoint(cutoff, chunk.getLast().id());
-                context.runLongStep(() -> profileChunk(context, mode, profiler, pool, chunk, next));
-                cursor = next.after();
-            }
+                        .toList())
+                .idOf(WearProfileSubject::id)
+                .checkpoint(after -> new Checkpoint(cutoff, after).format())
+                .build();
+        try (ExecutorService pool = Executors.newFixedThreadPool(properties.concurrency(),
+                Thread.ofPlatform().name("wear-profile-", 0).daemon(true).factory())) {
+            runner.forEachChunk(context, plan,
+                    chunk -> context.callLongStep(() -> profileChunk(context, mode, profiler, pool, chunk)));
         }
     }
 
@@ -136,53 +138,31 @@ public class WearProfileJobHandler implements JobHandler {
         return subject -> wearProfileService.profile(subject, model);
     }
 
-    private void profileChunk(JobContext context, WearProfileMode mode,
-                              Function<WearProfileSubject, WearProfileOutcome> profiler, ExecutorService pool,
-                              List<WearProfileSubject> chunk, Checkpoint next) {
-        List<Future<WearProfileOutcome>> futures = new ArrayList<>(chunk.size());
-        for (WearProfileSubject subject : chunk) {
-            futures.add(pool.submit(() -> profiler.apply(subject)));
+    private ChunkResult profileChunk(JobContext context, WearProfileMode mode,
+                                     Function<WearProfileSubject, WearProfileOutcome> profiler, ExecutorService pool,
+                                     List<WearProfileSubject> chunk) {
+        return runner.eachItemInParallel(context, pool, chunk, profiler,
+                (subject, outcome) -> apply(context, mode, subject, outcome),
+                subject -> subject.id().toString(),
+                (subject, failure) -> log.warn("Wear profiling failed for product {} in job {}: {}", subject.id(),
+                        context.jobId(), failure.getMessage()),
+                "The wear profiling was interrupted");
+    }
+
+    private void apply(JobContext context, WearProfileMode mode, WearProfileSubject subject,
+                       WearProfileOutcome outcome) {
+        if (outcome.judged()) {
+            context.incrementSummary(JUDGE_CALLS, 1);
+            context.incrementSummary(INPUT_TOKENS, outcome.inputTokens());
+            context.incrementSummary(OUTPUT_TOKENS, outcome.outputTokens());
         }
-        long succeeded = 0;
-        long failed = 0;
-        for (int index = 0; index < chunk.size(); index++) {
-            WearProfileSubject subject = chunk.get(index);
-            try {
-                WearProfileOutcome outcome = futures.get(index).get();
-                if (outcome.judged()) {
-                    context.incrementSummary(JUDGE_CALLS, 1);
-                    context.incrementSummary(INPUT_TOKENS, outcome.inputTokens());
-                    context.incrementSummary(OUTPUT_TOKENS, outcome.outputTokens());
-                }
-                if (store(context, mode, subject, outcome)) {
-                    context.incrementSummary(PROFILED, 1);
-                    outcome.values().forEach((attribute, value) ->
-                            context.incrementSummary(bySourceKey(attribute, value.source()), 1));
-                } else {
-                    context.incrementSummary(SKIPPED, 1);
-                }
-                succeeded++;
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-                cancelFrom(futures, index);
-                throw new IllegalStateException("The wear profiling was interrupted", exception);
-            } catch (ExecutionException | RuntimeException exception) {
-                Throwable cause = exception instanceof ExecutionException && exception.getCause() != null
-                        ? exception.getCause()
-                        : exception;
-                if (cause instanceof ProviderAccountException refusal) {
-                    cancelFrom(futures, index + 1);
-                    context.reportProgress(succeeded, failed);
-                    throw refusal;
-                }
-                log.warn("Wear profiling failed for product {} in job {}: {}", subject.id(), context.jobId(),
-                        cause.getMessage());
-                context.recordItemError(subject.id().toString(), String.valueOf(cause.getMessage()));
-                failed++;
-            }
+        if (store(context, mode, subject, outcome)) {
+            context.incrementSummary(PROFILED, 1);
+            outcome.values().forEach((attribute, value) ->
+                    context.incrementSummary(bySourceKey(attribute, value.source()), 1));
+        } else {
+            context.incrementSummary(SKIPPED, 1);
         }
-        context.saveCheckpoint(next.format());
-        context.reportProgress(succeeded, failed);
     }
 
     private boolean store(JobContext context, WearProfileMode mode, WearProfileSubject subject,
@@ -197,10 +177,6 @@ public class WearProfileJobHandler implements JobHandler {
             context.incrementSummary(CHANGED, 1);
         }
         return true;
-    }
-
-    private void cancelFrom(List<Future<WearProfileOutcome>> futures, int fromIndex) {
-        futures.subList(fromIndex, futures.size()).forEach(future -> future.cancel(true));
     }
 
     record Checkpoint(LocalDateTime cutoff, UUID after) {

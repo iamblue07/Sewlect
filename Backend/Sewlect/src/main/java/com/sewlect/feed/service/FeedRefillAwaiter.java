@@ -7,12 +7,12 @@ import com.sewlect.feed.support.FeedRefillGuard;
 import lombok.AllArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.UUID;
 
-@Component
+@Service
 @AllArgsConstructor
 @EnableConfigurationProperties(FeedFirstPageProperties.class)
 public class FeedRefillAwaiter {

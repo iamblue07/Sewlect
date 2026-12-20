@@ -52,7 +52,7 @@ public class OutfitEditService {
 
     private OutfitResponse commit(SlotEditTarget target, UUID productId, UUID userId, OutfitSource source) {
         Product candidate = productSearchService.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+                .orElseThrow(() -> ResourceNotFoundException.product(productId));
 
         validateCandidate(target, candidate, userId);
 

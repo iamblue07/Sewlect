@@ -2,6 +2,7 @@ package com.sewlect.admin.service;
 
 import com.sewlect.admin.dto.AdminUserPageResponse;
 import com.sewlect.admin.dto.AdminUserResponse;
+import com.sewlect.admin.support.AdminResponseMapper;
 import com.sewlect.common.config.CommonBeansConfig;
 import com.sewlect.common.logging.support.SecurityEventLogger;
 import com.sewlect.common.persistence.config.JpaAuditingConfig;
@@ -15,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
 @DataJpaTest
-@Import({JpaAuditingConfig.class, CommonBeansConfig.class, AdminUserService.class, UserAdministrationService.class,
+@Import({JpaAuditingConfig.class, CommonBeansConfig.class, AdminUserService.class, AdminResponseMapper.class, UserAdministrationService.class,
         TryonUsageQueryService.class})
 class AdminUserSearchIntegrationTest extends AbstractPostgresIntegrationTest {
 
@@ -51,7 +51,7 @@ class AdminUserSearchIntegrationTest extends AbstractPostgresIntegrationTest {
         setFreeRequest(ana, free);
         flushAndClear();
 
-        AdminUserPageResponse page = adminUserService.search("  ZZ-  ", PageRequest.of(0, 20));
+        AdminUserPageResponse page = adminUserService.search("  ZZ-  ", 0, 20);
 
         assertThat(page.items()).extracting(AdminUserResponse::email)
                 .containsExactly("zz-ana@sewlect.test", "zz-bob@sewlect.test");
@@ -76,11 +76,11 @@ class AdminUserSearchIntegrationTest extends AbstractPostgresIntegrationTest {
         insertUser("qa!z@sewlect.test", "USER");
         flushAndClear();
 
-        assertThat(emails(adminUserService.search("qa_", PageRequest.of(0, 20))))
+        assertThat(emails(adminUserService.search("qa_", 0, 20)))
                 .containsExactly("qa_x@sewlect.test");
-        assertThat(emails(adminUserService.search("qa%", PageRequest.of(0, 20))))
+        assertThat(emails(adminUserService.search("qa%", 0, 20)))
                 .containsExactly("qa%y@sewlect.test");
-        assertThat(emails(adminUserService.search("qa!", PageRequest.of(0, 20))))
+        assertThat(emails(adminUserService.search("qa!", 0, 20)))
                 .containsExactly("qa!z@sewlect.test");
     }
 
@@ -91,12 +91,12 @@ class AdminUserSearchIntegrationTest extends AbstractPostgresIntegrationTest {
         }
         flushAndClear();
 
-        AdminUserPageResponse second = adminUserService.search("pg-", PageRequest.of(1, 2));
+        AdminUserPageResponse second = adminUserService.search("pg-", 1, 2);
 
         assertThat(emails(second)).containsExactly("pg-2@sewlect.test", "pg-3@sewlect.test");
         assertThat(second.totalElements()).isEqualTo(5);
         assertThat(second.totalPages()).isEqualTo(3);
-        assertThat(emails(adminUserService.search("pg-", PageRequest.of(3, 2)))).isEmpty();
+        assertThat(emails(adminUserService.search("pg-", 3, 2))).isEmpty();
     }
 
     @Test

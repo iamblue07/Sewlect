@@ -57,6 +57,11 @@ abstract class AuthFormState with _$AuthFormState {
 
   bool get emailTaken => failure is ConflictFailure;
 
+  @override
+  String toString() =>
+      'AuthFormState(email: $email, password: ***, submitted: $submitted, '
+      'submitting: $submitting, failure: $failure)';
+
   static AuthMessage? _server(String? text) =>
       text == null ? null : AuthMessage.server(text);
 

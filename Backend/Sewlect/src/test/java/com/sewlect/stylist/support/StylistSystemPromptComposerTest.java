@@ -1,5 +1,6 @@
 package com.sewlect.stylist.support;
 
+import com.sewlect.common.ai.support.PromptTemplates;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.common.taxonomy.support.GarmentRoleResolver;
 import com.sewlect.identity.enums.Sex;
@@ -21,7 +22,7 @@ class StylistSystemPromptComposerTest {
 
     private final StylistSystemPromptComposer composer = new StylistSystemPromptComposer(
             new StylistGuardrailProperties(
-                    1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", "Outfits only.")));
+                    1500, 60, 800, 400, 3, Duration.ofHours(24), Duration.ofHours(24), 200, 10, Map.of("en", "Outfits only."), Duration.ofDays(1), Duration.ofDays(1)), new PromptTemplates());
 
     @Test
     void compose_includesTheProfileSummaryAndAsksToConfirmTheBudget() {

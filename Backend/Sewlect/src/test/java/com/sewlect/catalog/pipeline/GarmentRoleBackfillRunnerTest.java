@@ -92,7 +92,7 @@ class GarmentRoleBackfillRunnerTest {
 
     private GarmentRoleBackfillRunner runnerWithProperties(boolean enabled) {
         return new GarmentRoleBackfillRunner(
-                new GarmentRoleBackfillProperties(enabled), productRepository, garmentRoleResolver);
+                new GarmentRoleBackfillProperties(enabled, 500), productRepository, garmentRoleResolver);
     }
 
     private Product productWithArticleType(String articleType) {

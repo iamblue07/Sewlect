@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
 import 'package:sewlect/core/session/session_controller.dart';
 import 'package:sewlect/core/session/signed_out_reason.dart';
 import 'package:sewlect/features/tryon/presentation/controllers/tryon_lookup.dart';
@@ -40,7 +41,7 @@ void main() {
     return controller;
   }
 
-  TryonHistoryState state() =>
+  PagedListState<TryonSummary> state() =>
       container.read(tryonHistoryControllerProvider).requireValue;
 
   List<String> ids() => [for (final item in state().items) item.id];

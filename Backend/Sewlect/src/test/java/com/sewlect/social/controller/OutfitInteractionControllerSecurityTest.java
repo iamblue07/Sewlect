@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -130,7 +131,7 @@ class OutfitInteractionControllerSecurityTest {
 
     @Test
     void listSaved_validToken_isAuthorized() throws Exception {
-        when(outfitInteractionService.listSaved(any(), any()))
+        when(outfitInteractionService.listSaved(any(), anyInt(), any()))
                 .thenReturn(new SavedOutfitsResponse(List.of(), 0, 20, 0L, 0));
 
         mockMvc.perform(get("/api/v1/outfits/saved")

@@ -207,7 +207,7 @@ class _MarkPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = brand.markStrokeWidth - 0.8
-          ..color = const Color(0xFFFFFFFF).withValues(alpha: alpha),
+          ..color = theme.colors.white.withValues(alpha: alpha),
       );
     }
   }

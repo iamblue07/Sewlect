@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/core/polling/polling_visibility.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
@@ -303,11 +304,11 @@ class AdminJobPage extends ConsumerWidget {
                     children: [
                       Text(error.message, style: theme.text.body),
                       Text(
-                        [
+                        joinParts(l10n, [
                           if (error.subjectId case final id?)
                             l10n.adminJobErrorItem(id),
                           when.format(error.occurredAt.toLocal()),
-                        ].join(' · '),
+                        ]),
                         style: theme.text.labelMuted,
                       ),
                     ],

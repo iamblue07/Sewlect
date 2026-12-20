@@ -17,6 +17,7 @@ import java.util.List;
 @ConditionalOnProperty(name = "common.redis.enabled", havingValue = "true", matchIfMissing = true)
 public class RedisRateLimiter implements RateLimiter {
 
+    // Redis key prefixes are a storage format: changing one resets every running limit.
     private static final String KEY_PREFIX = "sewlect:rl:v1:";
     private static final String SCRIPT_LOCATION = "redis/rate-limit-fixed-window.lua";
     private static final String USAGE_SCRIPT_LOCATION = "redis/rate-limit-usage.lua";

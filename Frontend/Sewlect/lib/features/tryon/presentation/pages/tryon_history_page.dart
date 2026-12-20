@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/error/failure_error_state.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
 import 'package:sewlect/features/tryon/domain/models/tryon_summary.dart';
 import 'package:sewlect/features/tryon/presentation/controllers/tryon_history_controller.dart';
-import 'package:sewlect/features/tryon/presentation/state/tryon_history_state.dart';
 import 'package:sewlect/features/tryon/presentation/state/tryon_tuning.dart';
 import 'package:sewlect/features/tryon/presentation/widgets/tryon_tile.dart';
 import 'package:sewlect_ui/sewlect_ui.dart';
@@ -49,17 +49,15 @@ class TryonHistoryPage extends ConsumerWidget {
           ),
           Expanded(
             child: switch (history) {
-              AsyncValue(:final value?)
-                  when value.items.isEmpty && value.nextPage == null =>
-                centered(
-                  SewlectEmptyState(
-                    icon: SewlectIconName.hanger,
-                    title: l10n.tryonHistoryEmptyTitle,
-                    message: l10n.tryonHistoryEmpty,
-                    actionLabel: l10n.tryonHistoryBrowse,
-                    onAction: onBrowseFeed,
-                  ),
+              AsyncValue(:final value?) when value.isEmpty => centered(
+                SewlectEmptyState(
+                  icon: SewlectIconName.hanger,
+                  title: l10n.tryonHistoryEmptyTitle,
+                  message: l10n.tryonHistoryEmpty,
+                  actionLabel: l10n.tryonHistoryBrowse,
+                  onAction: onBrowseFeed,
                 ),
+              ),
               AsyncValue(:final value?) => _grid(context, ref, value),
               AsyncValue(:final error?) => centered(
                 FailureErrorState(
@@ -81,7 +79,11 @@ class TryonHistoryPage extends ConsumerWidget {
     );
   }
 
-  Widget _grid(BuildContext context, WidgetRef ref, TryonHistoryState state) {
+  Widget _grid(
+    BuildContext context,
+    WidgetRef ref,
+    PagedListState<TryonSummary> state,
+  ) {
     final theme = context.sewlect;
     final spacing = theme.spacing;
     final spec = theme.profile;

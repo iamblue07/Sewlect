@@ -136,20 +136,6 @@ abstract class CatalogAudit with _$CatalogAudit {
 }
 
 @freezed
-abstract class AuditPage with _$AuditPage {
-  const factory({
-    required List<CatalogAudit> items,
-    required int page,
-    required int totalPages,
-    required int totalElements,
-  }) = _AuditPage;
-
-  const new _();
-
-  bool get hasMore => page + 1 < totalPages;
-}
-
-@freezed
 abstract class VocabularyValue with _$VocabularyValue {
   const factory({required String value, required int frequency}) =
       _VocabularyValue;

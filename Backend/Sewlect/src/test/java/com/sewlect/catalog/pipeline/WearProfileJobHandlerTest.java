@@ -21,6 +21,7 @@ import com.sewlect.common.taxonomy.enums.FormalityLevel;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import com.sewlect.common.taxonomy.enums.Tradition;
 import com.sewlect.common.taxonomy.enums.Warmth;
+import com.sewlect.support.ChunkedJobRunners;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,7 +79,7 @@ class WearProfileJobHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new WearProfileJobHandler(productRepository, wearProfileService, persistenceService,
-                META_CODEC, aiModelSelection, decisionModelClient, new CatalogWearProfileProperties(2, 10), CLOCK);
+                META_CODEC, aiModelSelection, decisionModelClient, new CatalogWearProfileProperties(2, 10), CLOCK, ChunkedJobRunners.create());
         lenient().when(aiModelSelection.classifierModel()).thenReturn(MODEL);
     }
 
@@ -243,7 +244,7 @@ class WearProfileJobHandlerTest {
         Product second = product();
         CatalogWearProfileProperties oneAtATime = new CatalogWearProfileProperties(1, 1);
         handler = new WearProfileJobHandler(productRepository, wearProfileService, persistenceService,
-                META_CODEC, aiModelSelection, decisionModelClient, oneAtATime, CLOCK);
+                META_CODEC, aiModelSelection, decisionModelClient, oneAtATime, CLOCK, ChunkedJobRunners.create());
         when(productRepository.findWearProfilableAfter(FIRST, 1, WearProfileMode.NEW, NOW)).thenReturn(List.of(first));
         when(productRepository.findWearProfilableAfter(first.getId(), 1, WearProfileMode.NEW, NOW)).thenReturn(List.of(second));
         when(wearProfileService.profile(any(), eq(MODEL))).thenReturn(new WearProfileOutcome(Map.of(), false, 0, 0));
@@ -260,7 +261,7 @@ class WearProfileJobHandlerTest {
     void run_cancelBetweenChunks_stopsBeforeTheNextChunk() {
         Product first = product();
         handler = new WearProfileJobHandler(productRepository, wearProfileService, persistenceService,
-                META_CODEC, aiModelSelection, decisionModelClient, new CatalogWearProfileProperties(1, 1), CLOCK);
+                META_CODEC, aiModelSelection, decisionModelClient, new CatalogWearProfileProperties(1, 1), CLOCK, ChunkedJobRunners.create());
         when(productRepository.findWearProfilableAfter(FIRST, 1, WearProfileMode.NEW, NOW)).thenReturn(List.of(first));
         when(wearProfileService.profile(any(), eq(MODEL))).thenReturn(new WearProfileOutcome(Map.of(), false, 0, 0));
         when(persistenceService.save(any(), any())).thenReturn(true);

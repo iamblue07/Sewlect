@@ -1,7 +1,6 @@
 package com.sewlect.catalog.controller;
 
 import com.sewlect.catalog.dto.EnrichmentTriggerResponse;
-import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.service.CatalogEnrichmentService;
 import com.sewlect.common.openapi.annotation.StandardApiErrors;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,7 +14,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/v1/admin/catalog")
@@ -32,12 +30,6 @@ public class AdminCatalogController {
     @ApiResponse(responseCode = "200", description = "The enrichment batch was triggered")
     @PostMapping("/enrich-next")
     public ResponseEntity<EnrichmentTriggerResponse> enrichNext() {
-        Optional<Product> enriched = catalogEnrichmentService.enrichNext();
-
-        EnrichmentTriggerResponse response = enriched
-                .map(product -> new EnrichmentTriggerResponse(true, product.getId(), product.getProductDisplayName()))
-                .orElseGet(() -> new EnrichmentTriggerResponse(false, null, null));
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(catalogEnrichmentService.triggerNext());
     }
 }

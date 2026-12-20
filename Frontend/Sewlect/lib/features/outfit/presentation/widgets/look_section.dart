@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/outfit/domain/enums/garment_colour.dart';
 import 'package:sewlect/features/outfit/domain/models/look_summary.dart';
@@ -76,9 +77,9 @@ class LookSection extends StatelessWidget {
       if (summary.fabrics.isNotEmpty)
         text(l10n.lookFabrics, summary.fabrics.join(', ')),
       if (summary.occasions.isNotEmpty)
-        text(l10n.lookWearItFor, summary.occasions.join(' · ')),
+        text(l10n.lookWearItFor, joinParts(l10n, summary.occasions)),
       if (summary.seasons.isNotEmpty)
-        text(l10n.lookSeason, summary.seasons.join(' · ')),
+        text(l10n.lookSeason, joinParts(l10n, summary.seasons)),
       if (summary.dressCode case final dressCode?)
         text(l10n.lookDressCode, dressCode),
       if (summary.styleTags.isNotEmpty)

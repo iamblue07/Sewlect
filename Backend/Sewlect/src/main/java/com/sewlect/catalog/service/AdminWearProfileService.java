@@ -2,10 +2,10 @@ package com.sewlect.catalog.service;
 
 import com.sewlect.catalog.domain.WearValue;
 import com.sewlect.catalog.dto.AdminWearProfileResponse;
-import com.sewlect.catalog.dto.WearFactResponse;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.enums.WearAttribute;
 import com.sewlect.catalog.repository.ProductRepository;
+import com.sewlect.catalog.support.CatalogResponseMapper;
 import com.sewlect.catalog.support.WearProfileMetaCodec;
 import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.common.exception.ResourceNotFoundException;
@@ -30,10 +30,12 @@ public class AdminWearProfileService {
     private final ProductRepository productRepository;
     private final WearProfileMetaCodec metaCodec;
     private final SecurityEventLogger securityEventLogger;
+    private final CatalogResponseMapper responseMapper;
 
     @Transactional(readOnly = true)
     public AdminWearProfileResponse get(UUID productId) {
-        return toResponse(productRepository.findById(productId).orElseThrow(() -> notFound(productId)));
+        return responseMapper.toWearProfile(
+                productRepository.findById(productId).orElseThrow(() -> notFound(productId)));
     }
 
     @Transactional
@@ -51,7 +53,7 @@ public class AdminWearProfileService {
         });
         product.setWearProfileMeta(metaCodec.encode(values));
         securityEventLogger.wearProfileEdited(adminId, productId, String.join(",", changes));
-        return toResponse(product);
+        return responseMapper.toWearProfile(product);
     }
 
     private static Map<WearAttribute, Enum<?>> validate(@Nullable GarmentRole role, Map<WearAttribute, String> facts) {
@@ -65,7 +67,7 @@ public class AdminWearProfileService {
                 return;
             }
             attribute.option(role, value).ifPresentOrElse(option -> accepted.put(attribute, option),
-                    () -> fieldErrors.put(field, "must be one of " + optionNames(attribute, role)));
+                    () -> fieldErrors.put(field, "must be one of " + attribute.optionNames(role)));
         });
         if (!fieldErrors.isEmpty()) {
             throw new FieldValidationException(fieldErrors);
@@ -73,27 +75,6 @@ public class AdminWearProfileService {
         return accepted;
     }
 
-    private AdminWearProfileResponse toResponse(Product product) {
-        GarmentRole role = product.getGarmentRole();
-        List<WearFactResponse> facts = new ArrayList<>();
-        if (role != null) {
-            Map<WearAttribute, WearValue> current = metaCodec.currentValues(product);
-            for (WearAttribute attribute : WearAttribute.values()) {
-                if (attribute.appliesTo(role)) {
-                    WearValue value = current.get(attribute);
-                    facts.add(new WearFactResponse(attribute, value != null ? value.value().name() : null,
-                            value != null ? value.source() : null, value != null ? value.confidence() : null,
-                            optionNames(attribute, role)));
-                }
-            }
-        }
-        return new AdminWearProfileResponse(product.getId(), product.getProductDisplayName(), product.getArticleType(),
-                role, product.getWearProfiledAt(), List.copyOf(facts));
-    }
-
-    private static List<String> optionNames(WearAttribute attribute, GarmentRole role) {
-        return attribute.options(role).stream().map(Enum::name).toList();
-    }
 
     private static ResourceNotFoundException notFound(UUID productId) {
         return new ResourceNotFoundException("Product " + productId + " was not found");

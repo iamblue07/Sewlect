@@ -20,7 +20,7 @@ class RedisFeedRefillGuardTest extends AbstractRedisIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        guard = new RedisFeedRefillGuard(REDIS_TEMPLATE, new FeedProperties(20, 30, LONG_TTL_MS, 20, 60));
+        guard = new RedisFeedRefillGuard(REDIS_TEMPLATE, new FeedProperties(20, 30, LONG_TTL_MS, 20, 60, Duration.ofHours(1), Duration.ofHours(1)));
     }
 
     @Test
@@ -77,7 +77,7 @@ class RedisFeedRefillGuardTest extends AbstractRedisIntegrationTest {
     @Test
     void markStale_expiresWithTheLeaseTtl() {
         RedisFeedRefillGuard shortLivedGuard =
-                new RedisFeedRefillGuard(REDIS_TEMPLATE, new FeedProperties(20, 30, SHORT_TTL_MS, 20, 60));
+                new RedisFeedRefillGuard(REDIS_TEMPLATE, new FeedProperties(20, 30, SHORT_TTL_MS, 20, 60, Duration.ofHours(1), Duration.ofHours(1)));
         UUID userId = UUID.randomUUID();
         shortLivedGuard.markStale(userId);
 
@@ -99,7 +99,7 @@ class RedisFeedRefillGuardTest extends AbstractRedisIntegrationTest {
     @Test
     void tryClaim_strandedClaimIsFreedOnceTheTtlExpires() {
         RedisFeedRefillGuard shortLivedGuard =
-                new RedisFeedRefillGuard(REDIS_TEMPLATE, new FeedProperties(20, 30, SHORT_TTL_MS, 20, 60));
+                new RedisFeedRefillGuard(REDIS_TEMPLATE, new FeedProperties(20, 30, SHORT_TTL_MS, 20, 60, Duration.ofHours(1), Duration.ofHours(1)));
         UUID userId = UUID.randomUUID();
 
         assertThat(shortLivedGuard.tryClaim(userId)).isTrue();

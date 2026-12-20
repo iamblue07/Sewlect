@@ -51,7 +51,7 @@ final class SavedListControllerProvider
 }
 
 String _$savedListControllerHash() =>
-    r'3977727ca3893bc7724632673571ffbbd46191bb';
+    r'49ff9908e17ba9ff88fd65cbb8c195c46250ffd8';
 
 final class SavedListControllerFamily extends $Family
     with

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AdminUsersState {
 
- String get query; List<AdminUser> get users; int get page; bool get hasMore; int get totalElements; bool get loadingMore;/// A new search is out and these are still the earlier answers.
+ String get query; PagedListState<AdminUser> get users;/// A new search is out and these are still the earlier answers.
  bool get searching;/// The ids of the accounts whose role is being changed.
  Set<String> get changing;
 /// Create a copy of AdminUsersState
@@ -29,20 +29,20 @@ $AdminUsersStateCopyWith<AdminUsersState> get copyWith => _$AdminUsersStateCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as AdminUsersState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdminUsersState&&(identical(other.query, _this.query) || other.query == _this.query)&&const DeepCollectionEquality().equals(other.users, _this.users)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.hasMore, _this.hasMore) || other.hasMore == _this.hasMore)&&(identical(other.totalElements, _this.totalElements) || other.totalElements == _this.totalElements)&&(identical(other.loadingMore, _this.loadingMore) || other.loadingMore == _this.loadingMore)&&(identical(other.searching, _this.searching) || other.searching == _this.searching)&&const DeepCollectionEquality().equals(other.changing, _this.changing));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdminUsersState&&(identical(other.query, _this.query) || other.query == _this.query)&&(identical(other.users, _this.users) || other.users == _this.users)&&(identical(other.searching, _this.searching) || other.searching == _this.searching)&&const DeepCollectionEquality().equals(other.changing, _this.changing));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AdminUsersState;
-  return Object.hash(runtimeType,_this.query,const DeepCollectionEquality().hash(_this.users),_this.page,_this.hasMore,_this.totalElements,_this.loadingMore,_this.searching,const DeepCollectionEquality().hash(_this.changing));
+  return Object.hash(runtimeType,_this.query,_this.users,_this.searching,const DeepCollectionEquality().hash(_this.changing));
 }
 
 @override
 String toString() {
   final _this = this as AdminUsersState;
-  return 'AdminUsersState(query: ${_this.query}, users: ${_this.users}, page: ${_this.page}, hasMore: ${_this.hasMore}, totalElements: ${_this.totalElements}, loadingMore: ${_this.loadingMore}, searching: ${_this.searching}, changing: ${_this.changing})';
+  return 'AdminUsersState(query: ${_this.query}, users: ${_this.users}, searching: ${_this.searching}, changing: ${_this.changing})';
 }
 
 
@@ -53,11 +53,11 @@ abstract mixin class $AdminUsersStateCopyWith<$Res>  {
   factory $AdminUsersStateCopyWith(AdminUsersState value, $Res Function(AdminUsersState) _then) = _$AdminUsersStateCopyWithImpl;
 @useResult
 $Res call({
- String query, List<AdminUser> users, int page, bool hasMore, int totalElements, bool loadingMore, bool searching, Set<String> changing
+ String query, PagedListState<AdminUser> users, bool searching, Set<String> changing
 });
 
 
-
+$PagedListStateCopyWith<AdminUser, $Res> get users;
 
 }
 /// @nodoc
@@ -70,20 +70,25 @@ class _$AdminUsersStateCopyWithImpl<$Res>
 
 /// Create a copy of AdminUsersState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? query = null,Object? users = null,Object? page = null,Object? hasMore = null,Object? totalElements = null,Object? loadingMore = null,Object? searching = null,Object? changing = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? query = null,Object? users = null,Object? searching = null,Object? changing = null,}) {
   return _then(AdminUsersState(
 query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
 as String,users: null == users ? _self.users : users // ignore: cast_nullable_to_non_nullable
-as List<AdminUser>,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
-as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
-as bool,totalElements: null == totalElements ? _self.totalElements : totalElements // ignore: cast_nullable_to_non_nullable
-as int,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
-as bool,searching: null == searching ? _self.searching : searching // ignore: cast_nullable_to_non_nullable
+as PagedListState<AdminUser>,searching: null == searching ? _self.searching : searching // ignore: cast_nullable_to_non_nullable
 as bool,changing: null == changing ? _self.changing : changing // ignore: cast_nullable_to_non_nullable
 as Set<String>,
   ));
 }
-
+/// Create a copy of AdminUsersState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PagedListStateCopyWith<AdminUser, $Res> get users {
+  
+  return $PagedListStateCopyWith<AdminUser, $Res>(_self.users, (value) {
+    return _then(_self.copyWith(users: value));
+  });
+}
 }
 
 
@@ -165,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String query,  List<AdminUser> users,  int page,  bool hasMore,  int totalElements,  bool loadingMore,  bool searching,  Set<String> changing)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String query,  PagedListState<AdminUser> users,  bool searching,  Set<String> changing)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AdminUsersState() when $default != null:
-return $default(_that.query,_that.users,_that.page,_that.hasMore,_that.totalElements,_that.loadingMore,_that.searching,_that.changing);case _:
+return $default(_that.query,_that.users,_that.searching,_that.changing);case _:
   return orElse();
 
 }
@@ -186,10 +191,10 @@ return $default(_that.query,_that.users,_that.page,_that.hasMore,_that.totalElem
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String query,  List<AdminUser> users,  int page,  bool hasMore,  int totalElements,  bool loadingMore,  bool searching,  Set<String> changing)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String query,  PagedListState<AdminUser> users,  bool searching,  Set<String> changing)  $default,) {final _that = this;
 switch (_that) {
 case _AdminUsersState():
-return $default(_that.query,_that.users,_that.page,_that.hasMore,_that.totalElements,_that.loadingMore,_that.searching,_that.changing);case _:
+return $default(_that.query,_that.users,_that.searching,_that.changing);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +211,10 @@ return $default(_that.query,_that.users,_that.page,_that.hasMore,_that.totalElem
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String query,  List<AdminUser> users,  int page,  bool hasMore,  int totalElements,  bool loadingMore,  bool searching,  Set<String> changing)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String query,  PagedListState<AdminUser> users,  bool searching,  Set<String> changing)?  $default,) {final _that = this;
 switch (_that) {
 case _AdminUsersState() when $default != null:
-return $default(_that.query,_that.users,_that.page,_that.hasMore,_that.totalElements,_that.loadingMore,_that.searching,_that.changing);case _:
+return $default(_that.query,_that.users,_that.searching,_that.changing);case _:
   return null;
 
 }
@@ -221,21 +226,11 @@ return $default(_that.query,_that.users,_that.page,_that.hasMore,_that.totalElem
 
 
 class _AdminUsersState implements AdminUsersState {
-  const _AdminUsersState({required this.query, required  List<AdminUser> users, required this.page, required this.hasMore, required this.totalElements, this.loadingMore = false, this.searching = false,  Set<String> changing = const <String>{}}): _users = users,_changing = changing;
+  const _AdminUsersState({required this.query, required this.users, this.searching = false,  Set<String> changing = const <String>{}}): _changing = changing;
   
 
 @override final  String query;
- final  List<AdminUser> _users;
-@override List<AdminUser> get users {
-  if (_users is EqualUnmodifiableListView) return _users;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_users);
-}
-
-@override final  int page;
-@override final  bool hasMore;
-@override final  int totalElements;
-@override@JsonKey() final  bool loadingMore;
+@override final  PagedListState<AdminUser> users;
 /// A new search is out and these are still the earlier answers.
 @override@JsonKey() final  bool searching;
 /// The ids of the accounts whose role is being changed.
@@ -258,18 +253,18 @@ _$AdminUsersStateCopyWith<_AdminUsersState> get copyWith => __$AdminUsersStateCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AdminUsersState&&(identical(other.query, query) || other.query == query)&&const DeepCollectionEquality().equals(other.users, _users)&&(identical(other.page, page) || other.page == page)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.totalElements, totalElements) || other.totalElements == totalElements)&&(identical(other.loadingMore, loadingMore) || other.loadingMore == loadingMore)&&(identical(other.searching, searching) || other.searching == searching)&&const DeepCollectionEquality().equals(other.changing, _changing));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AdminUsersState&&(identical(other.query, query) || other.query == query)&&(identical(other.users, users) || other.users == users)&&(identical(other.searching, searching) || other.searching == searching)&&const DeepCollectionEquality().equals(other.changing, _changing));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,query,const DeepCollectionEquality().hash(_users),page,hasMore,totalElements,loadingMore,searching,const DeepCollectionEquality().hash(_changing));
+    return Object.hash(runtimeType,query,users,searching,const DeepCollectionEquality().hash(_changing));
 }
 
 @override
 String toString() {
-    return 'AdminUsersState(query: $query, users: $users, page: $page, hasMore: $hasMore, totalElements: $totalElements, loadingMore: $loadingMore, searching: $searching, changing: $changing)';
+    return 'AdminUsersState(query: $query, users: $users, searching: $searching, changing: $changing)';
 }
 
 
@@ -280,11 +275,11 @@ abstract mixin class _$AdminUsersStateCopyWith<$Res> implements $AdminUsersState
   factory _$AdminUsersStateCopyWith(_AdminUsersState value, $Res Function(_AdminUsersState) _then) = __$AdminUsersStateCopyWithImpl;
 @override @useResult
 $Res call({
- String query, List<AdminUser> users, int page, bool hasMore, int totalElements, bool loadingMore, bool searching, Set<String> changing
+ String query, PagedListState<AdminUser> users, bool searching, Set<String> changing
 });
 
 
-
+@override $PagedListStateCopyWith<AdminUser, $Res> get users;
 
 }
 /// @nodoc
@@ -297,21 +292,26 @@ class __$AdminUsersStateCopyWithImpl<$Res>
 
 /// Create a copy of AdminUsersState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? query = null,Object? users = null,Object? page = null,Object? hasMore = null,Object? totalElements = null,Object? loadingMore = null,Object? searching = null,Object? changing = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? query = null,Object? users = null,Object? searching = null,Object? changing = null,}) {
   return _then(_AdminUsersState(
 query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
-as String,users: null == users ? _self._users : users // ignore: cast_nullable_to_non_nullable
-as List<AdminUser>,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
-as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
-as bool,totalElements: null == totalElements ? _self.totalElements : totalElements // ignore: cast_nullable_to_non_nullable
-as int,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
-as bool,searching: null == searching ? _self.searching : searching // ignore: cast_nullable_to_non_nullable
+as String,users: null == users ? _self.users : users // ignore: cast_nullable_to_non_nullable
+as PagedListState<AdminUser>,searching: null == searching ? _self.searching : searching // ignore: cast_nullable_to_non_nullable
 as bool,changing: null == changing ? _self._changing : changing // ignore: cast_nullable_to_non_nullable
 as Set<String>,
   ));
 }
 
-
+/// Create a copy of AdminUsersState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PagedListStateCopyWith<AdminUser, $Res> get users {
+  
+  return $PagedListStateCopyWith<AdminUser, $Res>(_self.users, (value) {
+    return _then(_self.copyWith(users: value));
+  });
+}
 }
 
 // dart format on

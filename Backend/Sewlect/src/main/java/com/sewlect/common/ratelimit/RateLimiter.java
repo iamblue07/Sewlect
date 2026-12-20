@@ -12,6 +12,22 @@ public interface RateLimiter {
 
     boolean tryConsume(String subject, String operationKey, int limit, Duration window, int permits);
 
+    default boolean tryConsume(String subject, RateLimitPolicy policy) {
+        return tryConsume(subject, policy.operationKey(), policy.limit(), policy.window());
+    }
+
+    default boolean tryConsume(String subject, RateLimitPolicy policy, int permits) {
+        return tryConsume(subject, policy.operationKey(), policy.limit(), policy.window(), permits);
+    }
+
+    default boolean isExhausted(String subject, RateLimitPolicy policy) {
+        return isExhausted(subject, policy.operationKey(), policy.limit());
+    }
+
+    default RateLimitUsage usage(String subject, RateLimitPolicy policy) {
+        return usage(subject, policy.operationKey());
+    }
+
     boolean isExhausted(String subject, String operationKey, int limit);
 
     RateLimitUsage usage(String subject, String operationKey);

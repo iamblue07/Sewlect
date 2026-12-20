@@ -46,7 +46,7 @@ public class PromptController {
                     + "502 only when no search, fallbacks included, finds a single outfit.")
     @StandardApiErrors
     @ApiResponse(responseCode = "429",
-            description = "The caller's hourly prompt-generation budget is exhausted",
+            description = "The caller's prompt-generation budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "200", description = "The generated outfits, and whether a fallback search produced them")
@@ -62,7 +62,7 @@ public class PromptController {
     @Operation(summary = "Browse prompt-driven alternatives for one garment slot; read-only, commit the choice through the swap endpoint")
     @StandardApiErrors
     @ApiResponse(responseCode = "429",
-            description = "The caller's hourly prompt-refinement budget is exhausted",
+            description = "The caller's prompt-refinement budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "200", description = "Prompt-driven alternatives for the item")
@@ -81,7 +81,7 @@ public class PromptController {
             description = "role is uppercase and must be OUTERWEAR or ACCESSORY; any other role returns 400, and a slot the outfit already fills returns 409")
     @StandardApiErrors
     @ApiResponse(responseCode = "429",
-            description = "The caller's hourly prompt-refinement budget is exhausted",
+            description = "The caller's prompt-refinement budget is exhausted",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "200", description = "Prompt-driven candidates for the empty slot")

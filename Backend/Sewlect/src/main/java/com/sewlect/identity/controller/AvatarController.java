@@ -26,7 +26,7 @@ public class AvatarController {
 
     private final AvatarService avatarService;
 
-    @Operation(summary = "Issue a presigned PUT URL for a JPEG profile picture, valid for 15 minutes")
+    @Operation(summary = "Issue a presigned PUT URL for a JPEG profile picture, valid for a short time")
     @StandardApiErrors
     @ApiResponse(responseCode = "200", description = "A presigned upload URL for the profile picture")
     @PostMapping("/upload-url")

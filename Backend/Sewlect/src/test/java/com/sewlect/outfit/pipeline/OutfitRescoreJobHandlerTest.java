@@ -2,8 +2,10 @@ package com.sewlect.outfit.pipeline;
 
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.outfit.domain.RescoreOutcome;
+import com.sewlect.outfit.properties.OutfitRescoreProperties;
 import com.sewlect.outfit.service.OutfitRescoreService;
 import com.sewlect.outfit.support.OutfitViewCache;
+import com.sewlect.support.ChunkedJobRunners;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class OutfitRescoreJobHandlerTest {
 
+    private static final int CHUNK = 200;
+
     @Mock
     private OutfitRescoreService outfitRescoreService;
 
@@ -34,7 +38,7 @@ class OutfitRescoreJobHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new OutfitRescoreJobHandler(outfitRescoreService, outfitViewCache);
+        handler = new OutfitRescoreJobHandler(outfitRescoreService, outfitViewCache, new OutfitRescoreProperties(CHUNK), ChunkedJobRunners.create());
     }
 
     @Test
@@ -56,10 +60,10 @@ class OutfitRescoreJobHandlerTest {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
         UUID third = UUID.randomUUID();
-        when(outfitRescoreService.findPendingAfter(null, OutfitRescoreJobHandler.CHUNK))
+        when(outfitRescoreService.findPendingAfter(null, CHUNK))
                 .thenReturn(List.of(first, second));
-        when(outfitRescoreService.findPendingAfter(second, OutfitRescoreJobHandler.CHUNK)).thenReturn(List.of(third));
-        when(outfitRescoreService.findPendingAfter(third, OutfitRescoreJobHandler.CHUNK)).thenReturn(List.of());
+        when(outfitRescoreService.findPendingAfter(second, CHUNK)).thenReturn(List.of(third));
+        when(outfitRescoreService.findPendingAfter(third, CHUNK)).thenReturn(List.of());
         when(outfitRescoreService.rescore(List.of(first, second))).thenReturn(new RescoreOutcome(List.of(first), 1));
         when(outfitRescoreService.rescore(List.of(third))).thenReturn(new RescoreOutcome(List.of(third), 0));
         RecordingJobContext context = new RecordingJobContext(JobParameters.NONE, 3);
@@ -77,7 +81,7 @@ class OutfitRescoreJobHandlerTest {
     @Test
     void run_resumed_continuesAfterTheCheckpoint() {
         UUID checkpoint = UUID.randomUUID();
-        when(outfitRescoreService.findPendingAfter(checkpoint, OutfitRescoreJobHandler.CHUNK)).thenReturn(List.of());
+        when(outfitRescoreService.findPendingAfter(checkpoint, CHUNK)).thenReturn(List.of());
 
         handler.run(new RecordingJobContext(JobParameters.NONE, 5).withCheckpoint(checkpoint.toString()));
 
@@ -87,11 +91,11 @@ class OutfitRescoreJobHandlerTest {
     @Test
     void run_cancelled_stopsBeforeTheNextChunk() {
         UUID first = UUID.randomUUID();
-        when(outfitRescoreService.findPendingAfter(null, OutfitRescoreJobHandler.CHUNK)).thenReturn(List.of(first));
+        when(outfitRescoreService.findPendingAfter(null, CHUNK)).thenReturn(List.of(first));
         when(outfitRescoreService.rescore(List.of(first))).thenReturn(new RescoreOutcome(List.of(first), 0));
 
         handler.run(new RecordingJobContext(JobParameters.NONE, 400).cancelAfterReports(1));
 
-        verify(outfitRescoreService, never()).findPendingAfter(first, OutfitRescoreJobHandler.CHUNK);
+        verify(outfitRescoreService, never()).findPendingAfter(first, CHUNK);
     }
 }

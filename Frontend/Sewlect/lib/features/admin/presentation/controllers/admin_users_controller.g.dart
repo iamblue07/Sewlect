@@ -40,7 +40,7 @@ final class AdminUsersControllerProvider
 }
 
 String _$adminUsersControllerHash() =>
-    r'f33dbffeab766a013a589823d63657630c8be2a9';
+    r'2e206c999ece5ce808c0a93fa3ec24e0822e5a53';
 
 /// The Users section: accounts found by the start of their email, and the
 /// role of each one.

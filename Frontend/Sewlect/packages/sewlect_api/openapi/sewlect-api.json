@@ -960,7 +960,7 @@
         "tags": [
           "Profile picture"
         ],
-        "summary": "Issue a presigned PUT URL for a JPEG profile picture, valid for 15 minutes",
+        "summary": "Issue a presigned PUT URL for a JPEG profile picture, valid for a short time",
         "operationId": "generateUploadUrl_1",
         "responses": {
           "200": {
@@ -1218,7 +1218,7 @@
             }
           },
           "429": {
-            "description": "The caller's hourly try-on submission budget is exhausted",
+            "description": "The caller's try-on submission budget is exhausted",
             "content": {
               "application/json": {
                 "schema": {
@@ -1480,7 +1480,7 @@
             }
           },
           "429": {
-            "description": "The caller's hourly or daily stylist budget is exhausted, or the stylist is paused for this account after repeated blocked messages",
+            "description": "One of the caller's stylist budgets is exhausted, or the stylist is paused for this account after repeated blocked messages",
             "content": {
               "application/json": {
                 "schema": {
@@ -1592,7 +1592,7 @@
             }
           },
           "429": {
-            "description": "The caller's hourly or daily stylist budget is exhausted, or the stylist is paused for this account after repeated blocked messages",
+            "description": "One of the caller's stylist budgets is exhausted, or the stylist is paused for this account after repeated blocked messages",
             "content": {
               "application/json": {
                 "schema": {
@@ -1724,7 +1724,7 @@
             }
           },
           "429": {
-            "description": "The caller's hourly or daily stylist budget is exhausted, or the stylist is paused for this account after repeated blocked messages",
+            "description": "One of the caller's stylist budgets is exhausted, or the stylist is paused for this account after repeated blocked messages",
             "content": {
               "application/json": {
                 "schema": {
@@ -1752,7 +1752,7 @@
           "Stylist"
         ],
         "summary": "Confirm the latest summary; its outfit search runs in the background and the chat closes",
-        "description": "409 when the message is not the chat's latest summary or the chat is not open. The search consumes one unit of the shared hourly prompt-generation budget.",
+        "description": "409 when the message is not the chat's latest summary or the chat is not open. The search consumes one unit of the shared prompt-generation budget.",
         "operationId": "confirm",
         "parameters": [
           {
@@ -1787,7 +1787,7 @@
             }
           },
           "429": {
-            "description": "The caller's hourly prompt-generation budget is exhausted",
+            "description": "The caller's prompt-generation budget is exhausted",
             "content": {
               "application/json": {
                 "schema": {
@@ -1906,7 +1906,7 @@
         },
         "responses": {
           "429": {
-            "description": "The caller's hourly prompt-refinement budget is exhausted",
+            "description": "The caller's prompt-refinement budget is exhausted",
             "content": {
               "application/json": {
                 "schema": {
@@ -2645,7 +2645,7 @@
         },
         "responses": {
           "429": {
-            "description": "The caller's hourly prompt-refinement budget is exhausted",
+            "description": "The caller's prompt-refinement budget is exhausted",
             "content": {
               "application/json": {
                 "schema": {
@@ -2740,7 +2740,7 @@
         },
         "responses": {
           "429": {
-            "description": "The caller's hourly prompt-generation budget is exhausted",
+            "description": "The caller's prompt-generation budget is exhausted",
             "content": {
               "application/json": {
                 "schema": {
@@ -2825,7 +2825,7 @@
             "description": "The unseen feed was discarded"
           },
           "429": {
-            "description": "The caller's hourly feed-reset budget is exhausted",
+            "description": "The caller's feed-reset budget is exhausted",
             "content": {
               "application/json": {
                 "schema": {
@@ -4552,12 +4552,12 @@
         "tags": [
           "Virtual try-on"
         ],
-        "summary": "Get the caller's try-on submission budget for the current hour; never rate-limited and consumes nothing",
+        "summary": "Get the caller's try-on submission budget for the current window; never rate-limited and consumes nothing",
         "description": "resetsAt is null when nothing was submitted in the current window; freeTryonAvailable says whether a USER account can still start its one free render; 503 when the rate limiter is unavailable",
         "operationId": "getQuota",
         "responses": {
           "200": {
-            "description": "The caller's remaining try-on renders this hour",
+            "description": "The caller's remaining try-on renders in the current window",
             "content": {
               "application/json": {
                 "schema": {
@@ -5884,7 +5884,7 @@
           "Feed"
         ],
         "summary": "Get one page of the feed; pass the returned nextCursor to fetch the following page",
-        "description": "The feed is a queue: every entry is served once, in the order it was queued. A short queue is topped up before the page is read, so a first page or a page near the end can take about 30 s. A request that finds nothing waiting while a background refill runs waits up to 10 s for it. nextCursor is null only when nothing more could be produced right now. An unreadable cursor, such as one issued before the queue existed, is treated as no cursor.",
+        "description": "The feed is a queue: every entry is served once, in the order it was queued. A short queue is topped up before the page is read. A request that finds nothing waiting while a background build runs waits a short while for it; otherwise the top-up runs synchronously, so a first page or a page near the end can be slow. nextCursor is null only when nothing more could be produced right now. An unreadable cursor, such as one issued before the queue existed, is treated as no cursor.",
         "operationId": "getFeed",
         "parameters": [
           {
@@ -5966,7 +5966,7 @@
           "Admin - users"
         ],
         "summary": "Find accounts whose email starts with the query, ordered by email",
-        "description": "The query is trimmed and lower-cased; an empty query lists every account. size is clamped to 50.",
+        "description": "The query is trimmed and lower-cased; an empty query lists every account. size is clamped to the configured maximum.",
         "operationId": "search",
         "parameters": [
           {
@@ -6455,7 +6455,7 @@
         "tags": [
           "Admin - catalog audit"
         ],
-        "summary": "List audits worst score first; status defaults to OPEN; size is clamped to 100",
+        "summary": "List audits worst score first; status defaults to OPEN; size is clamped to the configured maximum",
         "operationId": "list_2",
         "parameters": [
           {
@@ -7682,6 +7682,7 @@
         "properties": {
           "message": {
             "type": "string",
+            "maxLength": 1000,
             "minLength": 1
           }
         },
@@ -7794,6 +7795,7 @@
         "properties": {
           "content": {
             "type": "string",
+            "maxLength": 1000,
             "minLength": 1
           }
         },

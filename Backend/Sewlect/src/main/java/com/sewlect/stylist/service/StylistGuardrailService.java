@@ -6,6 +6,7 @@ import com.sewlect.common.exception.BadRequestException;
 import com.sewlect.common.exception.ContentPolicyViolationException;
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.logging.support.SecurityEventLogger;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.ratelimit.domain.RateLimitUsage;
 import com.sewlect.stylist.enums.StylistStrikeReason;
@@ -27,13 +28,6 @@ import java.util.UUID;
 @EnableConfigurationProperties(StylistGuardrailProperties.class)
 public class StylistGuardrailService {
 
-    private static final String MESSAGE_HOURLY_KEY = "stylist-message";
-    private static final String MESSAGE_DAILY_KEY = "stylist-message-daily";
-    private static final String CONVERSATION_DAILY_KEY = "stylist-conversation-daily";
-    private static final String STRIKE_KEY = "stylist-strike";
-    private static final String PAUSE_KEY = "stylist-pause";
-    private static final Duration HOUR = Duration.ofHours(1);
-    private static final Duration DAY = Duration.ofDays(1);
 
     private final RateLimiter rateLimiter;
     private final ContentSafetyService contentSafetyService;
@@ -45,23 +39,23 @@ public class StylistGuardrailService {
 
     public void admitConversation(UUID userId) {
         admitMessage(userId);
-        consume(userId, CONVERSATION_DAILY_KEY, guardrailProperties.dailyConversationLimit(), DAY,
+        consume(userId, guardrailProperties.dailyConversationPolicy(),
                 "Daily limit of new stylist chats reached - try again tomorrow");
     }
 
     public void admitMessage(UUID userId) {
-        if (rateLimiter.isExhausted(userId.toString(), PAUSE_KEY, 1)) {
+        if (rateLimiter.isExhausted(userId.toString(), guardrailProperties.pausePolicy())) {
             throw new RateLimitExceededException(
                     "The stylist is paused for this account after repeated blocked messages - try again later");
         }
-        consume(userId, MESSAGE_HOURLY_KEY, properties.messageRateLimitPerHour(), HOUR,
+        consume(userId, properties.messagePolicy(),
                 "Stylist message limit exceeded - try again later");
-        consume(userId, MESSAGE_DAILY_KEY, guardrailProperties.dailyMessageLimit(), DAY,
+        consume(userId, guardrailProperties.dailyMessagePolicy(),
                 "Daily stylist message limit reached - try again tomorrow");
     }
 
     public @Nullable Instant pausedUntil(UUID userId) {
-        RateLimitUsage usage = rateLimiter.usage(userId.toString(), PAUSE_KEY);
+        RateLimitUsage usage = rateLimiter.usage(userId.toString(), guardrailProperties.pausePolicy());
         Duration remaining = usage.windowRemaining();
         return usage.used() == 0 || remaining == null ? null : clock.instant().plus(remaining);
     }
@@ -92,17 +86,17 @@ public class StylistGuardrailService {
 
     private void recordStrike(UUID userId, StylistStrikeReason reason) {
         String subject = userId.toString();
-        int strikeLimit = guardrailProperties.strikeLimit();
+        RateLimitPolicy strikePolicy = guardrailProperties.strikePolicy();
         securityEventLogger.stylistStrikeRecorded(userId, reason.name());
-        rateLimiter.tryConsume(subject, STRIKE_KEY, strikeLimit, guardrailProperties.strikeWindow());
-        if (rateLimiter.isExhausted(subject, STRIKE_KEY, strikeLimit)) {
-            rateLimiter.tryConsume(subject, PAUSE_KEY, 1, guardrailProperties.lockoutDuration());
+        rateLimiter.tryConsume(subject, strikePolicy);
+        if (rateLimiter.isExhausted(subject, strikePolicy)) {
+            rateLimiter.tryConsume(subject, guardrailProperties.pausePolicy());
             securityEventLogger.stylistPaused(userId, guardrailProperties.lockoutDuration());
         }
     }
 
-    private void consume(UUID userId, String operationKey, int limit, Duration window, String rejectionMessage) {
-        if (!rateLimiter.tryConsume(userId.toString(), operationKey, limit, window)) {
+    private void consume(UUID userId, RateLimitPolicy policy, String rejectionMessage) {
+        if (!rateLimiter.tryConsume(userId.toString(), policy)) {
             throw new RateLimitExceededException(rejectionMessage);
         }
     }

@@ -1,0 +1,24 @@
+# single_item (noul)
+Read product.description. Decide whether it describes exactly one fashion product that is worn visibly as part of an outfit.
+- false: product.description describes underwear, lingerie, nightwear or loungewear, makeup or cosmetics, a fragrance, a personal care or grooming product, something that is not worn, several products or a set sold together, or no product at all.
+- true: product.description describes one garment, pair of footwear or fashion accessory that is worn visibly as part of an outfit.
+# name (noul)
+Compare product.name with product.description. Decide whether product.name names the same kind of item that product.description describes.
+- false: product.name names a different kind of item than the one product.description describes.
+- true: product.name names the same kind of item that product.description describes.
+# gender (noul)
+Using product.description, decide whether the item described is made for product.gender.
+- false: The item described is made for a different gender than product.gender.
+- true: The item described is made for product.gender.
+# article_type (noul)
+Using product.description, decide whether the item described is of the article type product.article_type.
+- false: The item described is a different kind of item than product.article_type.
+- true: The item described is of the article type product.article_type.
+# base_colour (noul)
+Using product.description, decide whether the main colour of the item described is product.base_colour.
+- false: The main colour of the item described is not product.base_colour.
+- true: The main colour of the item described is product.base_colour.
+# usage (noul)
+Using product.description, decide whether the item described suits the usage product.usage.
+- false: The item described is meant for a different usage than product.usage.
+- true: The item described suits the usage product.usage.

@@ -1,5 +1,6 @@
 package com.sewlect.feed.service;
 
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.feed.domain.FeedRefill;
 import com.sewlect.feed.enums.RefillWait;
@@ -29,7 +30,6 @@ import java.util.UUID;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -81,7 +81,8 @@ class FeedRefillStalenessTest {
         service = new FeedGenerationService(userProfileQueryService, userStylePreferenceQueryService, composer,
                 popularFeedService, feedEntryRepository, feedEntryPersistenceService, feedRankingService,
                 new FeedCursorCodec(), guard, feedRefillAwaiter, executor,
-                new FeedProperties(PAGE_SIZE, 30, 300000, 20, 60), rateLimiter,
+                new FeedProperties(PAGE_SIZE, 30, 300000, 20, 60, Duration.ofHours(1), Duration.ofHours(1)), rateLimiter,
+                new FeedResetService(feedEntryPersistenceService, new FeedProperties(PAGE_SIZE, 30, 300000, 20, 60, Duration.ofHours(1), Duration.ofHours(1)), rateLimiter),
                 new FeedRefillProperties(MAX_RECOMPOSES));
     }
 
@@ -188,7 +189,7 @@ class FeedRefillStalenessTest {
     private void topUpNeeded(long waiting) {
         when(feedEntryPersistenceService.countWaiting(userId, null)).thenReturn(waiting);
         when(feedEntryRepository.countByUserIdAndShownAtIsNull(userId)).thenReturn(40L);
-        when(rateLimiter.tryConsume(eq(userId.toString()), any(), eq(60), eq(Duration.ofHours(1)))).thenReturn(true);
+        when(rateLimiter.tryConsume(userId.toString(), new RateLimitPolicy("feed-top-up", 60, Duration.ofHours(1)))).thenReturn(true);
     }
 
     private void runBackgroundRefill() {

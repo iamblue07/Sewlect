@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sewlect/core/images/product_image_factory.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
@@ -77,7 +78,7 @@ class _AuditCardState extends ConsumerState<AuditCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 200,
+            height: theme.admin.auditPhotoHeight,
             child: ProductPhoto(
               image: image == null ? null : images(image, product.productId),
               fit: ProductPhotoFit.contain,
@@ -102,15 +103,14 @@ class _AuditCardState extends ConsumerState<AuditCard> {
           ),
           SizedBox(height: spacing.s4),
           Text(
-            [
-              ?(price == null
-                  ? null
-                  : NumberFormat.simpleCurrency(
-                      locale: l10n.localeName,
-                      name: product.currency,
-                    ).format(price)),
+            joinParts(l10n, [
+              if (price != null)
+                NumberFormat.simpleCurrency(
+                  locale: l10n.localeName,
+                  name: product.currency,
+                ).format(price),
               if (product.role case final role?) l10n.roleLabel(role),
-            ].join(' · '),
+            ]),
             style: theme.text.labelMuted,
           ),
           if (product.description case final description?) ...[

@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_user_role.dart';
 import 'package:sewlect/features/admin/domain/models/admin_user.dart';
@@ -31,7 +32,7 @@ class AdminUserRow extends StatelessWidget {
     final l10n = context.l10n;
     final readOnly = !user.role.changeable || isSelf;
     final date = DateFormat.yMMMd();
-    final meta = [
+    final meta = joinParts(l10n, [
       l10n.adminUsersJoined(date.format(user.createdAt.toLocal())),
       l10n.adminUsersTryons(user.completedTryons),
       // Only a standard account has a free render to use.
@@ -40,7 +41,7 @@ class AdminUserRow extends StatelessWidget {
           l10n.adminUsersFreeUsed
         else
           l10n.adminUsersFreeAvailable,
-    ].join(' · ');
+    ]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

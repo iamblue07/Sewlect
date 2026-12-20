@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class BudgetCeilingResolver {
 
+    // Stands for "no budget" inside the price filter; above any catalog price.
     private static final BigDecimal UNLIMITED_PRICE_CEILING = new BigDecimal("1000000");
 
     private final OutfitGenerationProperties properties;

@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sewlect/core/l10n/join_parts.dart';
 import 'package:sewlect/core/l10n/l10n_context.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/domain/models/admin_overview.dart';
@@ -19,7 +20,7 @@ class HealthLine extends StatelessWidget {
     final l10n = context.l10n;
     final format = NumberFormat.decimalPattern(l10n.localeName);
     return Text(
-      [
+      joinParts(l10n, [
         if (health.databaseSizeBytes case final bytes?)
           l10n.adminHealthDatabase(
             format.format((bytes / (1024 * 1024)).round()),
@@ -28,7 +29,7 @@ class HealthLine extends StatelessWidget {
           l10n.adminHealthRedisUp
         else
           l10n.adminHealthRedisDown,
-      ].join(' · '),
+      ]),
       style: health.redisUp
           ? theme.text.labelMuted
           : theme.text.labelStrong.copyWith(color: theme.colors.error),

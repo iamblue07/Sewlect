@@ -2,14 +2,18 @@ package com.sewlect.catalog.pipeline;
 
 import com.sewlect.catalog.domain.ProductPinRepair;
 import com.sewlect.catalog.enums.OpenRowPinRepair;
+import com.sewlect.catalog.properties.CatalogPinRepairProperties;
 import com.sewlect.catalog.repository.ProductEmbeddingColumnRepository;
 import com.sewlect.catalog.service.AuditPinRepairService;
+import com.sewlect.common.job.domain.ChunkPlan;
 import com.sewlect.common.job.domain.JobParameters;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.service.JobContext;
 import com.sewlect.common.job.service.JobHandler;
+import com.sewlect.common.job.support.ChunkedJobRunner;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -17,21 +21,27 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 @Slf4j
 @Component
 @AllArgsConstructor
+@EnableConfigurationProperties(CatalogPinRepairProperties.class)
 public class AuditPinRepairJobHandler implements JobHandler {
 
+    // The job type is stored with every job and sent by the admin app, so it is part of the contract.
     public static final String TYPE = "AUDIT_PIN_REPAIR";
+    // Summary keys are part of the job API: stored results and the admin app read them by name.
     public static final String PRODUCTS_RESTORED = "productsRestored";
     public static final String APPLIED_ROWS_TRIMMED = "appliedRowsTrimmed";
     public static final String APPLIED_ROWS_DISMISSED = "appliedRowsDismissed";
     public static final String OPEN_ROWS_TRIMMED = "openRowsTrimmed";
     public static final String OPEN_ROWS_DISMISSED = "openRowsDismissed";
-    static final int CHUNK_SIZE = 50;
 
     private final AuditPinRepairService repairService;
+    private final CatalogPinRepairProperties properties;
+    private final ChunkedJobRunner runner;
 
     @Override
     public String type() {
@@ -77,30 +87,17 @@ public class AuditPinRepairJobHandler implements JobHandler {
     }
 
     private void runPhase(JobContext context, Phase phase, UUID startAfter,
-                          BiFunction<UUID, Integer, List<UUID>> nextChunk, ItemRepair repair) {
-        UUID cursor = startAfter;
-        while (!context.cancelRequested()) {
-            List<UUID> chunk = nextChunk.apply(cursor, CHUNK_SIZE);
-            if (chunk.isEmpty()) {
-                return;
-            }
-            long succeeded = 0;
-            long failed = 0;
-            for (UUID id : chunk) {
-                try {
-                    repair.repair(id);
-                    succeeded++;
-                } catch (RuntimeException exception) {
-                    log.warn("Pin repair failed for {} {} in job {}: {}", phase, id, context.jobId(),
-                            exception.getMessage());
-                    context.recordItemError(id.toString(), String.valueOf(exception.getMessage()));
-                    failed++;
-                }
-                cursor = id;
-            }
-            context.saveCheckpoint(new Checkpoint(phase, cursor).format());
-            context.reportProgress(succeeded, failed);
-        }
+                          BiFunction<UUID, Integer, List<UUID>> nextChunk, Consumer<UUID> repair) {
+        ChunkPlan<UUID> plan = ChunkPlan.<UUID>builder()
+                .startAfter(startAfter)
+                .chunkSize(properties.chunkSize())
+                .nextChunk(nextChunk)
+                .idOf(Function.identity())
+                .checkpoint(cursor -> new Checkpoint(phase, cursor).format())
+                .build();
+        runner.forEachChunk(context, plan, chunk -> runner.eachItem(context, chunk, UUID::toString, repair,
+                (id, failure) -> log.warn("Pin repair failed for {} {} in job {}: {}", phase, id, context.jobId(),
+                        failure.getMessage())));
     }
 
     private void repairProduct(JobContext context, UUID productId, boolean dryRun) {
@@ -124,11 +121,6 @@ public class AuditPinRepairJobHandler implements JobHandler {
             case UNCHANGED -> {
             }
         }
-    }
-
-    @FunctionalInterface
-    private interface ItemRepair {
-        void repair(UUID id);
     }
 
     enum Phase {

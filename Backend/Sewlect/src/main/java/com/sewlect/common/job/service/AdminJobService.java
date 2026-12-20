@@ -13,10 +13,13 @@ import com.sewlect.common.job.entity.AdminJob;
 import com.sewlect.common.job.enums.AdminJobStatus;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.job.enums.JobUnavailableReason;
+import com.sewlect.common.job.properties.AdminJobProperties;
 import com.sewlect.common.job.repository.AdminJobRepository;
 import com.sewlect.common.job.support.AdminJobResponseAssembler;
 import com.sewlect.common.job.support.JobHandlerRegistry;
 import com.sewlect.common.logging.support.SecurityEventLogger;
+import com.sewlect.common.persistence.support.PageRequests;
+import com.sewlect.common.persistence.support.PageSizes;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -31,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -40,8 +44,6 @@ import java.util.UUID;
 @Service
 public class AdminJobService {
 
-    private static final String QUEUE_FULL_MESSAGE = "The job queue is full - try again shortly";
-
     private final AdminJobRepository adminJobRepository;
     private final AdminJobPersistenceService persistenceService;
     private final AdminJobRunner runner;
@@ -49,6 +51,7 @@ public class AdminJobService {
     private final AdminJobResponseAssembler assembler;
     private final AsyncTaskExecutor adminJobExecutor;
     private final SecurityEventLogger securityEventLogger;
+    private final AdminJobProperties properties;
 
     public AdminJobService(AdminJobRepository adminJobRepository,
                            AdminJobPersistenceService persistenceService,
@@ -56,7 +59,8 @@ public class AdminJobService {
                            JobHandlerRegistry handlerRegistry,
                            AdminJobResponseAssembler assembler,
                            @Qualifier("adminJobExecutor") AsyncTaskExecutor adminJobExecutor,
-                           SecurityEventLogger securityEventLogger) {
+                           SecurityEventLogger securityEventLogger,
+                           AdminJobProperties properties) {
         this.adminJobRepository = adminJobRepository;
         this.persistenceService = persistenceService;
         this.runner = runner;
@@ -64,11 +68,12 @@ public class AdminJobService {
         this.assembler = assembler;
         this.adminJobExecutor = adminJobExecutor;
         this.securityEventLogger = securityEventLogger;
+        this.properties = properties;
     }
 
     public List<JobTypeResponse> listTypes() {
         return handlerRegistry.all().stream()
-                .map(this::toTypeResponse)
+                .map(assembler::toTypeResponse)
                 .toList();
     }
 
@@ -94,7 +99,9 @@ public class AdminJobService {
     }
 
     @Transactional(readOnly = true)
-    public AdminJobPageResponse list(@Nullable AdminJobStatus status, @Nullable List<String> types, Pageable pageable) {
+    public AdminJobPageResponse list(@Nullable AdminJobStatus status, @Nullable List<String> types, int pageNumber,
+                                     @Nullable Integer size) {
+        Pageable pageable = PageRequests.of(pageNumber, PageSizes.clampToRange(size, properties.pageLimits()));
         Set<String> typeFilter = requireKnownTypes(types);
         Page<AdminJob> page;
         if (typeFilter.isEmpty()) {
@@ -169,13 +176,6 @@ public class AdminJobService {
         return get(jobId);
     }
 
-    private JobTypeResponse toTypeResponse(JobHandler handler) {
-        JobAvailability availability = handler.availability();
-        return new JobTypeResponse(handler.type(), handler.labelKey(), handler.conflictGroup(),
-                handler.acceptedParameters().stream().map(JobParameter::fieldName).sorted().toList(),
-                availability.available(), availability.reason());
-    }
-
     private void requireAvailable(JobHandler handler, UUID adminId) {
         JobAvailability availability = handler.availability();
         JobUnavailableReason reason = availability.reason();
@@ -223,7 +223,7 @@ public class AdminJobService {
     private ConflictException activeJobConflict(String conflictGroup) {
         return adminJobRepository.findFirstByConflictGroupAndStatusIn(conflictGroup, AdminJobStatus.ACTIVE)
                 .map(active -> new ConflictException("A " + active.getType() + " job (" + active.getId()
-                        + ") is already " + active.getStatus().name().toLowerCase() + " in group " + conflictGroup))
+                        + ") is already " + active.getStatus().name().toLowerCase(Locale.ROOT) + " in group " + conflictGroup))
                 .orElseGet(() -> new ConflictException("Another job in group " + conflictGroup + " is active"));
     }
 
@@ -232,8 +232,9 @@ public class AdminJobService {
             adminJobExecutor.submit(() -> runner.run(jobId));
         } catch (TaskRejectedException e) {
             log.warn("Admin job {} was rejected by a full executor", jobId);
-            persistenceService.finish(jobId, AdminJobStatus.ACTIVE, AdminJobStatus.FAILED, QUEUE_FULL_MESSAGE);
-            throw new ServiceUnavailableException(QUEUE_FULL_MESSAGE);
+            ServiceUnavailableException queueFull = ServiceUnavailableException.queueFull("job");
+            persistenceService.finish(jobId, AdminJobStatus.ACTIVE, AdminJobStatus.FAILED, queueFull.getMessage());
+            throw queueFull;
         }
     }
 }

@@ -124,8 +124,9 @@ class _UsersSectionState extends ConsumerState<UsersSection> {
     final spacing = theme.spacing;
     final l10n = context.l10n;
     final controller = ref.read(adminUsersControllerProvider.notifier);
+    final users = state.users;
 
-    if (state.users.isEmpty) {
+    if (users.items.isEmpty) {
       return Semantics(
         liveRegion: true,
         child: Text(
@@ -143,11 +144,11 @@ class _UsersSectionState extends ConsumerState<UsersSection> {
           SewlectProgressBar(value: null, semanticLabel: l10n.adminLoading)
         else
           Text(
-            l10n.adminUsersCount(state.totalElements),
+            l10n.adminUsersCount(users.totalCount),
             style: theme.text.labelMuted,
           ),
         SizedBox(height: spacing.s12),
-        for (final (index, user) in state.users.indexed) ...[
+        for (final (index, user) in users.items.indexed) ...[
           if (index > 0) ...[
             SizedBox(height: spacing.s12),
             const StitchSeam(),
@@ -158,20 +159,19 @@ class _UsersSectionState extends ConsumerState<UsersSection> {
             user: user,
             isSelf: user.id == selfId,
             changing: state.changing.contains(user.id),
-            onChange: (premium) =>
-                unawaited(_change(user, premium: premium)),
+            onChange: (premium) => unawaited(_change(user, premium: premium)),
           ),
         ],
-        if (state.hasMore) ...[
+        if (users.hasMore) ...[
           SizedBox(height: spacing.s12),
           SewlectButton.text(
-            label: state.loadingMore
+            label: users.loadingMore
                 ? l10n.adminLoading
                 : l10n.adminUsersShowMore,
             expand: true,
-            onPressed: state.loadingMore
+            onPressed: users.loadingMore
                 ? null
-                : () => unawaited(controller.loadMore()),
+                : () => unawaited(controller.retryLoadMore()),
           ),
         ],
       ],

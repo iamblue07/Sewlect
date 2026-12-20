@@ -8,7 +8,7 @@ import com.sewlect.admin.support.AdminHealthProbe;
 import com.sewlect.catalog.domain.CatalogStats;
 import com.sewlect.catalog.service.CatalogStatsQueryService;
 import com.sewlect.common.job.service.AdminJobService;
-import com.sewlect.common.time.util.UtcInstants;
+import com.sewlect.common.time.support.UtcInstants;
 import com.sewlect.feed.properties.FeedPopularProperties;
 import com.sewlect.social.domain.PopularitySummary;
 import com.sewlect.social.service.PopularOutfitQueryService;

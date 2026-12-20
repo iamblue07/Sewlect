@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
 import 'package:sewlect/features/admin/domain/models/admin_user.dart';
 
 part 'admin_users_state.freezed.dart';
@@ -7,11 +8,7 @@ part 'admin_users_state.freezed.dart';
 abstract class AdminUsersState with _$AdminUsersState {
   const factory({
     required String query,
-    required List<AdminUser> users,
-    required int page,
-    required bool hasMore,
-    required int totalElements,
-    @Default(false) bool loadingMore,
+    required PagedListState<AdminUser> users,
 
     /// A new search is out and these are still the earlier answers.
     @Default(false) bool searching,

@@ -5,6 +5,7 @@ import com.sewlect.outfit.domain.CompatibilityScoreBreakdown;
 import com.sewlect.outfit.dto.OutfitResponse;
 import com.sewlect.outfit.entity.Outfit;
 import com.sewlect.outfit.service.OutfitItemQueryService;
+import com.sewlect.outfit.service.OutfitLookupService;
 import com.sewlect.outfit.support.OutfitResponseAssembler;
 import com.sewlect.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(OutfitController.class)
-@Import(WebSliceTestConfig.class)
+@Import({WebSliceTestConfig.class, OutfitLookupService.class})
 @TestPropertySource(properties = {
         WebSliceTestConfig.JWT_SECRET_PROPERTY,
         WebSliceTestConfig.JWT_ACCESS_EXPIRATION_PROPERTY,

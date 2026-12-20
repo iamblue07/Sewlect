@@ -3,7 +3,8 @@ package com.sewlect.catalog.repository;
 import com.sewlect.catalog.domain.SlotQuery;
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.enums.WearAttribute;
-import com.sewlect.common.persistence.util.VectorLiteralFormatter;
+import com.sewlect.catalog.support.CatalogSqlFragments;
+import com.sewlect.common.persistence.support.VectorLiteralFormatter;
 import jakarta.persistence.EntityManager;
 import lombok.AllArgsConstructor;
 import org.hibernate.Session;
@@ -50,7 +51,7 @@ public class ProductSlotQueryRepository {
 
     static String sql(SlotQuery slot) {
         StringBuilder sql = new StringBuilder("SELECT p.* FROM products p WHERE ")
-                .append(ProductRepository.OUTFIT_READY)
+                .append(CatalogSqlFragments.OUTFIT_READY)
                 .append(" AND p.garment_role = :role AND p.gender IN (:genders) AND p.base_price <= :priceCeiling");
         for (WearAttribute attribute : WearAttribute.values()) {
             if (slot.wearFilters().containsKey(attribute)) {

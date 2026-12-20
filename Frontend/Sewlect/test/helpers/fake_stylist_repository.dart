@@ -1,6 +1,6 @@
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/stylist/domain/enums/conversation_status.dart';
 import 'package:sewlect/features/stylist/domain/models/conversation.dart';
-import 'package:sewlect/features/stylist/domain/models/conversation_page.dart';
 import 'package:sewlect/features/stylist/domain/models/conversation_summary.dart';
 import 'package:sewlect/features/stylist/domain/models/stylist_results.dart';
 import 'package:sewlect/features/stylist/domain/models/turn.dart';
@@ -21,19 +21,21 @@ final class FakeStylistRepository implements StylistRepository {
   confirmHandler;
   Future<StylistResults> Function(String id)? resultsHandler;
   Future<Conversation> Function(String id)? conversationHandler;
-  Future<ConversationPage> Function(int pageIndex, int size)? historyHandler;
+  Future<Paged<ConversationSummary>> Function(int pageIndex, int size)?
+  historyHandler;
   Future<void> Function(String id)? deleteHandler;
   Future<DateTime?> Function()? pausedHandler;
 
   int countOf(String call) => calls.where((made) => made == call).length;
 
-  static ConversationPage pageOf(
+  static Paged<ConversationSummary> pageOf(
     List<ConversationSummary> all,
     int index,
     int size,
-  ) => ConversationPage(
+  ) => Paged(
     items: all.skip(index * size).take(size).toList(),
     pageIndex: index,
+    totalCount: all.length,
     hasMore: (index + 1) * size < all.length,
   );
 
@@ -87,7 +89,7 @@ final class FakeStylistRepository implements StylistRepository {
   }
 
   @override
-  Future<ConversationPage> history({
+  Future<Paged<ConversationSummary>> history({
     required int pageIndex,
     required int size,
   }) {

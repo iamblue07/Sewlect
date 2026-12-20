@@ -2,6 +2,7 @@ package com.sewlect.catalog.repository;
 
 import com.sewlect.catalog.entity.Product;
 import com.sewlect.catalog.enums.WearProfileMode;
+import com.sewlect.catalog.support.CatalogSqlFragments;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
@@ -34,19 +35,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
               AND p.audited_at IS NULL
             """;
 
-    String OUTFIT_ELIGIBLE = """
-             p.description IS NOT NULL
-              AND p.garment_role IS NOT NULL
-              AND p.primary_color IS NOT NULL
-              AND p.text_embedding IS NOT NULL
-              AND p.retired_at IS NULL
-              AND p.audited_at IS NOT NULL
-              AND NOT p.open_retire
-            """;
-
-    String OUTFIT_READY = OUTFIT_ELIGIBLE + " AND p.wear_profiled_at IS NOT NULL ";
-
-    String WEAR_PROFILE_SCOPE = " WHERE " + OUTFIT_ELIGIBLE + """
+    String WEAR_PROFILE_SCOPE = " WHERE " + CatalogSqlFragments.OUTFIT_ELIGIBLE + """
               AND ((:unprofiled AND p.wear_profiled_at IS NULL) OR (:profiled AND p.wear_profiled_at < :cutoff))
             """;
 
@@ -109,7 +98,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                    (SELECT pst.style_tag_id FROM product_style_tags pst
                     WHERE pst.product_id = p.id ORDER BY pst.style_tag_id LIMIT 1) AS "firstStyleTagId"
             FROM products p
-            WHERE """ + OUTFIT_READY + """
+            WHERE """ + CatalogSqlFragments.OUTFIT_READY + """
               AND p.garment_role IN (:roles)
               AND p.gender IN (:genders)
               AND p.base_price <= :priceCeiling
@@ -128,9 +117,9 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
                                     AND garment_role IS NOT NULL) AS auditable,
                    count(*) FILTER (WHERE description IS NOT NULL AND retired_at IS NULL
                                     AND garment_role IS NOT NULL AND audited_at IS NOT NULL) AS audited,
-                   count(*) FILTER (WHERE """ + OUTFIT_ELIGIBLE + """
+                   count(*) FILTER (WHERE """ + CatalogSqlFragments.OUTFIT_ELIGIBLE + """
                    ) AS "wearProfilable",
-                   count(*) FILTER (WHERE """ + OUTFIT_READY + """
+                   count(*) FILTER (WHERE """ + CatalogSqlFragments.OUTFIT_READY + """
                    ) AS "wearProfiled"
             FROM products p
             """, nativeQuery = true)

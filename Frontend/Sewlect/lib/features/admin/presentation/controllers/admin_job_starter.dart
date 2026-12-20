@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sewlect/core/error/app_failure.dart';
 import 'package:sewlect/core/riverpod/provider_retry.dart';
 import 'package:sewlect/features/admin/data/repositories/admin_repository_providers.dart';
+import 'package:sewlect/features/admin/domain/enums/admin_job_kind.dart';
 import 'package:sewlect/features/admin/domain/enums/admin_section.dart';
 import 'package:sewlect/features/admin/domain/models/admin_job.dart';
 import 'package:sewlect/features/admin/domain/models/job_parameters.dart';
@@ -26,23 +27,36 @@ class AdminJobStarter extends _$AdminJobStarter {
   @override
   bool build() => false;
 
-  Future<StartOutcome> start(JobTypeInfo type, JobParameters parameters) async {
+  /// Starts a job of [kind], if the server offers that kind. The kinds are
+  /// read fresh: the cached list retries a failure in the background and may
+  /// not be listened to.
+  Future<StartOutcome> startKind(
+    AdminJobKind kind,
+    JobParameters parameters,
+  ) async {
     if (state) {
       return const JobConflict();
     }
     state = true;
     final repository = ref.read(adminJobsRepositoryProvider);
     try {
-      final job = await repository.start(type.kind, parameters);
-      ref.invalidate(adminOverviewControllerProvider);
-      if (AdminSection.of(type.kind) case final section?) {
-        ref
-          ..invalidate(adminSectionControllerProvider(section))
-          ..invalidate(adminJobsControllerProvider(section));
+      final types = await repository.types();
+      final type = types.where((type) => type.kind == kind).firstOrNull;
+      if (type == null) {
+        return const JobTypeUnavailable();
       }
-      return JobStarted(job);
-    } on ConflictFailure {
-      return JobConflict(inTheWay: await _inTheWay(type));
+      try {
+        final job = await repository.start(kind, parameters);
+        ref.invalidate(adminOverviewControllerProvider);
+        if (AdminSection.of(kind) case final section?) {
+          ref
+            ..invalidate(adminSectionControllerProvider(section))
+            ..invalidate(adminJobsControllerProvider(section));
+        }
+        return JobStarted(job);
+      } on ConflictFailure {
+        return JobConflict(inTheWay: await _inTheWay(type));
+      }
     } on AppFailure catch (failure) {
       return JobStartFailed(failure);
     } finally {

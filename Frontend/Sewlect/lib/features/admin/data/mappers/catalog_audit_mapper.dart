@@ -1,3 +1,4 @@
+import 'package:sewlect/core/paging/paged.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_check.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_review_status.dart';
@@ -80,7 +81,7 @@ extension AuditSuggestionMapper on api.AuditSuggestionResponse {
 }
 
 extension AuditPageMapper on api.CatalogAuditPageResponse {
-  AuditPage toDomain() => AuditPage(
+  Paged<CatalogAudit> toDomain() => Paged.of(
     items: [for (final audit in items) audit.toDomain()],
     page: page,
     totalPages: totalPages,

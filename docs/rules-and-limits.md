@@ -20,7 +20,7 @@ Every check the API makes, the limits it enforces, and the status code you get w
 
 ## Accounts
 
-- **Email:** a valid address, stored lowercase, so `Jane@Example.com` and `jane@example.com` are the same account.
+- **Email:** a valid address, stored lowercase, so `Jane@Example.com` and `jane@example.com` are the same account. Spaces around it are ignored at login.
 - **Password:** at least 8 characters and at most 72 bytes (BCrypt's limit; accented letters and symbols can take 2–4 bytes each).
 - **Changing the password** needs the current one, and the new one must be different. It signs out every other device. Access tokens already issued elsewhere keep working until they expire, at most 15 minutes.
 - **Refresh tokens** can each be used once. Presenting a used token again is treated as theft: every session of that user is revoked. Two refreshes of the same token at the same moment count as reuse too, so a client should never refresh in parallel.

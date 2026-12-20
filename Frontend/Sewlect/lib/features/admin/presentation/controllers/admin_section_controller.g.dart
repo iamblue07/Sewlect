@@ -58,7 +58,7 @@ final class AdminSectionControllerProvider
 }
 
 String _$adminSectionControllerHash() =>
-    r'c7f886fd0b1468496150c4171c0fdc15abab5440';
+    r'2aa82acbf90bae7adfe515f60fcb32843b979231';
 
 /// The jobs of one section. Its running ones are followed while the section is
 /// on screen; when one ends, only this section reads its history again.

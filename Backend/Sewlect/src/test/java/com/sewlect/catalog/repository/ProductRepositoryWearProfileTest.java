@@ -3,7 +3,7 @@ package com.sewlect.catalog.repository;
 import com.sewlect.catalog.domain.WearProfileSubject;
 import com.sewlect.catalog.domain.WearValue;
 import com.sewlect.catalog.entity.Product;
-import com.sewlect.common.persistence.util.DatabaseUuidOrder;
+import com.sewlect.common.persistence.support.DatabaseUuidOrder;
 import com.sewlect.catalog.enums.WearAttribute;
 import com.sewlect.catalog.enums.WearProfileMode;
 import com.sewlect.catalog.service.WearProfilePersistenceService;

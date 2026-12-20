@@ -19,6 +19,7 @@ abstract class DisplayName with _$DisplayName {
 
   const factory _valid({required String value}) = _DisplayName;
 
+  /// Mirrors `UserProfileUpdateRequest.displayName` in the API.
   static const maxLength = 40;
 
   static DisplayNameIssue? validate(String input) {

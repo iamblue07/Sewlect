@@ -46,7 +46,7 @@ class OutfitViewCacheTest extends AbstractRedisIntegrationTest {
                 new OutfitViewCacheConfig().outfitViewRedisTemplate(CONNECTION_FACTORY, JsonMapper.builder().build());
         template.afterPropertiesSet();
 
-        cache = new OutfitViewCache(template, cacheSwitch, new OutfitViewCacheProperties(Duration.ofHours(12)));
+        cache = new OutfitViewCache(template, cacheSwitch, new OutfitViewCacheProperties(Duration.ofHours(12), 500));
         assembler = new OutfitViewAssembler(outfitItemQueryService, cache);
     }
 

@@ -44,7 +44,7 @@ class AdminJobsPage extends ConsumerWidget {
         title: l10n.sectionName(section),
         onBack: onBack,
         child: switch (jobs) {
-          AsyncValue(:final value?) when value.jobs.isEmpty => Center(
+          AsyncValue(:final value?) when value.jobs.items.isEmpty => Center(
             child: Text(l10n.adminJobsEmpty, style: theme.text.bodyMuted),
           ),
           AsyncValue(:final value?) => AdminScroll(
@@ -86,7 +86,7 @@ class AdminJobsPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (index, job) in state.jobs.indexed) ...[
+            for (final (index, job) in state.jobs.items.indexed) ...[
               if (index > 0) const StitchSeam(),
               JobHistoryRow(
                 job: job,
@@ -102,17 +102,17 @@ class AdminJobsPage extends ConsumerWidget {
           ],
         ),
       ),
-      if (state.loadMoreFailure case final failure?)
+      if (state.jobs.loadMoreFailure case final failure?)
         SewlectNotice(message: failure.userMessage(l10n)),
-      if (state.hasMore)
+      if (state.jobs.hasMore)
         SewlectButton.secondary(
           label: l10n.adminLoadMore,
-          busy: state.loadingMore,
+          busy: state.jobs.loadingMore,
           busyLabel: l10n.adminLoading,
           expand: true,
-          onPressed: state.loadingMore
+          onPressed: state.jobs.loadingMore
               ? null
-              : () => unawaited(controller.loadMore()),
+              : () => unawaited(controller.retryLoadMore()),
         ),
     ];
   }

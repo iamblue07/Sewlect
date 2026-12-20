@@ -1,6 +1,7 @@
 package com.sewlect.common.security.filter;
 
 import com.sewlect.common.exception.support.ErrorResponseFactory;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.common.security.properties.AuthRateLimitProperties;
 import com.sewlect.common.security.support.RateLimitRejectionWriter;
@@ -24,7 +25,6 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -61,7 +61,7 @@ class AuthRateLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
-        when(rateLimiter.tryConsume(eq(HASHED_CLIENT_IP), eq(AuthRateLimitFilter.IP_OPERATION_KEY), anyInt(), eq(WINDOW)))
+        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PROPERTIES.ipPolicy()))
                 .thenReturn(false);
 
         filter.doFilterInternal(request, response, chain);
@@ -79,10 +79,9 @@ class AuthRateLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
-        when(rateLimiter.tryConsume(eq(HASHED_CLIENT_IP), eq(AuthRateLimitFilter.IP_OPERATION_KEY), anyInt(), eq(WINDOW)))
+        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PROPERTIES.ipPolicy()))
                 .thenReturn(true);
-        when(rateLimiter.tryConsume(eq(HASHER.hash("jane@example.com")), eq(AuthRateLimitFilter.EMAIL_OPERATION_KEY),
-                anyInt(), eq(WINDOW)))
+        when(rateLimiter.tryConsume(HASHER.hash("jane@example.com"), PROPERTIES.emailPolicy()))
                 .thenReturn(false);
 
         filter.doFilterInternal(request, response, chain);
@@ -98,7 +97,7 @@ class AuthRateLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
 
         filter.doFilterInternal(request, response, chain);
 
@@ -114,15 +113,14 @@ class AuthRateLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any())).thenReturn(true);
+        when(rateLimiter.tryConsume(any(), any(RateLimitPolicy.class))).thenReturn(true);
 
         filter.doFilterInternal(request, response, chain);
 
-        verify(rateLimiter).tryConsume(eq(HASHED_CLIENT_IP), eq(AuthRateLimitFilter.IP_OPERATION_KEY), anyInt(), eq(WINDOW));
-        verify(rateLimiter).tryConsume(eq(HASHER.hash("jane@example.com")), eq(AuthRateLimitFilter.EMAIL_OPERATION_KEY),
-                anyInt(), eq(WINDOW));
-        verify(rateLimiter, never()).tryConsume(eq(CLIENT_IP), any(), anyInt(), any());
-        verify(rateLimiter, never()).tryConsume(eq("jane@example.com"), any(), anyInt(), any());
+        verify(rateLimiter).tryConsume(HASHED_CLIENT_IP, PROPERTIES.ipPolicy());
+        verify(rateLimiter).tryConsume(HASHER.hash("jane@example.com"), PROPERTIES.emailPolicy());
+        verify(rateLimiter, never()).tryConsume(eq(CLIENT_IP), any(RateLimitPolicy.class));
+        verify(rateLimiter, never()).tryConsume(eq("jane@example.com"), any(RateLimitPolicy.class));
     }
 
     @Test
@@ -148,13 +146,13 @@ class AuthRateLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
-        when(rateLimiter.tryConsume(eq(HASHED_CLIENT_IP), eq(AuthRateLimitFilter.IP_OPERATION_KEY), anyInt(), eq(WINDOW)))
+        when(rateLimiter.tryConsume(HASHED_CLIENT_IP, PROPERTIES.ipPolicy()))
                 .thenReturn(true);
 
         filter.doFilterInternal(request, response, chain);
 
-        verify(rateLimiter).tryConsume(eq(HASHED_CLIENT_IP), eq(AuthRateLimitFilter.IP_OPERATION_KEY), anyInt(), eq(WINDOW));
-        verify(rateLimiter, never()).tryConsume(eq(HASHER.hash("203.0.113.9")), any(), anyInt(), any());
+        verify(rateLimiter).tryConsume(HASHED_CLIENT_IP, PROPERTIES.ipPolicy());
+        verify(rateLimiter, never()).tryConsume(eq(HASHER.hash("203.0.113.9")), any(RateLimitPolicy.class));
         assertThat(chain.getRequest()).isNotNull();
     }
 

@@ -28,6 +28,7 @@ class ScoreGauge extends StatelessWidget {
     final theme = context.sewlect;
     final colors = theme.colors;
     final spacing = theme.spacing;
+    final spec = theme.admin;
     final fraction = value.clamp(0, 1).toDouble();
 
     return Semantics(
@@ -76,7 +77,9 @@ class ScoreGauge extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: low
                                   ? colors.azure
-                                  : colors.deepBlue.withValues(alpha: 0.35),
+                                  : colors.deepBlue.withValues(
+                                      alpha: spec.gaugeFillOpacity,
+                                    ),
                               borderRadius: BorderRadius.circular(
                                 theme.tape.radius,
                               ),
@@ -86,10 +89,12 @@ class ScoreGauge extends StatelessWidget {
                         Positioned(
                           left: width * threshold.clamp(0, 1).toDouble(),
                           child: SizedBox(
-                            width: 1.5,
+                            width: spec.gaugeThresholdWidth,
                             height: theme.pin.headSize,
                             child: ColoredBox(
-                              color: colors.deepBlue.withValues(alpha: 0.5),
+                              color: colors.deepBlue.withValues(
+                                alpha: spec.gaugeThresholdOpacity,
+                              ),
                             ),
                           ),
                         ),

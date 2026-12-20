@@ -1,18 +1,10 @@
 package com.sewlect.common.ai.domain;
 
-import java.util.Map;
+import jakarta.validation.constraints.Positive;
 
-public record DecisionModelLimits(int maxQuestions, int maxChoiceOptions) {
+public record DecisionModelLimits(@Positive int maxQuestions, @Positive int maxChoiceOptions) {
 
     public static final String DREX_MAX_V2 = "nace-ai/drex-max-v2";
-    public static final DecisionModelLimits DEFAULT = new DecisionModelLimits(16, 52);
-
-    private static final Map<String, DecisionModelLimits> BY_MODEL = Map.of(
-            DREX_MAX_V2, new DecisionModelLimits(16, 52));
-
-    public static DecisionModelLimits of(String model) {
-        return BY_MODEL.getOrDefault(model, DEFAULT);
-    }
 
     public void check(String model, DecisionRequest request) {
         if (request.questions().size() > maxQuestions) {

@@ -2,6 +2,7 @@ package com.sewlect.outfit.service;
 
 import com.sewlect.common.exception.RateLimitExceededException;
 import com.sewlect.common.ratelimit.InMemoryRateLimiter;
+import com.sewlect.common.ratelimit.RateLimitPolicy;
 import com.sewlect.common.ratelimit.RateLimiter;
 import com.sewlect.identity.entity.User;
 import com.sewlect.identity.enums.Role;
@@ -44,23 +45,23 @@ class PromptGenerationQuotaServiceTest {
 
     @BeforeEach
     void setUp() {
-        rateLimitResolver = new PromptRateLimitResolver(new OutfitPromptProperties(2, 200, 50, "simple everyday outfit"));
+        rateLimitResolver = new PromptRateLimitResolver(new OutfitPromptProperties(2, 200, 50, "simple everyday outfit", Duration.ofHours(1)));
     }
 
     @Test
     void consumeGeneration_consumesEverySearchAsOneAtomicRequestOnTheGenerationKey() {
         stubUser(Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any(), anyInt())).thenReturn(true);
+        when(rateLimiter.tryConsume(any(), any(RateLimitPolicy.class), anyInt())).thenReturn(true);
 
         service(rateLimiter).consumeGeneration(userId, 3);
 
-        verify(rateLimiter).tryConsume(userId.toString(), "outfit-prompt-generation", 200, HOUR, 3);
+        verify(rateLimiter).tryConsume(userId.toString(), new RateLimitPolicy("outfit-prompt-generation", 200, HOUR), 3);
     }
 
     @Test
     void consumeGeneration_refused_throwsRateLimitExceeded() {
         stubUser(Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any(), anyInt())).thenReturn(false);
+        when(rateLimiter.tryConsume(any(), any(RateLimitPolicy.class), anyInt())).thenReturn(false);
 
         assertThatThrownBy(() -> service(rateLimiter).consumeGeneration(userId, 2))
                 .isInstanceOf(RateLimitExceededException.class);
@@ -69,17 +70,17 @@ class PromptGenerationQuotaServiceTest {
     @Test
     void consumeRefinement_consumesOneUnitOnTheRefinementKey() {
         stubUser(Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any(), anyInt())).thenReturn(true);
+        when(rateLimiter.tryConsume(any(), any(RateLimitPolicy.class), anyInt())).thenReturn(true);
 
         service(rateLimiter).consumeRefinement(userId);
 
-        verify(rateLimiter).tryConsume(userId.toString(), "outfit-prompt-refinement", 200, HOUR, 1);
+        verify(rateLimiter).tryConsume(userId.toString(), new RateLimitPolicy("outfit-prompt-refinement", 200, HOUR), 1);
     }
 
     @Test
     void consumeRefinement_refused_throwsRateLimitExceeded() {
         stubUser(Role.USER);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any(), anyInt())).thenReturn(false);
+        when(rateLimiter.tryConsume(any(), any(RateLimitPolicy.class), anyInt())).thenReturn(false);
 
         assertThatThrownBy(() -> service(rateLimiter).consumeRefinement(userId))
                 .isInstanceOf(RateLimitExceededException.class);
@@ -88,21 +89,22 @@ class PromptGenerationQuotaServiceTest {
     @Test
     void admin_isLimitedByTheResolversUnboundedLimit() {
         stubUser(Role.ADMIN);
-        when(rateLimiter.tryConsume(any(), any(), anyInt(), any(), anyInt())).thenReturn(true);
+        when(rateLimiter.tryConsume(any(), any(RateLimitPolicy.class), anyInt())).thenReturn(true);
 
         service(rateLimiter).consumeGeneration(userId, 3);
 
-        verify(rateLimiter).tryConsume(userId.toString(), "outfit-prompt-generation", Integer.MAX_VALUE, HOUR, 3);
+        verify(rateLimiter).tryConsume(userId.toString(), new RateLimitPolicy("outfit-prompt-generation", Integer.MAX_VALUE, HOUR), 3);
     }
 
     @Test
     void sharedBudget_aRefusedMultiSearchRequestLeavesTheBudgetForASmallerOne() {
         stubUser(Role.USER);
-        PromptRateLimitResolver tightResolver = new PromptRateLimitResolver(new OutfitPromptProperties(2, 2, 50, "simple everyday outfit"));
+        PromptRateLimitResolver tightResolver = new PromptRateLimitResolver(new OutfitPromptProperties(2, 2, 50, "simple everyday outfit", Duration.ofHours(1)));
         InMemoryRateLimiter realLimiter = new InMemoryRateLimiter(
                 Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
         PromptGenerationQuotaService quota =
-                new PromptGenerationQuotaService(realLimiter, tightResolver, userReferenceQueryService);
+                new PromptGenerationQuotaService(realLimiter, tightResolver, new OutfitPromptProperties(2, 200, 50, "simple everyday outfit", Duration.ofHours(1)),
+                userReferenceQueryService);
 
         assertThatThrownBy(() -> quota.consumeGeneration(userId, 3)).isInstanceOf(RateLimitExceededException.class);
         assertThatCode(() -> quota.consumeGeneration(userId, 1)).doesNotThrowAnyException();
@@ -111,7 +113,8 @@ class PromptGenerationQuotaServiceTest {
     }
 
     private PromptGenerationQuotaService service(RateLimiter limiter) {
-        return new PromptGenerationQuotaService(limiter, rateLimitResolver, userReferenceQueryService);
+        return new PromptGenerationQuotaService(limiter, rateLimitResolver, new OutfitPromptProperties(2, 200, 50, "simple everyday outfit", Duration.ofHours(1)),
+                userReferenceQueryService);
     }
 
     private void stubUser(Role role) {

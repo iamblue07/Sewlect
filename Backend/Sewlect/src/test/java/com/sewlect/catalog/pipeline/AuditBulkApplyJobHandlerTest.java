@@ -2,6 +2,7 @@ package com.sewlect.catalog.pipeline;
 
 import com.sewlect.catalog.service.CatalogAuditReviewService;
 import com.sewlect.common.job.domain.JobParameters;
+import com.sewlect.support.ChunkedJobRunners;
 import com.sewlect.support.RecordingJobContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,8 @@ class AuditBulkApplyJobHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new AuditBulkApplyJobHandler(reviewService);
+        handler = new AuditBulkApplyJobHandler(reviewService,
+                ChunkedJobRunners.create());
     }
 
     @Test

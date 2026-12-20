@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:sewlect/core/error/app_failure.dart';
+import 'package:sewlect/core/paging/paged_list_state.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_attribute.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_role.dart';
 import 'package:sewlect/features/admin/domain/enums/audit_verdict.dart';
@@ -32,15 +32,10 @@ abstract class AuditDraft with _$AuditDraft {
 @freezed
 abstract class AuditQueueState with _$AuditQueueState {
   const factory({
-    required List<CatalogAudit> items,
-    required int total,
-    required int page,
-    required bool hasMore,
+    required PagedListState<CatalogAudit> audits,
     @Default(false) bool reviewed,
     AuditVerdict? verdict,
     AuditRole? role,
-    @Default(false) bool loadingMore,
-    AppFailure? loadMoreFailure,
     @Default(<String, AuditDraft>{}) Map<String, AuditDraft> drafts,
     @Default(<String>{}) Set<String> acting,
   }) = _AuditQueueState;

@@ -14,6 +14,7 @@ import com.sewlect.catalog.enums.AuditAttribute;
 import com.sewlect.catalog.enums.AuditCheck;
 import com.sewlect.catalog.enums.AuditReviewStatus;
 import com.sewlect.catalog.enums.AuditVerdict;
+import com.sewlect.catalog.properties.CatalogAuditReviewProperties;
 import com.sewlect.catalog.repository.CatalogAuditRepository;
 import com.sewlect.catalog.repository.ProductRepository;
 import com.sewlect.catalog.support.AuditAttributePins;
@@ -25,9 +26,12 @@ import com.sewlect.common.exception.FieldValidationException;
 import com.sewlect.common.exception.ResourceNotFoundException;
 import com.sewlect.common.job.enums.JobParameter;
 import com.sewlect.common.logging.support.SecurityEventLogger;
+import com.sewlect.common.persistence.support.PageSizes;
+import com.sewlect.common.persistence.support.PageRequests;
 import com.sewlect.common.taxonomy.enums.GarmentRole;
 import lombok.AllArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -46,6 +50,7 @@ import java.util.UUID;
 
 @Service
 @AllArgsConstructor
+@EnableConfigurationProperties(CatalogAuditReviewProperties.class)
 public class CatalogAuditReviewService {
 
     private static final Sort WORST_FIRST = Sort.by(Sort.Order.asc("score"), Sort.Order.asc("id"));
@@ -62,10 +67,12 @@ public class CatalogAuditReviewService {
     private final AuditAttributePins pins;
     private final Clock clock;
     private final ProductRepository productRepository;
+    private final CatalogAuditReviewProperties properties;
 
     @Transactional(readOnly = true)
     public CatalogAuditPageResponse list(@Nullable AuditReviewStatus status, @Nullable AuditVerdict verdict,
-                                         @Nullable GarmentRole role, Pageable pageable) {
+                                         @Nullable GarmentRole role, int pageNumber, @Nullable Integer size) {
+        Pageable pageable = PageRequests.of(pageNumber, PageSizes.clampToRange(size, properties.pageLimits()));
         Specification<CatalogAudit> specification = (root, query, builder) ->
                 builder.equal(root.get("reviewStatus"), status != null ? status : AuditReviewStatus.OPEN);
         if (verdict != null) {

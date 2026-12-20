@@ -89,6 +89,10 @@ public enum WearAttribute {
         };
     }
 
+    public List<String> optionNames(GarmentRole role) {
+        return options(role).stream().map(Enum::name).toList();
+    }
+
     public Optional<? extends Enum<?>> option(GarmentRole role, @Nullable String name) {
         if (name == null) {
             return Optional.empty();

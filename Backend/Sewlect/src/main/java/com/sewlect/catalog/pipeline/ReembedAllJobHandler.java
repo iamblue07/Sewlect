@@ -29,6 +29,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class ReembedAllJobHandler implements JobHandler {
 
+    // The job type is stored with every job and sent by the admin app, so it is part of the contract.
     public static final String TYPE = "REEMBED_ALL";
 
     private final CatalogEmbeddingService catalogEmbeddingService;
